@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
-	import { usePasskey } from '#lib/client/passkey.ts';
+	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatBytes, formatMoment } from '#lib/shared/dates.ts';
 	import { CHECKLIST, KINDS, RIGHTS } from '#lib/shared/vocab.ts';
 
@@ -14,7 +14,6 @@
 	let recordAccess = $state(data.item.record_access as string);
 	// svelte-ignore state_referenced_locally
 	let fileAccess = $state(data.item.file_access as string);
-	let confirmed = $state(false);
 	let problem = $state('');
 
 	const explain = $derived.by(() => {
@@ -23,18 +22,6 @@
 		return `${findable}, and ${openable}.`;
 	});
 
-	async function confirmThenSubmit(event: SubmitEvent) {
-		if (confirmed) return;
-		event.preventDefault();
-		const target = event.currentTarget as HTMLFormElement;
-		try {
-			await usePasskey('confirm');
-			confirmed = true;
-			target.requestSubmit();
-		} catch (error) {
-			problem = (error as Error).message;
-		}
-	}
 </script>
 
 {#snippet nextStep()}
@@ -88,7 +75,7 @@
 			<div class="row">
 				<form method="POST" action="?/restore" use:enhance><button class="btn quiet">Send back to review</button></form>
 				{#if data.canDelete}
-					<form method="POST" action="?/destroy" use:enhance onsubmit={confirmThenSubmit}>
+					<form method="POST" action="?/destroy" use:enhance={confirmFirst((message) => (problem = message))}>
 						<button class="btn danger">Delete for good</button>
 					</form>
 				{:else if data.secondReview}

@@ -2,13 +2,13 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { createPasskey, usePasskey } from '#lib/client/passkey.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
 	let label = $state('');
 	let problem = $state('');
-	let confirmed = $state(false);
 
 	async function addDevice() {
 		problem = '';
@@ -22,18 +22,6 @@
 		}
 	}
 
-	async function confirmThenSubmit(event: SubmitEvent) {
-		if (confirmed) return;
-		event.preventDefault();
-		const target = event.currentTarget as HTMLFormElement;
-		try {
-			await usePasskey('confirm');
-			confirmed = true;
-			target.requestSubmit();
-		} catch (error) {
-			problem = (error as Error).message;
-		}
-	}
 </script>
 
 <svelte:head><title>Your account</title></svelte:head>
@@ -99,7 +87,7 @@
 			{#if form?.recoveryCode}
 				<p class="notice good">Your new code, shown once: <strong class="number">{form.recoveryCode}</strong></p>
 			{:else}
-				<form method="POST" action="?/newCode" use:enhance onsubmit={confirmThenSubmit}>
+				<form method="POST" action="?/newCode" use:enhance={confirmFirst((message) => (problem = message))}>
 					<button class="btn quiet">Make a new code</button>
 				</form>
 				<p class="muted hint">The old code stops working.</p>

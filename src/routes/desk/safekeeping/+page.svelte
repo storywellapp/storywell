@@ -1,27 +1,14 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
-	import { usePasskey } from '#lib/client/passkey.ts';
+	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatBytes, formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
 	const stats = $derived(data.stats);
 	const copyCount = $derived(data.copies.length + 1);
-	let confirmed = $state(false);
 	let problem = $state('');
 
-	async function confirmThenSubmit(event: SubmitEvent) {
-		if (confirmed) return;
-		event.preventDefault();
-		const target = event.currentTarget as HTMLFormElement;
-		try {
-			await usePasskey('confirm');
-			confirmed = true;
-			target.requestSubmit();
-		} catch (error) {
-			problem = (error as Error).message;
-		}
-	}
 </script>
 
 <svelte:head><title>Safekeeping · Desk</title></svelte:head>
@@ -75,7 +62,7 @@
 			<p>Run this on your computer. The key works for 24 hours.</p>
 			<pre><code>npx storywell export --from {form.origin} --key {form.token} --to ./{data.active?.prefix.toLowerCase()}-archive</code></pre>
 		{:else}
-			<form method="POST" action="?/token" use:enhance onsubmit={confirmThenSubmit}>
+			<form method="POST" action="?/token" use:enhance={confirmFirst((message) => (problem = message))}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<button class="btn quiet">Get an export key</button>
 			</form>

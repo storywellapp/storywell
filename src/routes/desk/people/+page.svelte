@@ -2,27 +2,12 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
-	import { usePasskey } from '#lib/client/passkey.ts';
+	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
-	let confirmed = $state(false);
 	let problem = $state('');
-	let role = $state('contributor');
-
-	/** Handing someone real power needs a fresh passkey touch. */
-	async function confirmFirst(event: SubmitEvent) {
-		if (confirmed) return;
-		event.preventDefault();
-		const target = event.currentTarget as HTMLFormElement;
-		try {
-			await usePasskey('confirm');
-			confirmed = true;
-			target.requestSubmit();
-		} catch (error) {
-			problem = (error as Error).message;
-		}
-	}
+	const report = (message: string) => (problem = message);
 
 	const membersOf = (id: string) => data.circleMembers.filter((member) => member.circle_id === id);
 </script>
@@ -43,9 +28,9 @@
 <section class="ledger">
 	<div class="margin label">Invite someone</div>
 	<div class="body">
-		<form method="POST" action="?/invite" use:enhance class="row" onsubmit={(event) => role === 'steward' ? confirmFirst(event) : undefined}>
+		<form method="POST" action="?/invite" class="row" use:enhance={confirmFirst(report, (form) => form.get('role') === 'steward')}>
 			<input type="hidden" name="collection" value={data.active?.id} />
-			<select name="role" aria-label="What they can do" bind:value={role}>
+			<select name="role" aria-label="What they can do">
 				<option value="contributor">Contributor: can add drafts</option>
 				<option value="steward">Steward: looks after the collection</option>
 				{#each data.circles as circle (circle.id)}
@@ -79,7 +64,7 @@
 				<li class="spread">
 					<span>{person.name} <span class="label">{person.role}</span></span>
 					<span class="row">
-						<form method="POST" action="?/recover" use:enhance onsubmit={confirmFirst}>
+						<form method="POST" action="?/recover" use:enhance={confirmFirst(report)}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="member" value={person.id} />
 							<button class="link-btn small">New sign-in link</button>
