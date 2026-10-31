@@ -1,68 +1,117 @@
 import { error, json } from '@sveltejs/kit';
-import { one } from './db.ts';
-import { blobKey, cleanMime, isSha256, recordProof, rememberBlob, SINGLE_UPLOAD_LIMIT, storeUpload } from './files.ts';
+import { one, randomToken, run } from './db.ts';
+import {
+	blobKey,
+	cleanMime,
+	isSha256,
+	LARGEST_FILE,
+	PART_SIZE,
+	recordProof,
+	rememberBlob,
+	SINGLE_UPLOAD_LIMIT,
+	storeUpload
+} from './files.ts';
+
+interface PendingUpload {
+	upload_id: string;
+	object_key: string;
+	owner: string;
+	sha256: string;
+	mime: string;
+	size: number;
+}
 
 /**
  * One upload protocol, used by the Desk and by deposit links. Callers decide who
  * may upload before calling this.
  *
- * Files under the single-request limit go up in one PUT. Larger ones use R2
- * multipart through the Worker, so no storage credentials reach the browser.
+ * Small files go up in one PUT, and R2 checks them against their hash. Larger
+ * ones go up in parts under a random key. When the last part arrives, the whole
+ * file is written to its final place with the same check, so a false hash can
+ * never reach the store, and nobody learns whether a file was already here.
  */
 export async function handleUpload(
 	env: Env,
 	request: Request,
 	url: URL,
 	owner: string,
-	maxBytes = Number.MAX_SAFE_INTEGER
+	maxBytes = LARGEST_FILE
 ): Promise<Response> {
-	const sha256 = url.searchParams.get('sha256') ?? '';
-	if (!isSha256(sha256)) error(400, 'That is not a valid file hash.');
-	const mime = cleanMime(url.searchParams.get('mime'));
 	const step = url.searchParams.get('step') ?? 'single';
-	const key = blobKey(sha256);
 
-	if (step === 'single') {
-		const size = Number(request.headers.get('content-length'));
-		if (!size || size > Math.min(SINGLE_UPLOAD_LIMIT, maxBytes) || !request.body) error(413, 'That file is too large to send in one go.');
-		await storeUpload(env, sha256, mime, request.body, size);
-		await recordProof(env.DB, sha256, owner);
-		return json({ ok: true });
-	}
+	if (step === 'single' || step === 'create') {
+		const sha256 = url.searchParams.get('sha256') ?? '';
+		if (!isSha256(sha256)) error(400, 'That is not a valid file hash.');
+		const mime = cleanMime(url.searchParams.get('mime'));
 
-	if (step === 'create') {
-		if (Number(url.searchParams.get('size')) > maxBytes) error(413, 'That file is too large.');
-		// A multipart upload cannot be checked against its hash, so it may never replace stored bytes.
-		if (await one(env.DB, 'SELECT 1 FROM blob WHERE sha256 = ?', [sha256])) {
-			error(409, 'This exact file is already in the archive.');
+		if (step === 'single') {
+			const size = Number(request.headers.get('content-length'));
+			if (!size || size > Math.min(SINGLE_UPLOAD_LIMIT, maxBytes) || !request.body) {
+				error(413, 'That file is too large to send in one go.');
+			}
+			await storeUpload(env, sha256, mime, request.body, size);
+			await recordProof(env.DB, sha256, owner);
+			return json({ ok: true });
 		}
-		const upload = await env.FILES.createMultipartUpload(key, { httpMetadata: { contentType: mime } });
+
+		const size = Number(url.searchParams.get('size'));
+		if (!Number.isSafeInteger(size) || size <= SINGLE_UPLOAD_LIMIT) error(400, 'Send files this small in one go.');
+		if (size > maxBytes) error(413, 'That file is too large.');
+		const objectKey = `pending/${randomToken(16)}`;
+		const upload = await env.FILES.createMultipartUpload(objectKey, { httpMetadata: { contentType: mime } });
+		await run(
+			env.DB,
+			'INSERT INTO pending_upload (upload_id, object_key, owner, sha256, mime, size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+			[upload.uploadId, objectKey, owner, sha256, mime, size, Date.now()]
+		);
 		return json({ uploadId: upload.uploadId });
 	}
 
-	const uploadId = url.searchParams.get('uploadId') ?? '';
-	if (!uploadId) error(400, 'Missing upload id.');
-	const upload = env.FILES.resumeMultipartUpload(key, uploadId);
+	// Parts belong to the person who started the upload, and to that upload's key.
+	const pending = await one<PendingUpload>(
+		env.DB,
+		'SELECT * FROM pending_upload WHERE upload_id = ? AND owner = ?',
+		[url.searchParams.get('uploadId') ?? '', owner]
+	);
+	if (!pending) error(404, 'We could not find that upload.');
+	const upload = env.FILES.resumeMultipartUpload(pending.object_key, pending.upload_id);
 
 	if (step === 'part') {
 		const partNumber = Number(url.searchParams.get('part'));
-		if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000 || !request.body) {
+		const parts = Math.ceil(pending.size / PART_SIZE);
+		const length = Number(request.headers.get('content-length'));
+		if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > parts || !request.body) {
 			error(400, 'That part is not valid.');
 		}
-		const part = await upload.uploadPart(partNumber, request.body);
-		return json(part);
+		if (!length || length > PART_SIZE) error(413, 'That part is too large.');
+		return json(await upload.uploadPart(partNumber, request.body));
 	}
 
 	if (step === 'complete') {
-		const { parts, size } = (await request.json()) as { parts: R2UploadedPart[]; size: number };
-		const object = await upload.complete(parts);
-		if (object.size !== size) {
-			await env.FILES.delete(key);
+		const { parts } = (await request.json()) as { parts: R2UploadedPart[] };
+		const assembled = await upload.complete(parts);
+		const finish = async () => {
+			await env.FILES.delete(pending.object_key);
+			await run(env.DB, 'DELETE FROM pending_upload WHERE upload_id = ?', [pending.upload_id]);
+		};
+		if (assembled.size !== pending.size) {
+			await finish();
 			error(422, 'The file did not arrive whole. Please try again.');
 		}
-		// The whole-file hash cannot be checked here. The daily job checks it.
-		await rememberBlob(env.DB, sha256, size, mime);
-		await recordProof(env.DB, sha256, owner);
+		const stored = await env.FILES.get(pending.object_key);
+		if (!stored) error(422, 'The file did not arrive whole. Please try again.');
+		try {
+			await env.FILES.put(blobKey(pending.sha256), stored.body, {
+				sha256: pending.sha256,
+				httpMetadata: { contentType: pending.mime }
+			});
+		} catch {
+			await finish();
+			error(422, 'The file changed on the way here. Please try again.');
+		}
+		await finish();
+		await rememberBlob(env.DB, pending.sha256, pending.size, pending.mime);
+		await recordProof(env.DB, pending.sha256, owner);
 		return json({ ok: true });
 	}
 

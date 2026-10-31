@@ -57,6 +57,8 @@ Open a draft and scroll to the four questions:
 
 If you can tick all four, send it for review. A second steward then reads it and approves it. If you cannot tick one, leave it as a draft and talk to someone.
 
+Changing a published item, finding or name sends it back for review, and it stays hidden until a second steward approves the change. So fix mistakes in pairs.
+
 ## When someone asks for something to be removed
 
 Take it seriously and act first. Open the request and press **Hide it now**. The item leaves public view and search at once. Nothing is lost, so you can decide what to do with care. Then talk to the person, and to your fellow stewards.

@@ -75,8 +75,9 @@ export const actions: Actions = {
 		await run(
 			event.locals.db,
 			`INSERT INTO voice (id, item_id, author, relation, body, access, status, created_by, created_at)
-			 VALUES (?, ?, ?, ?, ?, 'public', 'published', ?, ?)`,
-			[newId(), request.item_id, request.name || 'A community member', request.relation, request.body, viewer.memberId, Date.now()]
+			 SELECT ?, ?, ?, ?, ?, 'public', CASE second_review WHEN 1 THEN 'review' ELSE 'published' END, ?, ?
+			 FROM collection WHERE id = ?`,
+			[newId(), request.item_id, request.name || 'A community member', request.relation, request.body, viewer.memberId, Date.now(), request.collection_id]
 		);
 		await close(event, request, viewer.memberId, 'done', 'Added as a voice on the item.');
 		await record(event.locals.db, { actor: viewer, action: 'voice.added', targetType: 'item', targetId: request.item_id, collectionId: request.collection_id });

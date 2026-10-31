@@ -3,7 +3,7 @@
  *
  * The rules, in order:
  * 1. Stewards of a collection see everything in it.
- * 2. Contributors see what they added.
+ * 2. Contributors see what they added, until they hand it to the stewards.
  * 3. Anyone else sees only published material their access allows.
  * 4. Everything else is denied. There is no override.
  *
@@ -61,6 +61,7 @@ export function canContribute(viewer: Viewer, collectionId: string): boolean {
 function isOwnWork(viewer: Viewer, item: ItemAccess): boolean {
 	return (
 		viewer.memberId !== null &&
+		item.status === 'draft' &&
 		item.created_by === viewer.memberId &&
 		viewer.contributor.includes(item.collection_id)
 	);
@@ -92,7 +93,8 @@ export interface Clause {
 function managedClause(viewer: Viewer, alias: string): Clause {
 	return {
 		sql: `(${alias}.collection_id IN (${placeholders(viewer.steward)})
-			OR (${alias}.created_by = ? AND ${alias}.collection_id IN (${placeholders(viewer.contributor)})))`,
+			OR (${alias}.status = 'draft' AND ${alias}.created_by = ?
+				AND ${alias}.collection_id IN (${placeholders(viewer.contributor)})))`,
 		params: [...viewer.steward, viewer.memberId, ...viewer.contributor]
 	};
 }

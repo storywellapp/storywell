@@ -62,12 +62,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		),
 		(() => {
 			const access = personClause(viewer);
-			return all<{ person_id: string; name: string; page: number | null; as_written: string; reading: string }>(
+			// What is written in a record is file content, so it follows file access.
+			return all<{ person_id: string; name: string; page: number | null; as_written: string | null; reading: string }>(
 				db,
-				`SELECT person.id AS person_id, person.name, mention.page, mention.as_written, mention.reading
+				`SELECT person.id AS person_id, person.name, mention.reading,
+					CASE WHEN ? = 1 THEN mention.page END AS page,
+					CASE WHEN ? = 1 THEN mention.as_written END AS as_written
 				 FROM mention JOIN person ON person.id = mention.person_id
 				 WHERE mention.item_id = ? AND ${access.sql} ORDER BY person.name`,
-				[item.id, ...access.params]
+				[canOpen ? 1 : 0, canOpen ? 1 : 0, item.id, ...access.params]
 			);
 		})(),
 		all<{ id: string; statement: string; certainty: string; page: number | null; support: string }>(

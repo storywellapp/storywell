@@ -198,6 +198,7 @@ export interface InviteRow {
 	token_hash: string;
 	id: string;
 	kind: 'join' | 'recover';
+	collection_id: string | null;
 	label: string;
 	grants: string;
 	member_id: string | null;
@@ -210,6 +211,7 @@ export async function createInvite(
 	options: {
 		kind: 'join' | 'recover';
 		label: string;
+		collectionId?: string;
 		grants?: InviteGrants;
 		memberId?: string;
 		createdBy: string | null;
@@ -222,12 +224,13 @@ export async function createInvite(
 	const expiresAt = now + (options.days ?? 7) * DAY;
 	await run(
 		db,
-		`INSERT INTO invite (token_hash, id, kind, label, grants, member_id, created_by, created_at, expires_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO invite (token_hash, id, kind, collection_id, label, grants, member_id, created_by, created_at, expires_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		[
 			await sha256Hex(token),
 			id,
 			options.kind,
+			options.collectionId ?? null,
 			options.label,
 			JSON.stringify(options.grants ?? {}),
 			options.memberId ?? null,
@@ -247,7 +250,16 @@ export async function findInvite(db: D1Database, token: string): Promise<InviteR
 	return invite;
 }
 
-/** Statements that hand out what the invite grants and spend it. */
+/** Claims an invite for one person. Two people racing for a link cannot both win. */
+export async function spendInvite(db: D1Database, invite: InviteRow): Promise<boolean> {
+	const spent = await one(db, 'UPDATE invite SET used_at = ? WHERE token_hash = ? AND used_at IS NULL RETURNING id', [
+		Date.now(),
+		invite.token_hash
+	]);
+	return spent !== null;
+}
+
+/** Statements that hand out what the invite grants. Spend the invite first. */
 export function acceptInviteStatements(db: D1Database, invite: InviteRow, memberId: string) {
 	const grants = JSON.parse(invite.grants) as InviteGrants;
 	const now = Date.now();
@@ -269,7 +281,6 @@ export function acceptInviteStatements(db: D1Database, invite: InviteRow, member
 		);
 	}
 	if (grants.owner) statements.push(stmt(db, 'UPDATE member SET is_owner = 1 WHERE id = ?', [memberId]));
-	statements.push(stmt(db, 'UPDATE invite SET used_at = ? WHERE token_hash = ? AND used_at IS NULL', [now, invite.token_hash]));
 	return statements;
 }
 

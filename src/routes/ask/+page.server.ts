@@ -21,7 +21,7 @@ async function resolveTarget(locals: App.Locals, accession: string | null, slug:
 		const collection = await one<{ id: string; title: string }>(locals.db, 'SELECT id, title FROM collection WHERE slug = ?', [slug]);
 		if (collection) return { collectionId: collection.id, itemId: null, title: collection.title, accession: null };
 	}
-	const first = await one<{ id: string; title: string }>(locals.db, 'SELECT id, title FROM collection ORDER BY created_at LIMIT 1');
+	const first = await one<{ id: string; title: string }>(locals.db, 'SELECT id, title FROM collection WHERE listed = 1 ORDER BY created_at LIMIT 1');
 	return first ? { collectionId: first.id, itemId: null, title: first.title, accession: null } : null;
 }
 

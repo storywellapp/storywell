@@ -58,7 +58,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 					item.language, item.place, item.source, item.rights, item.updated_at, item.status,
 					collection.slug, collection.title AS collection_title
 				 FROM item JOIN collection ON collection.id = item.collection_id
-				 WHERE item.accession = ? AND item.record_access = 'public' AND item.published_at IS NOT NULL
+				 WHERE item.accession = ? AND collection.listed = 1 AND item.record_access = 'public' AND item.published_at IS NOT NULL
 					AND item.status IN ('published', 'withdrawn')`,
 				[accession]
 			);
@@ -88,7 +88,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		if (bad) {
 			body = bad;
 		} else {
-			const where = ["item.record_access = 'public'", 'item.published_at IS NOT NULL', "item.status IN ('published', 'withdrawn')"];
+			const where = ['collection.listed = 1', "item.record_access = 'public'", 'item.published_at IS NOT NULL', "item.status IN ('published', 'withdrawn')"];
 			const values: (string | number)[] = [];
 			if (typeof from === 'number') {
 				where.push('item.updated_at >= ?');

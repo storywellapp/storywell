@@ -111,7 +111,7 @@
 </div>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
-{#if form?.movedToReview}<p class="notice">You showed this to more people, so it has gone back for review.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.movedToReview}<p class="notice">This has gone back for review, and it is hidden until a second steward approves it.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 {#if data.deposit}
 	<section class="ledger">
@@ -172,6 +172,7 @@
 			<div class="field"><label for="rights_holder">Rights holder</label><input id="rights_holder" name="rights_holder" type="text" value={item.rights_holder} /></div>
 			<div class="field"><label for="rights_note">Notes on rights</label><input id="rights_note" name="rights_note" type="text" value={item.rights_note} /></div>
 			<button class="btn">Save changes</button>
+			{#if item.status === 'published' && data.secondReview}<p class="muted hint">Changes to a published item go back for review, and it is hidden until a second steward approves them.</p>{/if}
 		</div>
 	</section>
 </form>
@@ -260,8 +261,13 @@
 			{#each data.voices as voice (voice.id)}
 				<div class="voice">
 					<p>{voice.body}</p>
-					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}</p>
-					<form method="POST" action="?/removeVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Remove</button></form>
+					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'} · waiting for a second steward{/if}</p>
+					<div class="row">
+						{#if voice.status === 'review' && voice.created_by !== data.me}
+							<form method="POST" action="?/approveVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Approve</button></form>
+						{/if}
+						<form method="POST" action="?/removeVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Remove</button></form>
+					</div>
 				</div>
 			{/each}
 			<details>

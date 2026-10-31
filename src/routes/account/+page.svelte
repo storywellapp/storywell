@@ -13,6 +13,7 @@
 	async function addDevice() {
 		problem = '';
 		try {
+			await usePasskey('confirm');
 			await createPasskey('/auth/device', { label });
 			label = '';
 			await invalidateAll();

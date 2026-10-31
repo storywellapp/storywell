@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import CopyLink from '#lib/components/CopyLink.svelte';
 
 	let { data, form }: PageProps = $props();
 	const keep = () => ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => update({ reset: false });
@@ -11,6 +12,12 @@
 <h1>Settings</h1>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.link}
+	<div class="made">
+		<p class="muted">Send this to the collection’s first steward.</p>
+		<CopyLink value={form.link} />
+	</div>
+{/if}
 
 {#if data.collection}
 	<section class="ledger first">
@@ -63,9 +70,16 @@
 			<form method="POST" action="?/newCollection" use:enhance>
 				<div class="field"><label for="new-title">Title</label><input id="new-title" name="title" type="text" required /></div>
 				<div class="field"><label for="prefix">Number prefix <span class="muted">(optional)</span></label><input id="prefix" name="prefix" type="text" maxlength="6" /><span class="hint">Items are numbered like HS-0001. Leave blank to choose from the title.</span></div>
-				<button class="btn quiet">Make the collection</button>
+				<label class="check"><input type="checkbox" name="self_steward" /> <span>I will be a steward of this collection. Leave this off if you are setting it up for others: you will get a link to send to its first steward, and you will not be able to see inside it.</span></label>
+				<p><button class="btn quiet">Make the collection</button></p>
 			</form>
-			<p class="muted hint">You become its first steward. Hand it over by inviting its real stewards and then removing yourself.</p>
+			{#each data.orphans as orphan (orphan.id)}
+				<form method="POST" action="?/inviteSteward" use:enhance class="spread orphan">
+					<input type="hidden" name="id" value={orphan.id} />
+					<span>{orphan.title} <span class="label">no steward yet</span></span>
+					<button class="link-btn">New invitation</button>
+				</form>
+			{/each}
 		</div>
 	</section>
 {/if}
@@ -80,7 +94,10 @@
 	.notice {
 		margin-block: 0.75rem;
 	}
-	.hint {
-		font-size: 0.925rem;
+	.made {
+		max-width: 44rem;
+	}
+	.orphan {
+		margin-top: 0.75rem;
 	}
 </style>

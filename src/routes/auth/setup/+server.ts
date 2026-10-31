@@ -39,9 +39,10 @@ export const POST: RequestHandler = async (event) => {
 	if (!passkey) error(400, 'That passkey could not be checked. Please try again.');
 
 	const now = Date.now();
-	const { statements } = await createCollectionStatements(db, {
+	const { id: collectionId, statements } = await createCollectionStatements(db, {
 		title: collection,
-		stewardId: passkey.memberId
+		stewardId: passkey.memberId,
+		createdBy: passkey.memberId
 	});
 	await db.batch([
 		stmt(db, 'INSERT INTO member (id, name, is_owner, created_at) VALUES (?, ?, 1, ?)', [
@@ -59,6 +60,14 @@ export const POST: RequestHandler = async (event) => {
 		actor: { memberId: passkey.memberId, name },
 		action: 'archive.created',
 		detail: { archive, collection }
+	});
+	await record(db, {
+		actor: { memberId: passkey.memberId, name },
+		action: 'role.granted',
+		targetType: 'member',
+		targetId: passkey.memberId,
+		collectionId,
+		detail: { role: 'steward' }
 	});
 	return json({ recoveryCode: await issueRecoveryCode(db, passkey.memberId) });
 };

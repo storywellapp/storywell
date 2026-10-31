@@ -1,7 +1,9 @@
-import { fail } from '@sveltejs/kit';
+import { fail, type RequestEvent } from '@sveltejs/kit';
+import type { Viewer } from '#lib/server/access.ts';
+import { createInvite } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { createCollectionStatements, slugify, type CollectionRow } from '#lib/server/collections.ts';
-import { newId, one, run, sha256Hex } from '#lib/server/db.ts';
+import { all, newId, one, run, sha256Hex } from '#lib/server/db.ts';
 import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
 import { saveSetting, validAccent } from '#lib/server/site.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -19,8 +21,29 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 					)
 				])
 			: [null, null];
-	return { collection, agreement };
+	// A collection with no steward can only be reached by inviting one.
+	const orphans = locals.viewer.isOwner
+		? await all<{ id: string; title: string }>(
+				locals.db,
+				`SELECT id, title FROM collection WHERE NOT EXISTS
+				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward') ORDER BY title`
+			)
+		: [];
+	return { collection, agreement, orphans };
 };
+
+async function stewardInvite(event: RequestEvent, viewer: Viewer, collectionId: string, title: string) {
+	const { token, id } = await createInvite(event.locals.db, {
+		kind: 'join',
+		label: `You are invited to be a steward of ${title}.`,
+		grants: { roles: [{ collectionId, role: 'steward' }] },
+		collectionId,
+		createdBy: viewer.memberId,
+		days: 14
+	});
+	await record(event.locals.db, { actor: viewer, action: 'invite.created', targetType: 'invite', targetId: id, collectionId, detail: { role: 'steward' } });
+	return { link: `${event.url.origin}/join/${token}` };
+}
 
 export const actions: Actions = {
 	collection: async (event) => {
@@ -101,13 +124,37 @@ export const actions: Actions = {
 			return fail(400, { problem: 'There is already a collection with that name.' });
 		}
 		const prefix = text(form, 'prefix', 6).toUpperCase().replace(/[^A-Z0-9]/g, '');
+		const selfSteward = form.get('self_steward') === 'on';
 		try {
-			const { id, statements } = await createCollectionStatements(db, { title, prefix, stewardId: viewer.memberId! });
+			const { id, statements } = await createCollectionStatements(db, {
+				title,
+				prefix,
+				stewardId: selfSteward ? viewer.memberId : null,
+				createdBy: viewer.memberId
+			});
 			await db.batch(statements);
 			await record(db, { actor: viewer, action: 'collection.created', collectionId: id, detail: { title } });
+			if (selfSteward) {
+				await record(db, { actor: viewer, action: 'role.granted', targetType: 'member', targetId: viewer.memberId!, collectionId: id, detail: { role: 'steward' } });
+				return { saved: true };
+			}
+			return { saved: true, ...(await stewardInvite(event, viewer, id, title)) };
 		} catch {
 			return fail(400, { problem: 'That number prefix is taken. Try another.' });
 		}
-		return { saved: true };
+	},
+	inviteSteward: async (event) => {
+		const viewer = requireOwner(event);
+		const form = await event.request.formData();
+		const id = text(form, 'id', 40);
+		const db = event.locals.db;
+		const collection = await one<{ title: string }>(
+			db,
+			`SELECT title FROM collection WHERE id = ? AND NOT EXISTS
+			 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward')`,
+			[id]
+		);
+		if (!collection) return fail(403, { problem: 'Only a collection with no stewards needs this.' });
+		return { saved: true, ...(await stewardInvite(event, viewer, id, collection.title)) };
 	}
 };

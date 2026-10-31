@@ -6,6 +6,7 @@ import {
 	issueRecoveryCode,
 	passkeyRegistrationOptions,
 	relyingParty,
+	spendInvite,
 	startSession
 } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
@@ -22,11 +23,15 @@ export const POST: RequestHandler = async (event) => {
 	if (!invite) error(410, 'This link has expired or has already been used.');
 	const rp = relyingParty(env, event.url);
 
+	const logged = (actor: { memberId: string | null; name: string | null }, action: string, memberId: string) =>
+		record(db, { actor, action, targetType: 'member', targetId: memberId, collectionId: invite.collection_id });
+
 	// Someone already signed in just takes the grant.
 	if (body.step === 'accept') {
 		if (!viewer.memberId || invite.kind !== 'join') error(400, 'Please sign in first.');
+		if (!(await spendInvite(db, invite))) error(410, 'This link has already been used.');
 		await db.batch(acceptInviteStatements(db, invite, viewer.memberId));
-		await record(db, { actor: viewer, action: 'invite.accepted', targetType: 'invite', targetId: invite.id });
+		await logged(viewer, 'invite.accepted', viewer.memberId);
 		return json({ ok: true });
 	}
 
@@ -41,6 +46,7 @@ export const POST: RequestHandler = async (event) => {
 
 	const passkey = await finishPasskeyRegistration(db, rp, body.challengeId, `join:${invite.id}`, body.response, 'Passkey');
 	if (!passkey) error(400, 'That passkey could not be checked. Please try again.');
+	if (!(await spendInvite(db, invite))) error(410, 'This link has already been used.');
 
 	const statements = [];
 	if (!memberId) {
@@ -51,12 +57,7 @@ export const POST: RequestHandler = async (event) => {
 	statements.push(passkey.insert, ...acceptInviteStatements(db, invite, passkey.memberId));
 	await db.batch(statements);
 	await startSession(db, event.cookies, event.url, passkey.memberId);
-	await record(db, {
-		actor: { memberId: passkey.memberId, name },
-		action: invite.kind === 'recover' ? 'member.recovered' : 'member.joined',
-		targetType: 'member',
-		targetId: passkey.memberId
-	});
+	await logged({ memberId: passkey.memberId, name }, invite.kind === 'recover' ? 'member.recovered' : 'member.joined', passkey.memberId);
 	const recoveryCode = memberId ? null : await issueRecoveryCode(db, passkey.memberId);
 	return json({ recoveryCode });
 };

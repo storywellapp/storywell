@@ -49,6 +49,7 @@ CREATE TABLE invite (
   token_hash TEXT PRIMARY KEY,
   id         TEXT NOT NULL UNIQUE,
   kind       TEXT NOT NULL CHECK (kind IN ('join', 'recover')),
+  collection_id TEXT REFERENCES collection(id) ON DELETE CASCADE,
   label      TEXT NOT NULL DEFAULT '',
   grants     TEXT NOT NULL DEFAULT '{}',
   member_id  TEXT REFERENCES member(id) ON DELETE CASCADE,
@@ -125,6 +126,7 @@ CREATE TABLE deposit_link (
   note          TEXT NOT NULL DEFAULT '',
   max_uses      INTEGER NOT NULL DEFAULT 1,
   uses          INTEGER NOT NULL DEFAULT 0,
+  bytes_received INTEGER NOT NULL DEFAULT 0,
   created_by    TEXT REFERENCES member(id) ON DELETE SET NULL,
   created_at    INTEGER NOT NULL,
   expires_at    INTEGER NOT NULL,
@@ -239,6 +241,18 @@ CREATE TABLE file (
 CREATE INDEX file_item ON file(item_id);
 CREATE INDEX file_sha ON file(sha256);
 
+-- Large uploads in progress. Parts stay under a private key until the whole
+-- file has been checked against its hash.
+CREATE TABLE pending_upload (
+  upload_id  TEXT PRIMARY KEY,
+  object_key TEXT NOT NULL,
+  owner      TEXT NOT NULL,
+  sha256     TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 -- Proof that someone sent these bytes. A hash alone never unlocks a file.
 CREATE TABLE upload_proof (
   sha256     TEXT NOT NULL,
@@ -278,7 +292,7 @@ CREATE TABLE voice (
   access      TEXT NOT NULL DEFAULT 'stewards'
               CHECK (access IN ('public', 'circle', 'stewards')),
   circle_id   TEXT REFERENCES circle(id) ON DELETE SET NULL,
-  status      TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  status      TEXT NOT NULL DEFAULT 'review' CHECK (status IN ('draft', 'review', 'published')),
   created_by  TEXT REFERENCES member(id) ON DELETE SET NULL,
   created_at  INTEGER NOT NULL
 );
@@ -294,6 +308,7 @@ CREATE TABLE finding (
   note          TEXT NOT NULL DEFAULT '',
   status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published')),
   created_by    TEXT REFERENCES member(id) ON DELETE SET NULL,
+  submitted_by  TEXT REFERENCES member(id) ON DELETE SET NULL,
   reviewed_by   TEXT REFERENCES member(id) ON DELETE SET NULL,
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL
@@ -324,7 +339,8 @@ CREATE TABLE person (
   access        TEXT NOT NULL DEFAULT 'stewards'
                 CHECK (access IN ('public', 'circle', 'stewards')),
   circle_id     TEXT REFERENCES circle(id) ON DELETE SET NULL,
-  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published')),
+  submitted_by  TEXT REFERENCES member(id) ON DELETE SET NULL,
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL
 );

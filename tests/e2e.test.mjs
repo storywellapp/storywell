@@ -2,9 +2,10 @@
 // the product makes. Run with `npm run test:e2e`.
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -316,11 +317,22 @@ test('contributors: can add drafts, cannot publish or see other drafts', async (
 	await contributor.form(`/desk/items/${mine.id}?/submit`, YES);
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${mine.id}'`)[0].status, 'review');
 	const approve = await contributor.form(`/desk/items/${mine.id}?/approve`);
-	assert.equal(approve.type, 'failure');
+	assert.notEqual(approve.type, 'success');
 	const edit = await contributor.form(`/desk/items/${mine.id}?/save`, { title: 'Changed after handing over' });
-	assert.equal(edit.type, 'failure');
+	assert.notEqual(edit.type, 'success');
 	const access = await contributor.form(`/desk/items/${mine.id}?/access`, { record_access: 'public', file_access: 'public' });
-	assert.equal(access.type, 'failure');
+	assert.notEqual(access.type, 'success');
+});
+
+test('contributors: lose access once they hand work over', async () => {
+	const { id, accession } = await createDraft(contributor, 'Handed over');
+	const [{ id: file }] = sql(`SELECT id FROM file WHERE item_id = '${id}' AND role = 'original'`);
+	assert.equal((await contributor.text(`/file/${file}/x`)).status, 200, 'their own draft');
+	await contributor.form(`/desk/items/${id}?/submit`, YES);
+	assert.equal((await contributor.text(`/i/${accession}`)).status, 404);
+	assert.equal((await contributor.text(`/i/${accession}/text`)).status, 404);
+	assert.equal((await contributor.text(`/file/${file}/x`)).status, 404);
+	assert.equal((await contributor.text(`/desk/items/${id}`)).status, 404);
 });
 
 test('stewards: of one collection have no reach into another', async () => {
@@ -331,6 +343,116 @@ test('stewards: of one collection have no reach into another', async () => {
 	assert.notEqual(edit.type, 'success');
 	const invited = await stewardA.form('/desk/people?/invite', { collection: harbor, role: 'steward' });
 	assert.notEqual(invited.type, 'success');
+});
+
+test('review: changing a published item needs a second steward too', async () => {
+	const { id, accession } = await createDraft(stewardA, 'Original words');
+	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
+	await stewardA.form(`/desk/items/${id}?/submit`, YES);
+	await stewardB.form(`/desk/items/${id}?/approve`);
+	assert.equal((await visitor.text(`/i/${accession}`)).status, 200);
+
+	const edit = await stewardA.form(`/desk/items/${id}?/save`, { title: 'Replaced words', kind: 'document', rights: 'CNE', language: 'en' });
+	assert.equal(edit.type, 'success', JSON.stringify(edit.result));
+	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'review');
+	assert.equal((await visitor.text(`/i/${accession}`)).status, 404, 'unreviewed words never reach the public');
+	assert.equal((await stewardA.form(`/desk/items/${id}?/approve`)).type, 'failure');
+	await stewardB.form(`/desk/items/${id}?/approve`);
+	assert.match((await visitor.text(`/i/${accession}`)).body, /Replaced words/);
+});
+
+test('review: a voice needs a second steward', async () => {
+	const { id, accession } = await createDraft(stewardA, 'With a voice');
+	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
+	await stewardA.form(`/desk/items/${id}?/submit`, YES);
+	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardA.form(`/desk/items/${id}?/addVoice`, { body: 'An account from one steward', author: 'Someone' });
+	assert.doesNotMatch((await visitor.text(`/i/${accession}`)).body, /An account from one steward/);
+	const [{ id: voice }] = sql(`SELECT id FROM voice WHERE item_id = '${id}'`);
+	assert.equal((await stewardA.form(`/desk/items/${id}?/approveVoice`, { id: voice })).type, 'failure');
+	assert.equal((await stewardB.form(`/desk/items/${id}?/approveVoice`, { id: voice })).type, 'success');
+	assert.match((await visitor.text(`/i/${accession}`)).body, /An account from one steward/);
+});
+
+test('review: a finding cannot be approved before it is sent, and edits reopen it', async () => {
+	const made = await stewardA.form('/desk/findings', { collection: collectionId, statement: 'A claim to check' });
+	const id = made.result.location.split('/').pop();
+	assert.equal((await stewardB.form(`/desk/findings/${id}?/approve`)).type, 'failure', 'a draft with no sources');
+	const [{ accession }] = sql(`SELECT accession FROM item WHERE title = 'Two people'`);
+	await stewardA.form(`/desk/findings/${id}?/addEvidence`, { accession, support: 'supports' });
+	await stewardA.form(`/desk/findings/${id}?/submit`);
+	assert.equal((await stewardA.form(`/desk/findings/${id}?/approve`)).type, 'failure');
+	assert.equal((await stewardB.form(`/desk/findings/${id}?/approve`)).type, 'success');
+	assert.equal((await visitor.text(`/f/${id}`)).status, 200);
+	await stewardB.form(`/desk/findings/${id}?/save`, { statement: 'A different claim', certainty: 'established' });
+	assert.equal(sql(`SELECT status FROM finding WHERE id = '${id}'`)[0].status, 'review');
+	assert.equal((await visitor.text(`/f/${id}`)).status, 404);
+});
+
+test('review: publishing a person needs a second steward', async () => {
+	const made = await stewardA.form('/desk/names', { collection: collectionId, name: 'Nell Parrish' });
+	const id = made.result.location.split('/').pop();
+	await stewardA.form(`/desk/names/${id}?/save`, { name: 'Nell Parrish', access: 'public' });
+	await stewardA.form(`/desk/names/${id}?/publish`);
+	assert.equal(sql(`SELECT status FROM person WHERE id = '${id}'`)[0].status, 'review');
+	assert.equal((await visitor.text(`/n/${id}`)).status, 404);
+	assert.equal((await stewardA.form(`/desk/names/${id}?/approve`)).type, 'failure');
+	assert.equal((await stewardB.form(`/desk/names/${id}?/approve`)).type, 'success');
+	assert.equal((await visitor.text(`/n/${id}`)).status, 200);
+});
+
+test('accounts: a steward cannot take over someone with access elsewhere', async () => {
+	assert.equal((await stewardA.signIn('confirm')).status, 200);
+	const [{ id: ownerId }] = sql(`SELECT id FROM member WHERE is_owner = 1`);
+	const owner_ = await stewardA.form('/desk/people?/recover', { collection: collectionId, member: ownerId });
+	assert.equal(owner_.type, 'failure', 'not the owner');
+
+	const crossing = new Person('Cora Crossing');
+	invite('crossing', { roles: [{ collectionId, role: 'contributor' }], circles: [families] });
+	await crossing.join('crossing');
+	const [{ id: crossingId }] = sql(`SELECT id FROM member WHERE name = 'Cora Crossing'`);
+	const refused = await stewardA.form('/desk/people?/recover', { collection: collectionId, member: crossingId });
+	assert.equal(refused.type, 'failure', 'not someone with access in another collection');
+
+	const [{ id: contributorId }] = sql(`SELECT id FROM member WHERE name = 'Cal Contributor'`);
+	const allowed = await stewardA.form('/desk/people?/recover', { collection: collectionId, member: contributorId });
+	assert.equal(allowed.type, 'success', 'a person wholly inside this collection');
+});
+
+test('accounts: a stolen session cannot quietly gain power', async () => {
+	const member = (name) => sql(`SELECT id FROM member WHERE name = '${name}'`)[0].id;
+	sql(`UPDATE session SET verified_at = 0 WHERE member_id = '${member('Amara Steward')}'`);
+	const steward = await stewardA.form('/desk/people?/invite', { collection: collectionId, role: 'steward' });
+	assert.equal(steward.type, 'failure', 'making a steward needs a fresh passkey');
+	const recover = await stewardA.form('/desk/people?/recover', { collection: collectionId, member: member('Cal Contributor') });
+	assert.equal(recover.type, 'failure', 'a sign-in link needs a fresh passkey');
+	const device = await stewardA.json('/auth/device', { step: 'options' });
+	assert.equal(device.status, 403, 'a new passkey needs a fresh passkey');
+	assert.equal((await stewardA.signIn('confirm')).status, 200);
+});
+
+test('accounts: removing someone takes back what they set up', async () => {
+	const leaver = new Person('Lee Leaver');
+	invite('leaver', { roles: [{ collectionId, role: 'steward' }] });
+	await leaver.join('leaver');
+	const made = await leaver.form('/desk/people?/invite', { collection: collectionId, role: 'contributor' });
+	const token = made.value.link.split('/').pop();
+	const key = (await leaver.form('/desk/safekeeping?/token', { collection: collectionId })).value.token;
+	assert.equal((await fetch(`${ORIGIN}/api/export/manifest`, { headers: { authorization: `Bearer ${key}` } })).status, 200);
+
+	const [{ id }] = sql(`SELECT id FROM member WHERE name = 'Lee Leaver'`);
+	assert.equal((await stewardB.form('/desk/people?/removeRole', { collection: collectionId, member: id })).type, 'success');
+	assert.equal((await fetch(`${ORIGIN}/api/export/manifest`, { headers: { authorization: `Bearer ${key}` } })).status, 401);
+	const returning = await leaver.json('/auth/join', { step: 'accept', token });
+	assert.equal(returning.status, 410);
+});
+
+test('accounts: an invitation can be cancelled', async () => {
+	const made = await stewardB.form('/desk/people?/invite', { collection: collectionId, role: 'contributor' });
+	const token = made.value.link.split('/').pop();
+	const [{ id }] = sql(`SELECT id FROM invite WHERE token_hash = '${sha256(token)}'`);
+	await stewardB.form('/desk/people?/cancelInvite', { collection: collectionId, id });
+	assert.equal((await new Person('Too Late').join(token)).status, 410);
 });
 
 test('withdrawal: one steward can hide something at once, and search forgets it', async () => {
@@ -443,6 +565,83 @@ test('deposits: the depositor can withdraw with their receipt', async () => {
 	assert.equal(sql(`SELECT status FROM item WHERE title = 'My Thesis'`)[0].status, 'withdrawn');
 	assert.equal(sql(`SELECT status FROM deposit WHERE depositor_name = 'Jordan Researcher'`)[0].status, 'withdrawn');
 	assert.equal((await researcher.text('/receipt/not-a-real-token')).status, 404);
+	const [item] = sql(`SELECT id FROM item WHERE title = 'My Thesis'`);
+	const restored = await stewardA.form(`/desk/items/${item.id}?/restore`);
+	assert.equal(restored.type, 'failure', 'a depositor’s withdrawal stands');
+});
+
+test('uploads: a large file with a false hash never reaches the store', async () => {
+	const bytes = Buffer.alloc(91 * 1024 * 1024, 7);
+	const real = sha256(bytes);
+	const fake = sha256('something else');
+	const start = async (hash) => {
+		const response = await fetch(`${ORIGIN}/desk/api/blob?sha256=${hash}&mime=application/pdf&step=create&size=${bytes.length}`, {
+			method: 'POST',
+			headers: stewardA.headers({ origin: ORIGIN, 'content-type': 'application/json' }),
+			body: '{}'
+		});
+		return response.json();
+	};
+	const send = async (hash) => {
+		const { uploadId } = await start(hash);
+		const parts = [];
+		for (let index = 0, part = 1; index < bytes.length; index += 50 * 1024 * 1024, part++) {
+			const response = await fetch(`${ORIGIN}/desk/api/blob?sha256=${hash}&step=part&part=${part}&uploadId=${encodeURIComponent(uploadId)}`, {
+				method: 'PUT',
+				headers: stewardA.headers({ origin: ORIGIN }),
+				body: bytes.subarray(index, index + 50 * 1024 * 1024)
+			});
+			parts.push(await response.json());
+		}
+		return fetch(`${ORIGIN}/desk/api/blob?sha256=${hash}&step=complete&uploadId=${encodeURIComponent(uploadId)}`, {
+			method: 'POST',
+			headers: stewardA.headers({ origin: ORIGIN, 'content-type': 'application/json' }),
+			body: JSON.stringify({ parts })
+		});
+	};
+	assert.equal((await send(fake)).status, 422, 'the false hash is refused');
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM blob WHERE sha256 = '${fake}'`)[0].n, 0);
+	assert.equal((await send(real)).status, 200);
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM blob WHERE sha256 = '${real}'`)[0].n, 1);
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM pending_upload`)[0].n, 0, 'nothing is left in waiting');
+});
+
+test('uploads: asking to store a file does not reveal whether it is already here', async () => {
+	const [{ sha256: stored }] = sql(`SELECT sha256 FROM file WHERE id = 'demofile000000000090'`);
+	const ask = (hash) => fetch(`${ORIGIN}/desk/api/blob?sha256=${hash}&mime=text/plain&step=create&size=${100 * 1024 * 1024}`, {
+		method: 'POST',
+		headers: stewardA.headers({ origin: ORIGIN, 'content-type': 'application/json' }),
+		body: '{}'
+	});
+	const present = await ask(stored);
+	const absent = await ask(sha256('never stored'));
+	assert.equal(present.status, absent.status);
+	assert.equal(present.status, 200);
+	sql('DELETE FROM pending_upload');
+});
+
+test('uploads: another person cannot add to someone’s upload', async () => {
+	const response = await fetch(`${ORIGIN}/desk/api/blob?sha256=${sha256('x')}&mime=text/plain&step=create&size=${100 * 1024 * 1024}`, {
+		method: 'POST',
+		headers: stewardA.headers({ origin: ORIGIN, 'content-type': 'application/json' }),
+		body: '{}'
+	});
+	const { uploadId } = await response.json();
+	const other = await fetch(`${ORIGIN}/desk/api/blob?sha256=${sha256('x')}&step=part&part=1&uploadId=${encodeURIComponent(uploadId)}`, {
+		method: 'PUT',
+		headers: stewardB.headers({ origin: ORIGIN }),
+		body: Buffer.from('intruding')
+	});
+	assert.equal(other.status, 404);
+	sql('DELETE FROM pending_upload');
+});
+
+test('deposits: a link has a total size limit', async () => {
+	const made = await stewardA.form('/desk/deposits?/create', { collection: collectionId, label: 'Limited', days: '1', uses: '5' });
+	const token = made.value.link.split('/').pop();
+	sql(`UPDATE deposit_link SET bytes_received = ${10 * 1024 * 1024 * 1024} WHERE token_hash = '${sha256(token)}'`);
+	const blocked = await upload(new Person('Filler'), Buffer.from('more bytes'), 'text/plain', `/deposit/${token}/upload`);
+	assert.equal(blocked.status, 413);
 });
 
 test('requests: a visitor can ask, and script-filled traps are ignored', async () => {
@@ -484,8 +683,38 @@ test('names: living people are never public', async () => {
 	assert.doesNotMatch((await visitor.text('/c/harbor-street-mill/names')).body, /Dorothea Odom/);
 });
 
+test('names: what a closed file says does not reach the public', async () => {
+	const person = 'leakperson0000000001';
+	sql(`INSERT INTO person (id, collection_id, name, access, status, created_at, updated_at) VALUES ('${person}', '${harbor}', 'Lena Probe', 'public', 'published', 0, 0)`);
+	sql(`INSERT INTO mention (id, person_id, item_id, page, as_written, note) VALUES ('leakmention1', '${person}', 'demoitem000000000092', 3, 'SENTINEL-TITLE-WRITTEN', 'SENTINEL-TITLE-NOTE')`);
+	sql(`INSERT INTO mention (id, person_id, item_id, page, as_written) VALUES ('leakmention2', '${person}', 'demoitem000000000090', 1, 'x')`);
+	for (const path of [`/n/${person}`, `/n/${person}/__data.json`, '/i/HS-0092', '/i/HS-0092/__data.json']) {
+		assert.doesNotMatch((await visitor.text(path)).body, SENTINELS, path);
+	}
+	const list = await visitor.text('/c/harbor-street-mill/names/__data.json');
+	assert.match((await visitor.text(`/n/${person}`)).body, /Public record with a closed file/);
+	assert.doesNotMatch((await visitor.text(`/n/${person}`)).body, /HS-0090/);
+	assert.equal(list.status, 200);
+	sql(`DELETE FROM person WHERE id = '${person}'`);
+});
+
+test('feeds: an unlisted collection stays out of machine-readable feeds', async () => {
+	sql(`UPDATE collection SET listed = 0 WHERE id = '${harbor}'`);
+	assert.doesNotMatch((await visitor.text('/oai?verb=ListRecords&metadataPrefix=oai_dc')).body, /harbor-street-mill/);
+	assert.doesNotMatch((await visitor.text('/sitemap.xml')).body, /HS-0001/);
+	sql(`UPDATE collection SET listed = 1 WHERE id = '${harbor}'`);
+});
+
+test('collections: an owner setting one up for others does not see inside it', async () => {
+	const made = await owner.form('/desk/settings?/newCollection', { title: 'Held For Others', prefix: 'HFO' });
+	assert.equal(made.type, 'success', JSON.stringify(made.result));
+	assert.match(made.value.link, /\/join\//);
+	const [{ n }] = sql(`SELECT COUNT(*) AS n FROM collection_role JOIN collection ON collection.id = collection_role.collection_id WHERE collection.slug = 'held-for-others'`);
+	assert.equal(n, 0, 'the owner holds no role');
+});
+
 test('findings: evidence from a closed file does not show its quote', async () => {
-	const [{ id }] = sql(`SELECT id FROM finding LIMIT 1`);
+	const [{ id }] = sql(`SELECT id FROM finding WHERE collection_id = '${harbor}' AND status = 'published' LIMIT 1`);
 	sql(`INSERT INTO evidence (id, finding_id, item_id, page, quote, support) VALUES ('leaktest', '${id}', 'demoitem000000000092', 1, 'SENTINELQUOTE', 'supports')`);
 	sql(`INSERT INTO evidence (id, finding_id, item_id, page, quote, support) VALUES ('leaktest2', '${id}', 'demoitem000000000090', 1, 'SENTINELQUOTE', 'supports')`);
 	const page = await visitor.text(`/f/${id}`);
@@ -622,9 +851,27 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 	}
 });
 
+test('export tool: a hostile server cannot choose where files land', async () => {
+	const server = createServer((request, response) => {
+		response.setHeader('content-type', 'application/json');
+		response.end(JSON.stringify({ collection: { title: 'x' }, items: [], findings: [], people: [], events: [], files: [{ sha256: '../../../escape', mime: 'text/plain' }] }));
+	});
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const folder = mkdtempSync(join(tmpdir(), 'storywell-hostile-'));
+	// Not spawnSync: that would freeze the server this test is running.
+	const child = spawn('node', ['bin/storywell.mjs', 'export', '--from', `http://127.0.0.1:${server.address().port}`, '--key', 'k', '--to', folder]);
+	let stderr = '';
+	child.stderr.on('data', (chunk) => (stderr += chunk));
+	const status = await new Promise((resolve) => child.on('close', resolve));
+	server.close();
+	rmSync(folder, { recursive: true, force: true });
+	assert.equal(status, 1);
+	assert.match(stderr, /not a fingerprint/);
+});
+
 test('safekeeping: damaged files are found', async () => {
 	const check = await stewardA.form('/desk/safekeeping?/check', { collection: collectionId });
 	assert.equal(check.type, 'success', JSON.stringify(check.result));
-	assert.equal(check.value.result.failed.length, 0);
+	assert.equal(check.value.result.failed, 0);
 	assert.ok(check.value.result.checked > 0);
 });
