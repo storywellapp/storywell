@@ -65,7 +65,7 @@ async function exportArchive({ from, key, to }) {
 	}
 	const origin = from.replace(/\/$/, '');
 	const headers = { Authorization: `Bearer ${key}` };
-	console.log(`Reading the catalogue from ${origin}`);
+	console.log(`Reading the catalog from ${origin}`);
 	const response = await fetch(`${origin}/api/export/manifest`, { headers });
 	if (!response.ok) throw new Error(`The archive said no (${response.status}). The key may have expired.`);
 	const manifest = await response.json();

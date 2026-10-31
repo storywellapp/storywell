@@ -32,7 +32,7 @@ It was built with a real need in mind: a descendants' coalition receiving theses
 1. **The community decides.** The person who runs the software gets no special view.
 2. **Private until someone says otherwise.** Everything starts hidden.
 3. **Ask first.** What a depositor agrees to is enforced, and they can withdraw.
-4. **Two people, not one.** Publishing takes two stewards. Hiding takes one.
+4. **Publishing takes two people.** Hiding something takes one, so that protecting someone never has to wait.
 5. **Show your work.** Every finding links to its evidence. Doubts stay visible.
 6. **Words can do harm.** Stewards can warn readers and describe things respectfully, while keeping original wording for accuracy.
 7. **Keep it for the long term.** Files are checked for damage and kept in open formats.
@@ -76,7 +76,7 @@ Open <http://localhost:8833>, set up with the key from `.dev.vars`, then run `np
 ## How it is built
 
 - **SvelteKit** on **Cloudflare Workers**, so there is no server to patch
-- **D1** for the catalogue and full-text search
+- **D1** for the catalog and full-text search
 - **R2** for files, stored privately by their SHA-256 fingerprint
 - **Passkeys** for sign-in. No passwords, and no email service to set up
 - Very few dependencies, on purpose. Archives need to outlast their software
@@ -90,14 +90,12 @@ npx storywell export --from https://your-archive --key YOUR-KEY --to ./my-archiv
 npx storywell verify ./my-archive
 ```
 
-This writes every file, the catalogue as CSV and JSON, and the full history, in the BagIt format libraries use. It needs nothing from Storywell to be read.
+This writes every file, the catalog as CSV and JSON, and the full history, in the BagIt format libraries use. It needs nothing from Storywell to be read.
 
 ## What is not here yet
 
-Being plain about the gaps:
-
 - Reading text from scanned images. Scans are stored and shown, and stewards can type or paste their text, but nothing recognizes it for you yet. Run [OCRmyPDF](https://ocrmypdf.readthedocs.io/) first if you can
-- Importing a whole catalogue from a spreadsheet
+- Importing a whole catalog from a spreadsheet
 - Search by meaning, and AI help with cataloguing. Both will be opt-in
 - Maps, IIIF, and a translated interface
 - Email alerts. Stewards check the Queue

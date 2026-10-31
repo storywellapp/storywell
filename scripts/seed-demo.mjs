@@ -91,7 +91,7 @@ const proxy = REMOTE
 
 const firstMember = 'SELECT id FROM member ORDER BY created_at LIMIT 1';
 const steward = REMOTE
-	? JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--json', '--command', firstMember], { encoding: 'utf8' }))[0]?.results?.[0]?.id ?? null
+	? JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--json', '--command', firstMember, ...options], { encoding: 'utf8' }))[0]?.results?.[0]?.id ?? null
 	: ((await proxy.env.DB.prepare(firstMember).first())?.id ?? null);
 
 const collection = 'democollection000001';
@@ -414,13 +414,13 @@ if (proxy) {
 } else {
 	const file = join(dir, 'seed.sql');
 	writeFileSync(file, sql.join('\n') + '\n');
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file], { stdio: ['ignore', 'ignore', 'inherit'] });
+	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 	const bucket = process.env.R2_BUCKET;
 	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to seed a remote archive.');
 	for (const blob of blobs) {
 		execFileSync(
 			'npx',
-			['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote'],
+			['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options],
 			{ stdio: ['ignore', 'ignore', 'inherit'] }
 		);
 	}

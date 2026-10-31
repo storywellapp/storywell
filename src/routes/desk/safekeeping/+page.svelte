@@ -70,7 +70,7 @@
 <section class="ledger">
 	<div class="margin label">Make a copy</div>
 	<div class="body">
-		<p class="muted">This gives you everything, in the standard BagIt format, in a folder on your computer: files, catalogue, findings, names and history. It includes restricted material, so keep it safe.</p>
+		<p class="muted">This gives you everything, in the standard BagIt format, in a folder on your computer: files, catalog, findings, names and history. It includes restricted material, so keep it safe.</p>
 		{#if form?.token}
 			<p>Run this on your computer. The key works for 24 hours.</p>
 			<pre><code>npx storywell export --from {form.origin} --key {form.token} --to ./{data.active?.prefix.toLowerCase()}-archive</code></pre>

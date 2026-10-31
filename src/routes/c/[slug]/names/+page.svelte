@@ -16,7 +16,7 @@
 			<input id="name" name="q" type="search" value={data.query} placeholder="Search for a name" />
 			<button class="btn quiet">Search</button>
 		</form>
-		<p class="muted small">A matching name is a lead, not proof of a family connection.</p>
+		<p class="muted small">A matching name is a lead. It does not prove a family connection.</p>
 	</header>
 
 	{#if data.query}

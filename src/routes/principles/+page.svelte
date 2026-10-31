@@ -6,7 +6,7 @@
 		['The community decides', 'The people closest to these records decide how they are kept and shown. Stewards answer to them, and the person who runs the software gets no special view.'],
 		['Private until someone says otherwise', 'Everything starts hidden. Nothing becomes public by accident or by default.'],
 		['Ask first', 'People who give material say how it can be used, and those choices are kept with it. They can change their minds at any time.'],
-		['Two people, not one', 'Publishing takes a second steward. Hiding something takes only one, because safety should not wait.'],
+		['Publishing takes two people', 'A second steward must approve anything before it goes live. Hiding something takes only one, so that protecting someone never has to wait.'],
 		['Show your work', 'Every finding links to its evidence and says how sure the stewards are. Doubts stay visible.'],
 		['Words can do harm', 'Old records carry the language of their time. Stewards can warn readers, describe things in respectful terms, and keep the original wording for accuracy.'],
 		['Keep it for the long term', 'Files are stored by their fingerprint and checked for damage. They stay in plain, open formats that outlast any software.'],

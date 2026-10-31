@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you. Storywell exists for communities with few resources, so simple, durable and well-tested beats clever.
+Thank you. Storywell exists for communities with few resources, so we favor simple, tested code over clever code.
 
 ## Getting started
 

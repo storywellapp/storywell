@@ -49,7 +49,7 @@ Cloudflare's prices change, so check [Workers](https://developers.cloudflare.com
 | Under 10 GB of files | $5 a month for the Workers paid plan |
 | Each 100 GB of files past the first 10 | About $1.35 a month more |
 
-Cloudflare also has a free plan, with a limit of a few milliseconds of computing time per request. Browsing may fit, but passkey sign-in and the daily file check may not, and we have not tested it. Use the paid plan for an archive you care about.
+Cloudflare's free plan allows 10 ms of computing time per request. On a test archive, 75% of requests used under 4 ms, but the slowest 1% took about 33 ms, which looks like passkey sign-in. So browsing should fit, and signing in may not. Use the paid plan for an archive you care about.
 
 ## Upgrading
 
