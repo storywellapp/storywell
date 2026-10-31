@@ -1,0 +1,74 @@
+import { error, redirect } from '@sveltejs/kit';
+import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
+import { env as bindings } from 'cloudflare:workers';
+import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
+import { readSession, sessionCookieName } from '#lib/server/auth.ts';
+import { loadSite } from '#lib/server/site.ts';
+
+const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
+const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
+
+function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
+	const headers = response.headers;
+	headers.set('X-Content-Type-Options', 'nosniff');
+	headers.set('Referrer-Policy', 'same-origin');
+	headers.set('X-Frame-Options', 'DENY');
+	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+	headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+	headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), browsing-topics=()');
+	if (url.protocol === 'https:') {
+		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+	}
+	if (signedIn) headers.set('Cache-Control', 'private, no-store');
+}
+
+export const handle: Handle = async ({ event, resolve }) => {
+	const env = bindings as unknown as Env;
+	const { url, request, cookies } = event;
+	const db = env.DB;
+	event.locals.env = env;
+	event.locals.db = db;
+	event.locals.site = await loadSite(db);
+	event.locals.viewer = ANONYMOUS;
+	event.locals.sessionHash = null;
+	event.locals.sessionVerifiedAt = null;
+
+	// Passkey and upload routes take JSON, which SvelteKit's form check does not cover.
+	const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+	if (unsafe && JSON_ROUTES.some((route) => url.pathname.startsWith(route))) {
+		const origin = request.headers.get('origin');
+		if (origin && origin !== url.origin && origin !== env.PUBLIC_ORIGIN) {
+			error(403, 'This request came from another site.');
+		}
+	}
+
+	if (!event.locals.site.ready && !OPEN_DURING_SETUP.some((path) => url.pathname.startsWith(path))) {
+		redirect(303, '/setup');
+	}
+
+	const session = await readSession(db, cookies.get(sessionCookieName(url)));
+	if (session) {
+		const viewer = await loadViewer(db, session.memberId);
+		if (viewer) {
+			event.locals.viewer = viewer;
+			event.locals.sessionHash = session.hash;
+			event.locals.sessionVerifiedAt = session.verifiedAt;
+		}
+	}
+
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%sw.accent%', event.locals.site.accent)
+	});
+
+	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null);
+	if (env.DEMO_MODE === '1') response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+	return response;
+};
+
+export const handleError: HandleServerError = ({ kind, error }) => {
+	if (kind === 'framework' && error.status === 404) return { message: 'We could not find that.' };
+	if (kind === 'unknown') {
+		console.error(error);
+		return { message: 'Something went wrong on our side. Please try again.' };
+	}
+};

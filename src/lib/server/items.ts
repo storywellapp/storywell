@@ -1,0 +1,474 @@
+import { recordClause, fileClause, type Viewer } from './access.ts';
+import { all, newId, one, run, stmt } from './db.ts';
+import { record } from './audit.ts';
+import { blobKey, cleanFileName } from './files.ts';
+
+export interface ItemRow {
+	id: string;
+	collection_id: string;
+	accession: string;
+	title: string;
+	title_as_found: string;
+	kind: string;
+	summary: string;
+	description: string;
+	creator: string;
+	publisher: string;
+	date_text: string;
+	date_sort: number | null;
+	language: string;
+	place: string;
+	source: string;
+	source_url: string;
+	rights: string;
+	rights_holder: string;
+	rights_note: string;
+	content_note: string;
+	status: 'draft' | 'review' | 'published' | 'withdrawn';
+	record_access: 'public' | 'circle' | 'stewards';
+	file_access: 'public' | 'circle' | 'stewards' | 'none';
+	ai_allowed: number;
+	deposit_id: string | null;
+	checklist: string;
+	thumb_file_id: string | null;
+	created_by: string | null;
+	submitted_by: string | null;
+	reviewed_by: string | null;
+	created_at: number;
+	updated_at: number;
+	published_at: number | null;
+	withdrawn_at: number | null;
+	withdrawn_by: string | null;
+	tombstone: string;
+}
+
+export interface ListedItem {
+	id: string;
+	accession: string;
+	title: string;
+	kind: string;
+	summary: string;
+	creator: string;
+	date_text: string;
+	date_sort: number | null;
+	status: string;
+	thumb: string | null;
+	collection_id: string;
+	collection_slug: string;
+	collection_title: string;
+}
+
+export interface ListOptions {
+	collectionId?: string;
+	kind?: string;
+	subject?: string;
+	decadeStart?: number;
+	order?: 'date' | 'added' | 'title';
+	limit?: number;
+	offset?: number;
+}
+
+/** Items this viewer may see. Thumbnails count as files, so they follow file access. */
+export async function listItems(db: D1Database, viewer: Viewer, options: ListOptions = {}) {
+	const record = recordClause(viewer, 'item');
+	const file = fileClause(viewer, 'item');
+	const where: string[] = [record.sql, "item.status = 'published'"];
+	const params: (string | number | null)[] = [...file.params, ...record.params];
+	if (options.collectionId) {
+		where.push('item.collection_id = ?');
+		params.push(options.collectionId);
+	}
+	if (options.kind) {
+		where.push('item.kind = ?');
+		params.push(options.kind);
+	}
+	if (options.subject) {
+		where.push('EXISTS (SELECT 1 FROM item_subject s WHERE s.item_id = item.id AND s.subject = ?)');
+		params.push(options.subject);
+	}
+	if (options.decadeStart !== undefined) {
+		where.push('item.date_sort >= ? AND item.date_sort < ?');
+		params.push(options.decadeStart * 10000, (options.decadeStart + 10) * 10000);
+	}
+	const order = {
+		date: 'item.date_sort IS NULL, item.date_sort, item.accession',
+		added: 'item.published_at DESC',
+		title: 'item.title COLLATE NOCASE'
+	}[options.order ?? 'date'];
+	params.push(options.limit ?? 60, options.offset ?? 0);
+	return all<ListedItem>(
+		db,
+		`SELECT item.id, item.accession, item.title, item.kind, item.summary, item.creator,
+			item.date_text, item.date_sort, item.status, item.collection_id,
+			collection.slug AS collection_slug, collection.title AS collection_title,
+			CASE WHEN ${file.sql} THEN item.thumb_file_id END AS thumb
+		 FROM item JOIN collection ON collection.id = item.collection_id
+		 WHERE ${where.join(' AND ')}
+		 ORDER BY ${order} LIMIT ? OFFSET ?`,
+		params
+	);
+}
+
+export async function countItems(db: D1Database, viewer: Viewer, collectionId: string): Promise<number> {
+	const clause = recordClause(viewer, 'item');
+	const row = await one<{ n: number }>(
+		db,
+		`SELECT COUNT(*) AS n FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`,
+		[...clause.params, collectionId]
+	);
+	return row?.n ?? 0;
+}
+
+export async function facets(db: D1Database, viewer: Viewer, collectionId: string) {
+	const clause = recordClause(viewer, 'item');
+	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`;
+	const params = [...clause.params, collectionId];
+	const [kinds, subjects, decades] = await Promise.all([
+		all<{ kind: string; n: number }>(db, `SELECT item.kind, COUNT(*) AS n ${scope} GROUP BY item.kind ORDER BY n DESC`, params),
+		all<{ subject: string; n: number }>(
+			db,
+			`SELECT s.subject, COUNT(*) AS n FROM item_subject s JOIN item ON item.id = s.item_id
+			 WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?
+			 GROUP BY s.subject ORDER BY n DESC, s.subject LIMIT 30`,
+			params
+		),
+		all<{ decade: number; n: number }>(
+			db,
+			`SELECT (item.date_sort / 100000) * 10 AS decade, COUNT(*) AS n ${scope}
+			 AND item.date_sort IS NOT NULL GROUP BY decade ORDER BY decade`,
+			params
+		)
+	]);
+	return { kinds, subjects, decades };
+}
+
+/** Next permanent number. Numbers are never reused, even after deletion. */
+export async function nextAccession(db: D1Database, collectionId: string): Promise<string> {
+	const row = await one<{ prefix: string; n: number }>(
+		db,
+		`UPDATE collection SET next_number = next_number + 1 WHERE id = ?
+		 RETURNING prefix, next_number - 1 AS n`,
+		[collectionId]
+	);
+	if (!row) throw new Error('Unknown collection');
+	return `${row.prefix}-${String(row.n).padStart(4, '0')}`;
+}
+
+export const EDITABLE_FIELDS = [
+	'title',
+	'title_as_found',
+	'kind',
+	'summary',
+	'description',
+	'creator',
+	'publisher',
+	'date_text',
+	'date_sort',
+	'language',
+	'place',
+	'source',
+	'source_url',
+	'rights',
+	'rights_holder',
+	'rights_note',
+	'content_note',
+	'ai_allowed'
+] as const;
+
+type EditableField = (typeof EDITABLE_FIELDS)[number];
+export type ItemFields = Partial<Record<EditableField, string | number | null>>;
+
+export async function createItem(
+	db: D1Database,
+	options: { collectionId: string; createdBy: string | null; fields: ItemFields; depositId?: string }
+): Promise<{ id: string; accession: string }> {
+	const id = newId();
+	const accession = await nextAccession(db, options.collectionId);
+	const now = Date.now();
+	const entries = Object.entries(options.fields).filter(([key]) =>
+		(EDITABLE_FIELDS as readonly string[]).includes(key)
+	);
+	await run(
+		db,
+		`INSERT INTO item (id, collection_id, accession, created_by, deposit_id, created_at, updated_at
+			${entries.map(([key]) => `, ${key}`).join('')})
+		 VALUES (?, ?, ?, ?, ?, ?, ?${entries.map(() => ', ?').join('')})`,
+		[
+			id,
+			options.collectionId,
+			accession,
+			options.createdBy,
+			options.depositId ?? null,
+			now,
+			now,
+			...entries.map(([, value]) => value ?? null)
+		]
+	);
+	await reindexItem(db, id);
+	return { id, accession };
+}
+
+export async function updateItem(db: D1Database, id: string, fields: ItemFields) {
+	const entries = Object.entries(fields).filter(([key]) =>
+		(EDITABLE_FIELDS as readonly string[]).includes(key)
+	);
+	if (entries.length === 0) return;
+	await run(
+		db,
+		`UPDATE item SET ${entries.map(([key]) => `${key} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+		[...entries.map(([, value]) => value ?? null), Date.now(), id]
+	);
+	await reindexItem(db, id);
+}
+
+export async function setSubjects(db: D1Database, itemId: string, subjects: string[]) {
+	const clean = [...new Set(subjects.map((s) => s.trim()).filter(Boolean))].slice(0, 30);
+	await db.batch([
+		stmt(db, 'DELETE FROM item_subject WHERE item_id = ?', [itemId]),
+		...clean.map((subject) =>
+			stmt(db, 'INSERT INTO item_subject (item_id, subject) VALUES (?, ?)', [itemId, subject])
+		)
+	]);
+	await reindexItem(db, itemId);
+}
+
+/**
+ * Rebuilds the search rows for one item. Record fields are one row, protected
+ * by record access. Each page of text is another, protected by file access.
+ * Withdrawn items leave the index entirely.
+ */
+export async function reindexItem(db: D1Database, itemId: string) {
+	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [itemId]);
+	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
+	if (item && item.status !== 'withdrawn') {
+		const subjects = await all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ?', [itemId]);
+		const body = [
+			item.title_as_found,
+			item.summary,
+			item.description,
+			item.creator,
+			item.publisher,
+			item.place,
+			item.source,
+			item.date_text,
+			item.accession,
+			...subjects.map((s) => s.subject)
+		]
+			.filter(Boolean)
+			.join('\n');
+		statements.push(
+			stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, NULL, 'record', ?, ?)", [
+				itemId,
+				item.title,
+				body
+			])
+		);
+		const passages = await all<{ page: number; body: string }>(
+			db,
+			'SELECT page, body FROM passage WHERE item_id = ? ORDER BY page',
+			[itemId]
+		);
+		for (const passage of passages) {
+			statements.push(
+				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'file', ?, ?)", [
+					itemId,
+					passage.page,
+					item.title,
+					passage.body
+				])
+			);
+		}
+	}
+	// D1 limits how much one batch can hold, so long documents go in groups.
+	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
+}
+
+export interface ChecklistAnswers {
+	rights: boolean;
+	people: boolean;
+	harm: boolean;
+	accuracy: boolean;
+}
+
+const checklistDone = (answers: ChecklistAnswers) =>
+	answers.rights && answers.people && answers.harm && answers.accuracy;
+
+export type PublishResult = { ok: true; status: 'published' | 'review' } | { ok: false; reason: string };
+
+/** Sends an item for review, or publishes it if this collection needs no second person. */
+export async function submitItem(
+	db: D1Database,
+	viewer: Viewer,
+	item: ItemRow,
+	secondReview: boolean,
+	answers: ChecklistAnswers
+): Promise<PublishResult> {
+	if (!checklistDone(answers)) return { ok: false, reason: 'Answer all four questions first.' };
+	const now = Date.now();
+	const steward = viewer.steward.includes(item.collection_id);
+	const status = !secondReview && steward ? 'published' : 'review';
+	await run(
+		db,
+		`UPDATE item SET status = ?, checklist = ?, submitted_by = ?, updated_at = ?,
+			published_at = CASE WHEN ? = 'published' THEN ? ELSE published_at END WHERE id = ?`,
+		[status, JSON.stringify(answers), viewer.memberId, now, status, now, item.id]
+	);
+	await reindexItem(db, item.id);
+	await record(db, {
+		actor: viewer,
+		action: status === 'published' ? 'item.published' : 'item.submitted',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession, checklist: answers }
+	});
+	return { ok: true, status };
+}
+
+/** Publishing takes two people. The person who submitted cannot approve. */
+export async function approveItem(
+	db: D1Database,
+	viewer: Viewer,
+	item: ItemRow,
+	secondReview: boolean
+): Promise<PublishResult> {
+	if (item.status !== 'review') return { ok: false, reason: 'This item is not waiting for review.' };
+	if (secondReview && item.submitted_by === viewer.memberId) {
+		return { ok: false, reason: 'A second steward needs to approve this.' };
+	}
+	const now = Date.now();
+	await run(
+		db,
+		"UPDATE item SET status = 'published', reviewed_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
+		[viewer.memberId, now, now, item.id]
+	);
+	await reindexItem(db, item.id);
+	await record(db, {
+		actor: viewer,
+		action: 'item.published',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession, submitted_by: item.submitted_by }
+	});
+	return { ok: true, status: 'published' };
+}
+
+export async function returnToDraft(db: D1Database, viewer: Viewer, item: ItemRow, note: string) {
+	await run(db, "UPDATE item SET status = 'draft', updated_at = ? WHERE id = ?", [Date.now(), item.id]);
+	await reindexItem(db, item.id);
+	await record(db, {
+		actor: viewer,
+		action: 'item.returned',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession, note }
+	});
+}
+
+/** Hiding is instant and takes one person. Safety does not wait for a second opinion. */
+export async function withdrawItem(db: D1Database, viewer: Viewer, item: ItemRow, tombstone: string) {
+	const now = Date.now();
+	await run(
+		db,
+		"UPDATE item SET status = 'withdrawn', withdrawn_at = ?, withdrawn_by = ?, tombstone = ?, updated_at = ? WHERE id = ?",
+		[now, viewer.memberId, tombstone, now, item.id]
+	);
+	await reindexItem(db, item.id);
+	await record(db, {
+		actor: viewer,
+		action: 'item.withdrawn',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession }
+	});
+}
+
+/** Restored items go back to review. Nothing returns to public view by itself. */
+export async function restoreItem(db: D1Database, viewer: Viewer, item: ItemRow) {
+	await run(db, "UPDATE item SET status = 'review', submitted_by = ?, withdrawn_at = NULL, tombstone = '', updated_at = ? WHERE id = ?", [
+		viewer.memberId,
+		Date.now(),
+		item.id
+	]);
+	await reindexItem(db, item.id);
+	await record(db, {
+		actor: viewer,
+		action: 'item.restored',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession }
+	});
+}
+
+/** Removes the record and its bytes. The history keeps only the number and the hashes. */
+export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow) {
+	const db = env.DB;
+	const files = await all<{ sha256: string }>(db, 'SELECT sha256 FROM file WHERE item_id = ?', [item.id]);
+	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
+	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
+	for (const { sha256 } of files) {
+		const used = await one(db, 'SELECT 1 FROM file WHERE sha256 = ? LIMIT 1', [sha256]);
+		if (used) continue;
+		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
+		await env.FILES.delete(blobKey(sha256));
+	}
+	await record(db, {
+		actor: viewer,
+		action: 'item.deleted',
+		targetType: 'item',
+		targetId: item.id,
+		collectionId: item.collection_id,
+		detail: { accession: item.accession, sha256: files.map((f) => f.sha256) }
+	});
+}
+
+export interface IncomingFile {
+	sha256: string;
+	name: string;
+	pages?: number | null;
+	textState?: 'none' | 'extracted' | 'transcribed' | 'needs_ocr';
+	passages?: { page: number; body: string }[];
+	thumbSha256?: string | null;
+}
+
+/** Links stored bytes to an item, keeps their text, and picks the thumbnail. */
+export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[]) {
+	let thumbId: string | null = null;
+	for (const [index, file] of files.entries()) {
+		const fileId = newId();
+		const statements = [
+			stmt(
+				db,
+				'INSERT INTO file (id, item_id, sha256, name, pages, text_state, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', index, Date.now()]
+			),
+			...(file.passages ?? [])
+				.filter((passage) => passage.body.trim())
+				.slice(0, 5000)
+				.map((passage) =>
+					stmt(db, 'INSERT INTO passage (id, item_id, file_id, page, body) VALUES (?, ?, ?, ?, ?)', [
+						newId(),
+						itemId,
+						fileId,
+						passage.page,
+						passage.body.slice(0, 50000)
+					])
+				)
+		];
+		for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
+		if (file.thumbSha256 && !thumbId) {
+			thumbId = newId();
+			await run(
+				db,
+				"INSERT INTO file (id, item_id, sha256, name, role, sort, created_at) VALUES (?, ?, ?, 'thumbnail.webp', 'thumb', 999, ?)",
+				[thumbId, itemId, file.thumbSha256, Date.now()]
+			);
+		}
+	}
+	if (thumbId) await run(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [thumbId, itemId]);
+	await reindexItem(db, itemId);
+}

@@ -1,0 +1,113 @@
+<script lang="ts">
+	import type { LayoutProps } from './$types';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+
+	let { data, children }: LayoutProps = $props();
+
+	const links = $derived(
+		[
+			['/desk', 'Queue', data.isSteward],
+			['/desk/add', 'Add', data.canAdd],
+			['/desk/items', 'Items', data.canAdd],
+			['/desk/findings', 'Findings', data.isSteward],
+			['/desk/names', 'Names', data.isSteward],
+			['/desk/deposits', 'Deposits', data.isSteward],
+			['/desk/people', 'People', data.isSteward],
+			['/desk/safekeeping', 'Safekeeping', data.isSteward],
+			['/desk/history', 'History', data.isSteward],
+			['/desk/settings', 'Settings', data.isSteward || data.isOwner]
+		].filter(([, , show]) => show) as [string, string, boolean][]
+	);
+
+	const current = (href: string) =>
+		href === '/desk' ? page.url.pathname === '/desk' : page.url.pathname.startsWith(href);
+
+	function switchTo(event: Event) {
+		goto(`${page.url.pathname}?c=${(event.currentTarget as HTMLSelectElement).value}`, { invalidateAll: true });
+	}
+</script>
+
+<div class="desk">
+	<div class="page deskbar">
+		{#if data.mine.length > 1}
+			<select aria-label="Collection" value={data.active?.id} onchange={switchTo}>
+				{#each data.mine as collection (collection.id)}
+					<option value={collection.id}>{collection.title}</option>
+				{/each}
+			</select>
+		{:else if data.active}
+			<a class="current" href="/c/{data.active.slug}">{data.active.title}</a>
+		{/if}
+		<nav aria-label="Desk">
+			{#each links as [href, label] (href)}
+				<a {href} aria-current={current(href) ? 'page' : undefined}>{label}</a>
+			{/each}
+		</nav>
+	</div>
+	<div class="page work">
+		{#if data.active || page.url.pathname.startsWith('/desk/settings')}
+			{@render children()}
+		{:else}
+			<h1>Your desk</h1>
+			<p class="lede">You run this installation, but you are not a steward of any collection, so you cannot see what is in them.</p>
+			<p><a class="btn" href="/desk/settings">Go to settings</a></p>
+		{/if}
+	</div>
+</div>
+
+<style>
+	.deskbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1.75rem;
+		padding-block: 0.75rem 0;
+		border-bottom: 1px solid var(--rule);
+		max-width: none;
+	}
+	.current {
+		font-family: var(--serif);
+		font-size: 1.1rem;
+		text-decoration: none;
+	}
+	select {
+		width: auto;
+		max-width: 16rem;
+		min-height: 2.2rem;
+		padding-block: 0.1rem;
+		font-family: var(--serif);
+		font-size: 1.05rem;
+		border-color: var(--rule);
+	}
+	nav {
+		display: flex;
+		gap: 1.1rem;
+		overflow-x: auto;
+		scrollbar-width: none;
+		max-width: 100%;
+	}
+	nav a {
+		padding: 0.5rem 0 0.6rem;
+		font-size: 0.96rem;
+		color: var(--ink-2);
+		text-decoration: none;
+		border-bottom: 2px solid transparent;
+		white-space: nowrap;
+	}
+	nav a:hover {
+		color: var(--ink);
+	}
+	nav a[aria-current] {
+		color: var(--ink);
+		border-bottom-color: var(--accent-text);
+	}
+	.work {
+		padding-block: 2rem 2rem;
+		max-width: 72rem;
+	}
+	.work :global(h1) {
+		font-size: clamp(2rem, 4vw, 2.75rem);
+		margin-bottom: 0.5rem;
+	}
+</style>

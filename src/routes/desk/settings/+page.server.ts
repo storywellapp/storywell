@@ -1,0 +1,113 @@
+import { fail } from '@sveltejs/kit';
+import { record } from '#lib/server/audit.ts';
+import { createCollectionStatements, slugify, type CollectionRow } from '#lib/server/collections.ts';
+import { newId, one, run, sha256Hex } from '#lib/server/db.ts';
+import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
+import { saveSetting, validAccent } from '#lib/server/site.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ parent, locals }) => {
+	const { active, isSteward } = await parent();
+	const [collection, agreement] =
+		active && isSteward
+			? await Promise.all([
+					one<CollectionRow>(locals.db, 'SELECT * FROM collection WHERE id = ?', [active.id]),
+					one<{ version: number; body: string }>(
+						locals.db,
+						'SELECT version, body FROM agreement WHERE collection_id = ? ORDER BY version DESC LIMIT 1',
+						[active.id]
+					)
+				])
+			: [null, null];
+	return { collection, agreement };
+};
+
+export const actions: Actions = {
+	collection: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const title = text(form, 'title', 160);
+		if (!title) return fail(400, { problem: 'A collection needs a title.' });
+		const db = event.locals.db;
+		const before = await one<CollectionRow>(db, 'SELECT second_review FROM collection WHERE id = ?', [id]);
+		const secondReview = form.get('second_review') === 'on' ? 1 : 0;
+		await run(
+			db,
+			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ? WHERE id = ?',
+			[
+				title,
+				text(form, 'summary', 400),
+				text(form, 'statement', 8000),
+				text(form, 'language_note', 4000),
+				form.get('listed') === 'on' ? 1 : 0,
+				secondReview,
+				id
+			]
+		);
+		await record(db, {
+			actor: viewer,
+			action: 'collection.edited',
+			collectionId: id,
+			// Turning off second review is the kind of change people should be able to find.
+			detail: before?.second_review !== secondReview ? { second_review: secondReview } : {}
+		});
+		return { saved: true };
+	},
+	agreement: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const body = text(form, 'body', 12000);
+		if (!body) return fail(400, { problem: 'The agreement cannot be empty.' });
+		const db = event.locals.db;
+		const latest = await one<{ version: number }>(db, 'SELECT MAX(version) AS version FROM agreement WHERE collection_id = ?', [id]);
+		const version = (latest?.version ?? 0) + 1;
+		// Old versions are kept, because past deposits were made under them.
+		await run(db, 'INSERT INTO agreement (id, collection_id, version, body, body_hash, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+			newId(),
+			id,
+			version,
+			body,
+			await sha256Hex(body),
+			viewer.memberId,
+			Date.now()
+		]);
+		await record(event.locals.db, { actor: viewer, action: 'agreement.updated', collectionId: id, detail: { version } });
+		return { saved: true };
+	},
+	site: async (event) => {
+		const viewer = requireOwner(event);
+		const form = await event.request.formData();
+		const db = event.locals.db;
+		const name = text(form, 'name', 120);
+		if (!name) return fail(400, { problem: 'The archive needs a name.' });
+		await saveSetting(db, 'name', name);
+		await saveSetting(db, 'tagline', text(form, 'tagline', 300));
+		await saveSetting(db, 'contact', text(form, 'contact', 200));
+		await saveSetting(db, 'ai_crawlers', form.get('ai_crawlers') === 'on' ? '1' : '0');
+		const accent = validAccent(text(form, 'accent', 7));
+		if (accent) await saveSetting(db, 'accent', accent);
+		await record(db, { actor: viewer, action: 'archive.settings_changed' });
+		return { saved: true };
+	},
+	newCollection: async (event) => {
+		const viewer = requireOwner(event);
+		const form = await event.request.formData();
+		const title = text(form, 'title', 160);
+		if (!title) return fail(400, { problem: 'Name the collection.' });
+		const db = event.locals.db;
+		if (await one(db, 'SELECT 1 FROM collection WHERE slug = ?', [slugify(title)])) {
+			return fail(400, { problem: 'There is already a collection with that name.' });
+		}
+		const prefix = text(form, 'prefix', 6).toUpperCase().replace(/[^A-Z0-9]/g, '');
+		try {
+			const { id, statements } = await createCollectionStatements(db, { title, prefix, stewardId: viewer.memberId! });
+			await db.batch(statements);
+			await record(db, { actor: viewer, action: 'collection.created', collectionId: id, detail: { title } });
+		} catch {
+			return fail(400, { problem: 'That number prefix is taken. Try another.' });
+		}
+		return { saved: true };
+	}
+};

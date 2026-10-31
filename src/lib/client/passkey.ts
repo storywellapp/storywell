@@ -1,0 +1,50 @@
+import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
+
+export const passkeysSupported = () => browserSupportsWebAuthn();
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+	const response = await fetch(url, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+	const data = (await response.json().catch(() => ({}))) as { message?: string };
+	if (!response.ok) throw new Error(data.message ?? 'Something went wrong. Please try again.');
+	return data as T;
+}
+
+function explain(error: unknown): Error {
+	const name = (error as Error)?.name;
+	if (name === 'NotAllowedError' || name === 'AbortError') {
+		return new Error('That was cancelled, or the time ran out. You can try again.');
+	}
+	return error instanceof Error ? error : new Error('Something went wrong. Please try again.');
+}
+
+/** Runs one create-a-passkey round against `url`, with `body` sent on both steps. */
+export async function createPasskey<T>(url: string, body: Record<string, unknown>): Promise<T> {
+	try {
+		const { options, challengeId } = await post<{ options: never; challengeId: string }>(url, {
+			...body,
+			step: 'options'
+		});
+		const response = await startRegistration({ optionsJSON: options });
+		return await post<T>(url, { ...body, step: 'verify', challengeId, response });
+	} catch (error) {
+		throw explain(error);
+	}
+}
+
+/** Signs in, or re-confirms the person who is already signed in. */
+export async function usePasskey(purpose: 'signin' | 'confirm' = 'signin') {
+	try {
+		const { options, challengeId } = await post<{ options: never; challengeId: string }>('/auth/signin', {
+			step: 'options',
+			purpose
+		});
+		const response = await startAuthentication({ optionsJSON: options });
+		return await post<{ ok: true }>('/auth/signin', { step: 'verify', purpose, challengeId, response });
+	} catch (error) {
+		throw explain(error);
+	}
+}

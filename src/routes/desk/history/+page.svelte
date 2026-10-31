@@ -1,0 +1,71 @@
+<script lang="ts">
+	import type { PageProps } from './$types';
+	import { enhance } from '$app/forms';
+	import { formatMoment } from '#lib/shared/dates.ts';
+
+	let { data, form }: PageProps = $props();
+
+	const accessionOf = (detail: string) => {
+		try {
+			return (JSON.parse(detail) as { accession?: string }).accession ?? '';
+		} catch {
+			return '';
+		}
+	};
+	const words = (action: string) => action.replace('.', ': ').replaceAll('_', ' ');
+</script>
+
+<svelte:head><title>History · Desk</title></svelte:head>
+
+<div class="spread">
+	<h1>History</h1>
+	<form method="POST" action="?/verify" use:enhance>
+		<input type="hidden" name="collection" value={data.active?.id} />
+		<button class="btn quiet">Check it has not been altered</button>
+	</form>
+</div>
+<p class="lede">Everything that happens here is written down and cannot be changed. Each entry is sealed to the one before it.</p>
+
+{#if form?.check}
+	{#if form.check.ok}
+		<p class="notice good" role="status">All {form.check.count} entries in this archive’s history are intact.</p>
+	{:else}
+		<p class="notice" role="alert">The history is broken at entry {form.check.brokenAt}. Someone changed the database directly. Keep your exported copies safe and look into this.</p>
+	{/if}
+{/if}
+
+<div class="scroll-x">
+	<table>
+		<thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
+		<tbody>
+			{#each data.events as event (event.seq)}
+				<tr>
+					<td class="label when">{formatMoment(event.at)}</td>
+					<td>{event.actor_name || 'Someone'}</td>
+					<td>{words(event.action)}</td>
+					<td class="number">{accessionOf(event.detail)}</td>
+				</tr>
+			{:else}
+				<tr><td colspan="4" class="muted">Nothing yet.</td></tr>
+			{/each}
+		</tbody>
+	</table>
+</div>
+{#if data.events.length === 100}
+	<p class="more"><a href="?before={data.events[data.events.length - 1].seq}">Earlier</a></p>
+{/if}
+
+<style>
+	.lede {
+		margin-block: 0.25rem 1.25rem;
+	}
+	.notice {
+		margin-bottom: 1rem;
+	}
+	.when {
+		white-space: nowrap;
+	}
+	.more {
+		margin-top: 1rem;
+	}
+</style>

@@ -1,0 +1,278 @@
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { canContribute, clampFileAccess, isSteward, loadItemCircles, type Access, type FileAccess } from '#lib/server/access.ts';
+import { record } from '#lib/server/audit.ts';
+import { all, newId, one, run, stmt } from '#lib/server/db.ts';
+import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.ts';
+import {
+	approveItem,
+	deleteItemForGood,
+	restoreItem,
+	returnToDraft,
+	setSubjects,
+	submitItem,
+	updateItem,
+	withdrawItem,
+	type ItemRow
+} from '#lib/server/items.ts';
+import { dateSort } from '#lib/shared/dates.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+/** Stewards manage everything. Contributors manage their own drafts. */
+async function loadManaged(event: RequestEvent) {
+	const viewer = requireMember(event);
+	const item = await one<ItemRow>(event.locals.db, 'SELECT * FROM item WHERE id = ?', [event.params.id!]);
+	if (!item) error(404, 'We could not find that.');
+	const steward = isSteward(viewer, item.collection_id);
+	const own = item.created_by === viewer.memberId && canContribute(viewer, item.collection_id);
+	if (!steward && !own) error(404, 'We could not find that.');
+	return { viewer, item, steward };
+}
+
+const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none: 3 };
+
+export const load: PageServerLoad = async (event) => {
+	const { item, steward, viewer } = await loadManaged(event);
+	const db = event.locals.db;
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit] = await Promise.all([
+		one<{ second_review: number; title: string }>(db, 'SELECT second_review, title FROM collection WHERE id = ?', [item.collection_id]),
+		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
+		loadItemCircles(db, item.id),
+		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
+		all<{ id: string; name: string; size: number; mime: string; pages: number | null; text_state: string; sha256: string }>(
+			db,
+			`SELECT file.id, file.name, blob.size, blob.mime, file.pages, file.text_state, file.sha256
+			 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort`,
+			[item.id]
+		),
+		all<{ seq: number; at: number; actor_name: string; action: string }>(
+			db,
+			"SELECT seq, at, actor_name, action FROM event WHERE target_type = 'item' AND target_id = ? ORDER BY seq DESC LIMIT 30",
+			[item.id]
+		),
+		all<{ id: string; author: string; relation: string; body: string; status: string; access: string }>(
+			db,
+			'SELECT id, author, relation, body, status, access FROM voice WHERE item_id = ? ORDER BY created_at',
+			[item.id]
+		),
+		all<{ id: string; name: string; page: number | null; as_written: string; reading: string }>(
+			db,
+			`SELECT mention.id, person.name, mention.page, mention.as_written, mention.reading
+			 FROM mention JOIN person ON person.id = mention.person_id WHERE mention.item_id = ? ORDER BY person.name`,
+			[item.id]
+		),
+		item.deposit_id
+			? one<{ id: string; depositor_name: string; terms: string; status: string }>(
+					db,
+					'SELECT id, depositor_name, terms, status FROM deposit WHERE id = ?',
+					[item.deposit_id]
+				)
+			: Promise.resolve(null)
+	]);
+	return {
+		item,
+		steward,
+		secondReview: collection?.second_review === 1,
+		isSubmitter: item.submitted_by === viewer.memberId,
+		circles,
+		chosen,
+		subjects: subjects.map((s) => s.subject),
+		files,
+		events,
+		voices,
+		mentions,
+		deposit: deposit ? { ...deposit, terms: JSON.parse(deposit.terms) as Record<string, boolean> } : null,
+		canDelete:
+			steward &&
+			item.status === 'withdrawn' &&
+			(collection?.second_review !== 1 || item.withdrawn_by !== viewer.memberId)
+	};
+};
+
+export const actions: Actions = {
+	save: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward && item.status !== 'draft') return fail(403, { problem: 'A steward has this now, so it can no longer be changed here.' });
+		const form = await event.request.formData();
+		const dateText = text(form, 'date_text', 120);
+		const title = text(form, 'title', 300);
+		if (!title) return fail(400, { problem: 'An item needs a title.' });
+		await updateItem(event.locals.db, item.id, {
+			title,
+			title_as_found: text(form, 'title_as_found', 300),
+			kind: text(form, 'kind', 40),
+			summary: text(form, 'summary', 500),
+			description: text(form, 'description', 20000),
+			creator: text(form, 'creator', 300),
+			publisher: text(form, 'publisher', 300),
+			date_text: dateText,
+			date_sort: dateSort(dateText),
+			language: text(form, 'language', 20),
+			place: text(form, 'place', 300),
+			source: text(form, 'source', 500),
+			source_url: /^https?:\/\//.test(text(form, 'source_url', 800)) ? text(form, 'source_url', 800) : '',
+			rights: text(form, 'rights', 20),
+			rights_holder: text(form, 'rights_holder', 300),
+			rights_note: text(form, 'rights_note', 1000),
+			content_note: text(form, 'content_note', 2000)
+		});
+		await setSubjects(event.locals.db, item.id, text(form, 'subjects', 2000).split(','));
+		await record(event.locals.db, {
+			actor: viewer,
+			action: 'item.edited',
+			targetType: 'item',
+			targetId: item.id,
+			collectionId: item.collection_id,
+			detail: { accession: item.accession }
+		});
+		return { saved: true };
+	},
+
+	access: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can change who sees an item.' });
+		const db = event.locals.db;
+		const form = await event.request.formData();
+		const recordAccess = text(form, 'record_access', 20) as Access;
+		const requested = text(form, 'file_access', 20) as FileAccess;
+		if (!['public', 'circle', 'stewards'].includes(recordAccess)) return fail(400, { problem: 'Choose who can find this.' });
+		if (!['public', 'circle', 'stewards', 'none'].includes(requested)) return fail(400, { problem: 'Choose who can open the files.' });
+		const fileAccess = clampFileAccess(recordAccess, requested);
+
+		const known = new Set(
+			(await all<{ id: string }>(db, 'SELECT id FROM circle WHERE collection_id = ?', [item.collection_id])).map((c) => c.id)
+		);
+		const recordCircles = form.getAll('record_circle').map(String).filter((id) => known.has(id));
+		const fileCircles = form.getAll('file_circle').map(String).filter((id) => known.has(id));
+		if (recordAccess === 'circle' && recordCircles.length === 0) return fail(400, { problem: 'Choose at least one circle.' });
+		if (fileAccess === 'circle' && fileCircles.length === 0) return fail(400, { problem: 'Choose at least one circle for the files.' });
+
+		// Showing more to more people goes back through review. Showing less never waits.
+		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+		const widened = ORDER[recordAccess] < ORDER[item.record_access] || ORDER[fileAccess] < ORDER[item.file_access];
+		const backToReview = widened && item.status === 'published' && collection?.second_review === 1;
+
+		await db.batch([
+			stmt(db, 'DELETE FROM item_circle WHERE item_id = ?', [item.id]),
+			stmt(
+				db,
+				`UPDATE item SET record_access = ?, file_access = ?, updated_at = ?,
+					status = CASE WHEN ? = 1 THEN 'review' ELSE status END,
+					submitted_by = CASE WHEN ? = 1 THEN ? ELSE submitted_by END WHERE id = ?`,
+				[recordAccess, fileAccess, Date.now(), backToReview ? 1 : 0, backToReview ? 1 : 0, viewer.memberId, item.id]
+			),
+			...recordCircles.map((id) =>
+				stmt(db, "INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, 'record')", [item.id, id])
+			),
+			...fileCircles.map((id) =>
+				stmt(db, "INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, 'file')", [item.id, id])
+			)
+		]);
+		await record(db, {
+			actor: viewer,
+			action: 'item.access_changed',
+			targetType: 'item',
+			targetId: item.id,
+			collectionId: item.collection_id,
+			detail: { accession: item.accession, record_access: recordAccess, file_access: fileAccess, widened }
+		});
+		return { saved: true, movedToReview: backToReview };
+	},
+
+	submit: async (event) => {
+		const { viewer, item } = await loadManaged(event);
+		if (item.status !== 'draft') return fail(400, { problem: 'This item is not a draft.' });
+		const db = event.locals.db;
+		const form = await event.request.formData();
+		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+		const result = await submitItem(db, viewer, item, collection?.second_review === 1, {
+			rights: form.get('rights') === 'on',
+			people: form.get('people') === 'on',
+			harm: form.get('harm') === 'on',
+			accuracy: form.get('accuracy') === 'on'
+		});
+		if (!result.ok) return fail(400, { problem: result.reason });
+		return { saved: true };
+	},
+
+	approve: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can approve.' });
+		const collection = await one<{ second_review: number }>(event.locals.db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+		const result = await approveItem(event.locals.db, viewer, item, collection?.second_review === 1);
+		if (!result.ok) return fail(400, { problem: result.reason });
+		return { saved: true };
+	},
+
+	sendBack: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can do this.' });
+		const form = await event.request.formData();
+		await returnToDraft(event.locals.db, viewer, item, text(form, 'note', 1000));
+		return { saved: true };
+	},
+
+	withdraw: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can withdraw.' });
+		const form = await event.request.formData();
+		await withdrawItem(event.locals.db, viewer, item, text(form, 'tombstone', 1000));
+		return { saved: true };
+	},
+
+	restore: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can restore.' });
+		await restoreItem(event.locals.db, viewer, item);
+		return { saved: true };
+	},
+
+	addVoice: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can add voices.' });
+		const form = await event.request.formData();
+		const body = text(form, 'body', 8000);
+		const author = text(form, 'author', 200);
+		if (!body || !author) return fail(400, { problem: 'A voice needs words and a name.' });
+		await run(
+			event.locals.db,
+			`INSERT INTO voice (id, item_id, author, relation, body, access, status, created_by, created_at)
+			 VALUES (?, ?, ?, ?, ?, 'public', 'published', ?, ?)`,
+			[newId(), item.id, author, text(form, 'relation', 200), body, viewer.memberId, Date.now()]
+		);
+		await record(event.locals.db, {
+			actor: viewer,
+			action: 'voice.added',
+			targetType: 'item',
+			targetId: item.id,
+			collectionId: item.collection_id
+		});
+		return { saved: true };
+	},
+
+	removeVoice: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can remove voices.' });
+		const form = await event.request.formData();
+		await run(event.locals.db, 'DELETE FROM voice WHERE id = ? AND item_id = ?', [text(form, 'id', 40), item.id]);
+		await record(event.locals.db, {
+			actor: viewer,
+			action: 'voice.removed',
+			targetType: 'item',
+			targetId: item.id,
+			collectionId: item.collection_id
+		});
+		return { saved: true };
+	},
+
+	destroy: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward || item.status !== 'withdrawn') return fail(403, { problem: 'Withdraw this item first.' });
+		const collection = await one<{ second_review: number }>(event.locals.db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+		if (collection?.second_review === 1 && item.withdrawn_by === viewer.memberId) {
+			return fail(403, { problem: 'A second steward needs to do this.' });
+		}
+		if (!hasRecentConfirmation(event)) return fail(403, { needsConfirm: true, problem: 'Please confirm with your passkey.' });
+		await deleteItemForGood(event.locals.env, viewer, item);
+		redirect(303, '/desk/items');
+	}
+};
