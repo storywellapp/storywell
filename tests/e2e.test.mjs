@@ -412,6 +412,17 @@ test('deposits: a researcher can share work with no account', async () => {
 	assert.match(deposit.agreement_hash, /^[0-9a-f]{64}$/, 'the exact text they agreed to is recorded');
 });
 
+test('deposits: what the depositor agreed to limits what stewards can do', async () => {
+	const [item] = sql(`SELECT id FROM item WHERE title = 'My Thesis'`);
+	const download = await stewardA.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'public' });
+	assert.equal(download.type, 'failure', 'they said no to downloads');
+	const allowed = await stewardA.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'stewards' });
+	assert.equal(allowed.type, 'success', JSON.stringify(allowed.result));
+	const search = await stewardA.form(`/desk/items/${item.id}?/transcribe`, { file: sql(`SELECT id FROM file WHERE item_id = '${item.id}'`)[0].id, page: '1', body: 'words' });
+	assert.equal(search.type, 'failure', 'they said no to text search');
+	await stewardA.form(`/desk/items/${item.id}?/access`, { record_access: 'stewards', file_access: 'stewards' });
+});
+
 test('deposits: a link stops working when it is used up', async () => {
 	const later = new Person('Later');
 	assert.match((await later.text(`/deposit/${depositToken}`)).body, /This link has ended/);
@@ -445,6 +456,19 @@ test('requests: a visitor can ask, and script-filled traps are ignored', async (
 	assert.equal(sql('SELECT COUNT(*) AS n FROM request')[0].n, before + 1);
 	const hidden = await visitor.form('/ask', { item: 'HS-0090', kind: 'access', body: 'probing' });
 	assert.notEqual(hidden.type, 'success', 'asking about a hidden item must not work');
+});
+
+test('transcription: typed text becomes searchable, and follows file access', async () => {
+	const { id, accession } = await createDraft(stewardA, 'A scanned page');
+	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'stewards' });
+	const [{ id: file }] = sql(`SELECT id FROM file WHERE item_id = '${id}' AND role = 'original'`);
+	const saved = await stewardA.form(`/desk/items/${id}?/transcribe`, { file, page: '2', body: 'Ferrymen of the upper crossing' });
+	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
+	await stewardA.form(`/desk/items/${id}?/submit`, YES);
+	await stewardB.form(`/desk/items/${id}?/approve`);
+	assert.equal((await visitor.text(`/i/${accession}`)).status, 200);
+	assert.doesNotMatch((await visitor.text('/search?q=Ferrymen')).body, /href="\/i\//, 'closed files stay out of search');
+	assert.match((await stewardA.text('/search?q=Ferrymen')).body, /upper crossing/);
 });
 
 test('names: a search finds spelling variants and warns that a match is a lead', async () => {

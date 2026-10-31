@@ -174,7 +174,7 @@
 						{#if entry.prepared?.textState === 'needs_ocr'}
 							<span class="label warn">This looks like a scan, so its words will not be searchable yet.</span>
 						{:else if entry.prepared?.pages}
-							<span class="label">{entry.prepared.pages} pages read</span>
+							<span class="label">{entry.prepared.pages} {entry.prepared.pages === 1 ? 'page' : 'pages'} read</span>
 						{/if}
 					</div>
 				{/if}

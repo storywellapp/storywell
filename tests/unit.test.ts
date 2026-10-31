@@ -17,6 +17,7 @@ import { editDistance, matchName, normalizeName, soundex } from '../src/lib/shar
 import { hashEvent, GENESIS } from '../src/lib/server/audit.ts';
 import { xml } from '../src/lib/server/catalog.ts';
 import { segments, toMatch } from '../src/lib/server/search.ts';
+import { splitStatements } from '../src/lib/shared/sql.ts';
 
 test('dates: reads what archives really contain', () => {
 	assert.equal(dateSort('1893'), 18930101);
@@ -84,7 +85,8 @@ const schema = readFileSync(new URL('../migrations/0001_init.sql', import.meta.u
 
 function database() {
 	const db = new DatabaseSync(':memory:');
-	db.exec(schema);
+	// The same splitting the running app uses, so a bad split fails here first.
+	for (const statement of splitStatements(schema)) db.exec(statement);
 	return db;
 }
 

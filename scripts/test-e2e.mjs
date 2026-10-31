@@ -7,10 +7,8 @@ import { rmSync } from 'node:fs';
 const PORT = process.env.TEST_PORT ?? '8844';
 const STATE = '.wrangler/test-state';
 const args = ['--config', 'tests/wrangler.test.jsonc', '--persist-to', STATE];
-const run = (...command) => execFileSync('npx', command, { stdio: ['ignore', 'ignore', 'inherit'] });
 
 rmSync(STATE, { recursive: true, force: true });
-run('wrangler', 'd1', 'migrations', 'apply', 'DB', '--local', ...args);
 
 const server = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--var', 'SETUP_KEY:local-setup-key', ...args], { stdio: 'ignore', detached: true });
 const stop = () => {

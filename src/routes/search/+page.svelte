@@ -62,7 +62,7 @@
 									{#each hit.segments as segment}{#if segment.hit}<mark>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
 								</p>
 								<p class="label">
-									{hit.accession}{#if hit.page} · page {hit.page}{/if} · {kindLabel(hit.kind)}{#if hit.date_text} · {hit.date_text}{/if} · {hit.collection_title}
+									{[hit.accession, hit.page ? `page ${hit.page}` : '', kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}
 								</p>
 							</li>
 						{/each}
