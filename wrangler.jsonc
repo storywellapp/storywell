@@ -1,0 +1,22 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "storywell",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": ".svelte-kit/cloudflare",
+		"binding": "ASSETS"
+	},
+	// No ids here on purpose: Cloudflare creates these on first deploy.
+	"d1_databases": [{ "binding": "DB", "migrations_dir": "migrations" }],
+	"r2_buckets": [{ "binding": "FILES" }],
+	// Daily checksum check and contact-detail cleanup.
+	"triggers": { "crons": ["17 4 * * *"] },
+	"ratelimits": [
+		{ "name": "RL_STRICT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "RL_GENERAL", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
+	],
+	// Storywell keeps no request logs. Turn this on only if you need to debug.
+	"observability": { "enabled": false }
+}

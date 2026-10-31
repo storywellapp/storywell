@@ -1,0 +1,18 @@
+import { countItems, listItems } from '#lib/server/items.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ parent, locals }) => {
+	const { collections } = await parent();
+	const sections = await Promise.all(
+		collections.map(async (collection) => ({
+			...collection,
+			count: await countItems(locals.db, locals.viewer, collection.id),
+			items: await listItems(locals.db, locals.viewer, {
+				collectionId: collection.id,
+				order: 'added',
+				limit: collections.length === 1 ? 24 : 6
+			})
+		}))
+	);
+	return { sections };
+};

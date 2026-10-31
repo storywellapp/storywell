@@ -1,0 +1,17 @@
+// The same app with rate limits off, so the test suite can move quickly.
+{
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "storywell-test",
+	"main": "../worker/index.ts",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "../.svelte-kit/cloudflare",
+		"binding": "ASSETS"
+	},
+	"d1_databases": [{ "binding": "DB", "migrations_dir": "../migrations" }],
+	"r2_buckets": [{ "binding": "FILES" }],
+	"triggers": { "crons": ["17 4 * * *"] },
+	// Storywell keeps no request logs. Turn this on only if you need to debug.
+	"observability": { "enabled": false }
+}

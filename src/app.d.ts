@@ -1,0 +1,33 @@
+/// <reference types="@cloudflare/workers-types" />
+import type { Viewer } from '#lib/server/access.ts';
+import type { Site } from '#lib/server/site.ts';
+
+declare global {
+	namespace App {
+		interface Locals {
+			env: Env;
+			db: D1Database;
+			site: Site;
+			viewer: Viewer;
+			sessionHash: string | null;
+			sessionVerifiedAt: number | null;
+		}
+	}
+
+	interface Env {
+		DB: D1Database;
+		FILES: R2Bucket;
+		ASSETS: Fetcher;
+		SETUP_KEY?: string;
+		PUBLIC_ORIGIN?: string;
+		DEMO_MODE?: string;
+		RL_STRICT?: RateLimit;
+		RL_GENERAL?: RateLimit;
+	}
+
+	interface RateLimit {
+		limit(options: { key: string }): Promise<{ success: boolean }>;
+	}
+}
+
+export {};

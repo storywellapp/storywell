@@ -1,0 +1,23 @@
+import { collectionBySlug } from '#lib/server/collections.ts';
+import { all } from '#lib/server/db.ts';
+import { personClause, searchNames } from '#lib/server/search.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+	const { db, viewer } = locals;
+	const collection = await collectionBySlug(db, params.slug);
+	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
+	const access = personClause(viewer);
+	const [matches, people] = await Promise.all([
+		query ? searchNames(db, viewer, query, { collectionId: collection.id, limit: 40 }) : Promise.resolve([]),
+		all<{ id: string; name: string; born: string; died: string; summary: string; mentions: number }>(
+			db,
+			`SELECT person.id, person.name, person.born, person.died, person.summary,
+				(SELECT COUNT(*) FROM mention WHERE mention.person_id = person.id) AS mentions
+			 FROM person WHERE person.collection_id = ? AND ${access.sql}
+			 ORDER BY person.name COLLATE NOCASE LIMIT 500`,
+			[collection.id, ...access.params]
+		)
+	]);
+	return { collection: { slug: collection.slug, title: collection.title }, query, matches, people };
+};

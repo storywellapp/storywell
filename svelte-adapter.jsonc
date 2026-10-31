@@ -1,0 +1,9 @@
+// Tells the SvelteKit adapter where to write its output. wrangler.jsonc then
+// wraps that output in worker/index.ts, which adds the daily job.
+{
+	"name": "storywell",
+	"main": ".svelte-kit/cloudflare-worker/worker.js",
+	"compatibility_date": "2026-10-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": { "directory": ".svelte-kit/cloudflare", "binding": "ASSETS" }
+}
