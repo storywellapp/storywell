@@ -28,7 +28,7 @@
 	<section class="ledger">
 		<div class="margin label">Who looks after it</div>
 		<div class="body">
-			<p>{data.stewards.join(', ') || 'The stewards of this collection.'}</p>
+			<p>Stewards chosen by the community. Their names are not listed here, to protect them.</p>
 			<p class="muted">
 				{#if data.collection.second_review}
 					Nothing is published until two stewards have looked at it.

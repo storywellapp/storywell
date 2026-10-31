@@ -16,7 +16,7 @@
 
 {#each groups as [label, group] (label)}
 	<section class="ledger">
-		<div class="margin"><h3>{label}</h3></div>
+		<div class="margin"><h2 class="h3">{label}</h2></div>
 		<ul class="body plain">
 			{#each group as item (item.id)}
 				<li>

@@ -6,6 +6,7 @@ import { runDailyJobs } from '../src/lib/server/jobs.ts';
 export default {
 	fetch: app.fetch,
 	scheduled(_event: ScheduledEvent, env: Env, context: ExecutionContext) {
-		context.waitUntil(runDailyJobs(env));
+		// Before the first visit there is nothing to check yet.
+		context.waitUntil(runDailyJobs(env).catch((error) => console.error(error)));
 	}
 };

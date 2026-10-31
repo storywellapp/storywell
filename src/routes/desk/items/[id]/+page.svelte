@@ -37,33 +37,7 @@
 	}
 </script>
 
-<svelte:head><title>{item.title} · Desk</title></svelte:head>
-
-<div class="spread top">
-	<div>
-		<p class="number">{item.accession} · {stateLabel[item.status]}</p>
-		<h1>{item.title}</h1>
-	</div>
-	<a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a>
-</div>
-
-{#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
-{#if form?.movedToReview}<p class="notice">You showed this to more people, so it has gone back for review.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
-
-{#if data.deposit}
-	<section class="ledger">
-		<div class="margin label">Given by</div>
-		<div class="body">
-			<p><a href="/desk/deposits/{data.deposit.id}">{data.deposit.depositor_name}</a></p>
-			<p class="muted">
-				{data.deposit.terms.show_public ? 'Asked for this to be shown publicly.' : 'Did not ask for this to be shown publicly.'}
-				{data.deposit.terms.allow_download ? ' Downloads allowed.' : ' Downloads not allowed.'}
-			</p>
-		</div>
-	</section>
-{/if}
-
-<!-- The next step depends on where the item is in its life. -->
+{#snippet nextStep()}
 <section class="ledger step">
 	<div class="margin label">Next step</div>
 	<div class="body">
@@ -77,7 +51,7 @@
 						<span><strong>{question.title}.</strong> {question.text}</span>
 					</label>
 				{/each}
-				<p><button class="btn">{data.secondReview ? 'Send for review' : 'Publish'}</button></p>
+				<p class="send"><button class="btn">{data.secondReview ? 'Send for review' : 'Publish'}</button></p>
 			</form>
 		{:else if item.status === 'review'}
 			{#if data.steward && !(data.secondReview && data.isSubmitter)}
@@ -124,54 +98,35 @@
 		{/if}
 	</div>
 </section>
+{/snippet}
 
-{#if data.steward}
+<svelte:head><title>{item.title} · Desk</title></svelte:head>
+
+<div class="spread top">
+	<div>
+		<p class="number">{item.accession} · {stateLabel[item.status]}</p>
+		<h1>{item.title}</h1>
+	</div>
+	<a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a>
+</div>
+
+{#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
+{#if form?.movedToReview}<p class="notice">You showed this to more people, so it has gone back for review.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+
+{#if data.deposit}
 	<section class="ledger">
-		<div class="margin label">Who can see this</div>
+		<div class="margin label">Given by</div>
 		<div class="body">
-			<form method="POST" action="?/access" use:enhance>
-				<fieldset>
-					<legend>Who can find this record?</legend>
-					{#each [['public', 'Anyone', 'Listed publicly and found in search.'], ['circle', 'Chosen circles', 'Only people in the circles you pick.'], ['stewards', 'Stewards only', 'Hidden from everyone else.']] as [value, title, hint]}
-						<label class="check">
-							<input type="radio" name="record_access" {value} bind:group={recordAccess} />
-							<span><strong>{title}.</strong> <span class="muted">{hint}</span></span>
-						</label>
-					{/each}
-					{#if recordAccess === 'circle'}
-						<div class="circles">
-							{#each data.circles as circle (circle.id)}
-								<label class="check"><input type="checkbox" name="record_circle" value={circle.id} checked={data.chosen.record.includes(circle.id)} /> {circle.name}</label>
-							{:else}
-								<p class="muted"><a href="/desk/people">Make a circle</a> first.</p>
-							{/each}
-						</div>
-					{/if}
-				</fieldset>
-				<fieldset>
-					<legend>Who can open the files and read their text?</legend>
-					{#each [['public', 'Anyone', 'Open and downloadable.'], ['circle', 'Chosen circles', 'Others see the record and can ask for access.'], ['stewards', 'Stewards only', 'Others see the record and can ask for access.'], ['none', 'Not online', 'A catalogue entry only. Use this when you do not have permission to host a copy.']] as [value, title, hint]}
-						<label class="check">
-							<input type="radio" name="file_access" {value} bind:group={fileAccess} />
-							<span><strong>{title}.</strong> <span class="muted">{hint}</span></span>
-						</label>
-					{/each}
-					{#if fileAccess === 'circle'}
-						<div class="circles">
-							{#each data.circles as circle (circle.id)}
-								<label class="check"><input type="checkbox" name="file_circle" value={circle.id} checked={data.chosen.file.includes(circle.id)} /> {circle.name}</label>
-							{:else}
-								<p class="muted"><a href="/desk/people">Make a circle</a> first.</p>
-							{/each}
-						</div>
-					{/if}
-				</fieldset>
-				<p class="notice plainly">{explain}</p>
-				<button class="btn quiet">Save who can see this</button>
-			</form>
+			<p><a href="/desk/deposits/{data.deposit.id}">{data.deposit.depositor_name}</a></p>
+			<p class="muted">
+				{data.deposit.terms.show_public ? 'Asked for this to be shown publicly.' : 'Did not ask for this to be shown publicly.'}
+				{data.deposit.terms.allow_download ? ' Downloads allowed.' : ' Downloads not allowed.'}
+			</p>
 		</div>
 	</section>
 {/if}
+
+{#if item.status !== 'draft'}{@render nextStep()}{/if}
 
 <form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
 	<section class="ledger">
@@ -233,11 +188,70 @@
 						{formatBytes(file.size)}{#if file.pages} · {file.pages} pages{/if}{#if file.text_state === 'extracted'} · text read{:else if file.text_state === 'needs_ocr'} · scan, no text yet{/if}
 					</p>
 					<p class="label hash">SHA-256 {file.sha256}</p>
+					<details>
+						<summary class="small">{file.text_state === 'needs_ocr' ? 'Type or paste the text of this scan' : 'Add a transcription'}</summary>
+						<form method="POST" action="?/transcribe" use:enhance class="stack">
+							<input type="hidden" name="file" value={file.id} />
+							<div class="field"><label for="page-{file.id}">Page</label><input id="page-{file.id}" name="page" type="number" min="1" value="1" /></div>
+							<div class="field"><label for="text-{file.id}">Text</label><textarea id="text-{file.id}" name="body" rows="6"></textarea><span class="hint">Makes this page searchable, and readable with a screen reader. For recordings, paste the whole transcript as page 1.</span></div>
+							<button class="btn quiet">Save the text</button>
+						</form>
+					</details>
 				</li>
 			{/each}
 		</ul>
 	</div>
 </section>
+
+{#if data.steward}
+	<section class="ledger">
+		<div class="margin label">Who can see this</div>
+		<div class="body">
+			<form method="POST" action="?/access" use:enhance>
+				<fieldset>
+					<legend>Who can find this record?</legend>
+					{#each [['public', 'Anyone', 'Listed publicly and found in search.'], ['circle', 'Chosen circles', 'Only people in the circles you pick.'], ['stewards', 'Stewards only', 'Hidden from everyone else.']] as [value, title, hint]}
+						<label class="check">
+							<input type="radio" name="record_access" {value} bind:group={recordAccess} />
+							<span><strong>{title}.</strong> <span class="muted">{hint}</span></span>
+						</label>
+					{/each}
+					{#if recordAccess === 'circle'}
+						<div class="circles">
+							{#each data.circles as circle (circle.id)}
+								<label class="check"><input type="checkbox" name="record_circle" value={circle.id} checked={data.chosen.record.includes(circle.id)} /> {circle.name}</label>
+							{:else}
+								<p class="muted"><a href="/desk/people">Make a circle</a> first.</p>
+							{/each}
+						</div>
+					{/if}
+				</fieldset>
+				<fieldset>
+					<legend>Who can open the files and read their text?</legend>
+					{#each [['public', 'Anyone', 'Open and downloadable.'], ['circle', 'Chosen circles', 'Others see the record and can ask for access.'], ['stewards', 'Stewards only', 'Others see the record and can ask for access.'], ['none', 'Not online', 'A catalogue entry only. Use this when you do not have permission to host a copy.']] as [value, title, hint]}
+						<label class="check">
+							<input type="radio" name="file_access" {value} bind:group={fileAccess} />
+							<span><strong>{title}.</strong> <span class="muted">{hint}</span></span>
+						</label>
+					{/each}
+					{#if fileAccess === 'circle'}
+						<div class="circles">
+							{#each data.circles as circle (circle.id)}
+								<label class="check"><input type="checkbox" name="file_circle" value={circle.id} checked={data.chosen.file.includes(circle.id)} /> {circle.name}</label>
+							{:else}
+								<p class="muted"><a href="/desk/people">Make a circle</a> first.</p>
+							{/each}
+						</div>
+					{/if}
+				</fieldset>
+				<p class="notice plainly">{explain}</p>
+				<button class="btn quiet">Save who can see this</button>
+			</form>
+		</div>
+	</section>
+{/if}
+
+{#if item.status === 'draft'}{@render nextStep()}{/if}
 
 {#if data.steward}
 	<section class="ledger">
@@ -330,6 +344,9 @@
 	details form {
 		margin-top: 0.75rem;
 		max-width: 36rem;
+	}
+	.send {
+		margin-top: 0.85rem;
 	}
 	.hash {
 		overflow-wrap: anywhere;

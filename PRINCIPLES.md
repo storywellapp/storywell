@@ -1,0 +1,65 @@
+# Principles
+
+These are promises, so each one says how the software keeps it. If you find a place where the code breaks one, that is a bug. Please report it.
+
+They draw on the [CARE Principles for Indigenous Data Governance](https://www.gida-global.org/care), the [Community Archives Toolkit](https://community-archives.gitbook.io/toolkit), the [Anti-Racist Description Resources](https://www2.archivists.org/standards/archives-for-black-lives-in-philadelphia-a4blip-anti-racist-description-resources) from Archives for Black Lives in Philadelphia, and the [NDSA Levels of Digital Preservation](https://ndsa.org/publications/levels-of-digital-preservation/).
+
+## 1. The community decides
+
+The people closest to these records decide how they are kept and shown. Each collection has its own stewards, and stewards answer to their community.
+
+**In the code:** owning the installation grants no access. An owner who wants to see restricted material must be made a steward, and that is recorded. Stewards of one collection cannot see into another. See `src/lib/server/access.ts`.
+
+## 2. Private until someone says otherwise
+
+Mistakes in an archive can hurt people, so the safe state is the starting state.
+
+**In the code:** new items are drafts visible to stewards only. Files sit in a private bucket with no public address. Every byte leaves through one function that checks access. If a check cannot pass, the answer looks the same as a page that does not exist.
+
+## 3. Ask first
+
+People who give material say how it may be used. They can change their minds.
+
+**In the code:** a deposit records which version of the agreement was accepted and a fingerprint of its text. Stewards cannot set access beyond what the depositor agreed to. If someone says no to text search, their text is not stored. A private receipt link lets them withdraw at any time, with no account and nobody's permission.
+
+## 4. Two people, not one
+
+Publishing should never rest on one person's judgment. Protecting someone should never wait for a second opinion.
+
+**In the code:** the person who sends an item for review cannot approve it. Showing a published item to more people sends it back to review. Withdrawing takes one steward and takes effect at once. Deleting for good takes a second steward and a fresh passkey. A collection with one steward can turn this off, and the change is recorded.
+
+## 5. Show your work
+
+An archive makes claims about real lives. Readers should be able to check them.
+
+**In the code:** a finding must cite at least one source, and states its certainty: established, likely, uncertain or disputed. Evidence that a reader may not see is counted, not hidden. Name matches always say that a match is a lead, not proof of a family connection, and uncertain readings stay marked.
+
+## 6. Words can do harm
+
+Records carry the language of their time. Description is a choice, and it can repair or repeat harm.
+
+**In the code:** an item has a title in respectful terms and a separate "title as found", which keeps the original wording for accuracy. A note before viewing can warn about violence, racist language or images of the dead. Each collection can publish a statement on language.
+
+## 7. Keep it for the long term
+
+Software is temporary. The records should not be.
+
+**In the code:** every file is stored by its SHA-256 fingerprint, and the upload is refused if the bytes do not match. A daily job re-reads stored files and compares them. Text and catalogue data stay in plain formats. The Safekeeping page counts copies and asks for three.
+
+## 8. Free to leave
+
+An archive that cannot leave its software is not safe. Nobody should need permission to take what is theirs.
+
+**In the code:** `storywell export` writes a complete BagIt package using a key any steward can make. `storywell verify` checks it with no connection to Storywell. The public catalogue is also available as CSV and through OAI-PMH.
+
+## 9. No tracking
+
+People may come to these records in grief, or in fear. Reading them should leave no trace.
+
+**In the code:** there are no analytics, no third-party scripts, no fonts or images from elsewhere, and a security policy that forbids them. Visitors get no cookie. Request logs are off by default. Contact details from visitors and depositors are deleted 30 days after a decision.
+
+## 10. AI only by consent
+
+Community memory is not raw material for someone else's model.
+
+**In the code:** `robots.txt` turns away known AI crawlers unless the owner changes the setting. Crawlers can ignore this, so stewards who need more can keep files restricted. Storywell has no AI features today. When it does, they will be off by default, and limited to material whose depositors said yes.

@@ -103,8 +103,7 @@
 		border-bottom-color: var(--accent-text);
 	}
 	.work {
-		padding-block: 2rem 2rem;
-		max-width: 72rem;
+		padding-block: 2rem;
 	}
 	.work :global(h1) {
 		font-size: clamp(2rem, 4vw, 2.75rem);

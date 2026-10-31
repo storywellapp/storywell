@@ -57,7 +57,7 @@
 	--wash: #f1f1ed;
 	--ink: #1b1d1f;
 	--ink-2: #4f5358;
-	--ink-3: #71757a;
+	--ink-3: #686c71;
 	--rule: #e3e3de;
 	--rule-2: #c9c9c3;
 	--accent-text: var(--accent);
@@ -130,7 +130,8 @@ h1 {
 h2 {
 	font-size: clamp(1.6rem, 3vw, 2.25rem);
 }
-h3 {
+h3,
+.h3 {
 	font-size: 1.3rem;
 	line-height: 1.2;
 	letter-spacing: 0;
@@ -417,6 +418,15 @@ input[type='radio'] {
 .rows > li {
 	border-bottom: 1px solid var(--rule);
 	padding: 0.85rem 0;
+}
+.ledger .rows {
+	border-top: 0;
+}
+.ledger .rows > li:first-child {
+	padding-top: 0;
+}
+.ledger .rows > li:last-child {
+	border-bottom: 0;
 }
 
 table {

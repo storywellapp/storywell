@@ -3,6 +3,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { env as bindings } from 'cloudflare:workers';
 import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
 import { readSession, sessionCookieName } from '#lib/server/auth.ts';
+import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
 
 const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
@@ -26,6 +27,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const env = bindings as unknown as Env;
 	const { url, request, cookies } = event;
 	const db = env.DB;
+	await ensureSchema(db);
 	event.locals.env = env;
 	event.locals.db = db;
 	event.locals.site = await loadSite(db);

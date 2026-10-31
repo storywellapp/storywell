@@ -1,0 +1,44 @@
+import init from '../../../migrations/0001_init.sql?raw';
+import { splitStatements } from '../shared/sql.ts';
+
+/**
+ * The app keeps its own database up to date, so installing and upgrading never
+ * involve a database command. Add new files to this list; never edit old ones.
+ */
+const MIGRATIONS = [{ version: 1, sql: init }];
+
+const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
+
+let ready: Promise<void> | null = null;
+
+async function currentVersion(db: D1Database): Promise<number> {
+	await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
+	const row = await db.prepare('SELECT MAX(version) AS version FROM schema_version').first<{ version: number | null }>();
+	return row?.version ?? 0;
+}
+
+async function migrate(db: D1Database) {
+	const version = await currentVersion(db);
+	if (version >= LATEST) return;
+	for (const migration of MIGRATIONS.filter((m) => m.version > version)) {
+		// A batch is one transaction, so a migration lands whole or not at all.
+		// If two copies of the app race, one batch fails on the version row.
+		const statements = splitStatements(migration.sql).map((sql) => db.prepare(sql));
+		statements.push(
+			db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').bind(migration.version, Date.now())
+		);
+		try {
+			await db.batch(statements);
+		} catch (error) {
+			if ((await currentVersion(db)) < migration.version) throw error;
+		}
+	}
+}
+
+export function ensureSchema(db: D1Database): Promise<void> {
+	ready ??= migrate(db).catch((error) => {
+		ready = null;
+		throw error;
+	});
+	return ready;
+}

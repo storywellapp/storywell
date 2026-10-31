@@ -6,6 +6,7 @@ import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.t
 import {
 	approveItem,
 	deleteItemForGood,
+	reindexItem,
 	restoreItem,
 	returnToDraft,
 	setSubjects,
@@ -138,6 +139,18 @@ export const actions: Actions = {
 		if (!['public', 'circle', 'stewards', 'none'].includes(requested)) return fail(400, { problem: 'Choose who can open the files.' });
 		const fileAccess = clampFileAccess(recordAccess, requested);
 
+		// What a depositor agreed to is a limit, not a suggestion.
+		if (item.deposit_id) {
+			const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
+			const terms = JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>;
+			if (!terms.show_public && (recordAccess === 'public' || fileAccess === 'public')) {
+				return fail(400, { problem: 'The person who gave this did not agree to show it publicly.' });
+			}
+			if (!terms.allow_download && fileAccess === 'public') {
+				return fail(400, { problem: 'The person who gave this did not agree to let people download it.' });
+			}
+		}
+
 		const known = new Set(
 			(await all<{ id: string }>(db, 'SELECT id FROM circle WHERE collection_id = ?', [item.collection_id])).map((c) => c.id)
 		);
@@ -223,6 +236,32 @@ export const actions: Actions = {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward) return fail(403, { problem: 'Only stewards can restore.' });
 		await restoreItem(event.locals.db, viewer, item);
+		return { saved: true };
+	},
+
+	transcribe: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward && item.status !== 'draft') return fail(403, { problem: 'A steward has this now.' });
+		const db = event.locals.db;
+		const form = await event.request.formData();
+		const fileId = text(form, 'file', 40);
+		const file = await one<{ id: string }>(db, 'SELECT id FROM file WHERE id = ? AND item_id = ?', [fileId, item.id]);
+		if (!file) return fail(404, { problem: 'That file is gone.' });
+		if (item.deposit_id) {
+			const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
+			if (!(JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>).allow_search) {
+				return fail(400, { problem: 'The person who gave this did not agree to make its text searchable.' });
+			}
+		}
+		const page = Math.max(1, Number(text(form, 'page', 6)) || 1);
+		const body = text(form, 'body', 50000);
+		await db.batch([
+			stmt(db, 'DELETE FROM passage WHERE file_id = ? AND page = ?', [fileId, page]),
+			...(body ? [stmt(db, 'INSERT INTO passage (id, item_id, file_id, page, body) VALUES (?, ?, ?, ?, ?)', [newId(), item.id, fileId, page, body])] : []),
+			stmt(db, "UPDATE file SET text_state = 'transcribed' WHERE id = ?", [fileId])
+		]);
+		await reindexItem(db, item.id);
+		await record(db, { actor: viewer, action: 'item.transcribed', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, page } });
 		return { saved: true };
 	},
 

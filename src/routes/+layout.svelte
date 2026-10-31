@@ -3,6 +3,7 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
+	import { PRODUCT_URL, SOURCE_URL } from '#lib/shared/product.ts';
 
 	let { data, children }: LayoutProps = $props();
 	const single = $derived(data.collections.length === 1 ? data.collections[0] : null);
@@ -59,8 +60,8 @@
 				{:else}
 					<a href="/signin">Sign in</a>
 				{/if}
-				· Built with <a href="https://storywell.app" rel="noreferrer">Storywell</a> ·
-				<a href="https://github.com/storywell-archive/storywell" rel="noreferrer">Source</a>
+				· Built with <a href={PRODUCT_URL} rel="noreferrer">Storywell</a> ·
+				<a href={SOURCE_URL} rel="noreferrer">Source</a>
 			</p>
 		</div>
 	</footer>

@@ -14,5 +14,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			})
 		}))
 	);
-	return { sections };
+	// Visitors see only collections with something to show.
+	const steward = locals.viewer.steward;
+	return { sections: sections.filter((section) => section.count > 0 || steward.includes(section.id)) };
 };

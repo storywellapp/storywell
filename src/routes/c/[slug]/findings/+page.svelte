@@ -25,7 +25,7 @@
 	{#each groups as group (group.key)}
 		<section class="ledger">
 			<div class="margin">
-				<h3>{group.label}</h3>
+				<h2 class="h3">{group.label}</h2>
 				<p class="label">{group.meaning}</p>
 			</div>
 			<ul class="body plain">

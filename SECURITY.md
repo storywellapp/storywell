@@ -1,0 +1,21 @@
+# Security
+
+Storywell may hold sensitive records about real families. Please treat any problem here as urgent.
+
+## Reporting a problem
+
+Do not open a public issue. Use GitHub's private vulnerability reporting on this repository. Include what you did, what you saw, and how to reproduce it. We aim to reply within a few days, and will credit you unless you ask otherwise.
+
+The most serious class of problem is any way to see restricted material without permission. That includes search snippets, counts, thumbnails, feeds and error messages.
+
+## What is defended
+
+See [docs/threat-model.md](docs/threat-model.md) for who we defend against, how, and what we cannot do.
+
+## Keeping your archive safe
+
+- Have at least two stewards, each with passkeys on two devices
+- Keep your recovery code on paper, away from your devices
+- Keep your Cloudflare account behind a passkey or security key. Anyone who controls that account controls the archive
+- Export a full copy regularly and keep it somewhere else
+- Upgrade when a new version appears

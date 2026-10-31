@@ -27,6 +27,8 @@
 		max-height: 15rem;
 		object-fit: contain;
 		object-position: bottom left;
+		/* Pale pages need an edge to stand off the wall. */
+		box-shadow: 0 0 0 1px var(--rule), 0 2px 6px rgb(0 0 0 / 6%);
 	}
 	.slip {
 		display: flex;
