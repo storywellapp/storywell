@@ -29,10 +29,18 @@ export async function checkFixity(env: Env, limit = BATCH) {
 		checked++;
 		if (!ok) failed.push(blob.sha256);
 	}
-	if (failed.length) {
-		await record(env.DB, { action: 'fixity.failed', detail: { sha256: failed } });
+	for (const sha256 of failed) {
+		// Each collection that holds the damaged file sees it in its own history.
+		const holders = await all<{ collection_id: string }>(
+			env.DB,
+			'SELECT DISTINCT item.collection_id FROM file JOIN item ON item.id = file.item_id WHERE file.sha256 = ?',
+			[sha256]
+		);
+		for (const { collection_id } of holders) {
+			await record(env.DB, { action: 'fixity.failed', collectionId: collection_id, detail: { sha256 } });
+		}
 	}
-	return { checked, failed };
+	return { checked, failed: failed.length };
 }
 
 async function verifyBlob(env: Env, blob: BlobRow): Promise<boolean> {
@@ -75,8 +83,24 @@ export async function clearAbandonedUploads(env: Env) {
 	}
 }
 
+/** Abandoned large uploads. R2 discards their parts by itself after a week. */
+export async function clearStaleUploads(env: Env) {
+	const cutoff = Date.now() - 2 * 86400000;
+	const stale = await all<{ upload_id: string; object_key: string }>(
+		env.DB,
+		'SELECT upload_id, object_key FROM pending_upload WHERE created_at < ? LIMIT 200',
+		[cutoff]
+	);
+	for (const upload of stale) {
+		await env.FILES.resumeMultipartUpload(upload.object_key, upload.upload_id).abort().catch(() => {});
+		await env.FILES.delete(upload.object_key);
+		await run(env.DB, 'DELETE FROM pending_upload WHERE upload_id = ?', [upload.upload_id]);
+	}
+}
+
 export async function runDailyJobs(env: Env) {
 	await purgeContacts(env.DB);
 	await clearAbandonedUploads(env);
+	await clearStaleUploads(env);
 	await checkFixity(env);
 }

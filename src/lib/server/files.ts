@@ -4,6 +4,8 @@ import { one, run } from './db.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
 export const PART_SIZE = 50 * 1024 * 1024;
+/** R2 writes one object of about this size at most, and the last step is one write. */
+export const LARGEST_FILE = 4.5 * 1024 * 1024 * 1024;
 
 /** Types a browser may show in place. Anything else, including SVG and HTML, downloads. */
 const SHOWN_INLINE = new Set([

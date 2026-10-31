@@ -158,7 +158,7 @@ export async function uploadBlob(endpoint: string, blob: Blob, sha256: string, m
 	}
 	const url = query('complete');
 	url.searchParams.set('uploadId', uploadId);
-	await post(url.href, { parts, size: blob.size });
+	await post(url.href, { parts });
 }
 
 export function titleFromFileName(name: string): string {

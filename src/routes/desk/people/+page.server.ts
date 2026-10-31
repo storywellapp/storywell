@@ -1,15 +1,15 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { createInvite, type InviteGrants } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
-import { all, newId, one, run } from '#lib/server/db.ts';
-import { requireSteward, text } from '#lib/server/guards.ts';
+import { all, newId, one, run, stmt } from '#lib/server/db.ts';
+import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
 	const db = locals.db;
-	const [team, circles, circleMembers] = await Promise.all([
+	const [team, circles, circleMembers, pending] = await Promise.all([
 		all<{ id: string; name: string; role: string }>(
 			db,
 			`SELECT member.id, member.name, collection_role.role FROM collection_role
@@ -26,9 +26,14 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			 JOIN member ON member.id = circle_member.member_id
 			 WHERE circle.collection_id = ? ORDER BY member.name`,
 			[active.id]
+		),
+		all<{ id: string; label: string; expires_at: number }>(
+			db,
+			'SELECT id, label, expires_at FROM invite WHERE collection_id = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 50',
+			[active.id, Date.now()]
 		)
 	]);
-	return { team, circles, circleMembers, me: locals.viewer.memberId };
+	return { team, circles, circleMembers, pending, me: locals.viewer.memberId };
 };
 
 function collectionFrom(event: RequestEvent, form: FormData) {
@@ -41,7 +46,9 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const { collectionId, viewer } = collectionFrom(event, form);
 		const db = event.locals.db;
-		const role = text(form, 'role', 20);
+		const role = text(form, 'role', 40);
+		// A new steward can export everything, so a stolen session cannot make one.
+		if (role === 'steward' && !hasRecentConfirmation(event)) return fail(403, { problem: 'Please confirm with your passkey.' });
 		const grants: InviteGrants = {};
 		let label = '';
 		const collection = await one<{ title: string }>(db, 'SELECT title FROM collection WHERE id = ?', [collectionId]);
@@ -54,35 +61,70 @@ export const actions: Actions = {
 			grants.circles = [circle.id];
 			label = `You are invited to the ${circle.name} circle of ${collection?.title}.`;
 		}
-		const { token, id } = await createInvite(db, { kind: 'join', label, grants, createdBy: viewer.memberId });
+		const { token, id } = await createInvite(db, { kind: 'join', label, grants, collectionId, createdBy: viewer.memberId });
 		await record(db, { actor: viewer, action: 'invite.created', targetType: 'invite', targetId: id, collectionId, detail: { role } });
 		return { link: `${event.url.origin}/join/${token}` };
 	},
 	recover: async (event) => {
 		const form = await event.request.formData();
 		const { collectionId, viewer } = collectionFrom(event, form);
+		const db = event.locals.db;
 		const memberId = text(form, 'member', 40);
-		const inCollection = await one(event.locals.db, 'SELECT 1 FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]);
-		if (!inCollection) return fail(400, { problem: 'That person is not part of this collection.' });
-		const { token, id } = await createInvite(event.locals.db, {
+		if (!hasRecentConfirmation(event)) return fail(403, { problem: 'Please confirm with your passkey.' });
+		const person = await one<{ is_owner: number }>(
+			db,
+			`SELECT member.is_owner FROM member JOIN collection_role ON collection_role.member_id = member.id
+			 WHERE member.id = ? AND collection_role.collection_id = ?`,
+			[memberId, collectionId]
+		);
+		if (!person) return fail(400, { problem: 'That person is not part of this collection.' });
+		// A sign-in link hands over a whole account, so a steward can only make one
+		// for someone whose whole account is inside this collection.
+		const elsewhere = await one(
+			db,
+			`SELECT 1 FROM collection_role WHERE member_id = ? AND collection_id != ?
+			 UNION ALL
+			 SELECT 1 FROM circle_member JOIN circle ON circle.id = circle_member.circle_id
+			 WHERE circle_member.member_id = ? AND circle.collection_id != ? LIMIT 1`,
+			[memberId, collectionId, memberId, collectionId]
+		);
+		if (person.is_owner || elsewhere) {
+			return fail(403, { problem: 'This person also has access elsewhere, so they need to use their recovery code.' });
+		}
+		const { token, id } = await createInvite(db, {
 			kind: 'recover',
 			label: 'Make a new passkey',
 			memberId,
+			collectionId,
 			createdBy: viewer.memberId,
 			days: 1
 		});
-		await record(event.locals.db, { actor: viewer, action: 'recovery.link_created', targetType: 'member', targetId: memberId, collectionId, detail: { invite: id } });
+		await record(db, { actor: viewer, action: 'recovery.link_created', targetType: 'member', targetId: memberId, collectionId, detail: { invite: id } });
 		return { link: `${event.url.origin}/join/${token}` };
+	},
+	cancelInvite: async (event) => {
+		const form = await event.request.formData();
+		const { collectionId, viewer } = collectionFrom(event, form);
+		await run(event.locals.db, 'DELETE FROM invite WHERE id = ? AND collection_id = ? AND used_at IS NULL', [text(form, 'id', 40), collectionId]);
+		await record(event.locals.db, { actor: viewer, action: 'invite.cancelled', targetType: 'invite', targetId: text(form, 'id', 40), collectionId });
+		return {};
 	},
 	removeRole: async (event) => {
 		const form = await event.request.formData();
 		const { collectionId, viewer } = collectionFrom(event, form);
+		const db = event.locals.db;
 		const memberId = text(form, 'member', 40);
-		const stewards = await one<{ n: number }>(event.locals.db, "SELECT COUNT(*) AS n FROM collection_role WHERE collection_id = ? AND role = 'steward'", [collectionId]);
-		const target = await one<{ role: string }>(event.locals.db, 'SELECT role FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]);
+		const stewards = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM collection_role WHERE collection_id = ? AND role = 'steward'", [collectionId]);
+		const target = await one<{ role: string }>(db, 'SELECT role FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]);
 		if (target?.role === 'steward' && (stewards?.n ?? 0) <= 1) return fail(400, { problem: 'A collection needs at least one steward.' });
-		await run(event.locals.db, 'DELETE FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]);
-		await record(event.locals.db, { actor: viewer, action: 'role.removed', targetType: 'member', targetId: memberId, collectionId });
+		// Whatever they set up before leaving goes with them.
+		await db.batch([
+			stmt(db, 'DELETE FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]),
+			stmt(db, 'DELETE FROM invite WHERE collection_id = ? AND created_by = ? AND used_at IS NULL', [collectionId, memberId]),
+			stmt(db, 'DELETE FROM export_token WHERE collection_id = ? AND created_by = ?', [collectionId, memberId]),
+			stmt(db, 'UPDATE deposit_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId])
+		]);
+		await record(db, { actor: viewer, action: 'role.removed', targetType: 'member', targetId: memberId, collectionId });
 		return {};
 	},
 	addCircle: async (event) => {

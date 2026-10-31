@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { isSteward } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { one } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
@@ -28,12 +29,15 @@ export const POST: RequestHandler = async (event) => {
 		}
 	}
 
-	const duplicate = await one<{ accession: string }>(
-		db,
-		`SELECT item.accession FROM file JOIN item ON item.id = file.item_id
-		 WHERE file.sha256 = ? AND item.collection_id = ? AND file.role = 'original' LIMIT 1`,
-		[body.file.sha256, body.collectionId]
-	);
+	// Only stewards may learn that a file is already here.
+	const duplicate = isSteward(viewer, body.collectionId)
+		? await one<{ accession: string }>(
+				db,
+				`SELECT item.accession FROM file JOIN item ON item.id = file.item_id
+				 WHERE file.sha256 = ? AND item.collection_id = ? AND file.role = 'original' LIMIT 1`,
+				[body.file.sha256, body.collectionId]
+			)
+		: null;
 
 	const dateText = String(body.date_text ?? '').slice(0, 120);
 	const { id, accession } = await createItem(db, {

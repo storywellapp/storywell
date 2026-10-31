@@ -44,6 +44,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		 WHERE evidence.finding_id = ? AND ${record.sql}`,
 		[...file.params, finding.id, ...record.params]
 	);
-	const total = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM evidence WHERE finding_id = ?', [finding.id]);
-	return { finding, evidence, hidden: (total?.n ?? 0) - evidence.length };
+	// The page says when published evidence is restricted. Drafts and withdrawn items are not counted.
+	const total = await one<{ n: number }>(
+		db,
+		`SELECT COUNT(*) AS n FROM evidence JOIN item ON item.id = evidence.item_id
+		 WHERE evidence.finding_id = ? AND item.status = 'published'`,
+		[finding.id]
+	);
+	return { finding, evidence, hidden: Math.max(0, (total?.n ?? 0) - evidence.length) };
 };

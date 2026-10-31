@@ -1,5 +1,5 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { canContribute, clampFileAccess, isSteward, loadItemCircles, type Access, type FileAccess } from '#lib/server/access.ts';
+import { canContribute, clampFileAccess, isSteward, loadItemCircles, type Access, type FileAccess, type Viewer } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run, stmt } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.ts';
@@ -18,18 +18,27 @@ import {
 import { dateSort } from '#lib/shared/dates.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-/** Stewards manage everything. Contributors manage their own drafts. */
+/** Stewards manage everything. Contributors manage their own work until they hand it over. */
 async function loadManaged(event: RequestEvent) {
 	const viewer = requireMember(event);
 	const item = await one<ItemRow>(event.locals.db, 'SELECT * FROM item WHERE id = ?', [event.params.id!]);
 	if (!item) error(404, 'We could not find that.');
 	const steward = isSteward(viewer, item.collection_id);
-	const own = item.created_by === viewer.memberId && canContribute(viewer, item.collection_id);
+	const own = item.status === 'draft' && item.created_by === viewer.memberId && canContribute(viewer, item.collection_id);
 	if (!steward && !own) error(404, 'We could not find that.');
 	return { viewer, item, steward };
 }
 
 const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none: 3 };
+
+/** New words on a published item take a second person, like the first ones did. */
+async function sendBackForReview(db: D1Database, item: ItemRow, viewer: Viewer): Promise<boolean> {
+	if (item.status !== 'published') return false;
+	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+	if (collection?.second_review !== 1) return false;
+	await run(db, "UPDATE item SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [viewer.memberId, Date.now(), item.id]);
+	return true;
+}
 
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
@@ -50,18 +59,22 @@ export const load: PageServerLoad = async (event) => {
 			"SELECT seq, at, actor_name, action FROM event WHERE target_type = 'item' AND target_id = ? ORDER BY seq DESC LIMIT 30",
 			[item.id]
 		),
-		all<{ id: string; author: string; relation: string; body: string; status: string; access: string }>(
-			db,
-			'SELECT id, author, relation, body, status, access FROM voice WHERE item_id = ? ORDER BY created_at',
-			[item.id]
-		),
-		all<{ id: string; name: string; page: number | null; as_written: string; reading: string }>(
-			db,
-			`SELECT mention.id, person.name, mention.page, mention.as_written, mention.reading
-			 FROM mention JOIN person ON person.id = mention.person_id WHERE mention.item_id = ? ORDER BY person.name`,
-			[item.id]
-		),
-		item.deposit_id
+		steward
+			? all<{ id: string; author: string; relation: string; body: string; status: string; access: string; created_by: string | null }>(
+					db,
+					'SELECT id, author, relation, body, status, access, created_by FROM voice WHERE item_id = ? ORDER BY created_at',
+					[item.id]
+				)
+			: [],
+		steward
+			? all<{ id: string; name: string; page: number | null; as_written: string; reading: string }>(
+					db,
+					`SELECT mention.id, person.name, mention.page, mention.as_written, mention.reading
+					 FROM mention JOIN person ON person.id = mention.person_id WHERE mention.item_id = ? ORDER BY person.name`,
+					[item.id]
+				)
+			: [],
+		item.deposit_id && steward
 			? one<{ id: string; depositor_name: string; terms: string; status: string }>(
 					db,
 					'SELECT id, depositor_name, terms, status FROM deposit WHERE id = ?',
@@ -74,6 +87,7 @@ export const load: PageServerLoad = async (event) => {
 		steward,
 		secondReview: collection?.second_review === 1,
 		isSubmitter: item.submitted_by === viewer.memberId,
+		me: viewer.memberId,
 		circles,
 		chosen,
 		subjects: subjects.map((s) => s.subject),
@@ -97,7 +111,7 @@ export const actions: Actions = {
 		const dateText = text(form, 'date_text', 120);
 		const title = text(form, 'title', 300);
 		if (!title) return fail(400, { problem: 'An item needs a title.' });
-		await updateItem(event.locals.db, item.id, {
+		const fields = {
 			title,
 			title_as_found: text(form, 'title_as_found', 300),
 			kind: text(form, 'kind', 40),
@@ -115,17 +129,23 @@ export const actions: Actions = {
 			rights_holder: text(form, 'rights_holder', 300),
 			rights_note: text(form, 'rights_note', 1000),
 			content_note: text(form, 'content_note', 2000)
-		});
+		};
+		const before = item as unknown as Record<string, unknown>;
+		const changed = Object.entries(fields)
+			.filter(([key, value]) => before[key] !== value)
+			.map(([key]) => key);
+		await updateItem(event.locals.db, item.id, fields);
 		await setSubjects(event.locals.db, item.id, text(form, 'subjects', 2000).split(','));
+		const movedToReview = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
 		await record(event.locals.db, {
 			actor: viewer,
 			action: 'item.edited',
 			targetType: 'item',
 			targetId: item.id,
 			collectionId: item.collection_id,
-			detail: { accession: item.accession }
+			detail: { accession: item.accession, changed }
 		});
-		return { saved: true };
+		return { saved: true, movedToReview };
 	},
 
 	access: async (event) => {
@@ -235,6 +255,10 @@ export const actions: Actions = {
 	restore: async (event) => {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward) return fail(403, { problem: 'Only stewards can restore.' });
+		if (item.deposit_id) {
+			const deposit = await one<{ status: string }>(event.locals.db, 'SELECT status FROM deposit WHERE id = ?', [item.deposit_id]);
+			if (deposit?.status === 'withdrawn') return fail(403, { problem: 'The person who gave this withdrew it, so it cannot be restored.' });
+		}
 		await restoreItem(event.locals.db, viewer, item);
 		return { saved: true };
 	},
@@ -261,6 +285,7 @@ export const actions: Actions = {
 			stmt(db, "UPDATE file SET text_state = 'transcribed' WHERE id = ?", [fileId])
 		]);
 		await reindexItem(db, item.id);
+		await sendBackForReview(db, item, viewer);
 		await record(db, { actor: viewer, action: 'item.transcribed', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, page } });
 		return { saved: true };
 	},
@@ -272,11 +297,12 @@ export const actions: Actions = {
 		const body = text(form, 'body', 8000);
 		const author = text(form, 'author', 200);
 		if (!body || !author) return fail(400, { problem: 'A voice needs words and a name.' });
+		const collection = await one<{ second_review: number }>(event.locals.db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
 		await run(
 			event.locals.db,
 			`INSERT INTO voice (id, item_id, author, relation, body, access, status, created_by, created_at)
-			 VALUES (?, ?, ?, ?, ?, 'public', 'published', ?, ?)`,
-			[newId(), item.id, author, text(form, 'relation', 200), body, viewer.memberId, Date.now()]
+			 VALUES (?, ?, ?, ?, ?, 'public', ?, ?, ?)`,
+			[newId(), item.id, author, text(form, 'relation', 200), body, collection?.second_review === 1 ? 'review' : 'published', viewer.memberId, Date.now()]
 		);
 		await record(event.locals.db, {
 			actor: viewer,
@@ -285,6 +311,21 @@ export const actions: Actions = {
 			targetId: item.id,
 			collectionId: item.collection_id
 		});
+		return { saved: true };
+	},
+
+	approveVoice: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can approve voices.' });
+		const form = await event.request.formData();
+		const voice = await one<{ created_by: string | null }>(event.locals.db, "SELECT created_by FROM voice WHERE id = ? AND item_id = ? AND status = 'review'", [
+			text(form, 'id', 40),
+			item.id
+		]);
+		if (!voice) return fail(404, { problem: 'That voice is not waiting for review.' });
+		if (voice.created_by === viewer.memberId) return fail(403, { problem: 'A second steward needs to approve this.' });
+		await run(event.locals.db, "UPDATE voice SET status = 'published' WHERE id = ?", [text(form, 'id', 40)]);
+		await record(event.locals.db, { actor: viewer, action: 'voice.approved', targetType: 'item', targetId: item.id, collectionId: item.collection_id });
 		return { saved: true };
 	},
 

@@ -49,7 +49,7 @@ const EXTENSIONS = {
 function csvCell(value) {
 	const text = value === null || value === undefined ? '' : String(value);
 	const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-	return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+	return `"${safe.replaceAll('"', '""')}"`;
 }
 
 function toCsv(rows) {
@@ -78,6 +78,8 @@ async function exportArchive({ from, key, to }) {
 	let done = 0;
 	let verified = 0;
 	for (const [sha256, file] of unique) {
+		// The manifest comes from a server. Never let it choose a path.
+		if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error('The archive sent a file name that is not a fingerprint.');
 		const extension = EXTENSIONS[file.mime] ?? 'bin';
 		const path = join(data, 'files', sha256.slice(0, 2), `${sha256}.${extension}`);
 		await mkdir(dirname(path), { recursive: true });
@@ -127,7 +129,7 @@ async function exportArchive({ from, key, to }) {
 	await writeFile(
 		join(to, 'bag-info.txt'),
 		[
-			`Source-Organization: ${manifest.collection?.title ?? 'Storywell archive'}`,
+			`Source-Organization: ${String(manifest.collection?.title ?? 'Storywell archive').replace(/[\r\n]+/g, ' ')}`,
 			`External-Identifier: ${origin}`,
 			`Bagging-Date: ${new Date().toISOString().slice(0, 10)}`,
 			`Payload-Oxum: ${bytes}.${entries.length}`,
@@ -156,6 +158,11 @@ async function verifyArchive(folder) {
 		for (const line of lines) {
 			const [expected, ...rest] = line.split('  ');
 			const path = rest.join('  ');
+			if (path.split('/').includes('..')) {
+				failures++;
+				console.error(`REFUSED ${path}`);
+				continue;
+			}
 			const actual = await hashFile(join(folder, path)).catch(() => null);
 			checked++;
 			if (actual !== expected) {

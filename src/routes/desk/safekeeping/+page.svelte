@@ -52,7 +52,7 @@
 	<p class="notice" role="alert">A stored file no longer matches its fingerprint. Restore it from one of your copies.</p>
 {/if}
 {#if form?.result}
-	<p class="notice good" role="status">Checked {form.result.checked} files. {form.result.failed.length === 0 ? 'All sound.' : `${form.result.failed.length} damaged.`}</p>
+	<p class="notice good" role="status">Checked {form.result.checked} files. {form.result.failed === 0 ? 'All sound.' : `${form.result.failed} damaged.`}</p>
 {/if}
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
 
@@ -78,6 +78,10 @@
 			<form method="POST" action="?/token" use:enhance onsubmit={confirmThenSubmit}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<button class="btn quiet">Get an export key</button>
+			</form>
+			<form method="POST" action="?/cancelKeys" use:enhance class="cancel">
+				<input type="hidden" name="collection" value={data.active?.id} />
+				<button class="link-btn">Cancel all export keys</button>
 			</form>
 		{/if}
 	</div>
@@ -137,6 +141,10 @@
 	}
 	.add {
 		margin-top: 1rem;
+	}
+	.cancel {
+		margin-top: 0.6rem;
+		font-size: 0.925rem;
 	}
 	pre {
 		background: var(--wash);

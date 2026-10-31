@@ -49,6 +49,14 @@ export const actions: Actions = {
 		await record(event.locals.db, { actor: viewer, action: 'copy.recorded', collectionId, detail: { location } });
 		return { saved: true };
 	},
+	cancelKeys: async (event) => {
+		const form = await event.request.formData();
+		const collectionId = text(form, 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		await run(event.locals.db, 'DELETE FROM export_token WHERE collection_id = ?', [collectionId]);
+		await record(event.locals.db, { actor: viewer, action: 'export.tokens_cancelled', collectionId });
+		return { saved: true };
+	},
 	token: async (event) => {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);

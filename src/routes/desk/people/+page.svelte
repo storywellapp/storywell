@@ -2,8 +2,28 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import { usePasskey } from '#lib/client/passkey.ts';
+	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
+	let confirmed = $state(false);
+	let problem = $state('');
+	let role = $state('contributor');
+
+	/** Handing someone real power needs a fresh passkey touch. */
+	async function confirmFirst(event: SubmitEvent) {
+		if (confirmed) return;
+		event.preventDefault();
+		const target = event.currentTarget as HTMLFormElement;
+		try {
+			await usePasskey('confirm');
+			confirmed = true;
+			target.requestSubmit();
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+	}
+
 	const membersOf = (id: string) => data.circleMembers.filter((member) => member.circle_id === id);
 </script>
 
@@ -12,7 +32,7 @@
 <h1>People</h1>
 <p class="lede">Stewards look after the collection. Contributors add drafts. Circles are groups who can see restricted material.</p>
 
-{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
+{#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
 {#if form?.link}
 	<div class="made">
 		<p class="notice good">Send this to them. There is no password; they will make a passkey.</p>
@@ -23,9 +43,9 @@
 <section class="ledger">
 	<div class="margin label">Invite someone</div>
 	<div class="body">
-		<form method="POST" action="?/invite" use:enhance class="row">
+		<form method="POST" action="?/invite" use:enhance class="row" onsubmit={(event) => role === 'steward' ? confirmFirst(event) : undefined}>
 			<input type="hidden" name="collection" value={data.active?.id} />
-			<select name="role" aria-label="What they can do">
+			<select name="role" aria-label="What they can do" bind:value={role}>
 				<option value="contributor">Contributor: can add drafts</option>
 				<option value="steward">Steward: looks after the collection</option>
 				{#each data.circles as circle (circle.id)}
@@ -34,6 +54,20 @@
 			</select>
 			<button class="btn quiet">Make an invitation</button>
 		</form>
+		{#if data.pending.length}
+			<ul class="rows waiting">
+				{#each data.pending as invite (invite.id)}
+					<li class="spread">
+						<span>{invite.label || 'Invitation'} <span class="label">until {formatDay(invite.expires_at)}</span></span>
+						<form method="POST" action="?/cancelInvite" use:enhance>
+							<input type="hidden" name="collection" value={data.active?.id} />
+							<input type="hidden" name="id" value={invite.id} />
+							<button class="link-btn small">Cancel</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
 </section>
 
@@ -45,7 +79,7 @@
 				<li class="spread">
 					<span>{person.name} <span class="label">{person.role}</span></span>
 					<span class="row">
-						<form method="POST" action="?/recover" use:enhance>
+						<form method="POST" action="?/recover" use:enhance onsubmit={confirmFirst}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="member" value={person.id} />
 							<button class="link-btn small">New sign-in link</button>
@@ -111,6 +145,9 @@
 	}
 	.small {
 		font-size: 0.925rem;
+	}
+	.waiting {
+		margin-top: 1rem;
 	}
 	.circle {
 		margin-bottom: 1.5rem;

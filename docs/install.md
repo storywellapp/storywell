@@ -28,7 +28,7 @@ This signs you in to Cloudflare, creates your database and file storage, publish
 
 ## After setup
 
-**Invite a second steward straight away.** Go to Desk, then People. Publishing takes two people, and a collection with one steward depends on one device.
+**Invite a second steward straight away.** Go to Desk, then People. Publishing takes two people, and a collection with one steward depends on one device. If you are setting up a collection for a community, make it under Settings without ticking the steward box, and send its first steward the link. You will then have no view inside it.
 
 **Add a second passkey** from your account page, on another device.
 

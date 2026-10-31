@@ -51,7 +51,7 @@ export const xml = (value: string) =>
 const csvCell = (value: string) => {
 	// A leading =, + , - or @ runs as a formula when a spreadsheet opens the file.
 	const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-	return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+	return `"${safe.replaceAll('"', '""')}"`;
 };
 
 export function toCsv(rows: CatalogRow[], origin: string): string {

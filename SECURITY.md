@@ -6,7 +6,7 @@ Storywell may hold sensitive records about real families. Please treat any probl
 
 Do not open a public issue. Use GitHub's private vulnerability reporting on this repository. Include what you did, what you saw, and how to reproduce it. We aim to reply within a few days, and will credit you unless you ask otherwise.
 
-The most serious class of problem is any way to see restricted material without permission. That includes search snippets, counts, thumbnails, feeds and error messages.
+The most serious class of problem is any way to see restricted material without permission. That includes search snippets, thumbnails, feeds and error messages. The one thing a visitor may learn on purpose is that a published finding rests on restricted evidence, because the page says so.
 
 ## What is defended
 

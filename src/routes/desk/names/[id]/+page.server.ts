@@ -16,6 +16,7 @@ interface PersonRow {
 	access: string;
 	circle_id: string | null;
 	status: string;
+	submitted_by: string | null;
 }
 
 async function loadPerson(event: RequestEvent) {
@@ -24,8 +25,19 @@ async function loadPerson(event: RequestEvent) {
 	return { person, viewer: requireSteward(event, person.collection_id) };
 }
 
+async function secondReview(db: D1Database, person: PersonRow) {
+	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [person.collection_id]);
+	return collection?.second_review === 1;
+}
+
+/** New words on a published person take a second steward, like publishing them did. */
+async function reopen(db: D1Database, person: PersonRow, memberId: string | null) {
+	if (person.status !== 'published' || !(await secondReview(db, person))) return;
+	await run(db, "UPDATE person SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [memberId, Date.now(), person.id]);
+}
+
 export const load: PageServerLoad = async (event) => {
-	const { person } = await loadPerson(event);
+	const { person, viewer } = await loadPerson(event);
 	const db = event.locals.db;
 	const [spellings, mentions, circles] = await Promise.all([
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM person_name WHERE person_id = ? ORDER BY name', [person.id]),
@@ -37,7 +49,7 @@ export const load: PageServerLoad = async (event) => {
 		),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [person.collection_id])
 	]);
-	return { person, spellings, mentions, circles };
+	return { person, spellings, mentions, circles, secondReview: await secondReview(db, person), isSubmitter: person.submitted_by === viewer.memberId };
 };
 
 export const actions: Actions = {
@@ -49,6 +61,9 @@ export const actions: Actions = {
 		const living = form.get('living') === 'on';
 		const access = text(form, 'access', 20);
 		const circle = text(form, 'circle', 40);
+		if (circle && !(await one(event.locals.db, 'SELECT 1 FROM circle WHERE id = ? AND collection_id = ?', [circle, person.collection_id]))) {
+			return fail(400, { problem: 'Choose a circle from this collection.' });
+		}
 		// Marking someone as living closes their page right away.
 		await run(
 			event.locals.db,
@@ -67,23 +82,36 @@ export const actions: Actions = {
 				person.id
 			]
 		);
+		if (!living) await reopen(event.locals.db, person, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'person.edited', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
 		return { saved: true };
 	},
 	publish: async (event) => {
 		const { person, viewer } = await loadPerson(event);
+		const db = event.locals.db;
 		if (person.living) return fail(400, { problem: 'Living people are not published.' });
-		if (person.status === 'published') {
-			await run(event.locals.db, "UPDATE person SET status = 'draft', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
-		} else {
-			if (person.access === 'stewards') return fail(400, { problem: 'Choose who can see this person first.' });
-			await run(event.locals.db, "UPDATE person SET status = 'published', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
+		if (person.status === 'published' || person.status === 'review') {
+			await run(db, "UPDATE person SET status = 'draft', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
+			await record(db, { actor: viewer, action: 'person.unpublished', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+			return { saved: true };
 		}
-		await record(event.locals.db, { actor: viewer, action: `person.${person.status === 'published' ? 'unpublished' : 'published'}`, targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+		if (person.access === 'stewards') return fail(400, { problem: 'Choose who can see this person first.' });
+		const status = (await secondReview(db, person)) ? 'review' : 'published';
+		await run(db, 'UPDATE person SET status = ?, submitted_by = ?, updated_at = ? WHERE id = ?', [status, viewer.memberId, Date.now(), person.id]);
+		await record(db, { actor: viewer, action: `person.${status === 'review' ? 'submitted' : 'published'}`, targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+		return { saved: true };
+	},
+	approve: async (event) => {
+		const { person, viewer } = await loadPerson(event);
+		if (person.status !== 'review') return fail(400, { problem: 'This person is not waiting for review.' });
+		if (person.living) return fail(400, { problem: 'Living people are not published.' });
+		if (person.submitted_by === viewer.memberId) return fail(403, { problem: 'A second steward needs to approve this.' });
+		await run(event.locals.db, "UPDATE person SET status = 'published', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
+		await record(event.locals.db, { actor: viewer, action: 'person.published', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
 		return { saved: true };
 	},
 	addSpelling: async (event) => {
-		const { person } = await loadPerson(event);
+		const { person, viewer } = await loadPerson(event);
 		const form = await event.request.formData();
 		const name = text(form, 'spelling', 200);
 		if (!name) return fail(400, { problem: 'Enter a spelling.' });
@@ -94,6 +122,7 @@ export const actions: Actions = {
 			normalizeName(name),
 			phonetic(name)
 		]);
+		await reopen(event.locals.db, person, viewer.memberId);
 		return { saved: true };
 	},
 	removeSpelling: async (event) => {
@@ -124,6 +153,7 @@ export const actions: Actions = {
 				text(form, 'note', 500)
 			]
 		);
+		await reopen(event.locals.db, person, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'person.mention_added', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
 		return { saved: true };
 	},

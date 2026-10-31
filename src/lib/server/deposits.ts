@@ -2,6 +2,8 @@ import { error } from '@sveltejs/kit';
 import { one, sha256Hex } from './db.ts';
 
 export const DEPOSIT_FILE_LIMIT = 2 * 1024 * 1024 * 1024;
+/** One link can bring in this much in total, so a leaked link cannot run up a bill. */
+export const DEPOSIT_LINK_LIMIT = 10 * 1024 * 1024 * 1024;
 
 export interface DepositLink {
 	id: string;

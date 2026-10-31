@@ -40,7 +40,7 @@ export function prefixFrom(title: string): string {
 /** Statements that create a collection, its first agreement, and its first steward. */
 export async function createCollectionStatements(
 	db: D1Database,
-	options: { title: string; summary?: string; prefix?: string; stewardId: string }
+	options: { title: string; summary?: string; prefix?: string; stewardId: string | null; createdBy: string | null }
 ) {
 	const id = newId();
 	const now = Date.now();
@@ -54,16 +54,20 @@ export async function createCollectionStatements(
 		),
 		stmt(
 			db,
-			`INSERT INTO collection_role (collection_id, member_id, role, added_at) VALUES (?, ?, 'steward', ?)`,
-			[id, options.stewardId, now]
-		),
-		stmt(
-			db,
 			`INSERT INTO agreement (id, collection_id, version, body, body_hash, created_by, created_at)
 			 VALUES (?, ?, 1, ?, ?, ?, ?)`,
-			[newId(), id, DEFAULT_AGREEMENT, await sha256Hex(DEFAULT_AGREEMENT), options.stewardId, now]
+			[newId(), id, DEFAULT_AGREEMENT, await sha256Hex(DEFAULT_AGREEMENT), options.createdBy, now]
 		)
 	];
+	if (options.stewardId) {
+		statements.push(
+			stmt(db, `INSERT INTO collection_role (collection_id, member_id, role, added_at) VALUES (?, ?, 'steward', ?)`, [
+				id,
+				options.stewardId,
+				now
+			])
+		);
+	}
 	return { id, slug, prefix, statements };
 }
 

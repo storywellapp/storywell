@@ -45,9 +45,18 @@
 				<button class="btn quiet">Save</button>
 			</div>
 		</form>
-		<form method="POST" action="?/publish" use:enhance class="publish">
-			<button class="btn">{person.status === 'published' ? 'Unpublish' : 'Publish'}</button>
-		</form>
+		<div class="row publish">
+			{#if person.status === 'review' && !data.isSubmitter}
+				<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+			{:else if person.status === 'review'}
+				<p class="muted">Waiting for a second steward.</p>
+			{/if}
+			<form method="POST" action="?/publish" use:enhance>
+				<button class={person.status === 'draft' ? 'btn' : 'btn quiet'}>
+					{person.status === 'draft' ? (data.secondReview ? 'Send for review' : 'Publish') : person.status === 'review' ? 'Back to draft' : 'Unpublish'}
+				</button>
+			</form>
+		</div>
 	</div>
 </section>
 
