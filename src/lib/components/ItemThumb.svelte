@@ -12,7 +12,7 @@
 {#if thumb}
 	<img src="/file/{thumb}/thumb" alt="" loading="lazy" decoding="async" />
 {:else}
-	<!-- With no image to show, the item stands as a catalogue slip. -->
+	<!-- With no image to show, the item stands as a catalog slip. -->
 	<div class="slip" aria-hidden="true">
 		<span class="label">{kindLabel(kind)}</span>
 		<span class="slip-title">{title}</span>

@@ -4,7 +4,7 @@ Storywell should feel like a good reading room: quiet, well lit, and serious abo
 
 ## The system
 
-**The wall.** Items hang from a shared baseline on a plain ground, like objects in a gallery. There are no cards, shadows or boxes around content. An item with no image stands as a catalogue slip.
+**The wall.** Items hang from a shared baseline on a plain ground, like objects in a gallery. There are no cards, shadows or boxes around content. An item with no image stands as a catalog slip.
 
 **The label.** An item page pairs the object with a museum wall label: a short, ordered set of facts beside it.
 
@@ -16,13 +16,13 @@ Storywell should feel like a good reading room: quiet, well lit, and serious abo
 
 - **Newsreader** for titles and reading. It has real optical sizes, so it stays fine at display sizes and sturdy in text.
 - **Instrument Sans** for controls and short interface text.
-- **IBM Plex Mono** for numbers and labels, the voice of the catalogue.
+- **IBM Plex Mono** for numbers and labels, as on a catalog card.
 
 All three are open source and served from the site itself, so no font request leaves the archive.
 
-## Colour
+## Color
 
-Off-white ground, near-black ink, and one accent: an oxide red, the colour of ledger rules and archival stamps. Installers can change it in Settings. Dark mode follows the visitor's device. Colour never carries meaning alone.
+Off-white ground, near-black ink, and one accent: an oxide red, the color of ledger rules and archival stamps. Installers can change it in Settings. Dark mode follows the visitor's device. Colour never carries meaning alone.
 
 ## Plain words
 
@@ -44,7 +44,7 @@ Studied on [Mobbin](https://mobbin.com/):
 
 - **Museum of the Human Web:** objects on white, with Exhibits, Index and Timeline views. Our wall comes from here.
 - **Dovetail:** plain filters and calm search results, with highlights that do not shout.
-- **Basecamp:** search that shows the sentence, not just the title.
+- **Basecamp:** search results that show the sentence as well as the title.
 - **Aboard and Deel:** a document beside a panel of facts and its approval steps.
 - **Amie and Dropbox Dash:** access written in full sentences, with the consequence stated.
 - **Reddit's moderator queue:** tabs for what needs attention, and an obvious next action.

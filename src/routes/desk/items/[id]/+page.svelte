@@ -228,7 +228,7 @@
 				</fieldset>
 				<fieldset>
 					<legend>Who can open the files and read their text?</legend>
-					{#each [['public', 'Anyone', 'Open and downloadable.'], ['circle', 'Chosen circles', 'Others see the record and can ask for access.'], ['stewards', 'Stewards only', 'Others see the record and can ask for access.'], ['none', 'Not online', 'A catalogue entry only. Use this when you do not have permission to host a copy.']] as [value, title, hint]}
+					{#each [['public', 'Anyone', 'Open and downloadable.'], ['circle', 'Chosen circles', 'Others see the record and can ask for access.'], ['stewards', 'Stewards only', 'Others see the record and can ask for access.'], ['none', 'Not online', 'A catalog entry only. Use this when you do not have permission to host a copy.']] as [value, title, hint]}
 						<label class="check">
 							<input type="radio" name="file_access" {value} bind:group={fileAccess} />
 							<span><strong>{title}.</strong> <span class="muted">{hint}</span></span>

@@ -12,7 +12,7 @@ The people closest to these records decide how they are kept and shown. Each col
 
 ## 2. Private until someone says otherwise
 
-Mistakes in an archive can hurt people, so the safe state is the starting state.
+A mistake in an archive can hurt people, so everything starts hidden.
 
 **In the code:** new items are drafts visible to stewards only. Files sit in a private bucket with no public address. Every byte leaves through one function that checks access. If a check cannot pass, the answer looks the same as a page that does not exist.
 
@@ -22,9 +22,9 @@ People who give material say how it may be used. They can change their minds.
 
 **In the code:** a deposit records which version of the agreement was accepted and a fingerprint of its text. Stewards cannot set access beyond what the depositor agreed to. If someone says no to text search, their text is not stored. A private receipt link lets them withdraw at any time, with no account and nobody's permission.
 
-## 4. Two people, not one
+## 4. Publishing takes two people
 
-Publishing should never rest on one person's judgment. Protecting someone should never wait for a second opinion.
+One person's judgment should not decide what the public sees. Protecting someone should happen right away, so hiding takes only one.
 
 **In the code:** the person who sends an item for review cannot approve it. Showing a published item to more people sends it back to review. Withdrawing takes one steward and takes effect at once. Deleting for good takes a second steward and a fresh passkey. A collection with one steward can turn this off, and the change is recorded.
 
@@ -32,7 +32,7 @@ Publishing should never rest on one person's judgment. Protecting someone should
 
 An archive makes claims about real lives. Readers should be able to check them.
 
-**In the code:** a finding must cite at least one source, and states its certainty: established, likely, uncertain or disputed. Evidence that a reader may not see is counted, not hidden. Name matches always say that a match is a lead, not proof of a family connection, and uncertain readings stay marked.
+**In the code:** a finding must cite at least one source, and states its certainty: established, likely, uncertain or disputed. If a reader may not see a piece of evidence, the page still counts it. Name matches always say that a match is a lead and does not prove a family connection. Uncertain readings stay marked.
 
 ## 6. Words can do harm
 
@@ -42,15 +42,15 @@ Records carry the language of their time. Description is a choice, and it can re
 
 ## 7. Keep it for the long term
 
-Software is temporary. The records should not be.
+The records need to outlast any software that holds them.
 
-**In the code:** every file is stored by its SHA-256 fingerprint, and the upload is refused if the bytes do not match. A daily job re-reads stored files and compares them. Text and catalogue data stay in plain formats. The Safekeeping page counts copies and asks for three.
+**In the code:** every file is stored by its SHA-256 fingerprint, and the upload is refused if the bytes do not match. A daily job re-reads stored files and compares them. Text and catalog data stay in plain formats. The Safekeeping page counts copies and asks for three.
 
 ## 8. Free to leave
 
-An archive that cannot leave its software is not safe. Nobody should need permission to take what is theirs.
+Stewards can take a full copy at any time, without asking anyone.
 
-**In the code:** `storywell export` writes a complete BagIt package using a key any steward can make. `storywell verify` checks it with no connection to Storywell. The public catalogue is also available as CSV and through OAI-PMH.
+**In the code:** `storywell export` writes a complete BagIt package using a key any steward can make. `storywell verify` checks it with no connection to Storywell. The public catalog is also available as CSV and through OAI-PMH.
 
 ## 9. No tracking
 
@@ -60,6 +60,6 @@ People may come to these records in grief, or in fear. Reading them should leave
 
 ## 10. AI only by consent
 
-Community memory is not raw material for someone else's model.
+AI companies collect text from the web to train their models. A community should choose whether its records are used that way.
 
 **In the code:** `robots.txt` turns away known AI crawlers unless the owner changes the setting. Crawlers can ignore this, so stewards who need more can keep files restricted. Storywell has no AI features today. When it does, they will be off by default, and limited to material whose depositors said yes.

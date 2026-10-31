@@ -27,8 +27,6 @@ Passkeys only. There are no passwords to steal or reuse, and nothing to phish, b
 
 ## What we cannot defend against
 
-Being honest about these matters more than the table above.
-
 - **Your Cloudflare account.** Whoever controls it can read everything. The history would show database edits, but not reads. Protect that account above all else.
 - **Cloudflare itself.** Files are encrypted at rest by Cloudflare, not by Storywell. If your material cannot be held by a US company or be subject to a legal demand served on one, do not put it online. Use "Not online" and keep it elsewhere.
 - **Stewards.** A steward can see everything in their collection, and can export it. Choose stewards as you would choose someone to hold the keys.
@@ -36,6 +34,7 @@ Being honest about these matters more than the table above.
 - **Very large files.** Files over 256 MB are checked by size only in the daily job, and multipart uploads over 90 MB cannot be verified against their hash at the moment of upload.
 - **Search engines and AI crawlers that ignore `robots.txt`.** Only access rules stop them.
 - **Traffic analysis.** Cloudflare can see which pages are requested, as any host can.
+- **Rate limits are approximate.** Cloudflare's limiter slows abuse but does not stop it exactly, so nothing relies on it. Tokens are too long to guess. Choose a long setup key, and claim your archive right after installing.
 
 ## Reducing what exists
 

@@ -12,7 +12,7 @@
 		<p class="label"><a href="/c/{data.person.slug}/names">Names in {data.person.title}</a></p>
 		<h1>{data.person.name}</h1>
 		{#if data.person.born || data.person.died}
-			<p class="number">{data.person.born || '?'} – {data.person.died || '?'}</p>
+			<p class="number">{[data.person.born && `born ${data.person.born}`, data.person.died && `died ${data.person.died}`].filter(Boolean).join(', ')}</p>
 		{/if}
 		{#if data.person.summary}<p class="lede">{data.person.summary}</p>{/if}
 	</header>
@@ -51,7 +51,7 @@
 		<div class="margin label">A note</div>
 		<div class="body">
 			<p class="muted">
-				Records can name different people the same way. A match here is a lead, not proof of a family
+				Records can name different people the same way. A match here is a lead. It does not prove a family
 				connection. If you know more, <a href="/ask?kind=note&collection={data.person.slug}">tell the stewards</a>.
 			</p>
 		</div>

@@ -2,7 +2,7 @@
 
 ## The idea
 
-The records matter. The software should be easy to replace. So Storywell keeps files by fingerprint in plain object storage, keeps the catalogue in plain SQL tables, and can write all of it out in a format libraries already use.
+Storywell is built so the records can outlast the software. It keeps files by fingerprint in plain object storage, keeps the catalog in plain SQL tables, and can write all of it out in a format libraries already use.
 
 ```
 Browser
@@ -11,7 +11,7 @@ Browser
 Cloudflare Worker (SvelteKit)
   │  hooks.server.ts   signs people in, sets security headers
   │  access.ts         every access decision
-  ├─ D1   catalogue, search index, history
+  ├─ D1   catalog, search index, history
   └─ R2   files, private, named by SHA-256
 Daily job: checks stored files, deletes expired contact details
 ```

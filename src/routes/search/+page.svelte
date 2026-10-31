@@ -33,14 +33,14 @@
 					{#each data.names as person (person.id)}
 						<li>
 							<a class="name" href="/n/{person.id}">{person.name}</a>
-							{#if person.born || person.died}<span class="label">{person.born}–{person.died}</span>{/if}
+							{#if person.born || person.died}<span class="label">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</span>{/if}
 							<span class="tag">{matchLabel[person.match]}</span>
 							{#if person.matched !== person.name}<span class="muted small">recorded as {person.matched}</span>{/if}
 							{#if person.summary}<p class="muted small">{person.summary}</p>{/if}
 						</li>
 					{/each}
 				</ul>
-				<p class="muted small note">A matching name is a lead, not proof of a family connection.</p>
+				<p class="muted small note">A matching name is a lead. It does not prove a family connection.</p>
 			</div>
 		</section>
 	{/if}

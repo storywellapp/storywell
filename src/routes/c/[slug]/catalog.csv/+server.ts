@@ -2,7 +2,7 @@ import { publicRecords, toCsv } from '#lib/server/catalog.ts';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import type { RequestHandler } from './$types';
 
-/** The public catalogue as a spreadsheet, for anyone to reuse. */
+/** The public catalog as a spreadsheet, for anyone to reuse. */
 export const GET: RequestHandler = async ({ locals, params, url }) => {
 	const collection = await collectionBySlug(locals.db, params.slug);
 	const rows = await publicRecords(locals.db, collection.id);

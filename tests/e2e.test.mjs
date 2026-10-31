@@ -474,7 +474,7 @@ test('transcription: typed text becomes searchable, and follows file access', as
 test('names: a search finds spelling variants and warns that a match is a lead', async () => {
 	const exact = await visitor.text('/search?q=Hester');
 	assert.match(exact.body, /Martha Hester/);
-	assert.match(exact.body, /lead, not proof/);
+	assert.match(exact.body, /does not prove a family connection/);
 	assert.match((await visitor.text('/search?q=Hestor')).body, /Martha Hester/);
 	assert.match((await visitor.text('/search?q=Cockrin')).body, /Elias Cochran/);
 });

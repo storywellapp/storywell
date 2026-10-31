@@ -55,7 +55,7 @@ Open a draft and scroll to the four questions:
 - **Harm.** Does this reveal burial locations, home addresses, or anything else that could bring harm?
 - **Accuracy.** Does the description say only what the record supports, and are doubts marked?
 
-If you can honestly tick all four, send it for review. A second steward then reads it and approves it. If you cannot tick one, leave it as a draft and talk to someone.
+If you can tick all four, send it for review. A second steward then reads it and approves it. If you cannot tick one, leave it as a draft and talk to someone.
 
 ## When someone asks for something to be removed
 
@@ -89,4 +89,4 @@ An export includes restricted material. Keep it as carefully as you would the or
 
 ## If you are the only steward
 
-Publishing needs two people. Find a second steward if you possibly can. If you truly cannot, you can turn this off in **Settings**.
+Publishing needs two people. Find a second steward if you can. If you cannot, you can turn this off in **Settings**.
