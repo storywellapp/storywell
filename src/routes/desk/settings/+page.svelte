@@ -2,14 +2,17 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { readFeatures } from '#lib/shared/features.ts';
 
 	let { data, form }: PageProps = $props();
+	const features = $derived(readFeatures(data.collection?.features));
 	const keep = () => ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => update({ reset: false });
 </script>
 
 <svelte:head><title>Settings · Desk</title></svelte:head>
 
-<h1>Settings</h1>
+<div class="page-head"><h1>Settings</h1><HelpLink topic="before-you-start" /></div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 {#if form?.link}
@@ -20,7 +23,7 @@
 {/if}
 
 {#if data.collection}
-	<section class="ledger first">
+	<section class="ledger first" id="collection">
 		<div class="margin label">This collection</div>
 		<div class="body fields">
 			<form method="POST" action="?/collection" use:enhance={keep}>
@@ -31,12 +34,38 @@
 				<div class="field"><label for="language_note">A note on language</label><textarea id="language_note" name="language_note" rows="3">{data.collection.language_note}</textarea><span class="hint">Tell readers how you handle harmful words in old records.</span></div>
 				<label class="check"><input type="checkbox" name="listed" checked={data.collection.listed === 1} /> <span>Show this collection on the home page.</span></label>
 				<label class="check"><input type="checkbox" name="second_review" checked={data.collection.second_review === 1} /> <span>Publishing takes two stewards. Turn this off only if there is one steward. The change is recorded.</span></label>
+				<fieldset class="parts">
+					<legend class="field-label">Parts this collection uses</legend>
+					<label class="check"><input type="checkbox" name="stories" checked={features.stories} /> <span><strong>Stories.</strong> Pages that lead readers through items, quotes and places.</span></label>
+					<label class="check"><input type="checkbox" name="places" checked={features.places} /> <span><strong>Places and tours.</strong> Sites on a map, walking tours, and QR codes for signs.</span></label>
+				</fieldset>
 				<p><button class="btn quiet">Save collection</button></p>
 			</form>
 		</div>
 	</section>
 
-	<section class="ledger">
+	<section class="ledger" id="charter">
+		<div class="margin label">How it is run</div>
+		<div class="body fields">
+			<p class="muted">Write these down before you publish anything. They appear on the collection’s public About page, so the community can hold the stewards to them.</p>
+			<form method="POST" action="?/charter" use:enhance={keep}>
+				<input type="hidden" name="collection" value={data.collection.id} />
+				<div class="field"><label for="answers_to">Who the stewards answer to</label><textarea id="answers_to" name="answers_to" rows="2">{data.collection.answers_to}</textarea><span class="hint">For example: the descendants’ coalition, at its monthly meeting.</span></div>
+				<div class="field"><label for="collects">What we collect</label><textarea id="collects" name="collects" rows="3">{data.collection.collects}</textarea></div>
+				<div class="field"><label for="declines">What we do not collect</label><textarea id="declines" name="declines" rows="3">{data.collection.declines}</textarea><span class="hint">Saying no is part of care. For example: photographs of the dead, or records that name living people without their consent.</span></div>
+				<div class="field"><label for="decides">How we decide</label><textarea id="decides" name="decides" rows="4">{data.collection.decides}</textarea><span class="hint">Who decides what is published or removed, and how you settle disagreements.</span></div>
+				<p><button class="btn quiet">Save</button></p>
+			</form>
+			{#if data.collection.guide_dismissed}
+				<form method="POST" action="?/showGuide" use:enhance={keep}>
+					<input type="hidden" name="collection" value={data.collection.id} />
+					<button class="link-btn">Show the getting-started list again</button>
+				</form>
+			{/if}
+		</div>
+	</section>
+
+	<section class="ledger" id="agreement">
 		<div class="margin label">Deposit agreement</div>
 		<div class="body fields">
 			<form method="POST" action="?/agreement" use:enhance={keep}>
@@ -87,6 +116,14 @@
 <style>
 	.first {
 		margin-top: 1rem;
+	}
+	.parts {
+		margin: 1.25rem 0 0.5rem;
+		padding: 0;
+		border: 0;
+	}
+	.parts legend {
+		margin-bottom: 0.35rem;
 	}
 	.fields {
 		max-width: 44rem;

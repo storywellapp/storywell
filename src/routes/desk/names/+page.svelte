@@ -1,11 +1,12 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head><title>Names · Desk</title></svelte:head>
 
-<h1>Names</h1>
+<div class="page-head"><h1>Names</h1><HelpLink topic="names" /></div>
 <p class="lede">People named in the records. Names stay private until you publish them, and living people are never shown publicly.</p>
 
 <form method="POST" class="row new">

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -73,7 +73,7 @@ test('sign-in: a challenge works only once', async () => {
 });
 
 // Secret phrases only. Search terms are echoed on the page, so the terms themselves are not secrets.
-const SENTINELS = /SENTINEL-(TITLE|SUMMARY)|SENTINELQUOTE|appears only for|is not published yet|must not reach search/;
+const SENTINELS = /SENTINEL-(TITLE|SUMMARY)|SENTINELQUOTE|appears only for|is not published yet|must not reach search|never forgave the Pruitts|12\.3456|45\.6789|0\.0049|0\.0023/;
 const hiddenItems = ['HS-0090', 'HS-0091', 'HS-0093'];
 const publicPaths = [
 	'/',
@@ -97,7 +97,25 @@ const publicPaths = [
 	'/robots.txt',
 	'/__data.json',
 	'/c/harbor-street-mill/__data.json',
-	'/search/__data.json?q=SENTINEL'
+	'/search/__data.json?q=SENTINEL',
+	'/search?q=Pruitts',
+	'/i/HS-0011',
+	'/i/HS-0011/__data.json',
+	'/i/HS-0011/captions/demofileinterview001',
+	'/c/harbor-street-mill/stories',
+	'/c/harbor-street-mill/stories/the-second-kitchen',
+	'/c/harbor-street-mill/stories/the-second-kitchen/__data.json',
+	'/c/harbor-street-mill/places',
+	'/c/harbor-street-mill/places/__data.json',
+	'/c/harbor-street-mill/tours/canal-row-walk',
+	'/c/harbor-street-mill/tours/canal-row-walk/__data.json',
+	'/c/harbor-street-mill/tours/canal-row-walk/1',
+	'/c/harbor-street-mill/tours/canal-row-walk/3',
+	'/c/harbor-street-mill/tours/canal-row-walk/5',
+	'/c/harbor-street-mill/tours/canal-row-walk/5/__data.json',
+	'/c/harbor-street-mill/tours/canal-row-walk/6',
+	'/m/secretplace',
+	'/m/millgate'
 ];
 
 test('leaks: no public route ever shows restricted material', async () => {
@@ -874,4 +892,346 @@ test('safekeeping: damaged files are found', async () => {
 	assert.equal(check.type, 'success', JSON.stringify(check.result));
 	assert.equal(check.value.result.failed, 0);
 	assert.ok(check.value.result.checked > 0);
+});
+
+// Round two: interviews, stories, places, tours and markers.
+
+const recording = readFileSync(new URL('../scripts/fixtures/sample-interview.m4a', import.meta.url));
+const silenced = readFileSync(new URL('../scripts/fixtures/sample-interview-public.m4a', import.meta.url));
+
+test('leaks: private lines, hidden places and drafts stay out of every public page', async () => {
+	const page = await visitor.text('/i/HS-0011');
+	assert.match(page.body, /A part kept private/, 'the transcript marks the gap');
+	const media = await visitor.get('/file/demofileinterview001/x');
+	const bytes = Buffer.from(await media.arrayBuffer());
+	assert.equal(sha256(bytes), sha256(silenced), 'visitors hear the copy with the private part silenced');
+	const owned = await owner.get('/file/demofileinterview001/x');
+	assert.equal(sha256(Buffer.from(await owned.arrayBuffer())), sha256(silenced), 'owning the installation does not open the original');
+	assert.equal((await visitor.text('/c/harbor-street-mill/stories/sentinel-draft')).status, 404);
+	assert.equal((await visitor.text('/c/harbor-street-mill/stories/sentinel-stewards')).status, 404);
+	assert.equal((await visitor.text('/p/demoplacesecret00001')).status, 404);
+	const marker = await visitor.text('/m/secretplace');
+	assert.equal(marker.status, 200, 'a marker to something closed explains itself instead of redirecting');
+	const open = await visitor.get('/m/millgate');
+	assert.equal(open.status, 302);
+	assert.equal(open.headers.get('location'), '/c/harbor-street-mill/tours/canal-row-walk');
+});
+
+let interviewId;
+let interviewAccession;
+let interviewFile;
+let reviewToken;
+let privateCue;
+
+test('interviews: a recording saves as a private draft with its consent', async () => {
+	const { hash } = await upload(stewardA, recording, 'audio/mp4');
+	const result = await stewardA.json('/desk/api/interviews', {
+		collectionId,
+		narrator: 'Nia Narrator',
+		interviewer: 'Amara Steward',
+		recorded_on: '2026-10-01',
+		consent_method: 'recorded',
+		file: { sha256: hash, name: 'nia.m4a' }
+	});
+	assert.equal(result.status, 200, JSON.stringify(result.data));
+	({ id: interviewId, accession: interviewAccession } = result.data);
+	[{ id: interviewFile }] = sql(`SELECT id FROM file WHERE item_id = '${interviewId}'`);
+	assert.equal((await visitor.text(`/i/${interviewAccession}`)).status, 404);
+	const unsigned = await stewardA.json('/desk/api/interviews', { collectionId, narrator: 'X', consent_method: 'nope', file: { sha256: hash, name: 'x' } });
+	assert.equal(unsigned.status, 400, 'consent must be said');
+});
+
+test('interviews: a transcript is read, and private lines never reach the public', async () => {
+	const text = '[0:00] Amara: Tell me about the kitchen.\n[0:05] Nia: NIAPRIVATE something only for the family.\n[0:10] Nia: The kitchen fed everyone on the row.';
+	const saved = await stewardA.form(`/desk/items/${interviewId}/interview?/transcript`, { file: interviewFile, text });
+	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
+	[{ id: privateCue }] = sql(`SELECT id FROM cue WHERE body LIKE 'NIAPRIVATE%'`);
+	await stewardA.form(`/desk/items/${interviewId}/interview?/privacy`, { private: privateCue });
+	assert.equal(sql(`SELECT restricted FROM cue WHERE id = '${privateCue}'`)[0].restricted, 1);
+	const indexed = sql(`SELECT body FROM search WHERE item_id = '${interviewId}' AND scope = 'cue'`).map((row) => row.body).join(' ');
+	assert.match(indexed, /fed everyone/);
+	assert.doesNotMatch(indexed, /NIAPRIVATE/);
+});
+
+test('interviews: nothing is published until the narrator approves', async () => {
+	await stewardA.form(`/desk/items/${interviewId}?/access`, { record_access: 'public', file_access: 'public' });
+	const early = await stewardA.form(`/desk/items/${interviewId}?/submit`, YES);
+	assert.equal(early.type, 'failure');
+	assert.match(JSON.stringify(early.value), /narrator has not approved/);
+
+	const link = await stewardA.form(`/desk/items/${interviewId}/interview?/reviewLink`);
+	reviewToken = link.value.link.split('/narrator/')[1];
+	assert.ok(reviewToken.length > 30);
+	const page = await visitor.text(`/narrator/${reviewToken}`);
+	assert.equal(page.status, 200);
+	assert.match(page.body, /NIAPRIVATE/, 'the narrator reads every line of their own words');
+	assert.match(page.headers?.get?.('x-robots-tag') ?? page.body, /noindex/);
+	assert.equal((await visitor.get(`/narrator/${reviewToken}/media/${interviewFile}`)).status, 200, 'and hears all of it');
+	assert.equal((await visitor.text(`/narrator/${'x'.repeat(43)}`)).status, 404);
+
+	const [{ id: lastLine }] = sql(`SELECT id FROM cue WHERE body LIKE 'The kitchen fed%'`);
+	const approved = await visitor.form(`/narrator/${reviewToken}?/approve`, { listen: 'public', search: 'on', private: lastLine, contact: 'nia@example.org' });
+	assert.equal(approved.type, 'success', JSON.stringify(approved.result));
+	assert.equal(sql(`SELECT restricted FROM cue WHERE id = '${lastLine}'`)[0].restricted, 1, 'the narrator’s choice takes effect at once');
+
+	await stewardA.form(`/desk/items/${interviewId}?/submit`, YES);
+	const published = await stewardB.form(`/desk/items/${interviewId}?/approve`);
+	assert.equal(published.type, 'success', JSON.stringify(published.result));
+	const item = await visitor.text(`/i/${interviewAccession}`);
+	assert.equal(item.status, 200);
+	assert.match(item.body, /Tell me about the kitchen/);
+	assert.doesNotMatch(item.body, /NIAPRIVATE|fed everyone|nia@example/);
+});
+
+test('interviews: with private lines and no public copy, visitors cannot hear the recording', async () => {
+	assert.equal((await visitor.get(`/file/${interviewFile}/x`)).status, 404);
+	assert.equal((await visitor.get(`/i/${interviewAccession}/captions/${interviewFile}`)).status, 404);
+	assert.equal((await stewardB.get(`/file/${interviewFile}/x`)).status, 200, 'stewards still hear the original');
+	assert.doesNotMatch((await visitor.text('/search?q=NIAPRIVATE')).body, /NIAPRIVATE something/);
+});
+
+test('interviews: a public copy is what visitors hear, and captions leave out private lines', async () => {
+	const copy = Buffer.concat([silenced, Buffer.from('nia-copy')]);
+	const { hash } = await upload(stewardA, copy, 'audio/mp4');
+	const added = await stewardA.form(`/desk/items/${interviewId}/interview?/copy`, { file: interviewFile, sha256: hash, name: 'nia-public.m4a' });
+	assert.equal(added.type, 'success', JSON.stringify(added.result));
+	assert.equal(added.value.movedToReview, true, 'new bytes for the public need a second steward');
+	assert.equal((await stewardB.form(`/desk/items/${interviewId}?/approve`)).type, 'success');
+	const heard = await visitor.get(`/file/${interviewFile}/x`);
+	assert.equal(heard.status, 200);
+	assert.equal(sha256(Buffer.from(await heard.arrayBuffer())), hash);
+	const original = await stewardA.get(`/file/${interviewFile}/x`);
+	assert.equal(sha256(Buffer.from(await original.arrayBuffer())), sha256(recording));
+	const captions = await visitor.text(`/i/${interviewAccession}/captions/${interviewFile}`);
+	assert.equal(captions.status, 200);
+	assert.match(captions.body, /^WEBVTT/);
+	assert.match(captions.body, /Tell me about the kitchen/);
+	assert.doesNotMatch(captions.body, /NIAPRIVATE|fed everyone/);
+	const stolen = await stewardA.form(`/desk/items/${interviewId}/interview?/copy`, { file: interviewFile, sha256: 'b'.repeat(64), name: 'x' });
+	assert.equal(stolen.type, 'failure', 'a copy needs proof of its bytes');
+});
+
+test('interviews: when the narrator makes more private, the public copy goes until a new one is made', async () => {
+	const [{ id: firstLine }] = sql(`SELECT id FROM cue WHERE body LIKE 'Tell me about the kitchen%'`);
+	const [{ id: lastLine }] = sql(`SELECT id FROM cue WHERE body LIKE 'The kitchen fed%'`);
+	await visitor.form(`/narrator/${reviewToken}?/approve`, { listen: 'public', search: 'on', private: [firstLine, lastLine] });
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM access_copy WHERE file_id = '${interviewFile}'`)[0].n, 0);
+	assert.equal((await visitor.get(`/file/${interviewFile}/x`)).status, 404);
+	assert.doesNotMatch((await visitor.text(`/i/${interviewAccession}/__data.json`)).body, /Tell me about the kitchen/);
+});
+
+test('interviews: stewards cannot reopen what the narrator kept private, or widen what they allowed', async () => {
+	const kept = await stewardA.form(`/desk/items/${interviewId}/interview?/privacy`, { private: privateCue });
+	assert.equal(kept.value.movedToReview, false, 'nothing was opened');
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM cue WHERE item_id = '${interviewId}' AND body LIKE 'The kitchen fed%' AND restricted = 1`)[0].n, 1);
+	await visitor.form(`/narrator/${reviewToken}?/approve`, { listen: 'stewards', sealed_until: String(new Date().getUTCFullYear() + 20) });
+	const row = sql(`SELECT file_access, sealed_until FROM item WHERE id = '${interviewId}'`)[0];
+	assert.equal(row.file_access, 'stewards');
+	assert.ok(row.sealed_until > Date.now() + 86400000 * 365 * 19);
+	const widen = await stewardA.form(`/desk/items/${interviewId}?/access`, { record_access: 'public', file_access: 'public' });
+	assert.equal(widen.type, 'failure');
+	const page = await visitor.text(`/i/${interviewAccession}`);
+	assert.match(page.body, /closed until/);
+	assert.equal((await visitor.get(`/file/${interviewFile}/x`)).status, 404);
+});
+
+test('interviews: opening a private line waits for a second steward, whatever the browser says', async () => {
+	await visitor.form(`/narrator/${reviewToken}?/approve`, { listen: 'public', search: 'on', private: (sql(`SELECT id FROM cue WHERE body LIKE 'The kitchen fed%'`))[0].id });
+	const opened = await stewardA.form(`/desk/items/${interviewId}/interview?/privacy`, { opened: '0' });
+	assert.equal(opened.value.movedToReview, true);
+	assert.equal(sql(`SELECT status FROM item WHERE id = '${interviewId}'`)[0].status, 'review');
+	assert.equal(sql(`SELECT restricted FROM cue WHERE id = '${privateCue}'`)[0].restricted, 0);
+});
+
+test('interviews: a new narrator link needs a passkey, and can only narrow what was allowed', async () => {
+	sql(`UPDATE session SET verified_at = 0 WHERE member_id = (SELECT id FROM member WHERE name = 'Amara Steward')`);
+	const refused = await stewardA.form(`/desk/items/${interviewId}/interview?/reviewLink`);
+	assert.equal(refused.type, 'failure');
+	assert.equal((await stewardA.signIn('confirm')).status, 200);
+	const made = await stewardA.form(`/desk/items/${interviewId}/interview?/reviewLink`);
+	const fresh = made.value.link.split('/narrator/')[1];
+	assert.equal((await visitor.text(`/narrator/${reviewToken}`)).status, 404, 'the old link stops working');
+	const page = await visitor.get(`/narrator/${fresh}`);
+	assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+	assert.match(page.headers.get('cache-control') ?? '', /no-store/);
+	await visitor.form(`/narrator/${fresh}?/approve`, { listen: 'public', search: 'on' });
+	const terms = JSON.parse(sql(`SELECT terms FROM interview WHERE item_id = '${interviewId}'`)[0].terms);
+	assert.ok(terms.private_ranges.length >= 1, 'what the narrator closed before stays closed');
+	const [last] = sql(`SELECT detail FROM event WHERE action = 'interview.narrator_approved' ORDER BY seq DESC LIMIT 1`);
+	assert.match(last.detail, /link_made_by/, 'the history says whose link it came through');
+	reviewToken = fresh;
+});
+
+test('interviews: the narrator can withdraw at any time, and it stays withdrawn', async () => {
+	const refused = await visitor.form(`/narrator/${reviewToken}?/withdraw`, {});
+	assert.equal(refused.type, 'failure', 'withdrawing is confirmed');
+	const done = await visitor.form(`/narrator/${reviewToken}?/withdraw`, { sure: 'on' });
+	assert.equal(done.type, 'success');
+	assert.equal(sql(`SELECT status FROM item WHERE id = '${interviewId}'`)[0].status, 'withdrawn');
+	assert.equal((await visitor.get(`/narrator/${reviewToken}/media/${interviewFile}`)).status, 404);
+	const restore = await stewardB.form(`/desk/items/${interviewId}?/restore`);
+	assert.equal(restore.type, 'failure');
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM search WHERE item_id = '${interviewId}'`)[0].n, 0);
+	const exported = await stewardA.form(`/desk/items/${interviewId}/interview?/reviewLink`);
+	assert.equal(exported.type, 'failure', 'no new review link for a withdrawn interview');
+});
+
+let storyId;
+let publicItem;
+
+test('stories: a story only ever shows what its reader may see', async () => {
+	const visible = await createDraft(stewardA, 'Story public item');
+	await stewardA.form(`/desk/items/${visible.id}?/access`, { record_access: 'public', file_access: 'public' });
+	await stewardA.form(`/desk/items/${visible.id}?/submit`, YES);
+	await stewardB.form(`/desk/items/${visible.id}?/approve`);
+	publicItem = visible;
+	const hidden = await createDraft(stewardA, 'STORYHIDDEN item');
+
+	const made = await stewardA.form('/desk/stories?/create', { collection: collectionId, title: 'A test story' });
+	assert.equal(made.type, 'redirect');
+	storyId = made.result.location.split('/').pop();
+	const outside = await stewardA.form(`/desk/stories/${storyId}?/save`, { title: 'A test story', access: 'public', blocks: JSON.stringify([{ kind: 'item', accession: 'HS-0001' }]) });
+	assert.equal(outside.type, 'failure', 'a story cannot reach into another collection');
+
+	const blocks = [
+		{ kind: 'text', body: 'Opening words.' },
+		{ kind: 'item', accession: visible.accession, caption: 'Seen by all' },
+		{ kind: 'item', accession: hidden.accession, caption: 'STORYHIDDEN caption' },
+		{ kind: 'quote', body: 'STORYHIDDEN quote', accession: hidden.accession, attribution: 'x' }
+	];
+	const saved = await stewardA.form(`/desk/stories/${storyId}?/save`, { title: 'A test story', slug: 'a-test-story', access: 'public', blocks: JSON.stringify(blocks) });
+	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
+	const [{ slug }] = sql(`SELECT slug FROM collection WHERE id = '${collectionId}'`);
+	const path = `/c/${slug}/stories/a-test-story`;
+	assert.equal((await visitor.text(path)).status, 404, 'a draft story is private');
+
+	await stewardA.form(`/desk/stories/${storyId}?/submit`, YES);
+	assert.equal((await stewardA.form(`/desk/stories/${storyId}?/approve`)).type, 'failure', 'it takes a second steward');
+	assert.equal((await stewardB.form(`/desk/stories/${storyId}?/approve`)).type, 'success');
+	const page = await visitor.text(path);
+	assert.equal(page.status, 200);
+	assert.match(page.body, /Story public item/);
+	assert.doesNotMatch(page.body, /STORYHIDDEN/);
+	assert.match((await stewardB.text(path)).body, /STORYHIDDEN caption/, 'stewards see the whole story');
+
+	await stewardA.form(`/desk/stories/${storyId}?/save`, { title: 'A test story, changed', slug: 'a-test-story', access: 'public', blocks: JSON.stringify(blocks) });
+	assert.equal(sql(`SELECT status FROM story WHERE id = '${storyId}'`)[0].status, 'review', 'changing it sends it back');
+	assert.equal((await visitor.text(path)).status, 404);
+});
+
+let placeId;
+
+test('places: a hidden place never says where it is, and an approximate one is rounded', async () => {
+	const made = await stewardA.form('/desk/places?/place', { collection: collectionId, name: 'Test grave' });
+	placeId = made.result.location.split('/').pop();
+	const bad = await stewardA.form(`/desk/places/${placeId}?/save`, { name: 'Test grave', where: 'somewhere nice', precision: 'hidden', access: 'public' });
+	assert.equal(bad.type, 'failure');
+	await stewardA.form(`/desk/places/${placeId}?/save`, {
+		name: 'Test grave',
+		where: 'https://www.google.com/maps/place/x/@33.771234,-84.398765,17z',
+		precision: 'hidden',
+		access: 'public'
+	});
+	assert.deepEqual(sql(`SELECT lat, lng FROM place WHERE id = '${placeId}'`)[0], { lat: 33.771234, lng: -84.398765 });
+	assert.equal((await stewardA.form(`/desk/places/${placeId}?/submit`, {})).type, 'failure', 'the harm question must be answered');
+	await stewardA.form(`/desk/places/${placeId}?/submit`, { harm: 'on' });
+	await stewardB.form(`/desk/places/${placeId}?/approve`);
+	const hidden = await visitor.text(`/p/${placeId}`);
+	assert.equal(hidden.status, 200);
+	assert.doesNotMatch(hidden.body, /33\.77|84\.39/);
+
+	await stewardA.form(`/desk/places/${placeId}?/save`, { name: 'Test grave', where: '33.771234, -84.398765', precision: 'approximate', access: 'public' });
+	assert.equal(sql(`SELECT status FROM place WHERE id = '${placeId}'`)[0].status, 'review', 'showing it more precisely needs a second steward');
+	await stewardB.form(`/desk/places/${placeId}?/approve`);
+	const rough = await visitor.text(`/p/${placeId}/__data.json`);
+	assert.match(rough.body, /33\.77/);
+	assert.doesNotMatch(rough.body, /33\.7712|84\.3987/);
+});
+
+test('review: changing something that waits for review means someone else must approve it', async () => {
+	const made = await stewardA.form('/desk/places?/place', { collection: collectionId, name: 'Quiet place' });
+	const id = made.result.location.split('/').pop();
+	await stewardA.form(`/desk/places/${id}?/save`, { name: 'Quiet place', where: '33.7, -84.3', precision: 'hidden', access: 'stewards' });
+	await stewardA.form(`/desk/places/${id}?/submit`, { harm: 'on' });
+	await stewardB.form(`/desk/places/${id}?/save`, { name: 'Quiet place', where: '33.712345, -84.312345', precision: 'exact', access: 'public' });
+	const alone = await stewardB.form(`/desk/places/${id}?/approve`);
+	assert.equal(alone.type, 'failure', 'the steward who changed it cannot approve it');
+	assert.equal((await visitor.text(`/p/${id}`)).status, 404);
+	assert.equal((await stewardA.form(`/desk/places/${id}?/approve`)).type, 'success');
+
+	const item = await createDraft(stewardA, 'Waiting item');
+	await stewardA.form(`/desk/items/${item.id}?/access`, { record_access: 'stewards', file_access: 'stewards' });
+	await stewardA.form(`/desk/items/${item.id}?/submit`, YES);
+	await stewardB.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'public' });
+	assert.equal((await stewardB.form(`/desk/items/${item.id}?/approve`)).type, 'failure');
+});
+
+test('tours: a stop at a place the reader may not see drops out', async () => {
+	const secret = await stewardA.form('/desk/places?/place', { collection: collectionId, name: 'TOURHIDDEN place' });
+	const secretId = secret.result.location.split('/').pop();
+	const made = await stewardA.form('/desk/places?/tour', { collection: collectionId, title: 'Test walk' });
+	const tourId = made.result.location.split('/').pop();
+	const stops = [
+		{ place_id: placeId, title: 'First stop', body: 'Words here.' },
+		{ place_id: secretId, title: 'TOURHIDDEN stop', body: 'TOURHIDDEN words' }
+	];
+	await stewardA.form(`/desk/places/tours/${tourId}?/save`, { title: 'Test walk', slug: 'test-walk', access: 'public', stops: JSON.stringify(stops) });
+	await stewardA.form(`/desk/places/tours/${tourId}?/submit`, { harm: 'on', accuracy: 'on' });
+	await stewardB.form(`/desk/places/tours/${tourId}?/approve`);
+	const [{ slug }] = sql(`SELECT slug FROM collection WHERE id = '${collectionId}'`);
+	const page = await visitor.text(`/c/${slug}/tours/test-walk`);
+	assert.equal(page.status, 200);
+	assert.match(page.body, /First stop/);
+	assert.doesNotMatch(page.body, /TOURHIDDEN/);
+	assert.equal((await visitor.text(`/c/${slug}/tours/test-walk/2`)).status, 404);
+	const foreign = await stewardA.form(`/desk/places/tours/${tourId}?/save`, { title: 'Test walk', access: 'public', stops: JSON.stringify([{ place_id: 'demoplacesecret00001' }]) });
+	assert.equal(foreign.type, 'failure', 'a tour cannot use another collection’s places');
+});
+
+test('markers: a code leads where it should, keeps no count, and says plainly when it cannot', async () => {
+	const made = await stewardA.form('/desk/places?/marker', { collection: collectionId, target: `place:${placeId}`, label: 'Gate' });
+	const code = made.value.made;
+	assert.match(code, /^[a-z2-9]{8}$/);
+	const before = sql('SELECT COUNT(*) AS n FROM event')[0].n;
+	const scan = await visitor.get(`/m/${code}`);
+	assert.equal(scan.status, 302);
+	assert.equal(scan.headers.get('location'), `/p/${placeId}`);
+	assert.equal(sql('SELECT COUNT(*) AS n FROM event')[0].n, before, 'a scan leaves no record');
+	const foreign = await stewardA.form('/desk/places?/marker', { collection: collectionId, target: 'place:demoplacesecret00001' });
+	assert.equal(foreign.type, 'failure');
+	await stewardA.form('/desk/places?/retire', { collection: collectionId, code });
+	const retired = await visitor.text(`/m/${code}`);
+	assert.equal(retired.status, 200);
+	assert.match(retired.body, /out of date/);
+	const sheet = await stewardA.text('/desk/places/markers/print');
+	assert.equal(sheet.status, 200);
+	assert.equal((await visitor.text('/desk/places/markers/print')).status, 303);
+});
+
+test('guidance: the Desk shows a guide and first steps, and the charter is public', async () => {
+	const desk = await stewardA.text(`/desk?c=${collectionId}`);
+	assert.match(desk.body, /Getting started/);
+	const guide = await stewardA.text('/desk/guide');
+	assert.match(guide.body, /The narrator’s review/);
+	assert.doesNotMatch(guide.body, /<script>alert/);
+	await stewardA.form('/desk/settings?/charter', { collection: collectionId, answers_to: 'The CHARTERTEST association', collects: '', declines: '', decides: '' });
+	const [{ slug }] = sql(`SELECT slug FROM collection WHERE id = '${collectionId}'`);
+	assert.match((await visitor.text(`/c/${slug}/about`)).body, /CHARTERTEST/);
+	await stewardA.form('/desk?/hideGuide', { collection: collectionId });
+	assert.doesNotMatch((await stewardA.text(`/desk?c=${collectionId}`)).body, /Getting started/, 'the list can be put away');
+	const outsider = await stewardA.form('/desk/settings?/charter', { collection: harbor, answers_to: 'x' });
+	assert.notEqual(outsider.type, 'success', 'a steward of one collection cannot write another’s charter');
+});
+
+test('exports: interviews, places, stories and tours come along, without contact details', async () => {
+	assert.equal((await stewardA.signIn('confirm')).status, 200);
+	const key = await stewardA.form('/desk/safekeeping?/token', { collection: collectionId });
+	const token = key.value?.token;
+	assert.ok(token, JSON.stringify(key.result));
+	const manifest = await fetch(`${ORIGIN}/api/export/manifest`, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.json());
+	assert.ok(manifest.interviews.length >= 1);
+	assert.ok(manifest.cues.length >= 3);
+	assert.ok(manifest.places.length >= 2 && manifest.tours.length >= 1 && manifest.stories.length >= 1);
+	assert.ok(manifest.files.some((file) => file.sha256 === sha256(recording)), 'the original recording comes along');
+	assert.doesNotMatch(JSON.stringify(manifest), /nia@example|review_token_hash/);
 });

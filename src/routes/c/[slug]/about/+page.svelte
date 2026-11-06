@@ -25,6 +25,15 @@
 		</section>
 	{/if}
 
+	{#each [['Who the stewards answer to', data.collection.answers_to], ['What we collect', data.collection.collects], ['What we do not collect', data.collection.declines], ['How we decide', data.collection.decides]] as [label, value] (label)}
+		{#if value}
+			<section class="ledger">
+				<div class="margin label">{label}</div>
+				<div class="body prose">{#each value.split(/\n{2,}/) as para, n (n)}<p>{para}</p>{/each}</div>
+			</section>
+		{/if}
+	{/each}
+
 	<section class="ledger">
 		<div class="margin label">Who looks after it</div>
 		<div class="body">

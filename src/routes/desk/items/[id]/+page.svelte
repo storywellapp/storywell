@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import { confirmFirst } from '#lib/client/confirm.ts';
-	import { formatBytes, formatMoment } from '#lib/shared/dates.ts';
+	import { formatBytes, formatDay, formatMoment } from '#lib/shared/dates.ts';
 	import { CHECKLIST, KINDS, RIGHTS } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
@@ -109,6 +109,20 @@
 				{data.deposit.terms.show_public ? 'Asked for this to be shown publicly.' : 'Did not ask for this to be shown publicly.'}
 				{data.deposit.terms.allow_download ? ' Downloads allowed.' : ' Downloads not allowed.'}
 			</p>
+		</div>
+	</section>
+{/if}
+
+{#if data.interview}
+	<section class="ledger interview">
+		<div class="margin label">Interview</div>
+		<div class="body">
+			<p class="narrator">{data.interview.narrator}</p>
+			<p><span class="pill" data-status={data.interview.status}>{data.interview.statusLabel}</span></p>
+			<p class="muted">
+				{#if data.interview.lines}{data.interview.lines} lines of transcript{#if data.interview.private}, {data.interview.private} kept private{/if}.{:else}No transcript yet.{/if}
+			</p>
+			<p><a class="btn quiet" href="/desk/items/{item.id}/interview">Open the interview tools</a></p>
 		</div>
 	</section>
 {/if}
@@ -232,7 +246,16 @@
 						</div>
 					{/if}
 				</fieldset>
-				<p class="notice plainly">{explain}</p>
+				<div class="field seal">
+					<label for="sealed_until">Closed until <span class="muted">(optional)</span></label>
+					<input id="sealed_until" name="sealed_until" type="date" value={item.sealed_until ? new Date(item.sealed_until).toISOString().slice(0, 10) : ''} />
+					<span class="hint">
+						{#if data.interview?.narratorSealed}The narrator asked for this to stay closed until {new Date(data.interview.narratorSealed).getUTCFullYear()}, so it cannot open sooner.
+						{:else}The record can still be found, but the files stay closed to everyone except stewards until this date.{/if}
+					</span>
+				</div>
+				{#if data.interview?.narratorListen === 'stewards'}<p class="muted small">The narrator asked that only stewards can listen.</p>{/if}
+				<p class="notice plainly">{explain}{#if item.sealed_until && item.sealed_until > Date.now()} The files are closed until {formatDay(item.sealed_until)}.{/if}</p>
 				<button class="btn quiet">Save who can see this</button>
 			</form>
 		</div>
@@ -296,6 +319,32 @@
 </section>
 
 <style>
+	.interview .narrator {
+		font-family: var(--serif);
+		font-size: 1.35rem;
+		margin: 0 0 0.35rem;
+	}
+	.pill {
+		display: inline-block;
+		padding: 0.15rem 0.6rem;
+		border-radius: 999px;
+		font-size: 0.82rem;
+		background: var(--wash);
+		color: var(--ink-2);
+	}
+	.pill[data-status='approved'],
+	.pill[data-status='waived'] {
+		background: color-mix(in srgb, var(--good) 14%, transparent);
+		color: var(--good);
+	}
+	.pill[data-status='changes'],
+	.pill[data-status='withdrawn'] {
+		background: color-mix(in srgb, var(--warn) 14%, transparent);
+		color: var(--warn);
+	}
+	.seal {
+		max-width: 16rem;
+	}
 	.top {
 		margin-bottom: 1.25rem;
 		align-items: flex-start;

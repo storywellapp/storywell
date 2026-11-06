@@ -12,11 +12,13 @@ const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
 function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	const headers = response.headers;
 	headers.set('X-Content-Type-Options', 'nosniff');
-	headers.set('Referrer-Policy', 'same-origin');
+	// A narrator's link is a key, so it is never sent anywhere, even to this site.
+	headers.set('Referrer-Policy', url.pathname.startsWith('/narrator/') ? 'no-referrer' : 'same-origin');
+	if (url.pathname.startsWith('/narrator/')) headers.set('Cache-Control', 'private, no-store');
 	headers.set('X-Frame-Options', 'DENY');
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
 	headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-	headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), browsing-topics=()');
+	headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), browsing-topics=()');
 	if (url.protocol === 'https:') {
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}

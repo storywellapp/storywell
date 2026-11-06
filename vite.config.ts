@@ -20,7 +20,7 @@ export default defineConfig({
 					'style-src-attr': ['unsafe-inline'],
 					'img-src': ['self', 'data:', 'blob:'],
 					'font-src': ['self'],
-					'media-src': ['self'],
+					'media-src': ['self', 'blob:'],
 					'connect-src': ['self'],
 					'worker-src': ['self', 'blob:'],
 					'manifest-src': ['self'],

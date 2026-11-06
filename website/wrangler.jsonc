@@ -1,0 +1,12 @@
+{
+	// The Storywell website: static pages built by `node website/build.mjs`.
+	"$schema": "../node_modules/wrangler/config-schema.json",
+	"name": "storywell-web",
+	"compatibility_date": "2026-10-01",
+	"assets": {
+		"directory": "./dist",
+		"html_handling": "drop-trailing-slash",
+		"not_found_handling": "404-page"
+	},
+	"observability": { "enabled": false }
+}

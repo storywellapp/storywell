@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { CERTAINTY } from '#lib/shared/vocab.ts';
 
@@ -8,7 +9,7 @@
 
 <svelte:head><title>Findings · Desk</title></svelte:head>
 
-<h1>Findings</h1>
+<div class="page-head"><h1>Findings</h1><HelpLink topic="findings" /></div>
 <p class="lede">Statements the archive makes, each tied to its evidence.</p>
 
 <form method="POST" class="new">

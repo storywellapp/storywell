@@ -1,4 +1,6 @@
-import { collectionBySlug } from '#lib/server/collections.ts';
+import { entityClause } from '#lib/server/access.ts';
+import { collectionBySlug, readFeatures } from '#lib/server/collections.ts';
+import { all, one } from '#lib/server/db.ts';
 import { countItems, facets, listItems } from '#lib/server/items.ts';
 import type { PageServerLoad } from './$types';
 
@@ -15,7 +17,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const decadeStart = Number.isInteger(decadeParam) && decadeParam > 0 ? decadeParam : undefined;
 	const page = Math.max(1, Number(query.get('page')) || 1);
 
-	const [items, total, choices] = await Promise.all([
+	const features = readFeatures(collection.features);
+	const storyAccess = entityClause(viewer, 'story');
+	const placeAccess = entityClause(viewer, 'place');
+	const tourAccess = entityClause(viewer, 'tour');
+	const [items, total, choices, stories, places, tours] = await Promise.all([
 		listItems(db, viewer, {
 			collectionId: collection.id,
 			kind,
@@ -26,7 +32,27 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			offset: (page - 1) * PAGE_SIZE
 		}),
 		countItems(db, viewer, collection.id),
-		facets(db, viewer, collection.id)
+		facets(db, viewer, collection.id),
+		features.stories
+			? all<{ slug: string; title: string; summary: string }>(
+					db,
+					`SELECT slug, title, summary FROM story WHERE collection_id = ? AND status = 'published' AND ${storyAccess.sql}
+					 ORDER BY published_at DESC LIMIT 3`,
+					[collection.id, ...storyAccess.params]
+				)
+			: [],
+		features.places
+			? one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM place WHERE collection_id = ? AND status = 'published' AND ${placeAccess.sql}`, [
+					collection.id,
+					...placeAccess.params
+				])
+			: null,
+		features.places
+			? one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM tour WHERE collection_id = ? AND status = 'published' AND ${tourAccess.sql}`, [
+					collection.id,
+					...tourAccess.params
+				])
+			: null
 	]);
 
 	return {
@@ -42,6 +68,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		page,
 		view,
 		filters: { kind: kind ?? '', subject: subject ?? '', decade: decadeStart ? String(decadeStart) : '' },
-		choices
+		choices,
+		stories,
+		places: places?.n ?? 0,
+		tours: tours?.n ?? 0
 	};
 };

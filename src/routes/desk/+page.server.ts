@@ -1,13 +1,15 @@
 import { redirect } from '@sveltejs/kit';
-import { all } from '#lib/server/db.ts';
-import type { PageServerLoad } from './$types';
+import { all, one, run } from '#lib/server/db.ts';
+import { gettingStarted } from '#lib/server/guide.ts';
+import { requireSteward, text } from '#lib/server/guards.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active) return { queue: null };
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
-	const [review, deposits, requests, drafts] = await Promise.all([
+	const [review, deposits, requests, drafts, steps, dismissed, others] = await Promise.all([
 		all<{ id: string; accession: string; title: string; updated_at: number; submitted_by: string | null; submitter: string | null }>(
 			db,
 			`SELECT item.id, item.accession, item.title, item.updated_at, item.submitted_by, member.name AS submitter
@@ -34,11 +36,37 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			`SELECT id, accession, title, updated_at FROM item WHERE collection_id = ? AND status = 'draft'
 			 ORDER BY updated_at DESC LIMIT 50`,
 			[active.id]
+		),
+		gettingStarted(db, locals.viewer, active.id),
+		one<{ guide_dismissed: number }>(db, 'SELECT guide_dismissed FROM collection WHERE id = ?', [active.id]),
+		all<{ kind: string; id: string; title: string; updated_at: number; submitter: string | null; collection_slug: string }>(
+			db,
+			`SELECT 'story' AS kind, story.id, story.title, story.updated_at, member.name AS submitter, '' AS collection_slug
+			 FROM story LEFT JOIN member ON member.id = story.submitted_by WHERE story.collection_id = ? AND story.status = 'review'
+			 UNION ALL
+			 SELECT 'place', place.id, place.name, place.updated_at, member.name, '' FROM place LEFT JOIN member ON member.id = place.submitted_by
+			 WHERE place.collection_id = ? AND place.status = 'review'
+			 UNION ALL
+			 SELECT 'tour', tour.id, tour.title, tour.updated_at, member.name, '' FROM tour LEFT JOIN member ON member.id = tour.submitted_by
+			 WHERE tour.collection_id = ? AND tour.status = 'review'
+			 ORDER BY 4`,
+			[active.id, active.id, active.id]
 		)
 	]);
 	const tabs = ['review', 'deposits', 'requests', 'drafts'] as const;
-	const counts = { review: review.length, deposits: deposits.length, requests: requests.length, drafts: drafts.length };
+	const counts = { review: review.length + others.length, deposits: deposits.length, requests: requests.length, drafts: drafts.length };
 	const chosen = tabs.find((tab) => tab === url.searchParams.get('tab'));
 	const tab = chosen ?? tabs.find((key) => counts[key] > 0) ?? 'review';
-	return { queue: { review, deposits, requests, drafts }, counts, tab };
+	const showGuide = dismissed?.guide_dismissed !== 1 && steps.some((step) => !step.done);
+	return { queue: { review, deposits, requests, drafts, others }, counts, tab, steps: showGuide ? steps : null };
+};
+
+export const actions: Actions = {
+	hideGuide: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		requireSteward(event, id);
+		await run(event.locals.db, 'UPDATE collection SET guide_dismissed = 1 WHERE id = ?', [id]);
+		return { hidden: true };
+	}
 };

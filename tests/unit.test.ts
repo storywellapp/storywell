@@ -5,8 +5,10 @@ import { DatabaseSync } from 'node:sqlite';
 import {
 	ANONYMOUS,
 	canOpenFiles,
+	canSeeEntity,
 	canSeeRecord,
 	clampFileAccess,
+	entityClause,
 	fileClause,
 	recordClause,
 	type ItemAccess,
@@ -18,6 +20,10 @@ import { hashEvent, GENESIS } from '../src/lib/server/audit.ts';
 import { xml } from '../src/lib/server/catalog.ts';
 import { segments, toMatch } from '../src/lib/server/search.ts';
 import { splitStatements } from '../src/lib/shared/sql.ts';
+import { parseTranscript, toVtt, parseTime, formatTime } from '../src/lib/shared/transcript.ts';
+import { distance, describeDistance, shownPoint } from '../src/lib/shared/geo.ts';
+import { renderMarkdown, safeHref } from '../src/lib/shared/markdown.ts';
+import { narrowest } from '../src/lib/server/interviews.ts';
 
 test('dates: reads what archives really contain', () => {
 	assert.equal(dateSort('1893'), 18930101);
@@ -81,12 +87,14 @@ test('access: files can never reach further than their record', () => {
 	assert.equal(clampFileAccess('stewards', 'none'), 'none');
 });
 
-const schema = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+const migrations = ['0001_init.sql', '0002_guides_interviews_stories_places.sql'].map((name) =>
+	readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8')
+);
 
 function database() {
 	const db = new DatabaseSync(':memory:');
 	// The same splitting the running app uses, so a bad split fails here first.
-	for (const statement of splitStatements(schema)) db.exec(statement);
+	for (const schema of migrations) for (const statement of splitStatements(schema)) db.exec(statement);
 	return db;
 }
 
@@ -105,8 +113,8 @@ const viewers: Viewer[] = [
 test('access: the SQL rules and the function rules always agree', () => {
 	const db = database();
 	const insert = db.prepare(
-		`INSERT INTO item (id, collection_id, accession, title, status, record_access, file_access, created_by, created_at, updated_at)
-		 VALUES (?, ?, ?, 'x', ?, ?, ?, ?, 0, 0)`
+		`INSERT INTO item (id, collection_id, accession, title, status, record_access, file_access, created_by, sealed_until, created_at, updated_at)
+		 VALUES (?, ?, ?, 'x', ?, ?, ?, ?, ?, 0, 0)`
 	);
 	const link = db.prepare('INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, ?)');
 	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c1', 'c1', 'A', 'a', 0), ('c2', 'c2', 'B', 'b', 0);
@@ -119,12 +127,14 @@ test('access: the SQL rules and the function rules always agree', () => {
 		for (const record_access of ['public', 'circle', 'stewards'] as const) {
 			for (const file_access of ['public', 'circle', 'stewards', 'none'] as const) {
 				for (const created_by of [null, 'm-contrib', 'm-stranger']) {
-					for (const [record, file] of [[[], []], [['circle-a'], ['circle-a']], [['circle-a'], ['circle-b']]] as string[][][]) {
-						const id = `i${++n}`;
-						insert.run(id, 'c1', `A-${n}`, status, record_access, file_access, created_by);
-						for (const circle of record) link.run(id, circle, 'record');
-						for (const circle of file) link.run(id, circle, 'file');
-						items.push({ id, access: { collection_id: 'c1', status, record_access, file_access, created_by }, record, file });
+					for (const sealed_until of [null, Date.now() - 86400000, Date.now() + 86400000 * 365]) {
+						for (const [record, file] of [[[], []], [['circle-a'], ['circle-a']], [['circle-a'], ['circle-b']]] as string[][][]) {
+							const id = `i${++n}`;
+							insert.run(id, 'c1', `A-${n}`, status, record_access, file_access, created_by, sealed_until);
+							for (const circle of record) link.run(id, circle, 'record');
+							for (const circle of file) link.run(id, circle, 'file');
+							items.push({ id, access: { collection_id: 'c1', status, record_access, file_access, created_by, sealed_until }, record, file });
+						}
 					}
 				}
 			}
@@ -148,7 +158,137 @@ test('access: the SQL rules and the function rules always agree', () => {
 			checks += 2;
 		}
 	}
-	assert.ok(checks > 7000, `ran ${checks} checks`);
+	assert.ok(checks > 20000, `ran ${checks} checks`);
+});
+
+test('access: stories, places and tours follow the same rule in SQL and in code', () => {
+	const db = database();
+	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c1', 'c1', 'A', 'a', 0), ('c2', 'c2', 'B', 'b', 0);
+		INSERT INTO circle (id, collection_id, name, created_at) VALUES ('circle-a', 'c1', 'a', 0), ('circle-b', 'c1', 'b', 0);`);
+	const insert = db.prepare(
+		`INSERT INTO place (id, collection_id, name, access, circle_id, status, created_at, updated_at) VALUES (?, 'c1', 'x', ?, ?, ?, 0, 0)`
+	);
+	const rows: { id: string; status: string; access: 'public' | 'circle' | 'stewards'; circle_id: string | null }[] = [];
+	let n = 0;
+	for (const status of ['draft', 'review', 'published'])
+		for (const access of ['public', 'circle', 'stewards'] as const)
+			for (const circle_id of [null, 'circle-a', 'circle-b']) {
+				const id = `p${++n}`;
+				insert.run(id, access, circle_id, status);
+				rows.push({ id, status, access, circle_id });
+			}
+	for (const viewer of viewers) {
+		const clause = entityClause(viewer, 'place');
+		const seen = new Set(
+			(db.prepare(`SELECT id FROM place WHERE ${clause.sql}`).all(...(clause.params as string[])) as { id: string }[]).map((r) => r.id)
+		);
+		for (const row of rows) {
+			assert.equal(seen.has(row.id), canSeeEntity(viewer, { ...row, collection_id: 'c1' }), `${viewer.name} ${JSON.stringify(row)}`);
+		}
+	}
+});
+
+test('access: a sealed file stays closed to everyone but stewards until its date', () => {
+	const item: ItemAccess = {
+		collection_id: 'c1',
+		status: 'published',
+		record_access: 'public',
+		file_access: 'public',
+		created_by: null,
+		sealed_until: Date.now() + 1000 * 86400 * 365 * 20
+	};
+	const none = { record: [], file: [] };
+	assert.equal(canSeeRecord(ANONYMOUS, item, none), true, 'the record can still say the interview exists');
+	assert.equal(canOpenFiles(ANONYMOUS, item, none), false);
+	assert.equal(canOpenFiles(viewers[3], item, none), true);
+	assert.equal(canOpenFiles(ANONYMOUS, { ...item, sealed_until: Date.now() - 1 }, none), true, 'and opens on its date');
+});
+
+test('transcripts: reads WebVTT, SRT and timed notes', () => {
+	const vtt = parseTranscript(`WEBVTT
+
+00:00:01.000 --> 00:00:04.500
+<v Ruth Allen>We lived on Canal Row.
+
+00:00:04.500 --> 00:00:09.000
+<v Interviewer>What did your father do?</v>`);
+	assert.deepEqual(vtt[0], { start_ms: 1000, end_ms: 4500, speaker: 'Ruth Allen', body: 'We lived on Canal Row.' });
+	assert.equal(vtt[1].speaker, 'Interviewer');
+
+	const srt = parseTranscript(`1
+00:01:02,250 --> 00:01:05,000
+He ran the <i>kiln</i>.
+
+2
+00:01:05,000 --> 00:01:07,000
+Every night.`);
+	assert.equal(srt[0].start_ms, 62250);
+	assert.equal(srt[0].body, 'He ran the kiln.');
+
+	const notes = parseTranscript(`[0:00] Interviewer: Tell me about the mill.
+[0:12] Ruth Allen: It was loud.
+It never stopped.
+1:02:03 Ruth Allen: That was 1952.`);
+	assert.equal(notes.length, 3);
+	assert.equal(notes[1].body, 'It was loud. It never stopped.');
+	assert.equal(notes[1].end_ms, 3723000, 'ends where the next line starts');
+	assert.equal(notes[2].start_ms, 3723000);
+	assert.equal(parseTime('1:02:03.5'), 3723500);
+	assert.equal(parseTime('soon'), null);
+	assert.equal(formatTime(3723000), '1:02:03');
+	assert.equal(formatTime(62000), '1:02');
+});
+
+test('transcripts: captions escape markup', () => {
+	const vtt = toVtt([{ start_ms: 0, end_ms: 1000, speaker: 'A <b>', body: '<script>x</script> & y' }]);
+	assert.ok(vtt.startsWith('WEBVTT\n\n00:00:00.000 --> 00:00:01.000'));
+	assert.ok(vtt.includes('&lt;script&gt;x&lt;/script&gt; &amp; y'));
+	assert.ok(!vtt.includes('<b>'));
+});
+
+test('places: approximate places are rounded and hidden places have no point', () => {
+	assert.deepEqual(shownPoint('exact', 33.7731, -84.4311), { lat: 33.7731, lng: -84.4311, approximate: false });
+	assert.deepEqual(shownPoint('approximate', 33.77314, -84.43117), { lat: 33.77, lng: -84.43, approximate: true });
+	assert.equal(shownPoint('hidden', 33.7731, -84.4311), null);
+	assert.equal(shownPoint('exact', null, null), null);
+	const meters = distance({ lat: 33.749, lng: -84.388 }, { lat: 33.7756, lng: -84.3963 });
+	assert.ok(meters > 3000 && meters < 3200, `${meters}`);
+	assert.equal(describeDistance(10), 'here');
+	assert.equal(describeDistance(100), '330 feet');
+	assert.equal(describeDistance(3100), '1.9 miles');
+});
+
+test('markdown: renders the guide without ever passing HTML through', () => {
+	const blocks = renderMarkdown(`# Title
+
+Some *words* and **strong** and a [link](https://example.org) and \`code\`.
+
+- one
+- two
+
+<script>alert(1)</script>
+
+[bad](javascript:alert(1))`);
+	assert.equal(blocks[0].type, 'title');
+	const flat = JSON.stringify(blocks);
+	assert.ok(flat.includes('"href":"https://example.org"'));
+	assert.ok(!flat.includes('javascript:'), 'unsafe links lose their address');
+	assert.ok(flat.includes('<script>alert(1)</script>'), 'markup stays as plain text');
+	assert.equal(blocks.find((b) => b.type === 'list')?.items.length, 2);
+	for (const href of ['/\\evil.example/login', '//evil.example', 'javascript:x', 'data:text/html,x', ' /x y']) {
+		assert.equal(safeHref(href), null, href);
+	}
+	assert.equal(safeHref('/c/x'), '/c/x');
+});
+
+test('interviews: a replaced link can only narrow what the narrator allowed', () => {
+	const floor = { listen: 'stewards' as const, search: false, sealed_until: 2000, private_ranges: [[0, 10]] as [number, number][] };
+	const next = narrowest({ listen: 'public', search: true, sealed_until: 1000, private_ranges: [[20, 30]] }, floor);
+	assert.equal(next.listen, 'stewards');
+	assert.equal(next.search, false);
+	assert.equal(next.sealed_until, 2000);
+	assert.deepEqual(next.private_ranges, [[0, 10], [20, 30]]);
+	assert.equal(narrowest({ listen: 'public' }, undefined).listen, 'public');
 });
 
 test('access: the rules say what the principles promise', () => {

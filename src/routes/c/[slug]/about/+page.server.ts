@@ -10,6 +10,10 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			summary: collection.summary,
 			statement: collection.statement,
 			language_note: collection.language_note,
+			answers_to: collection.answers_to,
+			collects: collection.collects,
+			declines: collection.declines,
+			decides: collection.decides,
 			second_review: collection.second_review === 1
 		}
 	};

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -12,7 +13,7 @@
 <svelte:head><title>Request · Desk</title></svelte:head>
 
 <p class="label"><a href="/desk?tab=requests">Requests</a> · {request.status}</p>
-<h1>{REQUEST_LABEL[request.kind]}</h1>
+<div class="page-head"><h1>{REQUEST_LABEL[request.kind]}</h1><HelpLink topic="when-someone-asks-for-something-to-be-removed" /></div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
 {#if form?.link}

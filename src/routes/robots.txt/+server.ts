@@ -24,7 +24,7 @@ export const GET: RequestHandler = ({ locals, url }) => {
 	if (locals.env.DEMO_MODE === '1') {
 		lines.push('Disallow: /');
 	} else {
-		lines.push('Disallow: /desk', 'Disallow: /deposit', 'Disallow: /receipt', 'Disallow: /join', 'Disallow: /file', '');
+		lines.push('Disallow: /desk', 'Disallow: /deposit', 'Disallow: /receipt', 'Disallow: /join', 'Disallow: /file', 'Disallow: /narrator', '');
 		if (!locals.site.aiCrawlers) {
 			for (const bot of AI_CRAWLERS) lines.push(`User-agent: ${bot}`);
 			lines.push('Disallow: /', '');

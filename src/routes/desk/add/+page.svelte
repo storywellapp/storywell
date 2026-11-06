@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { guessKind, prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
@@ -115,8 +116,14 @@
 
 <svelte:head><title>Add · Desk</title></svelte:head>
 
-<h1>Add to the archive</h1>
+<div class="page-head"><h1>Add to the archive</h1><HelpLink topic="adding-something" /></div>
 <p class="lede">Everything you add starts as a private draft.</p>
+
+<a class="interview-card" href="/desk/interviews/new">
+	<span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></span>
+	<span><strong>Record an interview</strong><span class="muted">Consent, the recording, and the narrator’s review, in four steps.</span></span>
+	<span class="go" aria-hidden="true">→</span>
+</a>
 
 <label
 	class="drop"
@@ -195,6 +202,52 @@
 {/if}
 
 <style>
+	.interview-card {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 1rem;
+		max-width: 40rem;
+		margin: 1.25rem 0 1.5rem;
+		padding: 0.9rem 1.1rem;
+		border: 1px solid var(--rule);
+		border-radius: 6px;
+		background: var(--raised);
+		color: inherit;
+		text-decoration: none;
+		transition: border-color 0.2s;
+	}
+	.interview-card:hover {
+		border-color: var(--accent-text);
+	}
+	.interview-card > span:nth-child(2) {
+		display: grid;
+		gap: 0.1rem;
+	}
+	.interview-card .muted {
+		font-size: 0.92rem;
+	}
+	.mic {
+		display: grid;
+		place-items: center;
+		width: 2.4rem;
+		height: 2.4rem;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+		color: var(--accent-text);
+	}
+	.mic svg {
+		width: 1.2rem;
+		fill: currentColor;
+	}
+	.go {
+		color: var(--ink-3);
+		transition: transform 0.2s var(--ease);
+	}
+	.interview-card:hover .go {
+		transform: translateX(3px);
+		color: var(--accent-text);
+	}
 	.lede {
 		margin-bottom: 1.5rem;
 	}

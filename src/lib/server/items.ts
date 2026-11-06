@@ -39,6 +39,7 @@ export interface ItemRow {
 	published_at: number | null;
 	withdrawn_at: number | null;
 	withdrawn_by: string | null;
+	sealed_until: number | null;
 	tombstone: string;
 }
 
@@ -278,9 +279,41 @@ export async function reindexItem(db: D1Database, itemId: string) {
 				])
 			);
 		}
+		// A transcript is searched in stretches of about a minute, and a hit opens
+		// the recording at that point. Private lines are never indexed.
+		const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
+		const searchable = interview ? JSON.parse(interview.terms || '{}').search !== false : true;
+		const cues = searchable
+			? await all<{ start_ms: number; speaker: string; body: string }>(
+					db,
+					'SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND restricted = 0 ORDER BY start_ms',
+					[itemId]
+				)
+			: [];
+		for (const stretch of stretches(cues)) {
+			statements.push(
+				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'cue', ?, ?)", [
+					itemId,
+					stretch.second,
+					item.title,
+					stretch.body
+				])
+			);
+		}
 	}
 	// D1 limits how much one batch can hold, so long documents go in groups.
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
+}
+
+function stretches(cues: { start_ms: number; speaker: string; body: string }[]) {
+	const out: { second: number; body: string }[] = [];
+	for (const cue of cues) {
+		const last = out[out.length - 1];
+		const line = cue.speaker ? `${cue.speaker}: ${cue.body}` : cue.body;
+		if (last && cue.start_ms / 1000 - last.second < 60) last.body += `\n${line}`;
+		else out.push({ second: Math.floor(cue.start_ms / 1000), body: line });
+	}
+	return out;
 }
 
 export interface ChecklistAnswers {
@@ -293,6 +326,14 @@ export interface ChecklistAnswers {
 const checklistDone = (answers: ChecklistAnswers) =>
 	answers.rights && answers.people && answers.harm && answers.accuracy;
 
+/** An interview is the narrator's before it is the archive's. */
+async function narratorBlocks(db: D1Database, itemId: string): Promise<string | null> {
+	const interview = await one<{ review_status: string }>(db, 'SELECT review_status FROM interview WHERE item_id = ?', [itemId]);
+	if (!interview || interview.review_status === 'approved' || interview.review_status === 'waived') return null;
+	if (interview.review_status === 'withdrawn') return 'The narrator withdrew this interview.';
+	return 'The narrator has not approved this interview yet. Send them a review link from the interview page.';
+}
+
 export type PublishResult = { ok: true; status: 'published' | 'review' } | { ok: false; reason: string };
 
 /** Sends an item for review, or publishes it if this collection needs no second person. */
@@ -304,6 +345,8 @@ export async function submitItem(
 	answers: ChecklistAnswers
 ): Promise<PublishResult> {
 	if (!checklistDone(answers)) return { ok: false, reason: 'Answer all four questions first.' };
+	const blocked = await narratorBlocks(db, item.id);
+	if (blocked) return { ok: false, reason: blocked };
 	const now = Date.now();
 	const steward = viewer.steward.includes(item.collection_id);
 	const status = !secondReview && steward ? 'published' : 'review';
@@ -336,6 +379,8 @@ export async function approveItem(
 	if (secondReview && item.submitted_by === viewer.memberId) {
 		return { ok: false, reason: 'A second steward needs to approve this.' };
 	}
+	const blocked = await narratorBlocks(db, item.id);
+	if (blocked) return { ok: false, reason: blocked };
 	const now = Date.now();
 	await run(
 		db,
@@ -407,11 +452,24 @@ export async function restoreItem(db: D1Database, viewer: Viewer, item: ItemRow)
 /** Removes the record and its bytes. The history keeps only the number and the hashes. */
 export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow) {
 	const db = env.DB;
-	const files = await all<{ sha256: string }>(db, 'SELECT sha256 FROM file WHERE item_id = ?', [item.id]);
+	const files = await all<{ sha256: string }>(
+		db,
+		`SELECT sha256 FROM file WHERE item_id = ?
+		 UNION SELECT access_copy.sha256 FROM access_copy JOIN file ON file.id = access_copy.file_id WHERE file.item_id = ?
+		 UNION SELECT consent_sha256 FROM interview WHERE item_id = ? AND consent_sha256 IS NOT NULL`,
+		[item.id, item.id, item.id]
+	);
 	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
+	// Quotes from it would otherwise outlive it, shown with no source.
+	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
 	for (const { sha256 } of files) {
-		const used = await one(db, 'SELECT 1 FROM file WHERE sha256 = ? LIMIT 1', [sha256]);
+		const used = await one(
+			db,
+			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? LIMIT 1`,
+			[sha256, sha256, sha256]
+		);
 		if (used) continue;
 		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
 		await env.FILES.delete(blobKey(sha256));
