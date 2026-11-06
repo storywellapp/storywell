@@ -4,7 +4,8 @@
  * The rules, in order:
  * 1. Stewards of a collection see everything in it.
  * 2. Contributors see what they added, until they hand it to the stewards.
- * 3. Anyone else sees only published material their access allows.
+ * 3. Anyone else sees only published material their access allows. Files
+ *    sealed until a date stay closed until that date.
  * 4. Everything else is denied. There is no override.
  *
  * Owning the installation grants nothing here. An owner who needs to see
@@ -43,6 +44,7 @@ export interface ItemAccess {
 	record_access: Access;
 	file_access: FileAccess;
 	created_by: string | null;
+	sealed_until?: number | null;
 }
 
 export interface ItemCircles {
@@ -81,6 +83,7 @@ export function canSeeRecord(viewer: Viewer, item: ItemAccess, circles: ItemCirc
 export function canOpenFiles(viewer: Viewer, item: ItemAccess, circles: ItemCircles): boolean {
 	if (isSteward(viewer, item.collection_id) || isOwnWork(viewer, item)) return true;
 	if (!canSeeRecord(viewer, item, circles)) return false;
+	if (item.sealed_until && item.sealed_until > Date.now()) return false;
 	if (item.file_access === 'public') return true;
 	return item.file_access === 'circle' && inAny(viewer, circles.file);
 }
@@ -124,9 +127,40 @@ export function fileClause(viewer: Viewer, alias = 'item'): Clause {
 	const record = recordClause(viewer, alias);
 	const circle = circleClause(viewer, alias, 'file');
 	return {
-		sql: `(${managed.sql} OR (${record.sql} AND (${alias}.file_access = 'public'
-			OR (${alias}.file_access = 'circle' AND ${circle.sql}))))`,
-		params: [...managed.params, ...record.params, ...circle.params]
+		sql: `(${managed.sql} OR (${record.sql}
+			AND (${alias}.sealed_until IS NULL OR ${alias}.sealed_until <= ?)
+			AND (${alias}.file_access = 'public' OR (${alias}.file_access = 'circle' AND ${circle.sql}))))`,
+		params: [...managed.params, ...record.params, Date.now(), ...circle.params]
+	};
+}
+
+/**
+ * Stories, places, tours and people follow one simpler rule: stewards see all of
+ * their collection's, and others see what is published and open to them. People
+ * marked as living are never shown to anyone but stewards.
+ */
+export interface EntityAccess {
+	collection_id: string;
+	status: string;
+	access: Access;
+	circle_id: string | null;
+	living?: number;
+}
+
+export function canSeeEntity(viewer: Viewer, row: EntityAccess): boolean {
+	if (isSteward(viewer, row.collection_id)) return true;
+	if (row.status !== 'published' || row.living) return false;
+	if (row.access === 'public') return true;
+	return row.access === 'circle' && row.circle_id !== null && viewer.circles.includes(row.circle_id);
+}
+
+export function entityClause(viewer: Viewer, alias: string, options: { living?: boolean } = {}): Clause {
+	const living = options.living ? `AND ${alias}.living = 0` : '';
+	return {
+		sql: `(${alias}.collection_id IN (${placeholders(viewer.steward)})
+			OR (${alias}.status = 'published' ${living} AND (${alias}.access = 'public'
+				OR (${alias}.access = 'circle' AND ${alias}.circle_id IN (${placeholders(viewer.circles)})))))`,
+		params: [...viewer.steward, ...viewer.circles]
 	};
 }
 

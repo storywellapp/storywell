@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { canContribute, isSteward } from '#lib/server/access.ts';
 import { all, placeholders } from '#lib/server/db.ts';
 import { requireMember } from '#lib/server/guards.ts';
+import { readFeatures } from '#lib/server/collections.ts';
 import type { LayoutServerLoad } from './$types';
 
 const COOKIE = 'sw_desk_collection';
@@ -11,9 +12,9 @@ export const load: LayoutServerLoad = async (event) => {
 	const ids = [...viewer.steward, ...viewer.contributor];
 	if (ids.length === 0 && !viewer.isOwner) redirect(303, '/account');
 
-	const mine = await all<{ id: string; slug: string; title: string; second_review: number; prefix: string }>(
+	const mine = await all<{ id: string; slug: string; title: string; second_review: number; prefix: string; features: string }>(
 		event.locals.db,
-		`SELECT id, slug, title, second_review, prefix FROM collection WHERE id IN (${placeholders(ids)}) ORDER BY title COLLATE NOCASE`,
+		`SELECT id, slug, title, second_review, prefix, features FROM collection WHERE id IN (${placeholders(ids)}) ORDER BY title COLLATE NOCASE`,
 		ids
 	);
 
@@ -33,6 +34,7 @@ export const load: LayoutServerLoad = async (event) => {
 		active,
 		isSteward: active ? isSteward(viewer, active.id) : false,
 		canAdd: active ? canContribute(viewer, active.id) : false,
-		isOwner: viewer.isOwner
+		isOwner: viewer.isOwner,
+		features: readFeatures(active?.features)
 	};
 };

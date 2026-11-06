@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { ACCESS_LABEL } from '#lib/shared/vocab.ts';
 
@@ -16,7 +17,7 @@
 <svelte:head><title>Items · Desk</title></svelte:head>
 
 <div class="spread">
-	<h1>Items</h1>
+	<div class="page-head"><h1>Items</h1><HelpLink topic="who-can-see-what" /></div>
 	<a class="btn" href="/desk/add">Add</a>
 </div>
 

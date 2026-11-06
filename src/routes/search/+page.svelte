@@ -1,12 +1,17 @@
 <script lang="ts">
+	import { formatTime } from '#lib/shared/transcript.ts';
 	import type { PageProps } from './$types';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
 
 	const matchLabel = { exact: 'Same spelling', spelling: 'Similar spelling', sound: 'Sounds alike' } as const;
-	const itemHref = (accession: string, page: number | null) =>
-		`/i/${accession}${page ? `?page=${page}&q=${encodeURIComponent(data.query)}` : ''}`;
+	const itemHref = (accession: string, page: number | null, scope: string) =>
+		scope === 'cue'
+			? `/i/${accession}?t=${page ?? 0}`
+			: `/i/${accession}${page ? `?page=${page}&q=${encodeURIComponent(data.query)}` : ''}`;
+	const where = (page: number | null, scope: string) =>
+		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : page ? `page ${page}` : '';
 </script>
 
 <svelte:head>
@@ -57,12 +62,12 @@
 					<ol class="rows">
 						{#each data.hits as hit, index (hit.accession + hit.page + index)}
 							<li>
-								<a class="title" href={itemHref(hit.accession, hit.page)}>{hit.title}</a>
+								<a class="title" href={itemHref(hit.accession, hit.page, hit.scope)}>{hit.title}</a>
 								<p class="snippet">
 									{#each hit.segments as segment}{#if segment.hit}<mark>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
 								</p>
 								<p class="label">
-									{[hit.accession, hit.page ? `page ${hit.page}` : '', kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}
+									{[hit.accession, where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}
 								</p>
 							</li>
 						{/each}

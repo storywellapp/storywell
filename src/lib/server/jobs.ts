@@ -62,6 +62,7 @@ export async function purgeContacts(db: D1Database) {
 	await db.batch([
 		db.prepare('UPDATE request SET contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
 		db.prepare('UPDATE deposit SET depositor_contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
+		db.prepare('UPDATE interview SET narrator_contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
 		db.prepare('DELETE FROM upload_proof WHERE created_at < ?').bind(now - 86400000),
 		db.prepare('DELETE FROM challenge WHERE expires_at < ?').bind(now),
 		db.prepare('DELETE FROM session WHERE expires_at < ?').bind(now),
@@ -74,7 +75,10 @@ export async function clearAbandonedUploads(env: Env) {
 	const cutoff = Date.now() - 7 * 86400000;
 	const blobs = await all<{ sha256: string }>(
 		env.DB,
-		'SELECT sha256 FROM blob WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM file WHERE file.sha256 = blob.sha256) LIMIT 200',
+		`SELECT sha256 FROM blob WHERE created_at < ?
+			AND NOT EXISTS (SELECT 1 FROM file WHERE file.sha256 = blob.sha256)
+			AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.sha256 = blob.sha256)
+			AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256) LIMIT 200`,
 		[cutoff]
 	);
 	for (const { sha256 } of blobs) {

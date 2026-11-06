@@ -1,4 +1,4 @@
-import { fileClause, recordClause, type Viewer } from './access.ts';
+import { entityClause, fileClause, recordClause, type Viewer } from './access.ts';
 import { all } from './db.ts';
 import { matchName, normalizeName, phonetic, type NameMatch } from '../shared/names.ts';
 
@@ -42,7 +42,7 @@ export interface SearchHit {
 	collection_slug: string;
 	collection_title: string;
 	page: number | null;
-	scope: 'record' | 'file';
+	scope: 'record' | 'file' | 'cue';
 	segments: Segment[];
 	thumb: string | null;
 }
@@ -84,7 +84,7 @@ export async function searchArchive(
 		 JOIN item ON item.id = search.item_id
 		 JOIN collection ON collection.id = item.collection_id
 		 WHERE search MATCH ?
-			AND ((search.scope = 'record' AND ${record.sql}) OR (search.scope = 'file' AND ${file.sql}))
+			AND ((search.scope = 'record' AND ${record.sql}) OR (search.scope IN ('file', 'cue') AND ${file.sql}))
 			AND item.status = 'published' ${extra}
 		 ORDER BY bm25(search, 0, 0, 0, 8.0, 1.0) LIMIT ? OFFSET ?`,
 		params
@@ -152,10 +152,5 @@ export async function searchNames(
 
 /** Living people are never public, whatever a record says. */
 export function personClause(viewer: Viewer, alias = 'person') {
-	return {
-		sql: `(${alias}.collection_id IN (${viewer.steward.length ? viewer.steward.map(() => '?').join(', ') : 'NULL'})
-			OR (${alias}.status = 'published' AND ${alias}.living = 0 AND (${alias}.access = 'public'
-				OR (${alias}.access = 'circle' AND ${alias}.circle_id IN (${viewer.circles.length ? viewer.circles.map(() => '?').join(', ') : 'NULL'})))))`,
-		params: [...viewer.steward, ...viewer.circles] as (string | number | null)[]
-	};
+	return entityClause(viewer, alias, { living: true });
 }

@@ -1,0 +1,94 @@
+import { error, fail, type RequestEvent } from '@sveltejs/kit';
+import { all, one } from '#lib/server/db.ts';
+import { limitStrict, text } from '#lib/server/guards.ts';
+import { findByReviewToken, loadCues, narratorDecides, readTerms, type NarratorTerms } from '#lib/server/interviews.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+async function loadReview(event: RequestEvent) {
+	const interview = await findByReviewToken(event.locals.db, event.params.token!);
+	if (!interview) error(404, 'We could not find that.');
+	return interview;
+}
+
+export const load: PageServerLoad = async (event) => {
+	const interview = await loadReview(event);
+	const db = event.locals.db;
+	const collection = await one<{ title: string }>(db, 'SELECT title FROM collection WHERE id = ?', [interview.collection_id]);
+	const withdrawn = interview.review_status === 'withdrawn' || interview.status === 'withdrawn';
+	const media = withdrawn
+		? []
+		: await all<{ id: string; mime: string }>(
+				db,
+				`SELECT file.id, blob.mime FROM file JOIN blob ON blob.sha256 = file.sha256
+				 WHERE file.item_id = ? AND file.role = 'original' AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%') ORDER BY file.sort`,
+				[interview.item_id]
+			);
+	const cues = withdrawn ? [] : await loadCues(db, interview.item_id);
+	const terms = readTerms(interview.terms);
+	return {
+		narrator: interview.narrator,
+		interviewer: interview.interviewer,
+		recorded_on: interview.recorded_on,
+		collection: collection?.title ?? '',
+		status: interview.review_status,
+		withdrawn,
+		published: interview.status === 'published',
+		terms,
+		media: media.map((file) => ({ id: file.id, video: file.mime.startsWith('video/'), src: `/narrator/${event.params.token}/media/${file.id}` })),
+		cues: cues.map((cue) => ({ id: cue.id, file_id: cue.file_id, start_ms: cue.start_ms, end_ms: cue.end_ms, speaker: cue.speaker, body: cue.body, restricted: cue.restricted }))
+	};
+};
+
+export const actions: Actions = {
+	approve: async (event) => {
+		await limitStrict(event, 'narrator');
+		const interview = await loadReview(event);
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		const form = await event.request.formData();
+		const listen = form.get('listen') === 'stewards' ? 'stewards' : 'public';
+		const year = Number(text(form, 'sealed_until', 4));
+		const thisYear = new Date().getUTCFullYear();
+		const sealed = Number.isInteger(year) && year > thisYear && year <= thisYear + 100 ? Date.UTC(year, 0, 1) : null;
+		const chosen = new Set(form.getAll('private').map(String));
+		const cues = (await loadCues(event.locals.db, interview.item_id)).filter((cue) => chosen.has(cue.id));
+		const terms: NarratorTerms = {
+			listen,
+			search: form.get('search') === 'on',
+			sealed_until: sealed,
+			private_ranges: mergeRanges(cues.map((cue) => [cue.start_ms, cue.end_ms] as [number, number]))
+		};
+		await narratorDecides(event.locals.db, interview, { kind: 'approve', terms, contact: text(form, 'contact', 300) });
+		return { done: 'approved' };
+	},
+
+	changes: async (event) => {
+		await limitStrict(event, 'narrator');
+		const interview = await loadReview(event);
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		const form = await event.request.formData();
+		const note = text(form, 'note', 4000);
+		if (!note) return fail(400, { problem: 'Tell the stewards what you would like changed.' });
+		await narratorDecides(event.locals.db, interview, { kind: 'changes', note, contact: text(form, 'contact', 300) });
+		return { done: 'changes' };
+	},
+
+	withdraw: async (event) => {
+		await limitStrict(event, 'narrator');
+		const interview = await loadReview(event);
+		const form = await event.request.formData();
+		if (form.get('sure') !== 'on') return fail(400, { problem: 'Tick the box to confirm.' });
+		await narratorDecides(event.locals.db, interview, { kind: 'withdraw' });
+		return { done: 'withdrawn' };
+	}
+};
+
+function mergeRanges(ranges: [number, number][]): [number, number][] {
+	const sorted = ranges.sort((a, b) => a[0] - b[0]);
+	const out: [number, number][] = [];
+	for (const [from, to] of sorted) {
+		const last = out[out.length - 1];
+		if (last && from <= last[1] + 250) last[1] = Math.max(last[1], to);
+		else out.push([from, to]);
+	}
+	return out;
+}

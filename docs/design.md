@@ -10,7 +10,13 @@ Storywell should feel like a good reading room: quiet, well lit, and serious abo
 
 **The ledger.** Sections sit against a thin rule, with mono labels in the margin to its left, as in an account book. This keeps long pages easy to scan, and it collapses cleanly on a phone.
 
-**The mark.** Rings seen from above a well. The same shape as a circle of people.
+**The transcript.** An interview plays like a radio programme with its script: one round control, a quiet line for the recording with private stretches hatched, and the transcript beside it in the reading face. The line being spoken carries a thin accent rule, and the page follows the voice unless the reader is scrolling.
+
+**The drawn map.** Places sit on a faint grid, with a scale and a north arrow, the way a surveyor's sketch does. There is no street map underneath, by choice. Approximate places are a dashed, hatched area. Tours number their stops and join them with a dotted walking line.
+
+**The story.** A single reading column in the serif, with items set as figures with mono labels, quotes hung on an accent rule, and places as small cards.
+
+**The mark.** Rings seen from above a well. The same shape as a circle of people. It doubles as the pin for a place.
 
 ## Type
 
@@ -49,3 +55,9 @@ Studied on [Mobbin](https://mobbin.com/):
 - **Amie and Dropbox Dash:** access written in full sentences, with the consequence stated.
 - **Reddit's moderator queue:** tabs for what needs attention, and an obvious next action.
 - **Family and DocuSign:** one clear passkey button, and honest words about what happens next.
+
+Familiar patterns, used on purpose for the second round of features:
+
+- **A setup checklist that ticks itself**, as many products use for onboarding, on the Queue.
+- **A transcript that follows the voice**, as in podcast and interview tools, with every line a way back into the recording.
+- **A block editor with a few kinds of block**, moved up and down rather than dragged, so it works with a keyboard and on a phone.

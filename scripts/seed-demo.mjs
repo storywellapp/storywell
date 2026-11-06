@@ -11,9 +11,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getPlatformProxy } from 'wrangler';
+import { splitStatements } from '../src/lib/shared/sql.ts';
 
 const TEST = process.argv.includes('--test');
 const REMOTE = process.argv.includes('--remote');
+// Adds only the interview, places, tour, story and markers to an archive seeded before they existed.
+const ADD_ROUND_TWO = process.argv.includes('--add-round-two');
 const options = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
 const option = (name) => options[options.indexOf(name) + 1];
 const dir = mkdtempSync(join(tmpdir(), 'storywell-seed-'));
@@ -89,6 +92,21 @@ const proxy = REMOTE
 			persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' }
 		});
 
+// The app updates its own database on its first request. Do the same here, in
+// case the sample is loaded before anyone has opened the site.
+if (proxy) {
+	const db = proxy.env.DB;
+	await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
+	const version = (await db.prepare('SELECT MAX(version) AS version FROM schema_version').first())?.version ?? 0;
+	const files = ['0001_init.sql', '0002_guides_interviews_stories_places.sql'];
+	for (const [index, name] of files.entries()) {
+		if (index + 1 <= version) continue;
+		const statements = splitStatements(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8')).map((text) => db.prepare(text));
+		statements.push(db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').bind(index + 1, Date.now()));
+		await db.batch(statements);
+	}
+}
+
 const firstMember = 'SELECT id FROM member ORDER BY created_at LIMIT 1';
 const steward = REMOTE
 	? JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--json', '--command', firstMember, ...options], { encoding: 'utf8' }))[0]?.results?.[0]?.id ?? null
@@ -102,6 +120,12 @@ sql.push(`INSERT INTO collection (id, slug, prefix, title, summary, statement, l
 	${q('This sample collection shows how a community archive can look. Harbor Street Mill and the town of Alder Falls do not exist.\n\nThe records were written for this demonstration. Stewards of a real collection would say here who they are, how the collection came together, and what they hope it does.')},
 	${q('Records from this period can use language that is harmful today. We keep the original wording in the “title as found” field for accuracy, and describe items in respectful terms.')},
 	${now}, 100);`);
+sql.push(`UPDATE collection SET
+	answers_to = 'The Harbor Street Families Association, which meets on the first Sunday of each month at Bethel Church.',
+	collects = 'Records of the mill and its workers from 1889 to 1931: wage books, letters, photographs, church records, and interviews with descendants.',
+	declines = 'Photographs of the dead. Records that name living people without their consent. Anything a family has asked us not to share.',
+	decides = 'Two stewards agree before anything is published. Any steward can take something down at once. Disagreements go to the Association, and its decision is recorded here.'
+	WHERE id = ${q(collection)};`);
 if (steward) sql.push(`INSERT OR IGNORE INTO collection_role (collection_id, member_id, role, added_at) VALUES (${q(collection)}, ${q(steward)}, 'steward', ${now});`);
 
 const circle = 'democircle0000000001';
@@ -295,6 +319,93 @@ const items = {
 	})
 };
 
+const roundTwo = sql.length;
+// A fictional oral history, spoken by the voices built into macOS. One line is
+// private, and the public copy has that part silenced.
+const sample = JSON.parse(readFileSync(new URL('./fixtures/sample-interview.json', import.meta.url), 'utf8'));
+items.interview = item(11, {
+	title: 'Interview with Lena Sayles',
+	kind: 'oral-history',
+	summary: 'Lena Sayles on her grandfather, the second kitchen, and the end of Canal Row.',
+	creator: 'Lena Sayles, interviewed by Sam Ortiz',
+	date_text: 'October 12, 2026',
+	date_sort: 20261012,
+	place: 'Bethel Church hall, Alder Falls',
+	source: 'Recorded for this sample with synthetic voices',
+	subjects: ['Oral history', 'Strike of 1912', 'Canal Row']
+});
+{
+	const original = storeBlob(readFileSync(new URL('./fixtures/sample-interview.m4a', import.meta.url)), 'audio/mp4');
+	const silenced = storeBlob(readFileSync(new URL('./fixtures/sample-interview-public.m4a', import.meta.url)), 'audio/mp4');
+	const fileId = 'demofileinterview001';
+	const itemId = items.interview.id;
+	sql.push(`INSERT INTO file (id, item_id, sha256, name, text_state, created_at) VALUES (${q(fileId)}, ${q(itemId)}, ${q(original)}, 'lena-sayles-2026-10-12.m4a', 'transcribed', ${now});`);
+	sql.push(`INSERT INTO access_copy (file_id, sha256, name, created_by, created_at) VALUES (${q(fileId)}, ${q(silenced)}, 'lena-sayles-public.m4a', ${q(steward)}, ${now});`);
+	const ranges = sample.cues.filter((cue) => cue.restricted).map((cue) => [cue.start_ms, cue.end_ms]);
+	const terms = JSON.stringify({ listen: 'public', search: true, sealed_until: null, private_ranges: ranges });
+	sql.push(`INSERT INTO interview (item_id, narrator, interviewer, recorded_on, recorded_where, consent_method, consent_at, consent_note, terms, review_status, reviewed_at, created_at)
+		VALUES (${q(itemId)}, ${q(sample.narrator)}, ${q(sample.interviewer)}, '2026-10-12', 'Bethel Church hall, Alder Falls', 'recorded', ${now}, 'Asked at the start of the recording.', ${q(terms)}, 'approved', ${now}, ${now});`);
+	let stretch = null;
+	const stretches = [];
+	for (const cue of sample.cues) {
+		sql.push(`INSERT INTO cue (id, item_id, file_id, start_ms, end_ms, speaker, body, restricted) VALUES (${q(id('cue'))}, ${q(itemId)}, ${q(fileId)}, ${cue.start_ms}, ${cue.end_ms}, ${q(cue.speaker)}, ${q(cue.body)}, ${cue.restricted ? 1 : 0});`);
+		if (cue.restricted) continue;
+		const line = `${cue.speaker}: ${cue.body}`;
+		if (stretch && cue.start_ms / 1000 - stretch.second < 60) stretch.body += `\n${line}`;
+		else stretches.push((stretch = { second: Math.floor(cue.start_ms / 1000), body: line }));
+	}
+	for (const { second, body } of stretches) {
+		sql.push(`INSERT INTO search (item_id, page, scope, title, body) VALUES (${q(itemId)}, ${second}, 'cue', 'Interview with Lena Sayles', ${q(body)});`);
+	}
+}
+
+// Places, a walking tour, a story and two markers. Alder Falls is invented, so
+// its places sit near 0°, 0° in the Atlantic, where no real place is shown.
+const place = (key, name, summary, lat, lng, precision, links = []) => {
+	const placeId = `demoplace${String(++counter).padStart(11, '0')}`;
+	sql.push(`INSERT INTO place (id, collection_id, name, summary, lat, lng, precision, access, status, created_at, updated_at) VALUES (${q(placeId)}, ${q(collection)}, ${q(name)}, ${q(summary)}, ${lat}, ${lng}, ${q(precision)}, 'public', 'published', ${now}, ${now});`);
+	for (const [target, note] of links) sql.push(`INSERT INTO item_place (item_id, place_id, note) VALUES (${q(target.id)}, ${q(placeId)}, ${q(note)});`);
+	return placeId;
+};
+const places = {
+	mill: place('mill', 'Harbor Street Mill', 'The mill ran from 1889 until January 1931. The flood of March 1903 took the lower weaving room. The walls of the picker house still stand.', 0.0004, -0.0026, 'exact', [[items.flood, 'The superintendent’s report on the flood'], [items.wages, 'Kept in the mill office']]),
+	row: place('row', 'Canal Row', 'Company houses along the canal, rented to mill families for 90 cents a week. They came down in 1958 for the highway. The stone steps of number one survive by the river path.', 0.0019, -0.0004, 'exact', [[items.map, 'The plan of the houses, about 1905'], [items.interview, 'Lena Sayles remembers the houses']]),
+	kitchen: place('kitchen', 'The second kitchen', 'The front room of number nine, where Ruth Odom and the Sayles family cooked for strikers’ families in 1912.', 0.0023, 0.0009, 'approximate', [[items.interview, 'Lena Sayles tells how it started']]),
+	church: place('church', 'Bethel Church', 'The church opened every night of the 1912 strike. Its relief committee fed more than forty families a week.', 0.0036, 0.0021, 'exact', [[items.minutes, 'The relief committee’s minutes'], [items.strike, 'Strikers met here at seven']]),
+	grave: place('grave', 'Ruth Odom’s grave', 'Ruth Odom died in 1951 and is buried in the Riverside Cemetery. Her family asks that the grave not be marked on any map.', 0.0049, 0.0033, 'hidden')
+};
+const tourId = 'demotour000000000001';
+sql.push(`INSERT INTO tour (id, collection_id, slug, title, summary, length_note, care_note, access, status, created_at, updated_at) VALUES (${q(tourId)}, ${q(collection)}, 'canal-row-walk', 'The Canal Row walk', ${q('From the mill gate to Bethel Church, along the streets where mill families lived and organized.')}, 'About 40 minutes, under a mile', ${q('The river path is unpaved and can be muddy. The last stop is a cemetery: please keep to the path and keep voices low.')}, 'public', 'published', ${now}, ${now});`);
+[
+	[places.mill, 'The mill gate', 'This is where the walk begins. After the flood of 1903, work stopped for nineteen days and no wages were paid. Several families on Canal Row lost their homes.', items.flood, null],
+	[places.row, 'Canal Row', 'Ninety cents a week, taken from wages. Look for the stone steps of number one, by the river path. They are all that is left of the row.', items.map, null],
+	[places.kitchen, 'The second kitchen', 'The church kitchen was too small, so the cooking moved here. Listen to Lena Sayles describe it.', items.interview, 27],
+	[places.church, 'Bethel Church', 'Strikers met here at seven in the morning. The minutes of the relief committee record forty-one families fed in a single week.', items.minutes, null],
+	[places.grave, 'Riverside Cemetery', 'Ruth Odom is buried here. Her family asks that her grave not be pointed out, so this stop has no map. Take a quiet moment at the gate.', null, null]
+].forEach(([placeId, title, body, target, at], index) => {
+	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body, item_id, at) VALUES (${q(id('stop'))}, ${q(tourId)}, ${index}, ${q(placeId)}, ${q(title)}, ${q(body)}, ${q(target?.id ?? null)}, ${at ?? 'NULL'});`);
+});
+
+const storyId = 'demostory00000000001';
+sql.push(`INSERT INTO story (id, collection_id, slug, title, summary, cover_item_id, access, status, created_at, updated_at, published_at) VALUES (${q(storyId)}, ${q(collection)}, 'the-second-kitchen', 'The second kitchen', ${q('How a church committee, and one front room, fed forty families through the strike of 1912.')}, NULL, 'public', 'published', ${now}, ${now}, ${now});`);
+[
+	['text', 'In September 1912 the spinning room walked out. The handbill asked for ten hours and a fair count, and for no child under twelve in the rooms. The company answered by closing the store’s credit to strikers.\n\nWhat kept families fed for the next six weeks was not the mill. It was the relief committee of Bethel Church, chaired by a spinner named Ruth Odom.', null, null, null, '', ''],
+	['item', '', items.strike, null, null, 'The notice that started it, printed by the spinning room workers.', ''],
+	['item', '', items.minutes, null, null, 'The committee met weekly. On October 3 it counted forty-one families.', ''],
+	['heading', 'A kitchen too small', null, null, null, '', ''],
+	['text', 'The church kitchen could not cook for that many. So the committee opened a second kitchen on Canal Row, in the front room of number nine.', null, null, null, '', ''],
+	['quote', 'That it was Ruth Odom’s idea. She and my grandmother cooked in our front room, because the church kitchen was too small for forty families.', items.interview, null, 27, '', 'Lena Sayles, granddaughter of the Reverend Thomas Sayles, 2026'],
+	['place', '', null, places.kitchen, null, 'The house is gone. The area is shown, not the spot.', ''],
+	['heading', 'The ledger', null, null, null, '', ''],
+	['text', 'Ruth Odom is said to have kept a list of every family that ate, and to have burned it when the strike ended, so that nobody could be blamed for taking charity. The list does not survive, and the only account of it is a granddaughter’s memory. We record it as *uncertain*.', null, null, null, '', ''],
+	['quote', 'She kept the ledger of who had eaten, and she burned it after, so nobody could be blamed for taking charity.', items.oral, null, null, '', 'Dorothea Odom, 1978'],
+	['place', '', null, places.church, null, '', '']
+].forEach(([kind, body, target, placeId, at, caption, attribution], index) => {
+	sql.push(`INSERT INTO story_block (id, story_id, sort, kind, body, item_id, place_id, at, caption, attribution) VALUES (${q(id('blok'))}, ${q(storyId)}, ${index}, ${q(kind)}, ${q(body)}, ${q(target?.id ?? null)}, ${q(placeId)}, ${at ?? 'NULL'}, ${q(caption)}, ${q(attribution)});`);
+});
+sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('millgate', ${q(collection)}, 'tour', ${q(tourId)}, 'Sign at the mill gate', ${now});`);
+sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('canalrow', ${q(collection)}, 'place', ${q(places.row)}, 'Plaque by the stone steps', ${now});`);
+
 if (TEST) {
 	item(90, {
 		title: 'SENTINEL-TITLE-STEWARDS',
@@ -333,6 +444,14 @@ if (TEST) {
 		published_at: now - 1000,
 		tombstone: 'Withdrawn at a family’s request.'
 	});
+	// Stories, places and tours that the public must never see.
+	sql.push(`INSERT INTO story (id, collection_id, slug, title, summary, access, status, created_at, updated_at) VALUES ('demostorydraft000001', ${q(collection)}, 'sentinel-draft', 'SENTINEL-TITLE-STORY', 'SENTINEL-SUMMARY-STORY', 'public', 'draft', ${now}, ${now});`);
+	sql.push(`INSERT INTO story (id, collection_id, slug, title, summary, access, status, created_at, updated_at) VALUES ('demostorystewards001', ${q(collection)}, 'sentinel-stewards', 'SENTINEL-TITLE-STEWARDSTORY', '', 'stewards', 'published', ${now}, ${now});`);
+	sql.push(`INSERT INTO place (id, collection_id, name, summary, lat, lng, precision, access, status, created_at, updated_at) VALUES ('demoplacesecret00001', ${q(collection)}, 'SENTINEL-TITLE-PLACE', 'SENTINEL-SUMMARY-PLACE', 12.345678, 45.678912, 'exact', 'stewards', 'published', ${now}, ${now});`);
+	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body) VALUES ('demostopsecret000001', ${q(tourId)}, 99, 'demoplacesecret00001', 'SENTINEL-TITLE-STOP', 'SENTINEL-SUMMARY-STOP');`);
+	sql.push(`INSERT INTO story_block (id, story_id, sort, kind, body, item_id) VALUES ('demoblocksecret00001', ${q(storyId)}, 99, 'item', '', 'demoitem000000000090');`);
+	sql.push(`INSERT INTO story_block (id, story_id, sort, kind, body, item_id, attribution) VALUES ('demoblocksecret00002', ${q(storyId)}, 98, 'quote', 'SENTINELQUOTE from a closed file', 'demoitem000000000092', 'x');`);
+	sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('secretplace', ${q(collection)}, 'place', 'demoplacesecret00001', 'SENTINEL-TITLE-MARKER', ${now});`);
 }
 
 const person = (key, name, spellings, fields = {}) => {
@@ -402,6 +521,11 @@ const voice = (target, author, relation, body) =>
 voice(items.minutes, 'Sample Family Member', 'great-granddaughter of Ruth Odom', 'My family always said the second kitchen was Ruth’s idea. It is good to see her name written down.');
 voice(items.wages, 'A local historian', 'volunteer', 'The change of handwriting on page two matches the clerk who started in the autumn of 1893.');
 
+if (ADD_ROUND_TWO) {
+	const charter = sql.find((statement) => statement.startsWith('UPDATE collection SET'));
+	sql.splice(0, roundTwo, charter);
+	blobs.splice(0, blobs.length, ...blobs.filter((blob) => sql.some((statement) => statement.includes(blob.hash))));
+}
 console.log(`Writing ${sql.length} statements and ${blobs.length} files`);
 if (proxy) {
 	for (const statement of sql) await proxy.env.DB.prepare(statement).run();

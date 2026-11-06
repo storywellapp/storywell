@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import { confirmFirst } from '#lib/client/confirm.ts';
@@ -13,7 +14,7 @@
 
 <svelte:head><title>Safekeeping · Desk</title></svelte:head>
 
-<h1>Safekeeping</h1>
+<div class="page-head"><h1>Safekeeping</h1><HelpLink topic="keeping-it-safe" /></div>
 <p class="lede">An archive that lives in one place can be lost. Keep at least three copies, with one far away.</p>
 
 <div class="dials">

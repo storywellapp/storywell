@@ -5,18 +5,25 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const links = $derived(
+	const work = $derived(
 		[
 			['/desk', 'Queue', data.isSteward],
 			['/desk/add', 'Add', data.canAdd],
 			['/desk/items', 'Items', data.canAdd],
-			['/desk/findings', 'Findings', data.isSteward],
+			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
+			['/desk/places', 'Places', data.isSteward && data.features.places],
 			['/desk/names', 'Names', data.isSteward],
-			['/desk/deposits', 'Deposits', data.isSteward],
+			['/desk/findings', 'Findings', data.isSteward],
+			['/desk/deposits', 'Deposits', data.isSteward]
+		].filter(([, , show]) => show) as [string, string, boolean][]
+	);
+	const care = $derived(
+		[
 			['/desk/people', 'People', data.isSteward],
 			['/desk/safekeeping', 'Safekeeping', data.isSteward],
 			['/desk/history', 'History', data.isSteward],
-			['/desk/settings', 'Settings', data.isSteward || data.isOwner]
+			['/desk/settings', 'Settings', data.isSteward || data.isOwner],
+			['/desk/guide', 'Guide', true]
 		].filter(([, , show]) => show) as [string, string, boolean][]
 	);
 
@@ -40,13 +47,17 @@
 			<a class="current" href="/c/{data.active.slug}">{data.active.title}</a>
 		{/if}
 		<nav aria-label="Desk">
-			{#each links as [href, label] (href)}
+			{#each work as [href, label] (href)}
+				<a {href} aria-current={current(href) ? 'page' : undefined}>{label}</a>
+			{/each}
+			<span class="split" aria-hidden="true"></span>
+			{#each care as [href, label] (href)}
 				<a {href} aria-current={current(href) ? 'page' : undefined}>{label}</a>
 			{/each}
 		</nav>
 	</div>
 	<div class="page work">
-		{#if data.active || page.url.pathname.startsWith('/desk/settings')}
+		{#if data.active || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
 			{@render children()}
 		{:else}
 			<h1>Your desk</h1>
@@ -94,6 +105,12 @@
 		text-decoration: none;
 		border-bottom: 2px solid transparent;
 		white-space: nowrap;
+	}
+	.split {
+		flex: none;
+		width: 1px;
+		margin: 0.55rem 0.15rem 0.7rem;
+		background: var(--rule-2);
 	}
 	nav a:hover {
 		color: var(--ink);

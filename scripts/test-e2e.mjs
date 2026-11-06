@@ -2,7 +2,7 @@
 // Starts a throwaway copy of Storywell on the real Workers runtime and tests it.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { mkdirSync, openSync, rmSync } from 'node:fs';
 
 const PORT = process.env.TEST_PORT ?? '8844';
 const STATE = '.wrangler/test-state';
@@ -10,7 +10,13 @@ const args = ['--config', 'tests/wrangler.test.jsonc', '--persist-to', STATE];
 
 rmSync(STATE, { recursive: true, force: true });
 
-const server = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--var', 'SETUP_KEY:local-setup-key', ...args], { stdio: 'ignore', detached: true });
+// The server's own log, for when a test fails with "fetch failed".
+mkdirSync('.wrangler', { recursive: true });
+const log = openSync('.wrangler/test-server.log', 'w');
+const server = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', ...args], {
+	stdio: ['ignore', log, log],
+	detached: true
+});
 const stop = () => {
 	try {
 		process.kill(-server.pid);

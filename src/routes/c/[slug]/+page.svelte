@@ -39,10 +39,28 @@
 		{#if data.collection.summary}<p class="lede">{data.collection.summary}</p>{/if}
 		<p class="links">
 			<a href="/c/{data.collection.slug}/about">About this collection</a>
+			{#if data.stories.length}<a href="/c/{data.collection.slug}/stories">Stories</a>{/if}
+			{#if data.places}<a href="/c/{data.collection.slug}/places">{data.tours ? 'Places and walks' : 'Places'}</a>{/if}
 			<a href="/c/{data.collection.slug}/names">Names</a>
 			<a href="/c/{data.collection.slug}/findings">Findings</a>
 		</p>
 	</section>
+
+	{#if data.stories.length}
+		<section class="ways" aria-labelledby="ways">
+			<h2 id="ways" class="label">Ways in</h2>
+			<ul class="plain">
+				{#each data.stories as story (story.slug)}
+					<li>
+						<a href="/c/{data.collection.slug}/stories/{story.slug}">
+							<span class="way-title">{story.title}</span>
+							{#if story.summary}<span class="muted">{story.summary}</span>{/if}
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
 
 	<div class="tools">
 		<form class="sentence">
@@ -110,6 +128,31 @@
 </div>
 
 <style>
+	.ways {
+		margin: 0 0 2.5rem;
+	}
+	.ways ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+		gap: 0.75rem 2rem;
+		margin-top: 0.6rem;
+	}
+	.ways a {
+		display: grid;
+		gap: 0.2rem;
+		padding: 0.75rem 0;
+		border-top: 2px solid var(--accent-text);
+		color: inherit;
+		text-decoration: none;
+	}
+	.way-title {
+		font-family: var(--serif);
+		font-size: 1.3rem;
+		line-height: 1.2;
+	}
+	.ways a:hover .way-title {
+		color: var(--accent-text);
+	}
 	.intro {
 		padding-block: clamp(2.5rem, 7vw, 5rem) 2.5rem;
 	}

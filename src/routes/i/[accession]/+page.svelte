@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import FileViewer from '#lib/components/FileViewer.svelte';
+	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { ACCESS_LABEL, CERTAINTY, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
 
@@ -81,15 +82,21 @@
 			<div class="object">
 				<div class="viewer">
 					{#if data.canOpen && data.files.length}
-						{#each data.files as file (file.id)}
+						{#if data.recording}
+							<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
+						{/if}
+						{#each data.files.filter((file) => file.id !== data.recording?.fileId) as file (file.id)}
 							<FileViewer {file} startPage={data.startPage} alt={item.title} />
 						{/each}
-						{#if hasText}
+						{#if hasText && !data.recording}
 							<p class="label"><a href="/i/{item.accession}/text">Read as text</a></p>
 						{/if}
 					{:else if !data.canOpen}
 						<div class="closed">
-							{#if item.file_access === 'none'}
+							{#if data.sealedUntil}
+								<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
+								<p class="muted">The record stays here so people know it exists.</p>
+							{:else if item.file_access === 'none'}
 								<p>The original is not kept online.</p>
 								{#if item.source}<p class="muted">{item.source}</p>{/if}
 							{:else}
@@ -110,12 +117,19 @@
 					<dl>
 						<dt class="label">Kind</dt>
 						<dd>{kindLabel(item.kind)}</dd>
-						{#if item.creator}<dt class="label">By</dt><dd>{item.creator}</dd>{/if}
+						{#if data.interview}
+							<dt class="label">Narrator</dt><dd>{data.interview.narrator}</dd>
+							{#if data.interview.interviewer}<dt class="label">Interviewer</dt><dd>{data.interview.interviewer}</dd>{/if}
+						{:else if item.creator}<dt class="label">By</dt><dd>{item.creator}</dd>{/if}
 						{#if item.date_text}<dt class="label">Date</dt><dd>{item.date_text}</dd>{/if}
 						{#if item.publisher}<dt class="label">Publisher</dt><dd>{item.publisher}</dd>{/if}
 						{#if item.place}<dt class="label">Place</dt><dd>{item.place}</dd>{/if}
 						{#if item.title_as_found}<dt class="label">Title as found</dt><dd>{item.title_as_found}</dd>{/if}
 						{#if item.source}<dt class="label">Where it came from</dt><dd>{item.source}</dd>{/if}
+						{#if data.interview?.reviewed}
+							<dt class="label">Consent</dt>
+							<dd>The narrator agreed to be recorded, and reviewed this interview before it was shared.</dd>
+						{/if}
 						<dt class="label">Collection</dt>
 						<dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd>
 						<dt class="label">Rights</dt>

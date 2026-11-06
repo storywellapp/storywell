@@ -1,11 +1,15 @@
 import init from '../../../migrations/0001_init.sql?raw';
+import second from '../../../migrations/0002_guides_interviews_stories_places.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
 
 /**
  * The app keeps its own database up to date, so installing and upgrading never
  * involve a database command. Add new files to this list; never edit old ones.
  */
-const MIGRATIONS = [{ version: 1, sql: init }];
+const MIGRATIONS = [
+	{ version: 1, sql: init },
+	{ version: 2, sql: second }
+];
 
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;
 

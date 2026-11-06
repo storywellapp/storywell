@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -14,7 +15,7 @@
 
 <svelte:head><title>People · Desk</title></svelte:head>
 
-<h1>People</h1>
+<div class="page-head"><h1>People</h1><HelpLink topic="who-can-see-what" /></div>
 <p class="lede">Stewards look after the collection. Contributors add drafts. Circles are groups who can see restricted material.</p>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}

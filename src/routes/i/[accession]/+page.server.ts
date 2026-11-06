@@ -3,6 +3,9 @@ import { canOpenFiles, canSeeRecord, isSteward, loadItemCircles } from '#lib/ser
 import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
+import { chooseFile } from '#lib/server/files.ts';
+import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
+import { publicTranscript } from '#lib/shared/transcript.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -82,6 +85,25 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		)
 	]);
 
+	// An oral history plays with its transcript. Private lines show only as a gap.
+	const interview = await loadInterview(db, item.id);
+	let recording = null;
+	if (interview && canOpen) {
+		const media = files.find((file) => /^(audio|video)\//.test(file.mime));
+		if (media) {
+			const served = await chooseFile(db, viewer, media.id, { original: false });
+			const cues = (await loadCues(db, item.id)).filter((cue) => cue.file_id === media.id);
+			recording = {
+				fileId: media.id,
+				src: served ? `/file/${media.id}/${encodeURIComponent(served.name)}${steward ? '?copy=1' : ''}` : null,
+				mime: served?.mime ?? media.mime,
+				video: (served?.mime ?? media.mime).startsWith('video/'),
+				captions: `/i/${item.accession}/captions/${media.id}`,
+				transcript: publicTranscript(cues)
+			};
+		}
+	}
+	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
 	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, ...shown } = item;
 
@@ -96,6 +118,19 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		mentions,
 		findings,
 		startPage: Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1,
+		startAt: Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0,
+		interview: interview
+			? {
+					narrator: interview.narrator,
+					interviewer: interview.interviewer,
+					recorded_on: interview.recorded_on,
+					recorded_where: interview.recorded_where,
+					consented: interview.consent_method !== '',
+					reviewed: narratorAllows(interview.review_status)
+				}
+			: null,
+		recording,
+		sealedUntil: item.sealed_until && item.sealed_until > Date.now() ? item.sealed_until : null,
 		query: url.searchParams.get('q') ?? ''
 	};
 };

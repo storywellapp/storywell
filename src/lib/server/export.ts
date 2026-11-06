@@ -58,6 +58,47 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 			by('event'),
 			by('agreement')
 		]);
+	const [interviews, cues, extraFiles, places, itemPlaces, stories, storyBlocks, tours, tourStops, markers] = await Promise.all([
+		// A narrator's contact details and review link stay out of exports.
+		all<Record<string, unknown>>(
+			db,
+			`SELECT interview.item_id, narrator, interviewer, recorded_on, recorded_where, consent_method, consent_at, consent_note,
+				consent_sha256, terms, review_status, review_note, reviewed_at, interview.created_at
+			 FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = ?`,
+			[collectionId]
+		),
+		ofItems('cue'),
+		all<Record<string, unknown>>(
+			db,
+			`SELECT access_copy.sha256, access_copy.name, access_copy.file_id, file.item_id, blob.mime, blob.size, 'access_copy' AS role
+			 FROM access_copy JOIN file ON file.id = access_copy.file_id JOIN item ON item.id = file.item_id
+			 JOIN blob ON blob.sha256 = access_copy.sha256 WHERE item.collection_id = ?
+			 UNION ALL
+			 SELECT interview.consent_sha256, 'consent', NULL, interview.item_id, blob.mime, blob.size, 'consent'
+			 FROM interview JOIN item ON item.id = interview.item_id JOIN blob ON blob.sha256 = interview.consent_sha256
+			 WHERE item.collection_id = ?`,
+			[collectionId, collectionId]
+		),
+		by('place'),
+		all<Record<string, unknown>>(
+			db,
+			'SELECT item_place.* FROM item_place JOIN place ON place.id = item_place.place_id WHERE place.collection_id = ?',
+			[collectionId]
+		),
+		by('story'),
+		all<Record<string, unknown>>(
+			db,
+			'SELECT story_block.* FROM story_block JOIN story ON story.id = story_block.story_id WHERE story.collection_id = ?',
+			[collectionId]
+		),
+		by('tour'),
+		all<Record<string, unknown>>(
+			db,
+			'SELECT tour_stop.* FROM tour_stop JOIN tour ON tour.id = tour_stop.tour_id WHERE tour.collection_id = ?',
+			[collectionId]
+		),
+		by('marker')
+	]);
 	const [evidence, mentions, names] = await Promise.all([
 		all<Record<string, unknown>>(
 			db,
@@ -78,12 +119,21 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 	await record(db, { action: 'export.manifest_read', collectionId });
 	return {
 		format: 'storywell-export',
-		version: 1,
+		version: 2,
 		exported_at: new Date().toISOString(),
 		collection,
 		items,
-		files,
+		files: [...files, ...extraFiles],
 		passages,
+		interviews,
+		cues,
+		places,
+		item_places: itemPlaces,
+		stories,
+		story_blocks: storyBlocks,
+		tours,
+		tour_stops: tourStops,
+		markers,
 		subjects,
 		voices,
 		findings,
@@ -103,8 +153,12 @@ export async function exportFile(env: Env, collectionId: string, sha256: string)
 	if (!isSha256(sha256)) error(400, 'That is not a valid hash.');
 	const held = await one(
 		env.DB,
-		'SELECT 1 FROM file JOIN item ON item.id = file.item_id WHERE file.sha256 = ? AND item.collection_id = ? LIMIT 1',
-		[sha256, collectionId]
+		`SELECT 1 FROM file JOIN item ON item.id = file.item_id WHERE file.sha256 = ? AND item.collection_id = ?
+		 UNION ALL SELECT 1 FROM access_copy JOIN file ON file.id = access_copy.file_id JOIN item ON item.id = file.item_id
+			WHERE access_copy.sha256 = ? AND item.collection_id = ?
+		 UNION ALL SELECT 1 FROM interview JOIN item ON item.id = interview.item_id WHERE interview.consent_sha256 = ? AND item.collection_id = ?
+		 LIMIT 1`,
+		[sha256, collectionId, sha256, collectionId, sha256, collectionId]
 	);
 	if (!held) error(404, 'We could not find that.');
 	const object = await env.FILES.get(blobKey(sha256));

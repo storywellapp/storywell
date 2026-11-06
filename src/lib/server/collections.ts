@@ -14,7 +14,15 @@ export interface CollectionRow {
 	second_review: number;
 	next_number: number;
 	created_at: number;
+	answers_to: string;
+	collects: string;
+	declines: string;
+	decides: string;
+	features: string;
+	guide_dismissed: number;
 }
+
+export { readFeatures, type Features } from '../shared/features.ts';
 
 export function slugify(title: string): string {
 	return title

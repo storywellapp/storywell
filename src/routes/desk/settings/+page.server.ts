@@ -55,9 +55,10 @@ export const actions: Actions = {
 		const db = event.locals.db;
 		const before = await one<CollectionRow>(db, 'SELECT second_review FROM collection WHERE id = ?', [id]);
 		const secondReview = form.get('second_review') === 'on' ? 1 : 0;
+		const features = JSON.stringify({ stories: form.get('stories') === 'on', places: form.get('places') === 'on' });
 		await run(
 			db,
-			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ? WHERE id = ?',
+			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ?, features = ? WHERE id = ?',
 			[
 				title,
 				text(form, 'summary', 400),
@@ -65,6 +66,7 @@ export const actions: Actions = {
 				text(form, 'language_note', 4000),
 				form.get('listed') === 'on' ? 1 : 0,
 				secondReview,
+				features,
 				id
 			]
 		);
@@ -75,6 +77,27 @@ export const actions: Actions = {
 			// Turning off second review is the kind of change people should be able to find.
 			detail: before?.second_review !== secondReview ? { second_review: secondReview } : {}
 		});
+		return { saved: true };
+	},
+	charter: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		await run(event.locals.db, 'UPDATE collection SET answers_to = ?, collects = ?, declines = ?, decides = ? WHERE id = ?', [
+			text(form, 'answers_to', 2000),
+			text(form, 'collects', 2000),
+			text(form, 'declines', 2000),
+			text(form, 'decides', 4000),
+			id
+		]);
+		await record(event.locals.db, { actor: viewer, action: 'collection.charter_edited', collectionId: id });
+		return { saved: true };
+	},
+	showGuide: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		requireSteward(event, id);
+		await run(event.locals.db, 'UPDATE collection SET guide_dismissed = 0 WHERE id = ?', [id]);
 		return { saved: true };
 	},
 	agreement: async (event) => {

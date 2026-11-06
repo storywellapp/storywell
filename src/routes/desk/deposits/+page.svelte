@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -12,7 +13,7 @@
 
 <svelte:head><title>Deposits · Desk</title></svelte:head>
 
-<h1>Deposits</h1>
+<div class="page-head"><h1>Deposits</h1><HelpLink topic="inviting-someone-to-share-their-work" /></div>
 <p class="lede">Someone who wants to share their work does not need an account. Send them a link.</p>
 
 <section class="ledger">

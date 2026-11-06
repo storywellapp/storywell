@@ -16,6 +16,7 @@ import {
 	type ItemRow
 } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
+import { loadInterview, readTerms, REVIEW_LABEL } from '#lib/server/interviews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Stewards manage everything. Contributors manage their own work until they hand it over. */
@@ -33,6 +34,11 @@ const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none:
 
 /** New words on a published item take a second person, like the first ones did. */
 async function sendBackForReview(db: D1Database, item: ItemRow, viewer: Viewer): Promise<boolean> {
+	// Changing something that waits for review makes you the one who sent it.
+	if (item.status === 'review') {
+		await run(db, 'UPDATE item SET submitted_by = ? WHERE id = ?', [viewer.memberId, item.id]);
+		return false;
+	}
 	if (item.status !== 'published') return false;
 	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
 	if (collection?.second_review !== 1) return false;
@@ -43,7 +49,7 @@ async function sendBackForReview(db: D1Database, item: ItemRow, viewer: Viewer):
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
 	const db = event.locals.db;
-	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit] = await Promise.all([
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts] = await Promise.all([
 		one<{ second_review: number; title: string }>(db, 'SELECT second_review, title FROM collection WHERE id = ?', [item.collection_id]),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
@@ -80,7 +86,9 @@ export const load: PageServerLoad = async (event) => {
 					'SELECT id, depositor_name, terms, status FROM deposit WHERE id = ?',
 					[item.deposit_id]
 				)
-			: Promise.resolve(null)
+			: Promise.resolve(null),
+		loadInterview(db, item.id),
+		one<{ lines: number; private: number }>(db, 'SELECT COUNT(*) AS lines, COALESCE(SUM(restricted), 0) AS private FROM cue WHERE item_id = ?', [item.id])
 	]);
 	return {
 		item,
@@ -96,6 +104,17 @@ export const load: PageServerLoad = async (event) => {
 		voices,
 		mentions,
 		deposit: deposit ? { ...deposit, terms: JSON.parse(deposit.terms) as Record<string, boolean> } : null,
+		interview: interview
+			? {
+					narrator: interview.narrator,
+					status: interview.review_status,
+					statusLabel: REVIEW_LABEL[interview.review_status],
+					lines: cueCounts?.lines ?? 0,
+					private: cueCounts?.private ?? 0,
+					narratorSealed: readTerms(interview.terms).sealed_until ?? null,
+					narratorListen: readTerms(interview.terms).listen ?? null
+				}
+			: null,
 		canDelete:
 			steward &&
 			item.status === 'withdrawn' &&
@@ -171,6 +190,17 @@ export const actions: Actions = {
 			}
 		}
 
+		// So is what a narrator agreed to.
+		const interview = await loadInterview(db, item.id);
+		const narrator = readTerms(interview?.terms);
+		if (narrator.listen === 'stewards' && (fileAccess === 'public' || fileAccess === 'circle')) {
+			return fail(400, { problem: 'The narrator asked that only stewards can listen to this interview.' });
+		}
+		const sealText = text(form, 'sealed_until', 10);
+		let sealedUntil = /^\d{4}-\d{2}-\d{2}$/.test(sealText) ? Date.parse(`${sealText}T00:00:00Z`) : null;
+		if (sealedUntil !== null && (!Number.isFinite(sealedUntil) || sealedUntil <= Date.now())) sealedUntil = null;
+		if (narrator.sealed_until && (sealedUntil === null || sealedUntil < narrator.sealed_until)) sealedUntil = narrator.sealed_until;
+
 		const known = new Set(
 			(await all<{ id: string }>(db, 'SELECT id FROM circle WHERE collection_id = ?', [item.collection_id])).map((c) => c.id)
 		);
@@ -181,17 +211,23 @@ export const actions: Actions = {
 
 		// Showing more to more people goes back through review. Showing less never waits.
 		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
-		const widened = ORDER[recordAccess] < ORDER[item.record_access] || ORDER[fileAccess] < ORDER[item.file_access];
+		const unsealed = (item.sealed_until ?? 0) > Date.now() && (sealedUntil === null || sealedUntil < item.sealed_until!);
+		const before = await loadItemCircles(db, item.id);
+		// A new circle is new people, even at the same level.
+		const newCircles =
+			(recordAccess === 'circle' && recordCircles.some((id) => !before.record.includes(id))) ||
+			(fileAccess === 'circle' && fileCircles.some((id) => !before.file.includes(id)));
+		const widened = ORDER[recordAccess] < ORDER[item.record_access] || ORDER[fileAccess] < ORDER[item.file_access] || unsealed || newCircles;
 		const backToReview = widened && item.status === 'published' && collection?.second_review === 1;
 
 		await db.batch([
 			stmt(db, 'DELETE FROM item_circle WHERE item_id = ?', [item.id]),
 			stmt(
 				db,
-				`UPDATE item SET record_access = ?, file_access = ?, updated_at = ?,
+				`UPDATE item SET record_access = ?, file_access = ?, sealed_until = ?, updated_at = ?,
 					status = CASE WHEN ? = 1 THEN 'review' ELSE status END,
-					submitted_by = CASE WHEN ? = 1 THEN ? ELSE submitted_by END WHERE id = ?`,
-				[recordAccess, fileAccess, Date.now(), backToReview ? 1 : 0, backToReview ? 1 : 0, viewer.memberId, item.id]
+					submitted_by = CASE WHEN ? = 1 OR status = 'review' THEN ? ELSE submitted_by END WHERE id = ?`,
+				[recordAccess, fileAccess, sealedUntil, Date.now(), backToReview ? 1 : 0, backToReview ? 1 : 0, viewer.memberId, item.id]
 			),
 			...recordCircles.map((id) =>
 				stmt(db, "INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, 'record')", [item.id, id])
@@ -206,7 +242,7 @@ export const actions: Actions = {
 			targetType: 'item',
 			targetId: item.id,
 			collectionId: item.collection_id,
-			detail: { accession: item.accession, record_access: recordAccess, file_access: fileAccess, widened }
+			detail: { accession: item.accession, record_access: recordAccess, file_access: fileAccess, sealed_until: sealedUntil, widened }
 		});
 		return { saved: true, movedToReview: backToReview };
 	},
@@ -259,6 +295,8 @@ export const actions: Actions = {
 			const deposit = await one<{ status: string }>(event.locals.db, 'SELECT status FROM deposit WHERE id = ?', [item.deposit_id]);
 			if (deposit?.status === 'withdrawn') return fail(403, { problem: 'The person who gave this withdrew it, so it cannot be restored.' });
 		}
+		const interview = await loadInterview(event.locals.db, item.id);
+		if (interview?.review_status === 'withdrawn') return fail(403, { problem: 'The narrator withdrew this interview, so it cannot be restored.' });
 		await restoreItem(event.locals.db, viewer, item);
 		return { saved: true };
 	},

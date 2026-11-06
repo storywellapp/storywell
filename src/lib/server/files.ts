@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { canOpenFiles, loadItemCircles, type ItemAccess, type Viewer } from './access.ts';
+import { canOpenFiles, isSteward, loadItemCircles, type ItemAccess, type Viewer } from './access.ts';
 import { one, run } from './db.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
@@ -17,11 +17,16 @@ const SHOWN_INLINE = new Set([
 	'image/avif',
 	'audio/mpeg',
 	'audio/mp4',
+	'audio/x-m4a',
+	'audio/aac',
+	'audio/flac',
+	'audio/webm',
 	'audio/ogg',
 	'audio/wav',
 	'audio/x-wav',
 	'video/mp4',
-	'video/webm'
+	'video/webm',
+	'video/quicktime'
 ]);
 
 export const isSha256 = (value: string) => /^[0-9a-f]{64}$/.test(value);
@@ -90,6 +95,64 @@ interface FileRow {
 	record_access: ItemAccess['record_access'];
 	file_access: ItemAccess['file_access'];
 	created_by: string | null;
+	sealed_until: number | null;
+	copy_sha256: string | null;
+	copy_name: string | null;
+	copy_mime: string | null;
+	copy_size: number | null;
+	has_private: number;
+	narrator_terms: string | null;
+}
+
+/** A narrator's private stretches count even if no transcript line marks them. */
+function narratorKeepsPrivate(terms: string | null): boolean {
+	try {
+		return (JSON.parse(terms || '{}').private_ranges ?? []).length > 0;
+	} catch {
+		return true;
+	}
+}
+
+export interface Served {
+	sha256: string;
+	name: string;
+	mime: string;
+	size: number;
+}
+
+/**
+ * Which bytes a viewer gets for a file, or null. Stewards get the original. A
+ * recording with private lines reaches anyone else only through a public copy
+ * with those parts removed, and never at all without one.
+ */
+export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: { original?: boolean } = {}): Promise<Served | null> {
+	const file = await one<FileRow>(
+		db,
+		`SELECT file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
+			item.collection_id, item.status, item.record_access, item.file_access, item.created_by, item.sealed_until,
+			copy.sha256 AS copy_sha256, copy.name AS copy_name, copy_blob.mime AS copy_mime, copy_blob.size AS copy_size,
+			EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 1) AS has_private,
+			interview.terms AS narrator_terms
+		 FROM file
+		 JOIN blob ON blob.sha256 = file.sha256
+		 JOIN item ON item.id = file.item_id
+		 LEFT JOIN interview ON interview.item_id = file.item_id
+		 LEFT JOIN access_copy copy ON copy.file_id = file.id
+		 LEFT JOIN blob copy_blob ON copy_blob.sha256 = copy.sha256
+		 WHERE file.id = ?`,
+		[fileId]
+	);
+	if (!file) return null;
+	const circles = await loadItemCircles(db, file.item_id);
+	if (!canOpenFiles(viewer, file, circles)) return null;
+	const manages = isSteward(viewer, file.collection_id) || (file.status === 'draft' && file.created_by === viewer.memberId);
+	const original = { sha256: file.sha256, name: file.name, mime: file.mime, size: file.size };
+	if (manages && options.original !== false) return original;
+	if (file.copy_sha256 && file.copy_mime && file.copy_size !== null) {
+		return { sha256: file.copy_sha256, name: file.copy_name ?? file.name, mime: file.copy_mime, size: file.copy_size };
+	}
+	if (file.has_private || narratorKeepsPrivate(file.narrator_terms)) return manages ? original : null;
+	return original;
 }
 
 /** The only way bytes leave storage. Refusals look like a missing file. */
@@ -100,20 +163,13 @@ export async function serveFile(
 	request: Request,
 	download: boolean
 ): Promise<Response> {
-	const file = await one<FileRow>(
-		env.DB,
-		`SELECT file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
-			item.collection_id, item.status, item.record_access, item.file_access, item.created_by
-		 FROM file
-		 JOIN blob ON blob.sha256 = file.sha256
-		 JOIN item ON item.id = file.item_id
-		 WHERE file.id = ?`,
-		[fileId]
-	);
+	const preview = new URL(request.url).searchParams.get('copy') === '1';
+	const file = await chooseFile(env.DB, viewer, fileId, { original: !preview });
 	if (!file) error(404, 'We could not find that.');
-	const circles = await loadItemCircles(env.DB, file.item_id);
-	if (!canOpenFiles(viewer, file, circles)) error(404, 'We could not find that.');
+	return streamBlob(env, file, request, download);
+}
 
+export async function streamBlob(env: Env, file: Served, request: Request, download: boolean): Promise<Response> {
 	const etag = `"${file.sha256}"`;
 	const headers = new Headers({
 		'Content-Type': SHOWN_INLINE.has(file.mime) ? file.mime : 'application/octet-stream',
