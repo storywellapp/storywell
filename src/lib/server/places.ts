@@ -163,7 +163,9 @@ export function markerCode(): string {
 	return [...bytes].map((byte) => CODE_LETTERS[byte % CODE_LETTERS.length]).join('');
 }
 
-export const TARGETS = ['place', 'tour', 'story', 'item'] as const;
+export const TARGETS = ['place', 'tour', 'story', 'item', 'exhibit'] as const;
+const PAGES = { tour: 'tours', story: 'stories', exhibit: 'exhibits' } as const;
+const PART = { tour: 'places', story: 'stories', exhibit: 'exhibits' } as const;
 export type Target = (typeof TARGETS)[number];
 
 /** Where a marker leads today, or null if it leads nowhere this reader may go. */
@@ -180,9 +182,9 @@ export async function markerTarget(db: D1Database, viewer: Viewer, type: Target,
 		db,
 		`SELECT ${type}.slug, collection.slug AS collection_slug, ${type}.collection_id, ${type}.status, ${type}.access, ${type}.circle_id
 		 FROM ${type} JOIN collection ON collection.id = ${type}.collection_id
-		 WHERE ${type}.id = ? AND ${featureOn(type, type === 'tour' ? 'places' : 'stories')}`,
+		 WHERE ${type}.id = ? AND ${featureOn(type, PART[type])}`,
 		[id]
 	);
 	if (!row || !canSeeEntity(viewer, row)) return null;
-	return `/c/${row.collection_slug}/${type === 'tour' ? 'tours' : 'stories'}/${row.slug}`;
+	return `/c/${row.collection_slug}/${PAGES[type]}/${row.slug}`;
 }
