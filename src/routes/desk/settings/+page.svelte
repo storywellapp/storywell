@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import EmbedSites from '#lib/components/EmbedSites.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { readFeatures } from '#lib/shared/features.ts';
@@ -64,6 +65,8 @@
 			{/if}
 		</div>
 	</section>
+
+	{#key data.collection.id}<EmbedSites collection={data.collection} />{/key}
 
 	<section class="ledger" id="agreement">
 		<div class="margin label">Deposit agreement</div>

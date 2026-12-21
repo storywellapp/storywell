@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -45,6 +46,7 @@
 		{/if}
 	{/if}
 </svelte:head>
+<EmbedDiscovery on={data.shareable ?? false} />
 
 <div class="page">
 	{#if data.withdrawn}
