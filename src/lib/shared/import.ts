@@ -1,0 +1,558 @@
+/**
+ * Turns a spreadsheet into draft items: which column goes where, what looks
+ * wrong, and what each item will hold. The browser works all of this out, so
+ * nothing is sent until the person has seen it. The server checks it again.
+ */
+import { cleanCell, type Sheet } from './csv.ts';
+import { dateSort } from './dates.ts';
+import { KINDS, RIGHTS } from './vocab.ts';
+
+/** The most rows one sheet may bring in. Its file names are kept with the import, in one database value. */
+export const MOST_ROWS = 10_000;
+export const MOST_NEW_FIELDS = 60;
+export const FIELD_LIMIT = 10_000;
+export const MOST_SUBJECTS = 30;
+
+/** Item columns a sheet can fill, with the same limits as the form on the item page. */
+export const LIMITS = {
+	local_id: 120,
+	title: 300,
+	title_as_found: 300,
+	kind: 40,
+	date_text: 120,
+	creator: 300,
+	summary: 500,
+	description: 20000,
+	series: 200,
+	place: 300,
+	publisher: 300,
+	language: 20,
+	source: 500,
+	source_url: 800,
+	rights: 20,
+	rights_holder: 300,
+	rights_note: 1000,
+	content_note: 2000,
+	alt_text: 1000
+} as const;
+export type ItemColumn = keyof typeof LIMITS;
+
+export const TARGETS: [string, string][] = [
+	['title', 'Title'],
+	['local_id', 'Your object number'],
+	['date_text', 'Date'],
+	['kind', 'Kind of thing'],
+	['creator', 'Made by'],
+	['summary', 'Summary, one or two sentences'],
+	['description', 'Description'],
+	['subjects', 'Subjects'],
+	['place', 'Place it is about'],
+	['series', 'Series, album or box'],
+	['title_as_found', 'Title as first written'],
+	['publisher', 'Publisher'],
+	['language', 'Language'],
+	['source', 'Where it came from'],
+	['source_url', 'Web address of the source'],
+	['rights', 'Rights'],
+	['rights_holder', 'Rights holder'],
+	['rights_note', 'Rights note'],
+	['content_note', 'Note before viewing'],
+	['alt_text', 'What the picture shows, for people who cannot see it'],
+	['file', 'File names'],
+	['accession', 'Storywell’s own number']
+];
+export const targetLabel = (key: string) => TARGETS.find(([value]) => value === key)?.[1] ?? key;
+
+/** These can take several columns. The words are joined, with a blank line for long text. */
+const JOIN: Record<string, string> = {
+	description: '\n\n',
+	content_note: '\n\n',
+	rights_note: '\n\n',
+	summary: ' ',
+	date_text: '-',
+	subjects: ';',
+	file: ';',
+	creator: '; ',
+	place: ', ',
+	source: '; '
+};
+
+export interface OwnField {
+	id: string;
+	label: string;
+	shown: number;
+}
+
+export interface Column {
+	heading: string;
+	samples: string[];
+	/** How many rows have something in this column. */
+	filled: number;
+	/** An item column, `field:<id>`, `new`, or `skip`. */
+	target: string;
+	newLabel: string;
+	newShown: boolean;
+	why: string;
+}
+
+const simple = (text: string) =>
+	text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/&/g, ' and ')
+		.replace(/#/g, ' number ')
+		.replace(/[^a-z0-9]+/g, ' ')
+		.trim();
+
+/** Headings seen in exports from PastPerfect, CatalogIt, Airtable, TMS, Omeka and hand-made sheets. */
+const ALIASES: Record<string, string> = {};
+const alias = (target: string, headings: string) => {
+	for (const heading of headings.split(',')) ALIASES[simple(heading)] = target;
+};
+alias('accession', 'storywell number,storywell accession');
+alias(
+	'local_id',
+	'object id,object number,object no,objectid,accession,accession no,accession number,accession num,acc no,accession id,catalog number,catalogue number,catalog no,catalogue no,catalog id,identifier,inventory number,inventory no,item number,item no,item id,number,no,id,call number,local id,reference number,reference code,ref no,dc identifier,entry id,museum number,unique id,your object number'
+);
+alias('title', 'title,item title,object title,name,object name title,name title,title name,title or name,dc title,caption title,work title,title of work');
+alias('title_as_found', 'title as found,title as first written,original title,inscribed title,former title,title on item');
+alias('kind', 'type,item type,object type,resource type,kind,kind of thing,object name,format,genre,category,classification,dc type,record type,material type');
+alias(
+	'date_text',
+	'date,dates,date created,created,date made,made on,date of creation,creation date,date text,display date,object date,year,year made,date original,dc date,made created,circa,production date,year range from,year range to,year from,year to,date from,date to,begin date,end date,start date,earliest date,latest date'
+);
+alias(
+	'creator',
+	'creator,artist,maker,author,photographer,made by,artist maker,artist creator,creator maker,creator artist photographer,artist name,created by,photographer studio,dc creator,manufacturer,artist or maker,creator name'
+);
+alias('description', 'description,full description,physical description,object description,item description,details,notes,dc description,scope and content,scope content,narrative,web description,label text,abstract');
+alias('summary', 'summary,short description,brief description,caption');
+alias('subjects', 'subject,subjects,subject headings,keywords,tags,topics,search terms,subject terms,dc subject,lcsh');
+alias('place', 'place,places,place made,geographic location,geographic area,geography,place of origin,origin,place depicted,coverage,spatial coverage,town,city,site,place it is about,location depicted,location of photograph,dc coverage');
+alias('series', 'series,series title,album,collection,collection name,sub collection,subcollection,record group,body of work,portfolio,series album or box,folder title');
+alias('publisher', 'publisher,published by,dc publisher');
+alias('language', 'language,languages,dc language');
+alias('source', 'source,provenance,where it came from,acquisition source,dc source,repository,holding institution');
+alias('source_url', 'url,link,web address,source url,website,web link,web address of the source');
+alias('rights', 'rights,rights statement,copyright,copyright status,usage rights,dc rights,license,licence,rights status');
+alias('rights_holder', 'rights holder,copyright holder,copyright owner,rights owner');
+alias('rights_note', 'rights note,rights notes,copyright notes,restrictions,use restrictions,reproduction rights');
+alias('content_note', 'content note,content warning,content advisory,note before viewing,sensitivity note');
+alias('alt_text', 'alt text,alternative text,image description,what the picture shows,what the picture shows for people who cannot see it,visual description');
+alias('file', 'file,files,file name,filename,file names,filenames,image,images,image file,image files,image name,image filename,photo,photos,scan,scans,media,media file,attachments,attachment,digital file,multimedia,image path,file path');
+
+for (const [key, label] of TARGETS) ALIASES[simple(label)] = key;
+/** The headings Storywell writes itself. A field of the collection's own with one of these names is marked in the download. */
+const RESERVED = new Set([...TARGETS.map(([, label]) => simple(label)), 'storywell number', 'object number']);
+
+/** Bookkeeping that other programs add. Offered as something to leave out. */
+const LEAVE_OUT = new Set(
+	'record id,recordid,sys id,sysid,guid,uuid,created at,updated at,last modified,modified,modified by,updated by,updated,last updated,cataloged by,catalogued by,catalog date,cataloged on,date cataloged,date catalogued,entered by,date entered,flag,row,row number,state,who can see it,who can open the files,files in storywell'
+		.split(',')
+		.map(simple)
+);
+
+/** Details that museums keep to themselves. They become fields only stewards see. */
+const PRIVATE = /\b(people|persons?|sitters?|names?|donor|address|phone|email|e mail|value|valuation|price|cost|apprais\w*|insur\w*|purchase\w*|location|shelf|box|bin|cabinet|drawer|room|storage|condition|loan|lender|tenant|contact|deaccession\w*|legal|vendor|seller|staff)\b/;
+
+/** Vague headings give way when a plainer one for the same thing is on the sheet. */
+const WEAK = new Set(
+	'id,no,number,entry id,unique id,identifier,name,type,format,genre,category,classification,material type,notes,details,abstract,physical description,item description,object description,narrative,label text,web description,caption,collection,collection name,folder title,provenance,created,circa,created by'
+		.split(',')
+		.map(simple)
+);
+const RANGE = /\b(from|to|begin|end|start|earliest|latest)\b/;
+
+/** Several columns may be joined into these. Every other target takes the first column that fits. */
+const SHARED = new Set(['subjects', 'file', 'place']);
+
+/** Guesses where each column goes. Anything it does not know becomes a private field, so nothing is lost by accident. */
+export function guessColumns(sheet: Sheet, own: OwnField[]): Column[] {
+	const taken = new Set<string>();
+	const ownByName = new Map(own.map((field) => [simple(field.label), field]));
+	const columns = sheet.headings.map((heading, index): Column => {
+		const values = sheet.rows.map((row) => cleanCell(row.cells[index] ?? '')).filter(Boolean);
+		return {
+			heading,
+			samples: [...new Set(values)].slice(0, 3),
+			filled: values.length,
+			target: '',
+			newLabel: heading.replace(/_+/g, ' ').trim().slice(0, 80),
+			newShown: false,
+			why: ''
+		};
+	});
+	const names = columns.map((column) => simple(column.heading.replace(/ \(\d+\)$/, '').replace(/ \(your own field\)$/i, '')));
+
+	columns.forEach((column, index) => {
+		const name = names[index];
+		if (column.filled === 0) {
+			column.target = 'skip';
+			column.why = 'This column is empty.';
+			return;
+		}
+		const mine = ownByName.get(name);
+		const marked = / \(your own field\)$/i.test(column.heading);
+		if (mine && (marked || !RESERVED.has(name))) {
+			column.target = `field:${mine.id}`;
+			ownByName.delete(name);
+			return;
+		}
+		if (LEAVE_OUT.has(name)) {
+			column.target = 'skip';
+			column.why = 'This looks like bookkeeping from another program.';
+			return;
+		}
+		const known = ALIASES[name];
+		const range = known === 'date_text' && RANGE.test(name);
+		const plainer = known && (WEAK.has(name) || range) && names.some((other, i) => i !== index && columns[i].filled > 0 && ALIASES[other] === known && !WEAK.has(other) && !RANGE.test(other));
+		if (known && !plainer && (range || SHARED.has(known) || !taken.has(known))) {
+			column.target = known;
+			taken.add(known);
+			if (known === 'source') column.why = 'If this names a donor or a seller, choose a field that only stewards see.';
+			return;
+		}
+		column.target = 'new';
+		if (PRIVATE.test(name)) column.why = 'This can hold details that should stay with the stewards, such as names, prices or where a thing is kept.';
+		else if (known) column.why = `Another column already goes to “${targetLabel(known)}”.`;
+	});
+
+	// With no title column, a name or an object name is the next best thing.
+	if (!taken.has('title')) {
+		const index = names.findIndex((name, i) => ['object name', 'description', 'caption', 'summary'].includes(name) && columns[i].target !== 'skip');
+		if (index !== -1) {
+			columns[index].target = 'title';
+			columns[index].why = 'There is no title column, so this one is used for titles. Please check it.';
+		}
+	}
+	return columns;
+}
+
+/** The official names on RightsStatements.org, which differ a little from the shorter ones Storywell shows. */
+const OFFICIAL: Record<string, string> = {
+	'in copyright educational use permitted': 'InC-EDU',
+	'in copyright non commercial use permitted': 'InC-NC',
+	'in copyright rights holder s unlocatable or unidentifiable': 'InC-RUU',
+	'no copyright united states': 'NoC-US',
+	'no copyright non commercial use only': 'NoC-NC',
+	'no copyright contractual restrictions': 'NoC-CR',
+	'no copyright other known legal restrictions': 'NoC-OKLR'
+};
+
+/** Only an exact statement is taken as one. "Public domain" is a judgment, so a person makes it. */
+export function matchRights(words: string): string | null {
+	const uri = words.match(/rightsstatements\.org\/(?:vocab|page)\/([A-Za-z-]+)/)?.[1];
+	const text = simple(uri ?? words);
+	return RIGHTS.find(([code, label]) => simple(code) === text || simple(label) === text)?.[0] ?? OFFICIAL[text] ?? null;
+}
+
+const KIND_WORDS: [RegExp, string][] = [
+	[/\b(oral histor\w*|interviews?)\b/, 'oral-history'],
+	[/\b(photo\w*|negatives?|slides?|daguerreotypes?|tintypes?|ambrotypes?|cabinet cards?|cartes? de visite|snapshots?)\b/, 'photograph'],
+	[/\b(letters?|correspondence|telegrams?|postcards?)\b/, 'letter'],
+	[/\b(maps?|plans?|plats?|atlas(es)?)\b/, 'map'],
+	[/\b(thes[ei]s|dissertations?)\b/, 'thesis'],
+	[/\b(articles?|clippings?|newspapers?|magazines?)\b/, 'article'],
+	[/\b(books?|pamphlets?|yearbooks?)\b/, 'book'],
+	[/\breports?\b/, 'report'],
+	[/\b(audio|sound|cassettes?|reel to reel|phonograph)\b/, 'audio'],
+	[/\b(video\w*|films?|vhs|moving images?|motion pictures?)\b/, 'video'],
+	[/\b(certificates?|deeds?|census|ledgers?|minutes|permits?)\b/, 'record'],
+	[/\b(documents?|manuscripts?|papers?|programs?|text)\b/, 'document'],
+	[/\b(objects?|artifacts?|artefacts?|textiles?|quilts?|tools?|furniture|clothing|jewelry|sculptures?|paintings?|ceramics?|pottery)\b/, 'object']
+];
+
+export function matchKind(words: string): { kind: string | null; exact: boolean } {
+	const text = simple(words);
+	const exact = KINDS.find(([key, label]) => simple(key) === text || simple(label) === text || `${simple(label)}s` === text);
+	if (exact) return { kind: exact[0], exact: true };
+	return { kind: KIND_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? null, exact: false };
+}
+
+const LANGUAGES: Record<string, string> = {
+	english: 'en', eng: 'en', spanish: 'es', spa: 'es', french: 'fr', fre: 'fr', fra: 'fr', german: 'de', ger: 'de', deu: 'de', portuguese: 'pt', italian: 'it',
+	yoruba: 'yo', igbo: 'ig', hausa: 'ha', swahili: 'sw', amharic: 'am', arabic: 'ar', chinese: 'zh', korean: 'ko', japanese: 'ja', vietnamese: 'vi',
+	'haitian creole': 'ht', gullah: 'gul', cherokee: 'chr', latin: 'la', hebrew: 'he', yiddish: 'yi', russian: 'ru', hindi: 'hi'
+};
+
+export interface Choices {
+	noTitle: 'stand-in' | 'leave-out';
+	repeated: 'all' | 'first';
+	existing: 'skip' | 'fill';
+	/** Filling a published item's empty boxes sends it back for review, so it leaves public view until then. */
+	fillPublished: boolean;
+	rights: Record<string, string>;
+	kinds: Record<string, string>;
+	defaultKind: string;
+	keepKindWords: boolean;
+}
+
+export const DEFAULT_CHOICES: Choices = {
+	noTitle: 'stand-in',
+	repeated: 'all',
+	existing: 'skip',
+	fillPublished: false,
+	rights: {},
+	kinds: {},
+	defaultKind: 'object',
+	keepKindWords: true
+};
+
+export interface Existing {
+	id: string;
+	accession: string;
+	local_id: string;
+	title: string;
+	status: string;
+}
+
+export interface PlanRow {
+	n: number;
+	values: Partial<Record<ItemColumn, string>>;
+	subjects: string[];
+	/** Values for own fields, by the position of their column. */
+	fields: Record<number, string>;
+	files: string[];
+	/** Set when this row is about something already in the collection. */
+	existing: Existing | null;
+}
+
+export interface Plan {
+	add: PlanRow[];
+	fill: PlanRow[];
+	leftOut: { n: number; name: string; why: string }[];
+	noTitle: number[];
+	badDates: { text: string; rows: number }[];
+	noDate: number;
+	rights: { text: string; rows: number; code: string | null }[];
+	kinds: { text: string; rows: number; kind: string | null }[];
+	repeated: { number: string; rows: number[] }[];
+	existing: Existing[];
+	long: { n: number; heading: string; length: number; limit: number; moved: boolean }[];
+	noNumber: number;
+	oralHistories: number;
+}
+
+const splitNames = (text: string) =>
+	text
+		.split(/\s*[;|\n]\s*|,\s*(?=[^,;|]+\.[a-z0-9]{2,5}\s*(?:,|$))/i)
+		.map((name) => name.split(/[\\/]/).pop()?.trim() ?? '')
+		.filter(Boolean);
+
+const tally = <T extends { rows: number }>(map: Map<string, T>, key: string, make: () => T) => {
+	const entry = map.get(key) ?? make();
+	entry.rows++;
+	map.set(key, entry);
+};
+
+const same = (text: string) => text.trim().toLowerCase();
+
+/** Works out every row. Pure, so the same sheet and the same answers always give the same plan. */
+export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, known: Existing[]): Plan {
+	const plan: Plan = {
+		add: [], fill: [], leftOut: [], noTitle: [], badDates: [], noDate: 0, rights: [], kinds: [], repeated: [], existing: [], long: [], noNumber: 0, oralHistories: 0
+	};
+	const badDates = new Map<string, { text: string; rows: number }>();
+	const rights = new Map<string, Plan['rights'][number]>();
+	const kinds = new Map<string, Plan['kinds'][number]>();
+	const byNumber = new Map(known.filter((item) => item.local_id).map((item) => [same(item.local_id), item]));
+	const byAccession = new Map(known.map((item) => [same(item.accession), item]));
+	const numbers = new Map<string, { number: string; rows: PlanRow[] }>();
+	const met = new Set<string>();
+	const seenExisting = new Set<string>();
+	const hasKind = columns.some((column) => column.target === 'kind');
+
+	for (const row of sheet.rows) {
+		const gathered: Record<string, string[]> = {};
+		const line: PlanRow = { n: row.n, values: {}, subjects: [], fields: {}, files: [], existing: null };
+		const extra: string[] = [];
+		columns.forEach((column, index) => {
+			if (column.target === 'skip') return;
+			const value = cleanCell(row.cells[index] ?? '');
+			if (!value) return;
+			if (column.target === 'new' || column.target.startsWith('field:')) {
+				if (value.length > FIELD_LIMIT) plan.long.push({ n: row.n, heading: column.heading, length: value.length, limit: FIELD_LIMIT, moved: false });
+				line.fields[index] = value.slice(0, FIELD_LIMIT);
+				return;
+			}
+			(gathered[column.target] ??= []).push(value);
+		});
+		const joined = (target: string) => [...new Set(gathered[target] ?? [])].join(JOIN[target] ?? '; ');
+
+		const kindWords = joined('kind');
+		const subjects = joined('subjects')
+			.split(/[;|\n]/)
+			.map((subject) => subject.replace(/\s+/g, ' ').trim())
+			.filter(Boolean);
+		line.files = splitNames((gathered.file ?? []).join(';'));
+
+		const number = joined('local_id');
+		const accession = joined('accession');
+		line.existing = byAccession.get(same(accession)) ?? byNumber.get(same(number)) ?? null;
+
+		// A word such as "Quilt" is worth more than the kind it falls under, so it is kept as a subject.
+		let kind = choices.defaultKind;
+		if (kindWords) {
+			const match = matchKind(kindWords);
+			kind = match.exact ? match.kind! : (choices.kinds[kindWords] ?? match.kind ?? choices.defaultKind);
+			if (!match.exact) {
+				tally(kinds, kindWords, () => ({ text: kindWords, rows: 0, kind: match.kind }));
+				if (choices.keepKindWords && kindWords.length <= 200) subjects.push(kindWords);
+			}
+		}
+		if (kindWords || !line.existing) line.values.kind = kind;
+
+		for (const target of Object.keys(LIMITS) as ItemColumn[]) {
+			if (['kind', 'rights', 'title', 'description'].includes(target)) continue;
+			let value = joined(target);
+			if (!value) continue;
+			if (target === 'language') value = LANGUAGES[simple(value)] ?? value;
+			if (target === 'source_url' && !/^https?:\/\/\S+$/.test(value)) {
+				extra.push(`Web address: ${value}`);
+				continue;
+			}
+			if (value.length > LIMITS[target]) {
+				const heading = columns.find((column) => column.target === target)?.heading ?? targetLabel(target);
+				plan.long.push({ n: row.n, heading, length: value.length, limit: LIMITS[target], moved: true });
+				extra.push(`${heading}: ${value}`);
+				value = value.slice(0, LIMITS[target] - 1).trimEnd() + '…';
+			}
+			line.values[target] = value;
+		}
+
+		const rightsWords = joined('rights');
+		if (rightsWords) {
+			const exact = matchRights(rightsWords);
+			const code = exact ?? choices.rights[rightsWords] ?? null;
+			if (!exact) {
+				tally(rights, rightsWords, () => ({ text: rightsWords, rows: 0, code }));
+				const note = [line.values.rights_note, rightsWords].filter(Boolean).join('\n\n');
+				if (note.length <= LIMITS.rights_note) line.values.rights_note = note;
+				else extra.push(`Rights: ${rightsWords}`);
+			}
+			if (code) line.values.rights = code;
+		}
+
+		let title = joined('title').replace(/\s+/g, ' ');
+		if (title.length > LIMITS.title) {
+			plan.long.push({ n: row.n, heading: 'Title', length: title.length, limit: LIMITS.title, moved: true });
+			extra.unshift(title);
+			title = title.slice(0, LIMITS.title - 1).trimEnd() + '…';
+		}
+		if (!title && !line.existing) {
+			plan.noTitle.push(row.n);
+			if (choices.noTitle === 'leave-out') {
+				plan.leftOut.push({ n: row.n, name: number, why: 'It has no title.' });
+				continue;
+			}
+			title = [kindWords.length <= 100 && kindWords ? kindWords : 'Untitled', number].filter(Boolean).join(', ').slice(0, LIMITS.title);
+		}
+		if (title) line.values.title = title;
+
+		// Anything cut short, or that has no box, is kept whole at the end of the description.
+		const description = [joined('description'), ...extra].filter(Boolean).join('\n\n');
+		if (description.length > LIMITS.description) {
+			plan.long.push({ n: row.n, heading: 'Description', length: description.length, limit: LIMITS.description, moved: false });
+		}
+		if (description) line.values.description = description.slice(0, LIMITS.description);
+
+		const clean = [...new Set(subjects)];
+		if (clean.length > MOST_SUBJECTS) plan.long.push({ n: row.n, heading: 'Subjects', length: clean.length, limit: MOST_SUBJECTS, moved: false });
+		line.subjects = clean.slice(0, MOST_SUBJECTS).map((subject) => subject.slice(0, 200));
+
+		if (number) {
+			const group = numbers.get(same(number)) ?? { number, rows: [] };
+			group.rows.push(line);
+			numbers.set(same(number), group);
+			if (choices.repeated === 'first' && met.has(same(number))) {
+				// The extra row may only be there to name another scan, so its files go with the first.
+				for (const name of line.files) if (!group.rows[0].files.includes(name)) group.rows[0].files.push(name);
+				plan.leftOut.push({ n: row.n, name: number, why: `Row ${group.rows[0].n} has the same number.` });
+				continue;
+			}
+			met.add(same(number));
+		}
+
+		if (line.existing) {
+			if (!seenExisting.has(line.existing.id)) plan.existing.push(line.existing);
+			const again = seenExisting.has(line.existing.id);
+			seenExisting.add(line.existing.id);
+			if (choices.existing === 'skip' || again || line.existing.status === 'withdrawn') {
+				plan.leftOut.push({
+					n: row.n,
+					name: number || accession,
+					why:
+						line.existing.status === 'withdrawn'
+							? `${line.existing.accession} was withdrawn, so it is left alone.`
+							: again
+								? `An earlier row already fills ${line.existing.accession}.`
+								: `It is already here as ${line.existing.accession}.`
+				});
+				continue;
+			}
+			plan.fill.push(line);
+		} else {
+			if (!number) plan.noNumber++;
+			if (line.values.kind === 'oral-history') plan.oralHistories++;
+			plan.add.push(line);
+		}
+		const date = line.values.date_text;
+		if (!date) plan.noDate++;
+		else if (dateSort(date) === null) tally(badDates, date, () => ({ text: date, rows: 0 }));
+	}
+
+	const most = <T extends { rows: number }>(map: Map<string, T>) => [...map.values()].sort((a, b) => b.rows - a.rows);
+	plan.badDates = most(badDates);
+	plan.rights = most(rights);
+	plan.kinds = hasKind ? most(kinds) : [];
+	plan.repeated = [...numbers.values()].filter((group) => group.rows.length > 1).map((group) => ({ number: group.number, rows: group.rows.map((row) => row.n) }));
+	return plan;
+}
+
+export interface SentRow {
+	n: number;
+	id: string;
+	values: Partial<Record<ItemColumn, string>>;
+	subjects: string[];
+	fields: Record<string, string>;
+	files: string[];
+}
+
+export const MOST_PER_REQUEST = 100;
+const REQUEST_SIZE = 400_000;
+
+/** The same row of the same import always gets the same id, so sending it twice cannot make a double. */
+export function rowId(importId: string, n: number): string {
+	return importId.slice(0, 16) + n.toString(32).replace(/[a-v]/g, (letter) => '0123456789abcdefghjkmnpqrstvwxyz'[parseInt(letter, 32)]).padStart(6, '0');
+}
+
+/** Groups rows so that one request stays well inside what the server and database accept. */
+export function inBatches(rows: SentRow[]): SentRow[][] {
+	const batches: SentRow[][] = [];
+	let size = Infinity;
+	for (const row of rows) {
+		const length = JSON.stringify(row).length;
+		if (size + length > REQUEST_SIZE || batches[batches.length - 1].length >= MOST_PER_REQUEST) {
+			batches.push([]);
+			size = 0;
+		}
+		batches[batches.length - 1].push(row);
+		size += length;
+	}
+	return batches;
+}
+
+/** `fieldIds` gives the field for each column position. Two columns for one field are joined. */
+export function toSent(rows: PlanRow[], importId: string, fieldIds: Record<number, string>): SentRow[] {
+	return rows.map((row) => {
+		const fields: Record<string, string> = {};
+		for (const [index, value] of Object.entries(row.fields)) {
+			const id = fieldIds[Number(index)];
+			if (id) fields[id] = (fields[id] && fields[id] !== value ? `${fields[id]}; ${value}` : value).slice(0, FIELD_LIMIT);
+		}
+		return { n: row.n, id: row.existing?.id ?? rowId(importId, row.n), values: row.values, subjects: row.subjects, fields, files: row.files };
+	});
+}
+
+export const fieldKey = (label: string) => simple(label).replace(/ /g, '-').slice(0, 60) || 'field';
