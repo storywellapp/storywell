@@ -116,6 +116,16 @@ async function exportArchive({ from, key, to }) {
 	await writeFile(join(catalog, 'items.csv'), toCsv(manifest.items));
 	await writeFile(join(catalog, 'findings.csv'), toCsv(manifest.findings));
 	await writeFile(join(catalog, 'people.csv'), toCsv(manifest.people));
+	// The organization's own fields, one line for each thing written on each item.
+	const fields = new Map((manifest.fields ?? []).map((field) => [field.id, field]));
+	const numbers = new Map(manifest.items.map((item) => [item.id, item.accession]));
+	const own = (manifest.item_fields ?? []).map((row) => ({
+		item: numbers.get(row.item_id),
+		field: fields.get(row.field_id)?.label,
+		visitors_can_see: fields.get(row.field_id)?.shown ? 'yes' : 'no',
+		value: row.value
+	}));
+	await writeFile(join(catalog, 'own-fields.csv'), toCsv(own));
 	await writeFile(join(catalog, 'history.jsonl'), manifest.events.map((event) => JSON.stringify(event)).join('\n') + '\n');
 
 	const entries = [];
