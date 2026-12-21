@@ -100,9 +100,10 @@ function rooms(exhibit, undo) {
 		const room = id && sections.find((section) => section.id === id);
 		if (!room || event.metaKey || event.ctrlKey || event.shiftKey) return;
 		bar.open = false;
-		// A page cannot follow a link into another website's exhibit by itself.
-		if (shadow) event.preventDefault();
-		if (shadow) room.scrollIntoView();
+		// Browsers follow these links on an ordinary page, but not inside another website's shadow root.
+		if (!shadow) return;
+		event.preventDefault();
+		room.scrollIntoView();
 		const title = room.querySelector('.sw-room-title');
 		title?.setAttribute('tabindex', '-1');
 		title?.focus({ preventScroll: true });
