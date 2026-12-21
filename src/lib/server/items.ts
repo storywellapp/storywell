@@ -41,6 +41,11 @@ export interface ItemRow {
 	withdrawn_by: string | null;
 	sealed_until: number | null;
 	tombstone: string;
+	import_id: string | null;
+	/** The number the organization already uses for this. */
+	local_id: string;
+	series: string;
+	alt_text: string;
 }
 
 export interface ListedItem {

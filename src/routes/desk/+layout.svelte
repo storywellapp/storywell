@@ -10,10 +10,11 @@
 			['/desk', 'Queue', data.isSteward],
 			['/desk/add', 'Add', data.canAdd],
 			['/desk/items', 'Items', data.canAdd],
+			['/desk/exhibits', 'Exhibits', data.isSteward && data.features.exhibits],
 			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
 			['/desk/places', 'Places', data.isSteward && data.features.places],
-			['/desk/names', 'Names', data.isSteward],
-			['/desk/findings', 'Findings', data.isSteward],
+			['/desk/names', 'Names', data.isSteward && data.features.names],
+			['/desk/findings', 'Findings', data.isSteward && data.features.findings],
 			['/desk/deposits', 'Deposits', data.isSteward]
 		].filter(([, , show]) => show) as [string, string, boolean][]
 	);
