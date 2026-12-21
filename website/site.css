@@ -33,6 +33,7 @@ img, svg { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.title > h1 + .go { margin-top: 2.4rem; }
 p + p { margin-top: 0.9em; }
 .no { white-space: nowrap; }
 
