@@ -1,7 +1,7 @@
 import { clampFileAccess, type Access, type FileAccess, type Viewer } from './access.ts';
 import { recordMany, type EventInput } from './audit.ts';
 import { all, one, stmt } from './db.ts';
-import { reindexRecords } from './imports.ts';
+import { reindexItems } from './imports.ts';
 import type { ChecklistAnswers, ItemRow } from './items.ts';
 
 /**
@@ -151,7 +151,7 @@ export async function setSeries(db: D1Database, viewer: Viewer, collectionId: st
 			 WHERE id IN (SELECT value FROM json_each(?5))`,
 			[series, Date.now(), second ? 1 : 0, viewer.memberId, idsOf(go)]
 		),
-		...reindexRecords(db, go.map((item) => item.id))
+		...reindexItems(db, go.map((item) => item.id))
 	]);
 	return { done: go.length, movedToReview: back.length, skipped };
 }

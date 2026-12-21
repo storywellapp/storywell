@@ -37,7 +37,7 @@ function catalogue() {
 		const row = [
 			number,
 			i % 500 === 0 ? '' : i % 7 === 0 ? `The "Big House", view ${i}` : `Mill yard, view ${i}`,
-			['Photograph', 'Quilt', 'Letter', 'Oral History'][i % 97 === 0 ? 3 : i % 3],
+			['Photograph', 'Chair', 'Letter', 'Oral History'][i % 97 === 0 ? 3 : i % 3],
 			['1893', 'about 1890', 'n.d.', 'March 14, 1893', '1890s'][i % 5],
 			i % 4 ? 'Zoë Müller' : '',
 			i % 11 === 0 ? `Line one of ${i}\nLine two, with a comma` : i % 13 === 0 ? '=SUM(A1:A9)' : `Found in box ${i}. SENTINELIMPORT`,
@@ -130,7 +130,7 @@ test('import: every kind of cell arrives as it was meant', async () => {
 	assert.deepEqual([row(2).date_text, row(2).date_sort], ['n.d.', null]);
 	assert.deepEqual([row(1).creator, row(1).rights, row(1).kind], ['Zoë Müller', 'InC', 'object']);
 	assert.deepEqual([row(2).rights, row(2).rights_note], ['CNE', 'Ask the family']);
-	assert.deepEqual(sql(`SELECT subject FROM item_subject WHERE item_id = '${row(1).id}' ORDER BY subject`).map((s) => s.subject), ['Atlanta (Ga.)', 'Mills', 'Moss, Ada', 'Quilt']);
+	assert.deepEqual(sql(`SELECT subject FROM item_subject WHERE item_id = '${row(1).id}' ORDER BY subject`).map((s) => s.subject).sort(), ['Atlanta (Ga.)', 'Mills', 'Moss, Ada', 'Chair'].sort());
 	fields = Object.fromEntries(sql(`SELECT id, label, shown FROM field WHERE collection_id = '${HARBOR}'`).map((field) => [field.label, field]));
 	assert.deepEqual([fields['Home Location'].shown, fields.Medium.shown], [0, 1]);
 	assert.equal(sql(`SELECT value FROM item_field WHERE item_id = '${row(1).id}' AND field_id = '${fields['Home Location'].id}'`)[0].value, 'SENTINELSHELF 1');
@@ -143,6 +143,7 @@ test('import: an item is found in search as if it had been typed in, without its
 	assert.equal(before.length, 1);
 	assert.doesNotMatch(before[0].body, /SENTINELSHELF/);
 	assert.match(before[0].body, /Gelatin silver/);
+	assert.match((await ada.text('/desk/items?q=SENTINELSHELF')).body, /Mill yard/, 'stewards can search their private fields');
 	const page = await ada.text('/desk/items?q=1994.1.1');
 	assert.match(page.body, /Mill yard, view 1</);
 	// Saving the item rebuilds the same words one item at a time.
@@ -158,6 +159,7 @@ test('import: an item is found in search as if it had been typed in, without its
 test('import: visitors and people without the role see nothing of it', async () => {
 	const [item] = sql(`SELECT accession FROM item WHERE import_id = '${first.importId}' LIMIT 1`);
 	assert.equal((await visitor.text(`/i/${item.accession}`)).status, 404);
+	for (const person of [visitor, ada]) assert.doesNotMatch((await person.text('/search?q=SENTINELSHELF')).body, /Mill yard/, 'public search never reads private fields');
 	assert.doesNotMatch((await visitor.text('/search?q=SENTINELIMPORT')).body, /Mill yard/);
 	assert.doesNotMatch((await visitor.text('/c/harbor-street-mill/catalog.csv')).body, /SENTINEL|Home Location|Gelatin/);
 	const helper = await member('Cass Contributor', { roles: [{ collectionId: HARBOR, role: 'contributor' }] });

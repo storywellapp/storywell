@@ -38,7 +38,9 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	// A number such as 1994.12.3 is looked up as it stands. Search splits it into three words.
 	const match = q ? toMatch(q) : null;
 	if (q) {
-		where.push(`(lower(item.local_id) = lower(?)${match ? ' OR item.id IN (SELECT item_id FROM search WHERE search MATCH ?)' : ''})`);
+		// Private fields are searched only for stewards. A contributor would otherwise learn what they say.
+		const scope = steward ? '' : " AND scope != 'desk'";
+		where.push(`(lower(item.local_id) = lower(?)${match ? ` OR item.id IN (SELECT item_id FROM search WHERE search MATCH ?${scope})` : ''})`);
 		params.push(q, ...(match ? [match] : []));
 	}
 	const from = `FROM item WHERE ${where.join(' AND ')}`;

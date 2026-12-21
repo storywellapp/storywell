@@ -37,7 +37,7 @@ Open **Items** and choose **Bring in a spreadsheet**.
 1. **Choose the file.** It is read in your browser. Nothing is sent yet.
 2. **Match the columns.** Each column is shown with three real values from your sheet. Choose where it goes: one of Storywell’s boxes, a field your collection already has, a new field, or nowhere. A new field, such as Medium or Shelf, is for stewards only unless you say that visitors may see it. The columns you leave out are listed.
 3. **Check the rows.** Storywell tells you about rows with no title, dates it cannot place, rights it does not recognise, numbers used twice, numbers that are already in the collection, and text that is too long for its box. For each one it says what will happen, and where there is a choice you make it here. You can page through the rows and see how each will look.
-4. **Bring them in.** Two thousand rows take less than a minute on an ordinary connection. If the connection drops, Storywell tries again. If the page closes, open the import from the list, choose the same file, and it carries on. Nothing is added twice.
+4. **Bring them in.** A few thousand rows usually take a minute or two. If the connection drops, Storywell tries again. If the page closes, open the import from the list, choose the same file, and it carries on. Nothing is added twice.
 
 ### What happens to words that do not fit
 
@@ -90,4 +90,6 @@ If an item is published, new words that visitors would see send it back for revi
 
 ## Limits and costs
 
-Cloudflare’s free plan lets a database write 100,000 rows a day. A catalogue of about two thousand items, with subjects and a few fields of its own, uses roughly half of that. Bring a larger one in over two days, or use the paid plan.
+Cloudflare’s free plan lets a database write 100,000 rows a day, and one item takes about thirty of them once its subjects, its own fields and its place in search are counted. In our test a catalogue of 2,344 items, each with three subjects and four fields, used about 73,000. So the free plan can take in around three thousand items a day, and fewer if you add scans on the same day. If the limit is reached, the import stops, and you can carry on the next day with the same file. The paid plan has room for far more.
+
+A collection can have 40 fields of its own, and each value can be 2,000 letters long. Send longer columns to **Description**, which holds 20,000.

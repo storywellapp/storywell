@@ -1,15 +1,8 @@
 import { prepareFile, uploadBlob, type Prepared } from './intake.ts';
 import { send } from './send.ts';
 
-/** What the server needs to know about one uploaded file. The same shape /desk/add sends. */
-const describe = (prepared: Prepared) => ({
-	sha256: prepared.sha256,
-	name: prepared.name,
-	pages: prepared.pages,
-	textState: prepared.textState,
-	passages: prepared.passages,
-	thumbSha256: prepared.thumbSha256
-});
+/** What the server needs to know about one uploaded file: everything about it except its bytes. */
+const describe = ({ sha256, name, pages, textState, passages, thumbSha256 }: Prepared) => ({ sha256, name, pages, textState, passages, thumbSha256 });
 
 /** Uploads are safe to repeat: the bytes are stored by their own fingerprint. */
 async function again<T>(work: () => Promise<T>): Promise<T> {

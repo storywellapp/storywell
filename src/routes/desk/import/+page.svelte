@@ -10,6 +10,7 @@
 		DEFAULT_CHOICES,
 		guessColumns,
 		inBatches,
+		MOST_FIELDS,
 		MOST_ROWS,
 		TARGETS,
 		targetLabel,
@@ -52,6 +53,7 @@
 	const leftOutFilled = $derived(leftOut.filter((column) => column.filled > 0));
 	const newFields = $derived(columns.filter((column) => column.target === 'new'));
 	const noTitleColumn = $derived(!columns.some((column) => column.target === 'title'));
+	const tooMany = $derived(data.fields.length + new Set(newFields.map((column) => (column.newLabel.trim() || column.heading).toLowerCase())).size - MOST_FIELDS);
 	const joined = $derived(
 		TARGETS.map(([key, label]) => ({ label, headings: columns.filter((column) => column.target === key).map((column) => column.heading) })).filter((group) => group.headings.length > 1)
 	);
@@ -292,6 +294,7 @@
 	</ul>
 	{#if noTitleColumn}<p class="notice">No column goes to Title. Every item needs a title, so choose one, or go on and each row will get a stand-in such as “Untitled, 1994.12.3”.</p>{/if}
 	{#each joined as group}<p class="notice">{group.headings.join(' and ')} both go to “{group.label}”. Their words will be joined.</p>{/each}
+	{#if tooMany > 0}<p class="notice" role="alert">A collection can have {MOST_FIELDS} fields of its own, and this would make {many(tooMany, 'more', 'more')} than that. Leave some columns out, or send them to Description.</p>{/if}
 	<div class="left-out">
 		{#if leftOutFilled.length}
 			<p><strong>{many(leftOutFilled.length, 'column')} will be left out:</strong> {leftOutFilled.map((column) => column.heading).join(', ')}. Your file is not changed, and you can bring them in later.</p>
@@ -300,7 +303,7 @@
 		{/if}
 	</div>
 	<div class="row">
-		<button class="btn" onclick={check} disabled={working}>{working ? 'Checking' : 'Check the rows'}</button>
+		<button class="btn" onclick={check} disabled={working || tooMany > 0}>{working ? 'Checking' : 'Check the rows'}</button>
 		<button class="btn quiet" onclick={() => show(0)}>Choose another file</button>
 	</div>
 {:else if step === 2 && plan}
@@ -388,7 +391,7 @@
 				<p class="muted">{plan.long.slice(0, 5).map((cell) => `${cell.heading} on row ${cell.n}`).join('; ')}{plan.long.length > 5 ? `; and ${plan.long.length - 5} more` : ''}.</p>
 				{#if plan.long.some((cell) => cell.moved)}<p>The box gets the beginning, and the whole text goes at the end of the description.</p>{/if}
 				{#if plan.long.some((cell) => !cell.moved)}
-					<p><strong>These will be cut short:</strong> {plan.long.filter((cell) => !cell.moved).slice(0, 10).map((cell) => `${cell.heading} on row ${cell.n}, after ${cell.limit.toLocaleString('en-US')}`).join('; ')}.</p>
+					<p><strong>These will be cut short:</strong> {plan.long.filter((cell) => !cell.moved).slice(0, 10).map((cell) => `${cell.heading} on row ${cell.n}, after ${cell.limit.toLocaleString('en-US')} ${cell.heading === 'Subjects' ? 'subjects' : 'letters'}`).join('; ')}. To keep a long column whole, go back and send it to Description.</p>
 				{/if}
 			</li>
 		{/if}

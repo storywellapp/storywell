@@ -3,9 +3,10 @@ import { record, recordMany } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { blobKey } from './files.ts';
 import { attachFiles, type IncomingFile, type ItemRow } from './items.ts';
+import { recordRows } from './record-search.ts';
 import { dateSort } from '../shared/dates.ts';
 import { KINDS, RIGHTS } from '../shared/vocab.ts';
-import { FIELD_LIMIT, fieldKey, LIMITS, MOST_NEW_FIELDS, MOST_PER_REQUEST, MOST_ROWS, MOST_SUBJECTS, type Existing, type ItemColumn, type SentRow } from '../shared/import.ts';
+import { FIELD_LIMIT, fieldKey, LIMITS, MOST_FIELDS, MOST_PER_REQUEST, MOST_ROWS, MOST_SUBJECTS, type Existing, type ItemColumn, type SentRow } from '../shared/import.ts';
 
 /**
  * Bringing in a spreadsheet.
@@ -33,32 +34,15 @@ export interface ImportRow {
 export class ImportProblem extends Error {}
 
 /**
- * The searchable words of a record, the same ones reindexItem in items.ts puts
- * together for one item. A test compares the two.
- */
-const RECORD_WORDS = `trim(
-	item.title_as_found || char(10) || item.summary || char(10) || item.description || char(10) || item.creator || char(10) ||
-	item.publisher || char(10) || item.place || char(10) || item.source || char(10) || item.date_text || char(10) || item.accession || char(10) ||
-	item.local_id || char(10) || item.series || char(10) || item.alt_text || char(10) ||
-	COALESCE((SELECT group_concat(item_field.value, char(10)) FROM item_field JOIN field ON field.id = item_field.field_id
-		WHERE item_field.item_id = item.id AND field.shown = 1), '') || char(10) ||
-	COALESCE((SELECT group_concat(subject, char(10)) FROM item_subject WHERE item_subject.item_id = item.id), ''), char(10))`;
-
-/**
  * Rebuilds the record words of many items in one pass. The search table can only
  * be cleared by reading all of it, so doing this once for a hundred items costs
  * a hundredth of doing it for each.
  */
-export function reindexRecords(db: D1Database, ids: string[]): D1PreparedStatement[] {
+export function reindexItems(db: D1Database, ids: string[]): D1PreparedStatement[] {
 	const list = JSON.stringify(ids);
 	return [
-		stmt(db, "DELETE FROM search WHERE scope = 'record' AND item_id IN (SELECT value FROM json_each(?))", [list]),
-		stmt(
-			db,
-			`INSERT INTO search (item_id, page, scope, title, body) SELECT item.id, NULL, 'record', item.title, ${RECORD_WORDS}
-			 FROM item WHERE item.id IN (SELECT value FROM json_each(?)) AND item.status != 'withdrawn'`,
-			[list]
-		)
+		stmt(db, "DELETE FROM search WHERE scope IN ('record', 'desk') AND item_id IN (SELECT value FROM json_each(?))", [list]),
+		...recordRows(db, 'item.id IN (SELECT value FROM json_each(?))', [list])
 	];
 }
 
@@ -95,18 +79,30 @@ export async function startImport(
 	const known = await one<ImportRow>(db, 'SELECT * FROM import_batch WHERE id = ?', [input.id]);
 	if (known && known.collection_id !== input.collectionId) throw new ImportProblem('We could not find that import.');
 	if (known?.undone_at) throw new ImportProblem('This import was undone. Start a new one.');
-	if (input.newFields.length > MOST_NEW_FIELDS) throw new ImportProblem(`One sheet can add ${MOST_NEW_FIELDS} new fields at most. Leave some columns out.`);
-	const fields = input.newFields
-		.map((field) => ({ id: newId(), label: String(field.label).trim().slice(0, 80), shown: field.shown === true ? 1 : 0 }))
-		.filter((field) => field.label)
-		.map((field) => ({ ...field, key: fieldKey(field.label) }));
+	const own = await all<{ id: string; key: string; label: string }>(db, 'SELECT id, key, label FROM field WHERE collection_id = ?', [input.collectionId]);
+	const byLabel = new Map(own.map((field) => [field.label.trim().toLowerCase(), field.id]));
+	const keys = new Set(own.map((field) => field.key));
+	const labels = input.newFields.map((field) => ({ label: String(field.label).trim().slice(0, 80), shown: field.shown === true ? 1 : 0 })).filter((field) => field.label);
+	const fields: { id: string; key: string; label: string; shown: number }[] = [];
+	for (const { label, shown } of labels) {
+		if (byLabel.has(label.toLowerCase())) continue;
+		let key = fieldKey(label);
+		for (let n = 2; keys.has(key); n++) key = `${fieldKey(label)}_${n}`;
+		keys.add(key);
+		const id = newId();
+		byLabel.set(label.toLowerCase(), id);
+		fields.push({ id, key, label, shown });
+	}
+	if (own.length + fields.length > MOST_FIELDS) {
+		throw new ImportProblem(`A collection can have ${MOST_FIELDS} fields of its own. This sheet would make ${own.length + fields.length}. Go back and leave some columns out, or send them to Description.`);
+	}
 	const statements = [
 		stmt(
 			db,
 			`INSERT INTO field (id, collection_id, key, label, shown, sort)
 			 SELECT value ->> 'id', ?, value ->> 'key', value ->> 'label', value ->> 'shown',
 				(SELECT COALESCE(MAX(sort), 0) FROM field WHERE collection_id = ?) + 1 + key
-			 FROM json_each(?) WHERE true ON CONFLICT (collection_id, key) DO NOTHING`,
+			 FROM json_each(?)`,
 			[input.collectionId, input.collectionId, JSON.stringify(fields)]
 		),
 		stmt(
@@ -139,9 +135,7 @@ export async function startImport(
 			statements
 		);
 	}
-	const rows = await all<{ id: string; key: string }>(db, 'SELECT id, key FROM field WHERE collection_id = ?', [input.collectionId]);
-	const byKey = new Map(rows.map((row) => [row.key, row.id]));
-	return Object.fromEntries(fields.map((field) => [field.label, byKey.get(field.key)!]));
+	return Object.fromEntries(labels.map(({ label }) => [label, byLabel.get(label.toLowerCase())!]));
 }
 
 /** The browser already did this. Doing it again here means a changed request cannot store anything a form could not. */
@@ -213,11 +207,7 @@ export async function addRows(db: D1Database, viewer: Viewer, batch: ImportRow, 
 			 FROM json_each(?) AS sent ${mine}, json_each(sent.value, '$.fields') AS own JOIN field ON field.id = own.key AND field.collection_id = ?`,
 			[json, batch.id, now, batch.collection_id]
 		),
-		stmt(
-			db,
-			`INSERT INTO search (item_id, page, scope, title, body) SELECT item.id, NULL, 'record', item.title, ${RECORD_WORDS} FROM json_each(?) AS sent ${mine}`,
-			[json, batch.id, now]
-		),
+		...recordRows(db, "item.id IN (SELECT value ->> 'id' FROM json_each(?)) AND item.import_id = ? AND item.created_at = ?", [json, batch.id, String(now)]),
 		stmt(
 			db,
 			`UPDATE import_batch SET items = items + (SELECT COUNT(*) FROM json_each(?) AS sent ${mine}), mapping = json_patch(mapping, json_object('files', json(?))) WHERE id = ?`,
@@ -320,7 +310,7 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 				"INSERT OR IGNORE INTO item_field (item_id, field_id, value) SELECT sent.value ->> 'id', own.key, own.value FROM json_each(?) AS sent, json_each(sent.value, '$.fields') AS own",
 				[json]
 			),
-			...reindexRecords(db, changes.map((change) => change.id))
+			...reindexItems(db, changes.map((change) => change.id))
 		]
 	);
 	return { filled: changes.length, sentBack: sentBack.length, leftPublished };

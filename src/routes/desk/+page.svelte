@@ -69,8 +69,11 @@
 
 	{#if data.tab === 'review'}
 		{#if data.queue.review.length || data.queue.others.length}
+			{#if data.queue.review.length > 10}
+				<p>{data.queue.review.length} items are waiting. <a href="/desk/items?status=review">Look at them together in Items</a>, where you can approve many at once.</p>
+			{/if}
 			<ul class="rows">
-				{#each data.queue.review as item (item.id)}
+				{#each data.queue.review.slice(0, 100) as item (item.id)}
 					<li>
 						<a class="title" href="/desk/items/{item.id}">{item.title}</a>
 						<p class="label">{item.accession} · sent by {item.submitter ?? 'someone'} · {formatDay(item.updated_at)}</p>
