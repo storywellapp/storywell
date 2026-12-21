@@ -467,6 +467,7 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
 	// Quotes from it would otherwise outlive it, shown with no source.
 	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
+	await run(db, "DELETE FROM exhibit_block WHERE kind IN ('item', 'quote', 'recording') AND id IN (SELECT block_id FROM exhibit_entry WHERE item_id = ?)", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
 	for (const { sha256 } of files) {
 		const used = await one(

@@ -1,6 +1,7 @@
 import { canSeeEntity, entityClause, type Access, type Viewer } from './access.ts';
 import { all, one } from './db.ts';
 import { itemFor, type ShownItem } from './stories.ts';
+import { readFeatures } from '../shared/features.ts';
 import { shownPoint, validCoordinates, type Point } from '../shared/geo.ts';
 
 export type Precision = 'exact' | 'approximate' | 'hidden';
@@ -162,7 +163,8 @@ export function markerCode(): string {
 	return [...bytes].map((byte) => CODE_LETTERS[byte % CODE_LETTERS.length]).join('');
 }
 
-export const TARGETS = ['place', 'tour', 'story', 'item'] as const;
+export const TARGETS = ['place', 'tour', 'story', 'item', 'exhibit'] as const;
+const PAGES = { tour: 'tours', story: 'stories', exhibit: 'exhibits' } as const;
 export type Target = (typeof TARGETS)[number];
 
 /** Where a marker leads today, or null if it leads nowhere this reader may go. */
@@ -175,12 +177,13 @@ export async function markerTarget(db: D1Database, viewer: Viewer, type: Target,
 		const item = await itemFor(db, viewer, id);
 		return item ? `/i/${item.accession}` : null;
 	}
-	const row = await one<{ slug: string; collection_slug: string; collection_id: string; status: string; access: Access; circle_id: string | null }>(
+	const row = await one<{ slug: string; collection_slug: string; features: string; collection_id: string; status: string; access: Access; circle_id: string | null }>(
 		db,
-		`SELECT ${type}.slug, collection.slug AS collection_slug, ${type}.collection_id, ${type}.status, ${type}.access, ${type}.circle_id
+		`SELECT ${type}.slug, collection.slug AS collection_slug, collection.features, ${type}.collection_id, ${type}.status, ${type}.access, ${type}.circle_id
 		 FROM ${type} JOIN collection ON collection.id = ${type}.collection_id WHERE ${type}.id = ?`,
 		[id]
 	);
 	if (!row || !canSeeEntity(viewer, row)) return null;
-	return `/c/${row.collection_slug}/${type === 'tour' ? 'tours' : 'stories'}/${row.slug}`;
+	if (type === 'exhibit' && !readFeatures(row.features).exhibits) return null;
+	return `/c/${row.collection_slug}/${PAGES[type]}/${row.slug}`;
 }
