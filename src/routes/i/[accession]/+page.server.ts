@@ -4,6 +4,7 @@ import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
+import { publicFacts } from '#lib/server/item-page.ts';
 import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import type { PageServerLoad } from './$types';
@@ -15,6 +16,10 @@ export interface ItemFile {
 	size: number;
 	pages: number | null;
 	text_state: string;
+	width: number | null;
+	height: number | null;
+	/** The web-size copy, if there is one. */
+	web: { width: number; height: number } | null;
 }
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -40,18 +45,21 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (!canSeeRecord(viewer, item, circles)) error(404, 'We could not find that.');
 	const canOpen = canOpenFiles(viewer, item, circles);
 
-	const collection = await one<{ slug: string; title: string }>(db, 'SELECT slug, title FROM collection WHERE id = ?', [
+	const collection = await one<{ slug: string; title: string; embed_sites: string }>(db, 'SELECT slug, title, embed_sites FROM collection WHERE id = ?', [
 		item.collection_id
 	]);
 
 	const [files, subjects, voices, mentions, findings] = await Promise.all([
 		canOpen
-			? all<ItemFile>(
+			? all<Omit<ItemFile, 'web'> & { web_width: number | null; web_height: number | null }>(
 					db,
-					`SELECT file.id, file.name, file.pages, file.text_state, blob.mime, blob.size
-					 FROM file JOIN blob ON blob.sha256 = file.sha256
+					`SELECT file.id, file.name, file.pages, file.text_state, file.width, file.height, blob.mime, blob.size,
+						rendition.width AS web_width, rendition.height AS web_height
+					 FROM file JOIN blob ON blob.sha256 = file.sha256 LEFT JOIN rendition ON rendition.file_id = file.id
 					 WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort`,
 					[item.id]
+				).then((rows) =>
+					rows.map(({ web_width, web_height, ...file }): ItemFile => ({ ...file, web: web_width && web_height ? { width: web_width, height: web_height } : null }))
 				)
 			: Promise.resolve([] as ItemFile[]),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
@@ -107,13 +115,17 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const pageParam = Number(url.searchParams.get('page'));
 	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, ...shown } = item;
 
+	const subjectNames = subjects.map((s) => s.subject);
+
 	return {
 		item: shown,
-		collection,
+		collection: collection && { slug: collection.slug, title: collection.title },
+		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name)),
+		address: `${url.origin}/i/${item.accession}`,
 		files,
 		canOpen,
 		steward,
-		subjects: subjects.map((s) => s.subject),
+		subjects: subjectNames,
 		voices,
 		mentions,
 		findings,

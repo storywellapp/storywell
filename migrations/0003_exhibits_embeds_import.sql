@@ -140,3 +140,15 @@ CREATE TABLE rendition (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX rendition_sha ON rendition(sha256);
+
+-- Numbers of the records a library system has collected through /oai, so that
+-- it can be told when one is no longer public. Only the number is kept, never a
+-- title. It outlives the item on purpose: the telling comes after the deletion.
+CREATE TABLE harvested (
+  item_id       TEXT PRIMARY KEY,
+  accession     TEXT NOT NULL,
+  collection_id TEXT NOT NULL,
+  -- When the record stopped being public. Null while it still is.
+  gone_at       INTEGER
+);
+CREATE INDEX harvested_gone ON harvested(gone_at);

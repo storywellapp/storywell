@@ -17,7 +17,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	if (url.pathname.startsWith('/narrator/')) headers.set('Cache-Control', 'private, no-store');
 	headers.set('X-Frame-Options', 'DENY');
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-	headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+	// IIIF is for viewers on other websites. Each route there checks that the stewards allow it.
+	headers.set('Cross-Origin-Resource-Policy', url.pathname.startsWith('/iiif/') ? 'cross-origin' : 'same-origin');
 	headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), browsing-topics=()');
 	if (url.protocol === 'https:') {
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
