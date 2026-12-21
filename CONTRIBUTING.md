@@ -26,6 +26,16 @@ npm run test:e2e
 - Write interface text in plain language. Would a retired schoolteacher understand it on a phone?
 - Think twice before adding a dependency.
 
+## Making a release
+
+Archives are offered the newest tag that looks like `v1.2.3`, so a release is a tag.
+
+1. Raise the version in `package.json`.
+2. Add a section to [CHANGELOG.md](CHANGELOG.md). The people who look after archives read it when they decide whether to upgrade, so write it for them.
+3. Commit, then `git tag v1.2.3` and push the tag.
+
+The Deploy to Cloudflare button copies the newest commit on `main`, whether or not it is tagged. Only merge what you would be glad for a museum to install today. Try not to change `.github/workflows/update.yml`, because every archive would have to replace its copy by hand.
+
 ## People who should be consulted
 
 Features that touch how communities are represented, or how sensitive material is handled, need input from people who do that work. Open an issue before building, and say who you have talked to.
