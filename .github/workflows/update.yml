@@ -1,9 +1,5 @@
-# Once a month, looks for a new release of Storywell and offers it to you as a
-# pull request. Nothing changes on your archive until you merge it.
-#
-# The Deploy to Cloudflare button leaves this file out of your copy, so it has
-# to be added once by hand. docs/install.md shows how. The work itself is done by
-# scripts/update.mjs, so this file should rarely need to change.
+# Once a month, looks for a new version of Storywell and offers it to you as a
+# pull request. Nothing on your archive changes until you merge it.
 name: Look for a new Storywell
 on:
   workflow_dispatch:

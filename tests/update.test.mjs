@@ -147,6 +147,11 @@ test('this repository’s own settings file can be read', () => {
 	assert.equal(parseJsonc(readFileSync(join(root, 'wrangler.jsonc'), 'utf8')).name, 'storywell');
 });
 
+test('the install guide shows the same workflow file that is in the repository', () => {
+	const guide = readFileSync(join(root, 'docs/install.md'), 'utf8');
+	assert.equal(guide.match(/```yaml\n([\s\S]*?)```/)[1], readFileSync(join(root, '.github/workflows/update.yml'), 'utf8'));
+});
+
 test('Storywell’s own repository is left alone', async () => {
 	const run = await runAction({ STORYWELL_SOURCE: '', GITHUB_REPOSITORY: 'storywell-archive/storywell' });
 	assert.equal(run.code, 0, run.stderr);
