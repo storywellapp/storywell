@@ -1,4 +1,5 @@
 import { collectionBySlug } from '#lib/server/collections.ts';
+import { startingPoint } from '#lib/shared/starting-points.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -14,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			collects: collection.collects,
 			declines: collection.declines,
 			decides: collection.decides,
+			keepers: startingPoint(collection.kind).keepers,
 			second_review: collection.second_review === 1
 		}
 	};

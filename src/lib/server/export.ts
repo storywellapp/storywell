@@ -116,6 +116,8 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 			[collectionId]
 		)
 	]);
+	// The organization's own fields, private ones included, because this copy is theirs.
+	const [fields, itemFields] = await Promise.all([by('field'), ofItems('item_field')]);
 	await record(db, { action: 'export.manifest_read', collectionId });
 	return {
 		format: 'storywell-export',
@@ -135,6 +137,8 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 		tour_stops: tourStops,
 		markers,
 		subjects,
+		fields,
+		item_fields: itemFields,
 		voices,
 		findings,
 		evidence,
