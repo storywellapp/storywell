@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { canOpenFiles, isSteward, loadItemCircles, type ItemAccess, type Viewer } from './access.ts';
 import { one, run } from './db.ts';
+import type { Logo } from './site.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
 export const PART_SIZE = 50 * 1024 * 1024;
@@ -207,4 +208,29 @@ function parseRange(header: string | null, size: number) {
 	const end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
 	if (offset >= size || end < offset) return null;
 	return { offset, length: end - offset + 1 };
+}
+
+/**
+ * The archive's logo is kept apart from the collections' files. It belongs to no
+ * item, is public by nature, and deleting an item can never take it away.
+ */
+const logoKey = (sha256: string) => `site/logo/${sha256}`;
+
+export const storeLogo = (env: Env, sha256: string, mime: string, bytes: ArrayBuffer) =>
+	env.FILES.put(logoKey(sha256), bytes, { sha256, httpMetadata: { contentType: mime } });
+
+export const deleteLogo = (env: Env, sha256: string) => env.FILES.delete(logoKey(sha256));
+
+export async function serveLogo(env: Env, logo: Logo | null, sha256: string): Promise<Response> {
+	const object = logo && logo.sha256 === sha256 && SHOWN_INLINE.has(logo.mime) ? await env.FILES.get(logoKey(sha256)) : null;
+	if (!logo || !object) error(404, 'We could not find that.');
+	return new Response(object.body, {
+		headers: {
+			'Content-Type': logo.mime,
+			'Content-Length': String(object.size),
+			'Content-Security-Policy': "default-src 'none'; sandbox",
+			// The address names these exact bytes, so a new logo has a new address.
+			'Cache-Control': 'public, max-age=31536000, immutable'
+		}
+	});
 }

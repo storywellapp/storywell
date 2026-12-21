@@ -1,5 +1,6 @@
 import { all, one } from '#lib/server/db.ts';
 import { collectionForSet, dublinCore, subjectsFor, xml, type CatalogRow } from '#lib/server/catalog.ts';
+import { publicFields } from '#lib/server/fields.ts';
 import type { RequestHandler } from './$types';
 
 /** OAI-PMH 2.0, the protocol statewide and national libraries use to collect records. */
@@ -36,7 +37,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const header = (row: CatalogRow, deleted: boolean) =>
 		`<header${deleted ? ' status="deleted"' : ''}><identifier>${identifier(row.accession)}</identifier><datestamp>${utc(row.updated_at)}</datestamp><setSpec>${xml(row.slug)}</setSpec></header>`;
 	const metadata = async (row: CatalogRow) =>
-		`<metadata>${dublinCore(row, await subjectsFor(db, row.id), origin)}</metadata>`;
+		`<metadata>${dublinCore(row, await subjectsFor(db, row.id), origin, await publicFields(db, row.id))}</metadata>`;
 
 	let body: string;
 	if (verb === 'Identify') {
@@ -55,7 +56,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 			const row = await one<CatalogRow>(
 				db,
 				`SELECT item.id, item.accession, item.title, item.summary, item.creator, item.publisher, item.date_text, item.kind,
-					item.language, item.place, item.source, item.rights, item.updated_at, item.status,
+					item.language, item.place, item.source, item.rights, item.local_id, item.series, item.updated_at, item.status,
 					collection.slug, collection.title AS collection_title
 				 FROM item JOIN collection ON collection.id = item.collection_id
 				 WHERE item.accession = ? AND collection.listed = 1 AND item.record_access = 'public' AND item.published_at IS NOT NULL
@@ -106,7 +107,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 			const rows = await all<CatalogRow>(
 				db,
 				`SELECT item.id, item.accession, item.title, item.summary, item.creator, item.publisher, item.date_text, item.kind,
-					item.language, item.place, item.source, item.rights, item.updated_at, item.status,
+					item.language, item.place, item.source, item.rights, item.local_id, item.series, item.updated_at, item.status,
 					collection.slug, collection.title AS collection_title
 				 FROM item JOIN collection ON collection.id = item.collection_id
 				 WHERE ${where.join(' AND ')} ORDER BY item.id LIMIT ? OFFSET ?`,

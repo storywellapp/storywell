@@ -15,7 +15,9 @@ import {
 	withdrawItem,
 	type ItemRow
 } from '#lib/server/items.ts';
+import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { dateSort } from '#lib/shared/dates.ts';
+import { isKind } from '#lib/shared/vocab.ts';
 import { loadInterview, readTerms, REVIEW_LABEL } from '#lib/server/interviews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -49,8 +51,8 @@ async function sendBackForReview(db: D1Database, item: ItemRow, viewer: Viewer):
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
 	const db = event.locals.db;
-	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts] = await Promise.all([
-		one<{ second_review: number; title: string }>(db, 'SELECT second_review, title FROM collection WHERE id = ?', [item.collection_id]),
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries] = await Promise.all([
+		one<{ second_review: number; title: string; kind: string }>(db, 'SELECT second_review, title, kind FROM collection WHERE id = ?', [item.collection_id]),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
@@ -88,12 +90,19 @@ export const load: PageServerLoad = async (event) => {
 				)
 			: Promise.resolve(null),
 		loadInterview(db, item.id),
-		one<{ lines: number; private: number }>(db, 'SELECT COUNT(*) AS lines, COALESCE(SUM(restricted), 0) AS private FROM cue WHERE item_id = ?', [item.id])
+		one<{ lines: number; private: number }>(db, 'SELECT COUNT(*) AS lines, COALESCE(SUM(restricted), 0) AS private FROM cue WHERE item_id = ?', [item.id]),
+		editorFields(db, item.collection_id, item.id, steward),
+		steward
+			? all<{ series: string }>(db, "SELECT DISTINCT series FROM item WHERE collection_id = ? AND series != '' ORDER BY series LIMIT 500", [item.collection_id])
+			: []
 	]);
 	return {
 		item,
 		steward,
 		secondReview: collection?.second_review === 1,
+		collectionKind: collection?.kind ?? 'community',
+		own,
+		allSeries: allSeries.map((row) => row.series),
 		isSubmitter: item.submitted_by === viewer.memberId,
 		me: viewer.memberId,
 		circles,
@@ -133,7 +142,7 @@ export const actions: Actions = {
 		const fields = {
 			title,
 			title_as_found: text(form, 'title_as_found', 300),
-			kind: text(form, 'kind', 40),
+			kind: isKind(text(form, 'kind', 40)) ? text(form, 'kind', 40) : item.kind,
 			summary: text(form, 'summary', 500),
 			description: text(form, 'description', 20000),
 			creator: text(form, 'creator', 300),
@@ -147,14 +156,21 @@ export const actions: Actions = {
 			rights: text(form, 'rights', 20),
 			rights_holder: text(form, 'rights_holder', 300),
 			rights_note: text(form, 'rights_note', 1000),
-			content_note: text(form, 'content_note', 2000)
+			content_note: text(form, 'content_note', 2000),
+			series: form.has('series') ? text(form, 'series', 300) : item.series,
+			local_id: form.has('local_id') ? text(form, 'local_id', 100) : item.local_id
 		};
 		const before = item as unknown as Record<string, unknown>;
 		const changed = Object.entries(fields)
 			.filter(([key, value]) => before[key] !== value)
 			.map(([key]) => key);
+		const own = await saveOwnFields(event.locals.db, viewer, item, steward, (id) =>
+			form.has(`own_${id}`) ? text(form, `own_${id}`, LONGEST_VALUE) : null
+		);
+		changed.push(...own.shown);
 		await updateItem(event.locals.db, item.id, fields);
 		await setSubjects(event.locals.db, item.id, text(form, 'subjects', 2000).split(','));
+		// A private field such as Shelf shows nothing new to anyone, so it does not need a second person.
 		const movedToReview = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
 		await record(event.locals.db, {
 			actor: viewer,
@@ -162,7 +178,7 @@ export const actions: Actions = {
 			targetType: 'item',
 			targetId: item.id,
 			collectionId: item.collection_id,
-			detail: { accession: item.accession, changed }
+			detail: { accession: item.accession, changed: [...changed, ...own.hidden] }
 		});
 		return { saved: true, movedToReview };
 	},

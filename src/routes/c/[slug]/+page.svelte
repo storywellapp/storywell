@@ -8,7 +8,7 @@
 
 	let { data }: PageProps = $props();
 
-	const filtered = $derived(data.filters.kind || data.filters.subject || data.filters.decade);
+	const filtered = $derived(data.filters.kind || data.filters.subject || data.filters.decade || page.url.searchParams.get('series'));
 
 	function viewHref(view: string) {
 		const params = new URLSearchParams(page.url.search);
@@ -41,8 +41,9 @@
 			<a href="/c/{data.collection.slug}/about">About this collection</a>
 			{#if data.stories.length}<a href="/c/{data.collection.slug}/stories">Stories</a>{/if}
 			{#if data.places}<a href="/c/{data.collection.slug}/places">{data.tours ? 'Places and walks' : 'Places'}</a>{/if}
-			<a href="/c/{data.collection.slug}/names">Names</a>
-			<a href="/c/{data.collection.slug}/findings">Findings</a>
+			{#if data.choices.series.length}<a href="/c/{data.collection.slug}/series">{data.collection.seriesWord}</a>{/if}
+			{#if data.features.names}<a href="/c/{data.collection.slug}/names">Names</a>{/if}
+			{#if data.features.findings}<a href="/c/{data.collection.slug}/findings">Findings</a>{/if}
 		</p>
 	</section>
 
@@ -80,6 +81,16 @@
 					<option value="">anything</option>
 					{#each data.choices.subjects as choice}
 						<option value={choice.subject}>{choice.subject} ({choice.n})</option>
+					{/each}
+				</select>
+			{/if}
+			{#if data.choices.series.length}
+				<span class="muted">part of</span>
+				<label class="visually-hidden" for="series">Series</label>
+				<select id="series" name="series" value={data.filters.series} onchange={submit}>
+					<option value="">any series</option>
+					{#each data.choices.series as choice (choice.slug)}
+						<option value={choice.slug}>{choice.name} ({choice.n})</option>
 					{/each}
 				</select>
 			{/if}

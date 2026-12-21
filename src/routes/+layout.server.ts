@@ -1,19 +1,20 @@
 import { all, placeholders } from '#lib/server/db.ts';
+import { readFeatures } from '#lib/shared/features.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const { db, site, viewer } = locals;
 	const collections = site.ready
-		? await all<{ id: string; slug: string; title: string; summary: string }>(
+		? await all<{ id: string; slug: string; title: string; summary: string; features: string }>(
 				db,
-				`SELECT id, slug, title, summary FROM collection
+				`SELECT id, slug, title, summary, features FROM collection
 				 WHERE listed = 1 OR id IN (${placeholders(viewer.steward)}) ORDER BY title COLLATE NOCASE`,
 				viewer.steward
 			)
 		: [];
 	return {
 		site,
-		collections,
+		collections: collections.map((collection) => ({ ...collection, features: readFeatures(collection.features) })),
 		viewer: {
 			signedIn: viewer.memberId !== null,
 			name: viewer.name,
