@@ -1,0 +1,21 @@
+# Once a month, looks for a new version of Storywell and offers it to you as a
+# pull request. Nothing on your archive changes until you merge it.
+name: Look for a new Storywell
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 14 3 * *'
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: storywell-update
+jobs:
+  update:
+    # Does nothing in Storywell's own repository.
+    if: github.repository != 'storywell-archive/storywell' && github.repository != 'erikkwilder/storywell'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/update.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
