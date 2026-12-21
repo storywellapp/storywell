@@ -248,6 +248,14 @@ export async function reindexItem(db: D1Database, itemId: string) {
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
 		const subjects = await all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ?', [itemId]);
+		// Only fields that visitors may see. A private one, such as a shelf, must not turn up in a search.
+		const own = await all<{ value: string }>(
+			db,
+			`SELECT item_field.value FROM item_field JOIN field ON field.id = item_field.field_id
+			 WHERE item_field.item_id = ? AND field.shown = 1 ORDER BY field.sort, field.id`,
+			[itemId]
+		);
+		// A change here belongs in RECORD_WORDS in imports.ts too, which does the same for many items at once.
 		const body = [
 			item.title_as_found,
 			item.summary,
@@ -258,6 +266,10 @@ export async function reindexItem(db: D1Database, itemId: string) {
 			item.source,
 			item.date_text,
 			item.accession,
+			item.local_id,
+			item.series,
+			item.alt_text,
+			...own.map((field) => field.value),
 			...subjects.map((s) => s.subject)
 		]
 			.filter(Boolean)
@@ -498,8 +510,8 @@ export interface IncomingFile {
 	thumbSha256?: string | null;
 }
 
-/** Links stored bytes to an item, keeps their text, and picks the thumbnail. */
-export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[]) {
+/** Links stored bytes to an item, keeps their text, and picks the thumbnail. `after` is how many files it already has. */
+export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[], after = 0) {
 	let thumbId: string | null = null;
 	for (const [index, file] of files.entries()) {
 		const fileId = newId();
@@ -507,7 +519,7 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 			stmt(
 				db,
 				'INSERT INTO file (id, item_id, sha256, name, pages, text_state, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', index, Date.now()]
+				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', after + index, Date.now()]
 			),
 			...(file.passages ?? [])
 				.filter((passage) => passage.body.trim())
@@ -532,6 +544,6 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 			);
 		}
 	}
-	if (thumbId) await run(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [thumbId, itemId]);
+	if (thumbId) await run(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ? AND (thumb_file_id IS NULL OR ? = 0)', [thumbId, itemId, after]);
 	await reindexItem(db, itemId);
 }

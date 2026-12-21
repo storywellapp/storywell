@@ -15,6 +15,7 @@ import {
 	withdrawItem,
 	type ItemRow
 } from '#lib/server/items.ts';
+import { depositLimit } from '#lib/server/bulk.ts';
 import { dateSort } from '#lib/shared/dates.ts';
 import { loadInterview, readTerms, REVIEW_LABEL } from '#lib/server/interviews.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -29,6 +30,9 @@ async function loadManaged(event: RequestEvent) {
 	if (!steward && !own) error(404, 'We could not find that.');
 	return { viewer, item, steward };
 }
+
+/** Commas, unless there is a semicolon: subjects brought in from a catalogue can hold commas of their own. */
+const splitSubjects = (words: string) => words.split(words.includes(';') ? ';' : ',');
 
 const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none: 3 };
 
@@ -62,8 +66,9 @@ export const load: PageServerLoad = async (event) => {
 		),
 		all<{ seq: number; at: number; actor_name: string; action: string }>(
 			db,
-			"SELECT seq, at, actor_name, action FROM event WHERE target_type = 'item' AND target_id = ? ORDER BY seq DESC LIMIT 30",
-			[item.id]
+			`SELECT seq, at, actor_name, action FROM event WHERE (target_type = 'item' AND target_id = ?)
+				OR (target_type = 'import' AND target_id = ? AND action = 'import.started') ORDER BY seq DESC LIMIT 30`,
+			[item.id, item.import_id ?? '']
 		),
 		steward
 			? all<{ id: string; author: string; relation: string; body: string; status: string; access: string; created_by: string | null }>(
@@ -154,7 +159,7 @@ export const actions: Actions = {
 			.filter(([key, value]) => before[key] !== value)
 			.map(([key]) => key);
 		await updateItem(event.locals.db, item.id, fields);
-		await setSubjects(event.locals.db, item.id, text(form, 'subjects', 2000).split(','));
+		await setSubjects(event.locals.db, item.id, splitSubjects(text(form, 'subjects', 6000)));
 		const movedToReview = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
 		await record(event.locals.db, {
 			actor: viewer,
@@ -182,12 +187,8 @@ export const actions: Actions = {
 		if (item.deposit_id) {
 			const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
 			const terms = JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>;
-			if (!terms.show_public && (recordAccess === 'public' || fileAccess === 'public')) {
-				return fail(400, { problem: 'The person who gave this did not agree to show it publicly.' });
-			}
-			if (!terms.allow_download && fileAccess === 'public') {
-				return fail(400, { problem: 'The person who gave this did not agree to let people download it.' });
-			}
+			const limit = depositLimit(terms, recordAccess, fileAccess);
+			if (limit) return fail(400, { problem: limit });
 		}
 
 		// So is what a narrator agreed to.

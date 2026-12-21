@@ -160,7 +160,7 @@
 			</div>
 			<div class="field"><label for="source">Source</label><input id="source" name="source" type="text" value={item.source} /><span class="hint">Who holds the original, and where.</span></div>
 			<div class="field"><label for="source_url">Link to the original</label><input id="source_url" name="source_url" type="url" value={item.source_url} /></div>
-			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.join(', ')} /><span class="hint">Separate with commas.</span></div>
+			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.some((subject) => subject.includes(',')) ? data.subjects.join('; ') + ';' : data.subjects.join(', ')} /><span class="hint">Separate with commas, or with semicolons if a subject has a comma in it.</span></div>
 		</div>
 	</section>
 	<section class="ledger">
