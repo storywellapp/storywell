@@ -45,23 +45,9 @@
 .sw-embed[data-state='waiting'] {
 	min-block-size: var(--sw-room, min(32rem, 70vh));
 }
-.sw-embed[data-intro='off'] .sw-intro {
+.sw-embed[data-intro='off'] :is(.sw-title, .sw-opening-words) {
 	display: none;
 }
-
-/* The page's own colours, unless a look was asked for. */
-.sw-embed[data-look='page'] .sw-exhibit {
-	--sw-ink: currentColor;
-	--sw-ink-2: color-mix(in srgb, currentColor 78%, transparent);
-	--sw-ink-3: color-mix(in srgb, currentColor 68%, transparent);
-	--sw-rule: color-mix(in srgb, currentColor 18%, transparent);
-	--sw-rule-2: color-mix(in srgb, currentColor 34%, transparent);
-	--sw-wash: color-mix(in srgb, currentColor 6%, transparent);
-	--sw-ground: var(--sw-page-ground, transparent);
-	color: inherit;
-	background: none;
-}
-/* With its own ground, an exhibit needs an edge to breathe. */
-.sw-embed:not([data-look='page']) .sw-exhibit {
-	padding: clamp(1.1em, 4cqi, 3em);
+.sw-embed[data-intro='off'] .sw-opening {
+	padding-top: 0;
 }

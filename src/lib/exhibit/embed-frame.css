@@ -20,8 +20,9 @@ body {
 	font: 1.0625rem/1.55 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
 }
 .sw-framed {
-	--sw-font: 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
-	--sw-heading-font: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+	--serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+	--sans: 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
+	--sw-font: var(--serif);
 }
 .sw-only {
 	margin: 0;

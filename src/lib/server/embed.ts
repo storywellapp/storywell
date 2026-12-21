@@ -234,7 +234,7 @@ async function showPlaces(db: D1Database, archive: string, collection: Collectio
 
 export function renderShown(shown: ShownExhibit, options: { origin: string; files: string; shadow: boolean; heading: number }): string {
 	// The view writes the archive's own addresses, and forElsewhere() turns them into the ones used here.
-	const { body } = render(ExhibitView, { props: { exhibit: shown, base: options.origin, heading: options.heading } });
+	const { body } = render(ExhibitView, { props: { exhibit: shown, base: options.origin, heading: options.heading as 1 | 2 } });
 	return forElsewhere(body, options);
 }
 
