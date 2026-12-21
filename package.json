@@ -4,7 +4,7 @@
 	"version": "0.2.0",
 	"type": "module",
 	"scripts": {
-		"dev": "vite build && wrangler dev --port 8833",
+		"dev": "vite build && wrangler dev --local --port 8833",
 		"build": "vite build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"deploy": "wrangler deploy",

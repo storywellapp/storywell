@@ -79,6 +79,17 @@ export const actions: Actions = {
 		});
 		return { saved: true };
 	},
+	transcripts: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const on = form.get('machine_transcripts') === 'on' ? 1 : 0;
+		const { meta } = await run(event.locals.db, 'UPDATE collection SET machine_transcripts = ? WHERE id = ? AND machine_transcripts <> ?', [on, id, on]);
+		if (meta?.changes) {
+			await record(event.locals.db, { actor: viewer, action: on ? 'collection.software_drafts_turned_on' : 'collection.software_drafts_turned_off', collectionId: id });
+		}
+		return { saved: true };
+	},
 	charter: async (event) => {
 		const form = await event.request.formData();
 		const id = text(form, 'collection', 40);

@@ -34,6 +34,9 @@ export const POST: RequestHandler = async (event) => {
 		consent_note: clip(body.consent_note, 2000),
 		consent_sha256: consentSha,
 		summary: clip(body.summary, 500),
+		// Anything but a clear yes or no means they were not asked.
+		machine_transcript: body.machine_transcript === 'yes' ? true : body.machine_transcript === 'no' ? false : undefined,
+		duration_ms: Number(body.duration_ms) > 0 ? Math.min(360000000, Math.round(Number(body.duration_ms))) : null,
 		file: { sha256, name: clip(body.file?.name, 200) || 'interview' }
 	});
 	return json({ id, accession });
