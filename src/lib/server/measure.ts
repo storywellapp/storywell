@@ -52,6 +52,12 @@ export async function pictureSize(source: Reader): Promise<Size | null> {
 		return null;
 	}
 	if (data.getUint16(0) === 0xffd8) return jpegSize(read);
+	if (ascii(head, 4, 8) === 'ftyp') {
+		// AVIF writes its size in a box named ispe, near the start.
+		const front = await read(0, 4096);
+		const at = ascii(front).indexOf('ispe');
+		if (at !== -1 && at + 16 <= front.length) return size(view(front).getUint32(at + 8), view(front).getUint32(at + 12));
+	}
 	return null;
 }
 
