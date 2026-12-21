@@ -98,7 +98,7 @@ if (proxy) {
 	const db = proxy.env.DB;
 	await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
 	const version = (await db.prepare('SELECT MAX(version) AS version FROM schema_version').first())?.version ?? 0;
-	const files = ['0001_init.sql', '0002_guides_interviews_stories_places.sql'];
+	const files = ['0001_init.sql', '0002_guides_interviews_stories_places.sql', '0003_exhibits_embeds_import.sql'];
 	for (const [index, name] of files.entries()) {
 		if (index + 1 <= version) continue;
 		const statements = splitStatements(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8')).map((text) => db.prepare(text));
@@ -406,6 +406,31 @@ sql.push(`INSERT INTO story (id, collection_id, slug, title, summary, cover_item
 sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('millgate', ${q(collection)}, 'tour', ${q(tourId)}, 'Sign at the mill gate', ${now});`);
 sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('canalrow', ${q(collection)}, 'place', ${q(places.row)}, 'Plaque by the stone steps', ${now});`);
 
+// An exhibit: the same strike as the story, told in rooms.
+const exhibitBlock = (exhibitId, sort, kind, fields = {}, entries = [], blockId = id('eblk')) => {
+	const { layout = '', title = '', body = '', attribution = '', start = null, end = null } = fields;
+	sql.push(`INSERT INTO exhibit_block (id, exhibit_id, sort, kind, layout, title, body, attribution, start_s, end_s) VALUES (${[blockId, exhibitId, sort, kind, layout, title, body, attribution, start, end].map(q).join(', ')});`);
+	entries.forEach(([target, caption = ''], index) => {
+		const placeId = typeof target === 'string' ? target : null;
+		sql.push(`INSERT INTO exhibit_entry (block_id, sort, item_id, place_id, caption) VALUES (${[blockId, index, target.id ?? null, placeId, caption].map(q).join(', ')});`);
+	});
+};
+const exhibitId = 'demoexhibit000000001';
+sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary, credits, look, cover_item_id, access, status, created_at, updated_at, published_at) VALUES (${[exhibitId, collection, 'fed-by-the-second-kitchen', 'Fed by the second kitchen', 'Alder Falls, 1912', 'How a church committee, and one front room on Canal Row, fed forty families through a strike.', 'Made by the Harbor Street Families Association for this sample archive.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.', 'paper', items.strike.id, 'public', 'published', now, now, now].map(q).join(', ')});`);
+[
+	['section', { layout: 'plain', title: 'The walkout', body: 'On a Monday in September 1912, the spinning room did not go in.' }],
+	['item', { layout: 'beside-left', body: 'The handbill asked for ten hours and a fair count, and for no child under twelve in the rooms.\n\nThe company answered by closing the store’s credit to strikers. Flour and meal had always been bought against the next week’s wages. Now there were none.' }, [[items.strike, 'Printed by the spinning room workers']]],
+	['gallery', { layout: 'wall', title: 'What the mill wrote down', body: 'The company kept good books. Its workers’ names are spelled differently from one page to the next.' }, [[items.wages, 'Wages for sixty people, 1893'], [items.flood, 'The superintendent on the flood'], [items.map, 'Rent, 90 cents a week']]],
+	['section', { layout: 'plain', title: 'A kitchen too small' }],
+	['text', { layout: 'large', body: 'The church kitchen could not cook for so many. So the committee opened a second one, in the front room of number nine.' }],
+	['recording', { layout: 'player', title: 'Whose idea it was', start: 24, end: 60 }, [[items.interview, 'Lena Sayles, whose grandparents lived at number nine']]],
+	['compare', { layout: 'side', title: 'Two accounts of one week', body: 'The minutes count the families. The granddaughter remembers why nobody else did.' }, [[items.minutes, 'The committee, October 1912'], [items.oral, 'Dorothea Odom, 1978']]],
+	['quote', { layout: 'large', body: 'She kept the ledger of who had eaten, and she burned it after, so nobody could be blamed for taking charity.', attribution: 'Dorothea Odom, 1978' }, [[items.oral]]],
+	['section', { layout: 'plain', title: 'Where it stood' }],
+	['map', { layout: 'wide', body: 'Canal Row came down in 1958. The church is still there.' }, [[places.row, 'Company houses, rented by the week'], [places.kitchen, 'The front room of number nine'], [places.church, 'Open every night of the strike'], [places.grave]]],
+	['timeline', { layout: 'line', title: 'Before and after' }, [[items.wages], [items.flood], [items.strike], [items.minutes], [items.notice], [items.oral]]]
+].forEach(([kind, fields, entries], index) => exhibitBlock(exhibitId, index, kind, fields, entries));
+
 if (TEST) {
 	item(90, {
 		title: 'SENTINEL-TITLE-STEWARDS',
@@ -451,6 +476,24 @@ if (TEST) {
 	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body) VALUES ('demostopsecret000001', ${q(tourId)}, 99, 'demoplacesecret00001', 'SENTINEL-TITLE-STOP', 'SENTINEL-SUMMARY-STOP');`);
 	sql.push(`INSERT INTO story_block (id, story_id, sort, kind, body, item_id) VALUES ('demoblocksecret00001', ${q(storyId)}, 99, 'item', '', 'demoitem000000000090');`);
 	sql.push(`INSERT INTO story_block (id, story_id, sort, kind, body, item_id, attribution) VALUES ('demoblocksecret00002', ${q(storyId)}, 98, 'quote', 'SENTINELQUOTE from a closed file', 'demoitem000000000092', 'x');`);
+	// The public exhibit also holds things only stewards may see, and two whole exhibits are hidden.
+	const hiddenItem = (number) => ({ id: `demoitem${String(number).padStart(12, '0')}` });
+	exhibitBlock(exhibitId, 90, 'item', { title: 'SENTINEL-TITLE-ITEMBLOCK', body: 'SENTINEL-SUMMARY-ITEMBLOCK' }, [[hiddenItem(90), 'SENTINEL-TITLE-CAPTION']]);
+	exhibitBlock(exhibitId, 91, 'gallery', { title: 'A gallery with one open picture' }, [...[90, 91, 93, 94].map((number) => [hiddenItem(number), 'SENTINEL-TITLE-CAPTION']), [items.map, 'The one open picture']]);
+	exhibitBlock(exhibitId, 92, 'quote', { body: 'SENTINELQUOTE from a closed file', attribution: 'x' }, [[hiddenItem(92)]]);
+	exhibitBlock(exhibitId, 93, 'quote', { body: 'SENTINELQUOTE at a private moment', start: 38 }, [[items.interview]]);
+	exhibitBlock(exhibitId, 94, 'quote', { body: 'My aunt never forgave the Pruitts.' }, [[items.interview]]);
+	exhibitBlock(exhibitId, 95, 'map', { title: 'SENTINEL-TITLE-MAP' }, [['demoplacesecret00001', 'SENTINEL-TITLE-CAPTION']]);
+	exhibitBlock(exhibitId, 96, 'compare', { title: 'One of a pair' }, [[items.flood, 'The open one of the pair'], [hiddenItem(93), 'SENTINEL-TITLE-CAPTION']]);
+	exhibitBlock(exhibitId, 97, 'section', { title: 'SENTINEL-TITLE-ROOM', layout: 'cover' }, [[hiddenItem(90)]]);
+	exhibitBlock(exhibitId, 98, 'timeline', { title: 'SENTINEL-TITLE-TIMELINE' }, [[hiddenItem(91)]]);
+	for (const [key, slug, access, status] of [['draft', 'sentinel-draft', 'public', 'draft'], ['stewards', 'sentinel-stewards', 'stewards', 'published'], ['circle', 'sentinel-circle', 'circle', 'published']]) {
+		const hiddenExhibit = `demoexhibit${key.padStart(9, '0')}`;
+		sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, summary, access, circle_id, status, cover_item_id, created_at, updated_at) VALUES (${[hiddenExhibit, collection, slug, `SENTINEL-TITLE-EXHIBIT-${key.toUpperCase()}`, 'SENTINEL-SUMMARY-EXHIBIT', access, access === 'circle' ? circle : null, status, items.map.id, now, now].map(q).join(', ')});`);
+		exhibitBlock(hiddenExhibit, 0, 'text', { body: 'SENTINEL-SUMMARY-EXHIBITTEXT' });
+		sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES (${[`ex${key}`, collection, 'exhibit', hiddenExhibit, 'SENTINEL-TITLE-MARKER', now].map(q).join(', ')});`);
+	}
+	sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('exopen', ${q(collection)}, 'exhibit', ${q(exhibitId)}, '', ${now});`);
 	sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('secretplace', ${q(collection)}, 'place', 'demoplacesecret00001', 'SENTINEL-TITLE-MARKER', ${now});`);
 }
 

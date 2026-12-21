@@ -1,3 +1,4 @@
+import { listExhibits } from '#lib/server/exhibits.ts';
 import { countItems, listItems } from '#lib/server/items.ts';
 import type { PageServerLoad } from './$types';
 
@@ -7,6 +8,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		collections.map(async (collection) => ({
 			...collection,
 			count: await countItems(locals.db, locals.viewer, collection.id),
+			exhibits: await listExhibits(locals.db, locals.viewer, collection, { published: true, limit: 3 }),
 			items: await listItems(locals.db, locals.viewer, {
 				collectionId: collection.id,
 				order: 'added',

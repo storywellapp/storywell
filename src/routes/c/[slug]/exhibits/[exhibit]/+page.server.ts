@@ -1,0 +1,18 @@
+import { error } from '@sveltejs/kit';
+import { isSteward } from '#lib/server/access.ts';
+import { collectionBySlug } from '#lib/server/collections.ts';
+import { exhibitFor, findExhibit } from '#lib/server/exhibits.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, params }) => {
+	const collection = await collectionBySlug(locals.db, params.slug);
+	const row = await findExhibit(locals.db, locals.viewer, params.exhibit, collection);
+	if (!row) error(404, 'We could not find that.');
+	return {
+		exhibit: await exhibitFor(locals.db, locals.viewer, row, collection),
+		status: row.status,
+		open: row.status === 'published' && row.access === 'public',
+		/** Stewards see material that visitors do not, so the page tells them so. */
+		editId: isSteward(locals.viewer, collection.id) ? row.id : null
+	};
+};
