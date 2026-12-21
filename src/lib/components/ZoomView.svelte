@@ -366,7 +366,7 @@
 				<button type="button" onclick={rotate}>Turn</button>
 				<button type="button" onclick={toggleFull}>{full ? 'Close' : 'Full screen'}</button>
 			</div>
-			<p class="label" aria-live="polite">{#if loading}Fetching the full picture{:else if percent}Shown at {percent}%{/if}</p>
+			<p class="label" class:busy={loading} aria-live="polite">{#if loading}Fetching the full picture{:else if percent}Shown at {percent}%{/if}</p>
 		</div>
 	{/if}
 
@@ -377,7 +377,7 @@
 					<li>
 						<a href="{path}?page={number + 1}" aria-current={number === index ? 'true' : undefined} aria-label="Picture {number + 1} of {pictures.length}" onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
 							{#if other.web || (DRAWN.includes(other.mime) && other.size < 600_000)}
-								<img src="/file/{other.id}/{encodeURIComponent(other.name)}{other.web ? '?size=web' : ''}" alt="" loading="lazy" decoding="async" />
+								<img src="/file/{other.id}/{encodeURIComponent(other.name)}{other.web ? '?size=web' : ''}" alt="" width={other.web?.width ?? other.width} height={other.web?.height ?? other.height} loading="lazy" decoding="async" />
 							{/if}
 							<span class="label">{number + 1}</span>
 						</a>
@@ -389,19 +389,20 @@
 
 	{#if !full}
 		<p class="file label">
-			{#if pictures.length > 1}Picture {index + 1} of {pictures.length} · {/if}<a href="{original}?download">{picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} · {/if}{formatBytes(picture.size)}
+			{#if pictures.length > 1}Picture {index + 1} of {pictures.length} ·&#32;{/if}<a href="{original}?download">{picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} · {/if}{formatBytes(picture.size)}
 		</p>
 	{/if}
 </div>
 
 <style>
 	.zoom {
-		--tall: 78svh;
+		--tall: 66svh;
 	}
 	.stage {
 		display: grid;
 		place-items: center;
 		overflow: hidden;
+		padding: clamp(0rem, 1.6vw, 1.25rem);
 		background: var(--wash);
 		touch-action: pan-y;
 		cursor: zoom-in;
@@ -530,6 +531,7 @@
 		flex: 1;
 		min-height: 0;
 		margin-inline: -0.75rem;
+		padding: 0;
 		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	}
 	.full .stage a {
@@ -559,6 +561,9 @@
 		}
 		.group button {
 			padding-inline: 0.5rem;
+		}
+		.zoom:not(.full) .tools p:not(.busy) {
+			display: none;
 		}
 	}
 	@media print {

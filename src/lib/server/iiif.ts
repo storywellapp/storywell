@@ -266,20 +266,7 @@ export async function itemManifest(env: Env, accession: string, place: Place): P
 	return manifest ?? missing();
 }
 
-/** Whether an item page may point to a manifest. */
-export async function hasManifest(db: D1Database, itemId: string): Promise<boolean> {
-	const shown = showableClause();
-	const record = recordClause(ANONYMOUS, 'item');
-	const row = await one<{ embed_sites: string }>(
-		db,
-		`SELECT collection.embed_sites FROM item JOIN collection ON collection.id = item.collection_id
-		 WHERE item.id = ? AND ${record.sql} AND ${shown.sql}`,
-		[itemId, ...record.params, ...shown.params]
-	);
-	return row !== null && allowsAnySite(row.embed_sites);
-}
-
-/** The same answer for files already read. */
+/** Whether an item page may point to a manifest, from files already read. */
 export const showsInViewer = (embedSites: string, files: PublicFile[]): boolean =>
 	allowsAnySite(embedSites) &&
 	files.some(
