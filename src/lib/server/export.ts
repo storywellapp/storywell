@@ -58,7 +58,7 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 			by('event'),
 			by('agreement')
 		]);
-	const [interviews, cues, extraFiles, places, itemPlaces, stories, storyBlocks, tours, tourStops, markers] = await Promise.all([
+	const [interviews, cues, extraFiles, places, itemPlaces, stories, storyBlocks, tours, tourStops, markers, exhibits, exhibitBlocks, exhibitEntries] = await Promise.all([
 		// A narrator's contact details and review link stay out of exports.
 		all<Record<string, unknown>>(
 			db,
@@ -97,7 +97,20 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 			'SELECT tour_stop.* FROM tour_stop JOIN tour ON tour.id = tour_stop.tour_id WHERE tour.collection_id = ?',
 			[collectionId]
 		),
-		by('marker')
+		by('marker'),
+		by('exhibit'),
+		all<Record<string, unknown>>(
+			db,
+			`SELECT exhibit_block.* FROM exhibit_block JOIN exhibit ON exhibit.id = exhibit_block.exhibit_id
+			 WHERE exhibit.collection_id = ? ORDER BY exhibit_block.exhibit_id, exhibit_block.sort`,
+			[collectionId]
+		),
+		all<Record<string, unknown>>(
+			db,
+			`SELECT exhibit_entry.* FROM exhibit_entry JOIN exhibit_block ON exhibit_block.id = exhibit_entry.block_id
+			 JOIN exhibit ON exhibit.id = exhibit_block.exhibit_id WHERE exhibit.collection_id = ? ORDER BY exhibit_entry.block_id, exhibit_entry.sort`,
+			[collectionId]
+		)
 	]);
 	const [evidence, mentions, names] = await Promise.all([
 		all<Record<string, unknown>>(
@@ -133,6 +146,9 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 		item_places: itemPlaces,
 		stories,
 		story_blocks: storyBlocks,
+		exhibits,
+		exhibit_blocks: exhibitBlocks,
+		exhibit_entries: exhibitEntries,
 		tours,
 		tour_stops: tourStops,
 		markers,

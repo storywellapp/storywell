@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { canOpenFiles, isSteward, loadItemCircles, type ItemAccess, type Viewer } from './access.ts';
-import { one, run } from './db.ts';
+import { canOpenFiles, isSteward, loadCirclesFor, loadItemCircles, type ItemAccess, type ItemCircles, type Viewer } from './access.ts';
+import { all, one, run } from './db.ts';
 import type { Logo } from './site.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
@@ -85,6 +85,7 @@ export async function hasProof(db: D1Database, sha256: string, owner: string): P
 }
 
 interface FileRow {
+	id: string;
 	sha256: string;
 	name: string;
 	role: string;
@@ -121,15 +122,7 @@ export interface Served {
 	size: number;
 }
 
-/**
- * Which bytes a viewer gets for a file, or null. Stewards get the original. A
- * recording with private lines reaches anyone else only through a public copy
- * with those parts removed, and never at all without one.
- */
-export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: { original?: boolean } = {}): Promise<Served | null> {
-	const file = await one<FileRow>(
-		db,
-		`SELECT file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
+const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
 			item.collection_id, item.status, item.record_access, item.file_access, item.created_by, item.sealed_until,
 			copy.sha256 AS copy_sha256, copy.name AS copy_name, copy_blob.mime AS copy_mime, copy_blob.size AS copy_size,
 			EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 1) AS has_private,
@@ -139,12 +132,32 @@ export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string,
 		 JOIN item ON item.id = file.item_id
 		 LEFT JOIN interview ON interview.item_id = file.item_id
 		 LEFT JOIN access_copy copy ON copy.file_id = file.id
-		 LEFT JOIN blob copy_blob ON copy_blob.sha256 = copy.sha256
-		 WHERE file.id = ?`,
-		[fileId]
-	);
-	if (!file) return null;
-	const circles = await loadItemCircles(db, file.item_id);
+		 LEFT JOIN blob copy_blob ON copy_blob.sha256 = copy.sha256`;
+
+/**
+ * Which bytes a viewer gets for a file, or null. Stewards get the original. A
+ * recording with private lines reaches anyone else only through a public copy
+ * with those parts removed, and never at all without one.
+ */
+export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: { original?: boolean } = {}): Promise<Served | null> {
+	const file = await one<FileRow>(db, `${FILE_ROW} WHERE file.id = ?`, [fileId]);
+	return file ? pickBytes(viewer, file, await loadItemCircles(db, file.item_id), options) : null;
+}
+
+/** The same decision for many files at once. Files the viewer gets nothing for are left out. */
+export async function chooseFiles(db: D1Database, viewer: Viewer, fileIds: string[], options: { original?: boolean } = {}): Promise<Map<string, Served>> {
+	const out = new Map<string, Served>();
+	if (!fileIds.length) return out;
+	const files = await all<FileRow>(db, `${FILE_ROW} WHERE file.id IN (SELECT value FROM json_each(?))`, [JSON.stringify(fileIds)]);
+	const circles = await loadCirclesFor(db, files.map((file) => file.item_id));
+	for (const file of files) {
+		const served = pickBytes(viewer, file, circles.get(file.item_id)!, options);
+		if (served) out.set(file.id, served);
+	}
+	return out;
+}
+
+function pickBytes(viewer: Viewer, file: FileRow, circles: ItemCircles, options: { original?: boolean }): Served | null {
 	if (!canOpenFiles(viewer, file, circles)) return null;
 	const manages = isSteward(viewer, file.collection_id) || (file.status === 'draft' && file.created_by === viewer.memberId);
 	const original = { sha256: file.sha256, name: file.name, mime: file.mime, size: file.size };

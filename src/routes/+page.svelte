@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import CollectionList from '#lib/components/CollectionList.svelte';
+	import ExhibitCovers from '#lib/components/ExhibitCovers.svelte';
 	import Wall from '#lib/components/Wall.svelte';
 
 	let { data }: PageProps = $props();
@@ -29,6 +30,7 @@
 				</a>
 			</div>
 			{#if section.summary}<p class="muted summary">{section.summary}</p>{/if}
+			{#if section.exhibits.length}<ExhibitCovers exhibits={section.exhibits} collection={section.slug} heading="h3" />{/if}
 			{#if section.items.length}
 				<Wall items={section.items} />
 			{:else}
