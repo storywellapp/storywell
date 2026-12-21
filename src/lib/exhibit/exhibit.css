@@ -30,7 +30,9 @@
 	--_ink: var(--sw-ink, #1b1d1f);
 	--_ground: var(--sw-ground, #fbfbf9);
 	--_accent: var(--sw-accent, var(--accent, #8a2f1f));
-	--_gutter: var(--sw-gutter, clamp(1.1rem, 4.5cqi, 3.5rem));
+	--_gutter: var(--sw-gutter, clamp(1rem, 4.5cqi, 3.5rem));
+	/* The same width as the rest of the archive's pages, so edges line up with its header. */
+	--_width: var(--sw-width, calc(84rem - 2 * var(--_gutter)));
 	--_font: var(--sw-font, var(--serif, inherit));
 	--_label-font: var(--sw-label-font, var(--sans, inherit));
 	color-scheme: light;
@@ -56,6 +58,7 @@
 	--_ground: var(--sw-ground, transparent);
 	--_accent: var(--sw-accent, currentColor);
 	--_gutter: var(--sw-gutter, 0px);
+	--_width: var(--sw-width, 76em);
 	--_font: var(--sw-font, inherit);
 	--_label-font: var(--sw-label-font, inherit);
 	color-scheme: inherit;
@@ -91,7 +94,7 @@
 	--_measure: var(--sw-measure, 36em);
 	--_gap: var(--sw-gap, clamp(3em, 8.5cqi, 6.5em));
 	/* The exhibit may be wider than it wants to be. Pictures that fill the width still reach the edges. */
-	--_edge: max(var(--_gutter), (100cqi - var(--sw-width, 76em)) / 2);
+	--_edge: max(var(--_gutter), (100cqi - var(--_width)) / 2);
 	/* Labels, names and dates keep to a margin column. What they name hangs to its right. */
 	--_margin: clamp(11em, 23cqi, 18em);
 	--_between: clamp(1.5em, 3.4cqi, 3em);
@@ -210,7 +213,8 @@
 
 .sw-room {
 	margin-top: calc(var(--_gap) * 1.35);
-	scroll-margin-top: calc(var(--sw-top, 0px) + 1em);
+	/* Clear of the list of parts, which stays at the top. */
+	scroll-margin-top: calc(var(--sw-top, 0px) + 44px + 1.25em);
 }
 .sw-room-head {
 	margin-top: 0;
@@ -639,6 +643,9 @@
 video.sw-media {
 	background: #000;
 	max-height: 80svh;
+}
+video.sw-media + .sw-deck {
+	margin-top: 0.75em;
 }
 .sw-exhibit .sw-part {
 	font-family: var(--_label-font);
