@@ -1,13 +1,14 @@
-export interface Features {
-	stories: boolean;
-	places: boolean;
-}
+/** The optional parts of a collection. All are on unless a steward turns one off. */
+export const FEATURES = ['exhibits', 'stories', 'places', 'interviews', 'names', 'findings'] as const;
+export type Feature = (typeof FEATURES)[number];
+export type Features = Record<Feature, boolean>;
 
 export function readFeatures(value: string | null | undefined): Features {
+	let parsed: Partial<Record<Feature, unknown>> = {};
 	try {
-		const parsed = JSON.parse(value ?? '{}');
-		return { stories: parsed.stories !== false, places: parsed.places !== false };
+		parsed = JSON.parse(value ?? '{}') ?? {};
 	} catch {
-		return { stories: true, places: true };
+		// An unreadable setting counts as nothing turned off.
 	}
+	return Object.fromEntries(FEATURES.map((key) => [key, parsed[key] !== false])) as Features;
 }

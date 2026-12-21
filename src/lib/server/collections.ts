@@ -20,6 +20,10 @@ export interface CollectionRow {
 	decides: string;
 	features: string;
 	guide_dismissed: number;
+	kind: string;
+	/** JSON list of hosts. See src/lib/shared/embed.ts. */
+	embed_sites: string;
+	machine_transcripts: number;
 }
 
 export { readFeatures, type Features } from '../shared/features.ts';
