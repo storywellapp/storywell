@@ -9,6 +9,7 @@
 	import BlockEditor from '#lib/components/exhibit-desk/BlockEditor.svelte';
 	import ItemPicker, { type Ask } from '#lib/components/exhibit-desk/ItemPicker.svelte';
 	import LayoutChoice from '#lib/components/exhibit-desk/LayoutChoice.svelte';
+	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { blockMissing, locate, newBlock, newRoom, roomMissing, toBlocks, toRooms, type DraftBlock, type DraftRoom } from '#lib/exhibit/draft.ts';
 	import { LOOKS, PART, STARTING_POINTS, type PickItem, type StartingPoint } from '#lib/exhibit/parts.ts';
@@ -448,6 +449,8 @@
 					<button class="btn danger">Take it down</button>
 				</form>
 			{/if}
+
+			<EmbedPanel path={publicUrl} collection={{ id: exhibit.collection_id, slug: data.collectionSlug }} published={exhibit.status === 'published' && exhibit.access === 'public'} />
 
 			{#if exhibit.status !== 'published'}
 				<details class="delete">

@@ -12,9 +12,9 @@ export const load: LayoutServerLoad = async (event) => {
 	const ids = [...viewer.steward, ...viewer.contributor];
 	if (ids.length === 0 && !viewer.isOwner) redirect(303, '/account');
 
-	const mine = await all<{ id: string; slug: string; title: string; second_review: number; prefix: string; features: string; kind: string }>(
+	const mine = await all<{ id: string; slug: string; title: string; second_review: number; prefix: string; features: string; kind: string; embed_sites: string }>(
 		event.locals.db,
-		`SELECT id, slug, title, second_review, prefix, features, kind FROM collection WHERE id IN (${placeholders(ids)}) ORDER BY title COLLATE NOCASE`,
+		`SELECT id, slug, title, second_review, prefix, features, kind, embed_sites FROM collection WHERE id IN (${placeholders(ids)}) ORDER BY title COLLATE NOCASE`,
 		ids
 	);
 

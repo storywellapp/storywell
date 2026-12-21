@@ -4,6 +4,7 @@ import { createInvite } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { createCollectionStatements, slugify, type CollectionRow } from '#lib/server/collections.ts';
 import { all, newId, one, run, sha256Hex } from '#lib/server/db.ts';
+import { showElsewhere } from '#lib/server/embed.ts';
 import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
 import { saveSetting, validAccent } from '#lib/server/site.ts';
 import { fieldActions } from '#lib/server/field-actions.ts';
@@ -153,6 +154,7 @@ export const actions: Actions = {
 		await record(event.locals.db, { actor: viewer, action: 'collection.charter_edited', collectionId: id });
 		return { saved: true };
 	},
+	showElsewhere,
 	showGuide: async (event) => {
 		const form = await event.request.formData();
 		const id = text(form, 'collection', 40);

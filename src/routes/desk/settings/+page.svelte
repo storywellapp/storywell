@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import EmbedSites from '#lib/components/EmbedSites.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import ExampleText from '#lib/components/ExampleText.svelte';
@@ -115,6 +116,8 @@
 			<OwnFields collectionId={data.collection.id} fields={data.fields} suggested={start.fields} secondReview={data.collection.second_review === 1} />
 		</div>
 	</section>
+
+	{#key data.collection.id}<EmbedSites collection={data.collection} />{/key}
 
 	<section class="ledger" id="agreement">
 		<div class="margin label">Deposit agreement</div>
