@@ -2,6 +2,7 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
+import { shownCue } from './cues.ts';
 
 export interface ItemRow {
 	id: string;
@@ -285,13 +286,14 @@ export async function reindexItem(db: D1Database, itemId: string) {
 			);
 		}
 		// A transcript is searched in stretches of about a minute, and a hit opens
-		// the recording at that point. Private lines are never indexed.
+		// the recording at that point. Private lines are never indexed, and neither is
+		// a software draft that nobody has checked.
 		const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
 		const searchable = interview ? JSON.parse(interview.terms || '{}').search !== false : true;
 		const cues = searchable
 			? await all<{ start_ms: number; speaker: string; body: string }>(
 					db,
-					'SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND restricted = 0 ORDER BY start_ms',
+					`SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND ${shownCue()} ORDER BY start_ms`,
 					[itemId]
 				)
 			: [];

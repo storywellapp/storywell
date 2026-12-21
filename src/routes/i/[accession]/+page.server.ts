@@ -4,7 +4,7 @@ import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
-import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
+import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import type { PageServerLoad } from './$types';
 
@@ -92,7 +92,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		const media = files.find((file) => /^(audio|video)\//.test(file.mime));
 		if (media) {
 			const served = await chooseFile(db, viewer, media.id, { original: false });
-			const cues = (await loadCues(db, item.id)).filter((cue) => cue.file_id === media.id);
+			const cues = (await loadPublicCues(db, item.id)).filter((cue) => cue.file_id === media.id);
 			recording = {
 				fileId: media.id,
 				src: served ? `/file/${media.id}/${encodeURIComponent(served.name)}${steward ? '?copy=1' : ''}` : null,

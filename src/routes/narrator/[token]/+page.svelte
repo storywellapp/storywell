@@ -48,12 +48,38 @@
 		{:else if data.status === 'approved'}
 			<p class="notice big">You approved this interview. You can change your choices below at any time.</p>
 		{/if}
+		{#if form?.done === 'machine'}
+			<p class="notice good big" role="status">
+				{#if data.machine}Your answer is saved. A person will still correct every line.{:else}Your answer is saved. Software will not be used to write down your interview.{form.removed ? ' The unchecked draft it had made has been deleted.' : ''}{/if}
+			</p>
+		{/if}
 		{#if form?.problem}<p class="notice big" role="alert">{form.problem}</p>{/if}
 
 		{#if media}
 			<section class="listen">
 				<InterviewPlayer recording={{ src: media.src, mime: '', video: media.video, captions: null, transcript: lines }} title="your interview" />
 			</section>
+		{/if}
+
+		{#if data.unchecked}
+			<p class="notice big">The words shown here were written down by software, and nobody has checked them yet. Expect mistakes. Only you and the stewards can read them until a steward has corrected them.</p>
+		{/if}
+
+		{#if data.asksMachine}
+			<form method="POST" action="?/machine" use:enhance={() => ({ update }) => update({ reset: false })} class="choose software">
+				<h2>Writing down what you said</h2>
+				<fieldset>
+					<legend>May a computer program write down a first draft of what you said?</legend>
+					<p class="muted">
+						The sound would go to Cloudflare, the company whose computers hold this archive, and come back as text. Cloudflare says it does not keep the sound or train AI with it. A person then corrects every line. Anything you mark as
+						private is not sent.
+					</p>
+					<label class="option"><input type="radio" name="machine" value="yes" checked={data.machine === true} /> <span><strong>Yes</strong>, that is all right with me.</span></label>
+					<label class="option"><input type="radio" name="machine" value="no" checked={data.machine === false} /> <span><strong>No.</strong> A person writes it down from the start. If there is a draft that nobody has checked, it is deleted.</span></label>
+				</fieldset>
+				<p class="muted">If you do not answer, that counts as no. This is separate from your choices below.</p>
+				<button class="btn quiet">Save this answer</button>
+			</form>
 		{/if}
 
 		<form method="POST" action="?/approve" use:enhance class="choose">
@@ -98,7 +124,7 @@
 								<label>
 									<input type="checkbox" name="private" value={cue.id} checked={cue.restricted === 1} />
 									<span class="t number">{formatTime(cue.start_ms)}</span>
-									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong> {/if}{cue.body}</span>
+									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong> {/if}{cue.body || 'Private, and not written down.'}</span>
 								</label>
 							</li>
 						{/each}
@@ -162,6 +188,12 @@
 		background: var(--raised);
 		border: 1px solid var(--rule);
 		border-radius: 8px;
+	}
+	.software {
+		margin-bottom: 1.5rem;
+	}
+	.option:has(input:checked) {
+		border-color: var(--accent-text);
 	}
 	.choose h2 {
 		margin: 0 0 1.5rem;
