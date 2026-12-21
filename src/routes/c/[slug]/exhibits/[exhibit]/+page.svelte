@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import ExhibitView from '#lib/exhibit/ExhibitView.svelte';
+	import ExhibitPage from '#lib/components/ExhibitPage.svelte';
 
 	let { data }: PageProps = $props();
 	const exhibit = $derived(data.exhibit);
@@ -29,7 +29,7 @@
 	</div>
 {/if}
 
-<ExhibitView {exhibit} />
+<ExhibitPage {exhibit} />
 
 <style>
 	.notice {
