@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { canOpenFiles, isSteward, loadItemCircles, type ItemAccess, type Viewer } from './access.ts';
 import { one, run } from './db.ts';
+import { findLocation, LOCATION, type Location } from '../shared/photo.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
 export const PART_SIZE = 50 * 1024 * 1024;
@@ -102,6 +103,11 @@ interface FileRow {
 	copy_size: number | null;
 	has_private: number;
 	narrator_terms: string | null;
+	location: Location | null;
+	original_open: number;
+	web_sha256: string | null;
+	web_mime: string | null;
+	web_size: number | null;
 }
 
 /** A narrator's private stretches count even if no transcript line marks them. */
@@ -120,25 +126,61 @@ export interface Served {
 	size: number;
 }
 
+export interface ChooseOptions {
+	/** False gives a steward what a visitor would get. */
+	original?: boolean;
+	/** The web-size copy of a picture, if it has one. */
+	size?: 'web';
+	/** Lets a file nobody has looked inside yet be checked for a location now. */
+	bucket?: R2Bucket;
+}
+
+/**
+ * Looks inside a stored file, once, for the place where it was taken, and
+ * remembers the answer. The server does this itself, so it does not depend on
+ * who sent the file or how.
+ */
+export async function checkLocation(db: D1Database, bucket: R2Bucket, sha256: string, size: number): Promise<Location> {
+	let missing = false;
+	const found = await findLocation(async (offset, length) => {
+		const object = await bucket.get(blobKey(sha256), { range: { offset, length: Math.min(length, size - offset) } });
+		if (!object) missing = true;
+		return object ? new Uint8Array(await object.arrayBuffer()) : new Uint8Array(0);
+	}, size);
+	if (missing) return LOCATION.unsure;
+	await run(db, 'UPDATE file SET location = ? WHERE sha256 = ? AND location IS NULL', [found, sha256]);
+	return found;
+}
+
+export const webCopyName = (name: string, mime: string) =>
+	`${name.replace(/\.[a-z0-9]{1,5}$/i, '')}.${mime === 'image/webp' ? 'webp' : 'jpg'}`;
+
 /**
  * Which bytes a viewer gets for a file, or null. Stewards get the original. A
  * recording with private lines reaches anyone else only through a public copy
  * with those parts removed, and never at all without one.
+ *
+ * An original that carries the place where it was taken goes to stewards only.
+ * Everyone else gets the web copy, which carries nothing but the picture, and
+ * nothing at all if there is no web copy. A steward may open the original.
  */
-export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: { original?: boolean } = {}): Promise<Served | null> {
+export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: ChooseOptions = {}): Promise<Served | null> {
 	const file = await one<FileRow>(
 		db,
 		`SELECT file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
 			item.collection_id, item.status, item.record_access, item.file_access, item.created_by, item.sealed_until,
 			copy.sha256 AS copy_sha256, copy.name AS copy_name, copy_blob.mime AS copy_mime, copy_blob.size AS copy_size,
 			EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 1) AS has_private,
-			interview.terms AS narrator_terms
+			interview.terms AS narrator_terms, file.location, file.original_open,
+			web.sha256 AS web_sha256, web_blob.mime AS web_mime, web_blob.size AS web_size
 		 FROM file
 		 JOIN blob ON blob.sha256 = file.sha256
 		 JOIN item ON item.id = file.item_id
 		 LEFT JOIN interview ON interview.item_id = file.item_id
 		 LEFT JOIN access_copy copy ON copy.file_id = file.id
 		 LEFT JOIN blob copy_blob ON copy_blob.sha256 = copy.sha256
+		 LEFT JOIN rendition web ON web.file_id = file.id
+		 LEFT JOIN blob web_blob ON web_blob.sha256 = web.sha256
 		 WHERE file.id = ?`,
 		[fileId]
 	);
@@ -147,12 +189,25 @@ export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string,
 	if (!canOpenFiles(viewer, file, circles)) return null;
 	const manages = isSteward(viewer, file.collection_id) || (file.status === 'draft' && file.created_by === viewer.memberId);
 	const original = { sha256: file.sha256, name: file.name, mime: file.mime, size: file.size };
-	if (manages && options.original !== false) return original;
+	const web =
+		file.web_sha256 && file.web_mime && file.web_size !== null
+			? { sha256: file.web_sha256, name: webCopyName(file.name, file.web_mime), mime: file.web_mime, size: file.web_size }
+			: null;
+	if (manages && options.original !== false) return options.size === 'web' && web ? web : original;
 	if (file.copy_sha256 && file.copy_mime && file.copy_size !== null) {
 		return { sha256: file.copy_sha256, name: file.copy_name ?? file.name, mime: file.copy_mime, size: file.copy_size };
 	}
 	if (file.has_private || narratorKeepsPrivate(file.narrator_terms)) return manages ? original : null;
-	return original;
+	if (options.size === 'web' && web) return web;
+	if (file.original_open) return original;
+	const location =
+		file.location ??
+		(options.bucket
+			? await checkLocation(db, options.bucket, file.sha256, file.size)
+			: /^(audio|video)\/|^application\/pdf$/.test(file.mime)
+				? LOCATION.none
+				: LOCATION.unsure);
+	return location === LOCATION.none ? original : web;
 }
 
 /** The only way bytes leave storage. Refusals look like a missing file. */
@@ -163,8 +218,12 @@ export async function serveFile(
 	request: Request,
 	download: boolean
 ): Promise<Response> {
-	const preview = new URL(request.url).searchParams.get('copy') === '1';
-	const file = await chooseFile(env.DB, viewer, fileId, { original: !preview });
+	const asked = new URL(request.url).searchParams;
+	const file = await chooseFile(env.DB, viewer, fileId, {
+		original: asked.get('copy') !== '1',
+		size: asked.get('size') === 'web' ? 'web' : undefined,
+		bucket: env.FILES
+	});
 	if (!file) error(404, 'We could not find that.');
 	return streamBlob(env, file, request, download);
 }

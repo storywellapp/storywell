@@ -2,8 +2,9 @@
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
-	import { guessKind, prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
+	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
+	import { byFileName } from '#lib/shared/pages.ts';
 	import { KINDS } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
@@ -27,8 +28,19 @@
 	let saving = $state(false);
 	let nextKey = 0;
 
-	const ready = $derived(entries.filter((entry) => entry.prepared && !entry.saved));
-	const allSaved = $derived(entries.length > 0 && entries.every((entry) => entry.saved));
+	// Scans that are pages of one thing are saved together, as one item.
+	let together = $state(false);
+	let order = $state<number[]>([]);
+	let whole = $state({ title: '', kind: 'document', date_text: '', saved: null as string | null, stage: '', problem: '' });
+
+	const isScan = (entry: Entry) => (entry.prepared?.mime ?? entry.file.type).startsWith('image/');
+	const scans = $derived(entries.filter((entry) => isScan(entry) && !entry.saved && !entry.problem));
+	const pages = $derived(together ? order.map((key) => entries.find((entry) => entry.key === key)!).filter(Boolean) : []);
+	const single = $derived(entries.filter((entry) => !together || !order.includes(entry.key)));
+	const ready = $derived(single.filter((entry) => entry.prepared && !entry.saved));
+	const pagesReady = $derived(pages.length > 0 && !whole.saved && pages.every((entry) => entry.prepared));
+	const drafts = $derived(ready.length + (pagesReady ? 1 : 0));
+	const allSaved = $derived(entries.length > 0 && single.every((entry) => entry.saved) && (pages.length === 0 || whole.saved !== null));
 
 	async function add(files: FileList | File[]) {
 		for (const file of files) {
@@ -47,9 +59,32 @@
 			};
 			entries.push(entry);
 		}
+		joinPages(entries.slice(-files.length));
 		for (const entry of entries.filter((e) => !e.prepared && !e.problem && e.stage === 'Waiting')) {
 			await prepare(entry);
 		}
+	}
+
+	/** In file-name order to begin with, because scanners number their files. */
+	function groupPages(on: boolean) {
+		together = on;
+		if (!on) return;
+		order = [...scans].sort((a, b) => byFileName(a.file.name, b.file.name)).map((entry) => entry.key);
+		whole.title = titleFromFileName(scans.find((entry) => entry.key === order[0])?.file.name ?? '').replace(/[\s(]*(page|p|scan)?[\s.]*\d+\)?$/i, '') || 'Untitled';
+		whole.saved = null;
+		whole.problem = '';
+	}
+
+	function movePage(index: number, step: number) {
+		const to = index + step;
+		if (to < 0 || to >= order.length) return;
+		[order[index], order[to]] = [order[to], order[index]];
+	}
+
+	/** Adds scans that arrive after the pages were put together to the end. */
+	function joinPages(added: Entry[]) {
+		if (!together || whole.saved) return;
+		order.push(...added.filter(isScan).sort((a, b) => byFileName(a.file.name, b.file.name)).map((entry) => entry.key));
 	}
 
 	async function prepare(entry: Entry) {
@@ -61,42 +96,53 @@
 			entry.stage = 'Ready';
 		} catch {
 			entry.problem = 'This file could not be read.';
+			order = order.filter((key) => key !== entry.key);
+		}
+	}
+
+	async function send(entry: Entry) {
+		entry.stage = 'Sending';
+		const file = await sendPrepared('/desk/api/blob', entry.file, entry.prepared!, (stage, fraction = 0) => {
+			entry.stage = stage;
+			entry.fraction = fraction;
+		});
+		entry.stage = 'Sent';
+		return file;
+	}
+
+	async function create(body: object) {
+		const response = await fetch('/desk/api/items', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ collectionId: data.active?.id, ...body })
+		});
+		if (!response.ok) throw new Error('This could not be saved. Please try again.');
+		return (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
+	}
+
+	async function savePages() {
+		whole.problem = '';
+		try {
+			const files = [];
+			for (const [index, entry] of pages.entries()) {
+				whole.stage = `Sending page ${index + 1} of ${pages.length}`;
+				files.push(await send(entry));
+			}
+			const result = await create({ title: whole.title, kind: whole.kind, date_text: whole.date_text, files });
+			whole.saved = result.id;
+			whole.stage = `Saved as ${result.accession}`;
+		} catch (error) {
+			whole.problem = (error as Error).message;
 		}
 	}
 
 	async function saveAll() {
 		saving = true;
+		if (pagesReady) await savePages();
 		for (const entry of ready) {
-			const prepared = entry.prepared!;
 			try {
-				entry.stage = 'Sending';
-				await uploadBlob('/desk/api/blob', entry.file, prepared.sha256, prepared.mime, (stage, fraction = 0) => {
-					entry.stage = stage;
-					entry.fraction = fraction;
-				});
-				if (prepared.thumb && prepared.thumbSha256) {
-					await uploadBlob('/desk/api/blob', prepared.thumb, prepared.thumbSha256, 'image/webp');
-				}
-				const response = await fetch('/desk/api/items', {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						collectionId: data.active?.id,
-						title: entry.title,
-						kind: entry.kind,
-						date_text: entry.date_text,
-						file: {
-							sha256: prepared.sha256,
-							name: prepared.name,
-							pages: prepared.pages,
-							textState: prepared.textState,
-							passages: prepared.passages,
-							thumbSha256: prepared.thumbSha256
-						}
-					})
-				});
-				if (!response.ok) throw new Error();
-				const result = (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
+				const file = await send(entry);
+				const result = await create({ title: entry.title, kind: entry.kind, date_text: entry.date_text, file });
 				entry.saved = result.id;
 				entry.duplicateOf = result.duplicateOf;
 				entry.stage = `Saved as ${result.accession}`;
@@ -105,6 +151,20 @@
 			}
 		}
 		saving = false;
+	}
+
+	const thumbs = new Map<number, string>();
+	function thumbUrl(entry: Entry) {
+		if (!thumbs.has(entry.key)) thumbs.set(entry.key, URL.createObjectURL(entry.prepared!.thumb!));
+		return thumbs.get(entry.key)!;
+	}
+
+	function startAgain() {
+		for (const url of thumbs.values()) URL.revokeObjectURL(url);
+		thumbs.clear();
+		entries = [];
+		order = [];
+		together = false;
 	}
 
 	function drop(event: DragEvent) {
@@ -140,9 +200,71 @@
 	<span class="muted">Papers, photographs, recordings, scans. Text in PDFs is read here in your browser.</span>
 </label>
 
+{#snippet about(entry: Entry)}
+	{#if entry.prepared?.location}
+		<p class="notice about">
+			{#if entry.prepared.location === 1}This photograph carries the place where it was taken.{:else}Storywell could not tell whether this picture carries the place where it was taken.{/if}
+			The original is kept exactly as it is, for stewards only. Visitors get a copy without the place.
+		</p>
+	{/if}
+	{#if entry.prepared && !entry.prepared.showable && isScan(entry)}
+		<p class="notice about">This browser cannot open this kind of picture, so visitors will not see it yet. The original will be kept safe. Afterwards, add a JPEG copy on its page.</p>
+	{/if}
+{/snippet}
+
+{#if (scans.length > 1 && !allSaved) || together}
+	<fieldset class="grouping" disabled={saving || whole.saved !== null}>
+		<legend>You added {scans.length || pages.length} pictures. What are they?</legend>
+		<label class="check">
+			<input type="radio" name="grouping" checked={!together} onchange={() => groupPages(false)} />
+			<span><strong>Separate things.</strong> <span class="muted">Each picture becomes its own item. This suits photographs.</span></span>
+		</label>
+		<label class="check">
+			<input type="radio" name="grouping" checked={together} onchange={() => groupPages(true)} />
+			<span><strong>Pages of one thing.</strong> <span class="muted">They become one item, such as a letter, an album page by page, or a ledger.</span></span>
+		</label>
+	</fieldset>
+{/if}
+
+{#if pages.length}
+	<section class="whole" aria-label="Pages of one thing">
+		{#if whole.saved}
+			<p><a href="/desk/items/{whole.saved}">{whole.title}</a> <span class="label">{whole.stage}, with {pages.length} {pages.length === 1 ? 'page' : 'pages'}</span></p>
+		{:else}
+			<div class="fields">
+				<div class="field title"><label for="whole-title">Title</label><input id="whole-title" type="text" bind:value={whole.title} /></div>
+				<div class="field">
+					<label for="whole-kind">Kind</label>
+					<select id="whole-kind" bind:value={whole.kind}>{#each KINDS as [value, label]}<option {value}>{label}</option>{/each}</select>
+				</div>
+				<div class="field"><label for="whole-date">Date</label><input id="whole-date" type="text" bind:value={whole.date_text} placeholder="about 1890" /></div>
+			</div>
+			{#if whole.problem}<p class="notice" role="alert">{whole.problem}</p>{/if}
+			<p class="muted">The pages are in the order of their file names. Move any that are out of place.</p>
+			<ol class="rows pages">
+				{#each pages as entry, index (entry.key)}
+					<li>
+						<span class="small-picture">{#if entry.prepared?.thumb}<img src={thumbUrl(entry)} alt="" />{/if}</span>
+						<span class="which">
+							<span>Page {index + 1}</span>
+							<span class="label name">{entry.file.name} · {entry.stage}</span>
+							{@render about(entry)}
+						</span>
+						<span class="row">
+							<button type="button" class="btn quiet" disabled={index === 0 || saving} aria-label="Move page {index + 1} up" onclick={() => movePage(index, -1)}>Up</button>
+							<button type="button" class="btn quiet" disabled={index === pages.length - 1 || saving} aria-label="Move page {index + 1} down" onclick={() => movePage(index, 1)}>Down</button>
+							<button type="button" class="btn quiet" disabled={saving} aria-label="Take page {index + 1} out" onclick={() => (order = order.filter((key) => key !== entry.key))}>Take out</button>
+						</span>
+					</li>
+				{/each}
+			</ol>
+		{/if}
+	</section>
+{/if}
+
 {#if entries.length}
 	<ul class="rows entries">
-		{#each entries as entry (entry.key)}
+		{#each single as entry (entry.key)}
 			<li>
 				<div class="meta">
 					<span class="number name">{entry.file.name}</span>
@@ -179,11 +301,12 @@
 						<span class="label">{entry.stage}</span>
 						{#if entry.stage !== 'Ready'}<progress value={entry.fraction} max="1"></progress>{/if}
 						{#if entry.prepared?.textState === 'needs_ocr'}
-							<span class="label warn">This looks like a scan, so its words will not be searchable yet.</span>
+							<span class="label warn">This looks like a scan. Once it is saved, your browser can read its printed words.</span>
 						{:else if entry.prepared?.pages}
 							<span class="label">{entry.prepared.pages} {entry.prepared.pages === 1 ? 'page' : 'pages'} read</span>
 						{/if}
 					</div>
+					{@render about(entry)}
 				{/if}
 			</li>
 		{/each}
@@ -192,10 +315,10 @@
 	<div class="row actions">
 		{#if allSaved}
 			<button class="btn" onclick={() => goto('/desk?tab=drafts')}>See your drafts</button>
-			<button class="btn quiet" onclick={() => (entries = [])}>Add more</button>
+			<button class="btn quiet" onclick={startAgain}>Add more</button>
 		{:else}
-			<button class="btn" onclick={saveAll} disabled={saving || ready.length === 0}>
-				{saving ? 'Saving' : `Save ${ready.length} as ${ready.length === 1 ? 'a draft' : 'drafts'}`}
+			<button class="btn" onclick={saveAll} disabled={saving || drafts === 0}>
+				{saving ? 'Saving' : `Save ${drafts} ${drafts === 1 ? 'draft' : 'drafts'}`}
 			</button>
 		{/if}
 	</div>
@@ -315,7 +438,50 @@
 	.actions {
 		margin-top: 1.5rem;
 	}
+	.grouping {
+		margin: 2rem 0 0;
+		padding: 0;
+		border: 0;
+	}
+	.grouping legend {
+		padding: 0;
+		margin-bottom: 0.25rem;
+		font-weight: 500;
+	}
+	.grouping .check {
+		min-height: 2.75rem;
+	}
+	.whole {
+		margin-top: 1.5rem;
+	}
+	.pages > li {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+		gap: 0.75rem 1rem;
+		align-items: center;
+	}
+	.small-picture {
+		height: 5rem;
+	}
+	.small-picture img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		object-position: left center;
+	}
+	.which {
+		display: grid;
+	}
+	.about {
+		margin: 0.5rem 0;
+	}
 	@media (max-width: 44rem) {
+		.pages > li {
+			grid-template-columns: 3.5rem minmax(0, 1fr);
+		}
+		.pages .row {
+			grid-column: 1 / -1;
+		}
 		.fields {
 			grid-template-columns: minmax(0, 1fr);
 		}

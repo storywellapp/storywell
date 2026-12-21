@@ -129,6 +129,16 @@ ALTER TABLE file ADD COLUMN height INTEGER;
 ALTER TABLE file ADD COLUMN text_source TEXT NOT NULL DEFAULT '';
 ALTER TABLE file ADD COLUMN text_checked_at INTEGER;
 ALTER TABLE file ADD COLUMN text_checked_by TEXT REFERENCES member(id) ON DELETE SET NULL;
+-- The same for one page, so that correcting one page does not vouch for the rest.
+ALTER TABLE passage ADD COLUMN source TEXT NOT NULL DEFAULT '';
+UPDATE file SET text_source = CASE text_state WHEN 'transcribed' THEN 'typed' ELSE 'document' END WHERE text_state IN ('transcribed', 'extracted');
+UPDATE passage SET source = 'typed' WHERE file_id IN (SELECT id FROM file WHERE text_state = 'transcribed');
+
+-- Whether the file itself carries the place where it was taken, as photographs
+-- from a phone do. NULL means nobody has looked yet, 0 no, 1 yes, 2 could not tell.
+-- Visitors never get an original marked 1 or 2 unless a steward opened it.
+ALTER TABLE file ADD COLUMN location INTEGER;
+ALTER TABLE file ADD COLUMN original_open INTEGER NOT NULL DEFAULT 0;
 
 -- A web-size copy of a large picture. It is shown under the same rules as the
 -- file it was made from.

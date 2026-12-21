@@ -33,7 +33,8 @@ export async function checkFixity(env: Env, limit = BATCH) {
 		// Each collection that holds the damaged file sees it in its own history.
 		const holders = await all<{ collection_id: string }>(
 			env.DB,
-			'SELECT DISTINCT item.collection_id FROM file JOIN item ON item.id = file.item_id WHERE file.sha256 = ?',
+			`SELECT DISTINCT item.collection_id FROM file JOIN item ON item.id = file.item_id
+			 WHERE file.sha256 = ?1 OR file.id IN (SELECT file_id FROM rendition WHERE sha256 = ?1 UNION SELECT file_id FROM access_copy WHERE sha256 = ?1)`,
 			[sha256]
 		);
 		for (const { collection_id } of holders) {
@@ -78,6 +79,7 @@ export async function clearAbandonedUploads(env: Env) {
 		`SELECT sha256 FROM blob WHERE created_at < ?
 			AND NOT EXISTS (SELECT 1 FROM file WHERE file.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.sha256 = blob.sha256)
+			AND NOT EXISTS (SELECT 1 FROM rendition WHERE rendition.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256) LIMIT 200`,
 		[cutoff]
 	);

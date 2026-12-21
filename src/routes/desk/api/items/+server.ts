@@ -3,8 +3,9 @@ import { isSteward } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { one } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
+import { requireCleanWebCopy } from '#lib/server/scans.ts';
 import { requireContributor } from '#lib/server/guards.ts';
-import { attachFiles, createItem, type IncomingFile } from '#lib/server/items.ts';
+import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
 import type { RequestHandler } from './$types';
 
@@ -13,21 +14,25 @@ interface Incoming {
 	title: string;
 	kind: string;
 	date_text?: string;
-	file: IncomingFile;
+	file?: IncomingFile;
+	/** Several scans of one thing, in page order. */
+	files?: IncomingFile[];
 }
 
-/** Saves one uploaded file as a new draft. Drafts start visible to stewards only. */
+/** Saves one uploaded file, or the pages of one thing, as a new draft. Drafts start visible to stewards only. */
 export const POST: RequestHandler = async (event) => {
 	const body = (await event.request.json()) as Incoming;
 	const viewer = requireContributor(event, body.collectionId);
 	const db = event.locals.db;
 
-	for (const sha of [body.file?.sha256, body.file?.thumbSha256]) {
-		if (!sha) continue;
+	const files = body.files ?? (body.file ? [body.file] : []);
+	if (files.length === 0 || files.length > 300 || files.some((file) => !file?.sha256)) error(400, 'Send between 1 and 300 files.');
+	for (const sha of new Set(files.flatMap(incomingHashes))) {
 		if (!isSha256(sha) || !(await hasProof(db, sha, `member:${viewer.memberId}`))) {
 			error(400, 'That file has not arrived yet.');
 		}
 	}
+	for (const file of files) if (file.web) await requireCleanWebCopy(event.locals.env, file.web.sha256);
 
 	// Only stewards may learn that a file is already here.
 	const duplicate = isSteward(viewer, body.collectionId)
@@ -35,7 +40,7 @@ export const POST: RequestHandler = async (event) => {
 				db,
 				`SELECT item.accession FROM file JOIN item ON item.id = file.item_id
 				 WHERE file.sha256 = ? AND item.collection_id = ? AND file.role = 'original' LIMIT 1`,
-				[body.file.sha256, body.collectionId]
+				[files[0].sha256, body.collectionId]
 			)
 		: null;
 
@@ -50,14 +55,14 @@ export const POST: RequestHandler = async (event) => {
 			date_sort: dateSort(dateText)
 		}
 	});
-	await attachFiles(db, id, [body.file]);
+	await attachFiles(db, id, files);
 	await record(db, {
 		actor: viewer,
 		action: 'item.created',
 		targetType: 'item',
 		targetId: id,
 		collectionId: body.collectionId,
-		detail: { accession, sha256: body.file.sha256 }
+		detail: { accession, sha256: files[0].sha256, ...(files.length > 1 ? { files: files.length } : {}) }
 	});
 	return json({ id, accession, duplicateOf: duplicate?.accession ?? null });
 };

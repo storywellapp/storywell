@@ -1,22 +1,34 @@
 <script lang="ts">
 	import PdfReader from './PdfReader.svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
+	import { browsersShow } from '#lib/shared/photo.ts';
 
 	interface Viewable {
 		id: string;
 		name: string;
 		mime: string;
 		size: number;
+		width?: number | null;
+		height?: number | null;
+		view?: 'original' | 'web' | 'none';
+		held?: boolean;
 	}
 
 	let { file, startPage = 1, alt = '' }: { file: Viewable; startPage?: number; alt?: string } = $props();
 	const src = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
+	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
+	// A steward gets the original from the plain address, so ask for what visitors get.
+	const visitors = $derived(file.held ? '&copy=1' : '');
 </script>
 
 {#if file.mime === 'application/pdf'}
 	<PdfReader {src} name={file.name} {startPage} />
-{:else if file.mime.startsWith('image/') && file.mime !== 'image/svg+xml'}
-	<img {src} {alt} />
+{:else if picture && file.view !== 'none'}
+	<img src="{src}?size=web{visitors}" {alt} width={file.width} height={file.height} />
+{:else if picture && file.held}
+	<p class="unseen">This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.</p>
+{:else if picture}
+	<p class="unseen">Browsers cannot show this kind of picture. You can download it instead.</p>
 {:else if file.mime.startsWith('audio/')}
 	<audio controls preload="metadata" {src}></audio>
 {:else if file.mime.startsWith('video/')}
@@ -25,9 +37,13 @@
 {:else}
 	<p class="muted">This file cannot be shown in the browser.</p>
 {/if}
-<p class="file label">
-	<a href="{src}?download">{file.name}</a> · {formatBytes(file.size)}
-</p>
+{#if !(picture && file.held && file.view === 'none')}
+	<p class="file label">
+		{#if picture && file.view === 'web' && !file.held && browsersShow(file.mime)}<a href={src}>See it full size</a>{/if}
+		<a href="{src}?download{visitors}">{picture && file.held ? 'Download this picture' : file.name}</a>
+		<span>{formatBytes(file.size)}</span>
+	</p>
+{/if}
 
 <style>
 	img,
@@ -35,8 +51,23 @@
 	audio {
 		width: 100%;
 	}
+	img {
+		height: auto;
+	}
+	.unseen {
+		padding: 2rem 1.5rem;
+		background: var(--wash);
+	}
 	.file {
-		margin-top: 0.6rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 1.25rem;
+		max-width: none;
+		margin: 0.2rem 0 0.6rem;
 		overflow-wrap: anywhere;
+	}
+	.file a {
+		padding-block: 0.85rem;
 	}
 </style>
