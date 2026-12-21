@@ -2,7 +2,7 @@
 
 A community archive that people own together.
 
-Storywell keeps the records of a place or a people safe, makes them searchable, and leaves the decisions about what is shown with the community those records belong to. It holds documents, photographs and recordings, oral histories with their narrators' consent, stories told through the collection, and the places where it all happened, down to the QR code on a sign. It runs on your own Cloudflare account, costs about $5 a month, and leaves no server to patch.
+Storywell keeps the records of a place or a people safe, makes them searchable, and leaves the decisions about what is shown with the community those records belong to. It holds documents, photographs and recordings, oral histories with their narrators' consent, stories told through the collection, and the places where it all happened, down to the QR code on a sign. It runs on your own Cloudflare account, so there is no server to patch. Cloudflare charges for the hosting: about $5 a month for most archives.
 
 It was built with a real need in mind: a descendants' coalition receiving theses, articles, family papers and interviews about a place where people suffered, and wanting them kept safe and findable, with care for who sees what. It suits any community with a history worth keeping: a neighborhood, a congregation, a union, a family association, a tribe, a town.
 
@@ -40,16 +40,16 @@ It was built with a real need in mind: a descendants' coalition receiving theses
 
 ## What it promises
 
-1. **The community decides.** The person who runs the software gets no special view. Each collection writes down who its stewards answer to.
-2. **Private until someone says otherwise.** Everything starts hidden, including where a place is.
-3. **Ask first.** What a depositor or a narrator agrees to is enforced, and they can withdraw.
-4. **Publishing takes two people.** Hiding something takes one, so that protecting someone never has to wait.
-5. **Show your work.** Every finding links to its evidence. Doubts stay visible.
-6. **Words can do harm.** Stewards can warn readers and describe things respectfully, while keeping original wording for accuracy.
-7. **Keep it for the long term.** Files are checked for damage and kept in open formats.
-8. **Free to leave.** A full copy, in a standard format, any time.
+1. **Your community makes the decisions.** The person who runs the software gets no special view. Each collection writes down who its stewards answer to.
+2. **Everything starts private.** Everything starts hidden, including where a place is.
+3. **People who give material set the terms.** What a depositor or a narrator agrees to is enforced, and they can withdraw.
+4. **Two stewards to publish, one to take down.** Hiding something takes one, so that protecting someone never has to wait.
+5. **Claims come with their evidence.** Every finding links to its evidence. Doubts stay visible.
+6. **Respectful description.** Stewards can warn readers and describe things respectfully, while keeping original wording for accuracy.
+7. **Files are checked for damage.** Files are checked for damage and kept in open formats.
+8. **You can take everything with you.** A full copy, in a standard format, any time.
 9. **No tracking.** No analytics, no third-party scripts, no map tiles from elsewhere, no record of who reads what or who scans a sign.
-10. **AI only by consent.** AI crawlers are turned away unless stewards decide otherwise.
+10. **No AI use without consent.** AI crawlers are turned away unless stewards decide otherwise.
 
 [PRINCIPLES.md](PRINCIPLES.md) says what each one means and how the code keeps it.
 
