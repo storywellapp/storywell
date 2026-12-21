@@ -26,7 +26,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'dist');
 const OPEN = process.argv.includes('--open');
 
-const keep = (value) => String(value).replace(/(LOT|no\.|Vol\.|page|×) (?=\d)|(\d) (?=×|cm)/g, (m) => m.replace(' ', '\u00a0'));
+const keep = (value) =>
+	String(value).replace(/(LOT|no\.|Vol\.|page|×) (?=\d)|(\d) (?=×|cm)|\b[A-Z]\. (?=[A-Z])/g, (m) => m.replace(' ', '\u00a0'));
 const esc = (value) =>
 	String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
@@ -49,12 +50,12 @@ function picture(it, share, { lazy = true } = {}) {
 function label(it) {
 	const made = [it.medium, it.size].filter(Boolean).join(', ');
 	return [
-		it.maker && `<span>${esc(it.maker)}</span>`,
-		`<cite>${esc(it.title)}</cite>`,
+		it.maker && `<span>${esc(keep(it.maker))}</span>`,
+		`<cite>${esc(keep(it.title))}</cite>`,
 		it.date && `<span>${esc(it.date)}</span>`,
 		made && `<span>${esc(keep(made))}</span>`,
 		it.held && `<span><a href="${it.link}">${esc(it.held)}, <span class="no">${esc(it.number)}</span></a></span>`,
-		it.note && `<span class="more">${esc(it.note)}</span>`
+		it.note && `<span class="more">${esc(keep(it.note))}</span>`
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -106,7 +107,7 @@ function salon() {
 		key: `<div class="key">
 ${outline('wide', WALL.wide, 0)}${outline('phone', WALL.phone, 2)}
 <ol>${HANG.map(({ it }) => `<li><a href="${it.link}">${esc(it.title)}</a>. ${esc(it.maker)}.</li>`).join('')}</ol>
-<p>All made in 1899 or 1900. Library of Congress, LOT 11930. Where the catalog gives no size, a photograph is hung at about the size of the others.</p>
+<p>All made in 1899 or 1900. Library of Congress, LOT&nbsp;11930. Where the catalog gives no size, a photograph is hung at about the size of the others.</p>
 </div>`
 	};
 }
@@ -178,7 +179,7 @@ const PATH = [
 const PRACTICE = [
 	['Oral History Association', 'https://oralhistory.org/principles-and-best-practices-revised-2018/', 'how interviews are done. The person interviewed knows how it will be used, agrees to it, and reviews it before it’s shared.'],
 	['Archives for Black Lives in Philadelphia', 'https://www2.archivists.org/standards/archives-for-black-lives-in-philadelphia-a4blip-anti-racist-description-resources', 'how things are described, in respectful words, with the original wording kept and warnings before hard material.'],
-	['CARE Principles for Indigenous Data Governance', 'https://www.gida-global.org/care', 'who decides: the people the records are about.'],
+	['CARE Principles for Indigenous Data Governance', 'https://www.gida-global.org/care', 'the people the records are about decide how they are used.'],
 	['Community Archives Toolkit', 'https://community-archives.gitbook.io/toolkit', 'how material is given, with plain-language agreements the giver can withdraw from.'],
 	['NDSA Levels of Digital Preservation', 'https://ndsa.org/publications/levels-of-digital-preservation/', 'how files are kept safe: several copies, one of them far away, checked for damage.']
 ];
