@@ -108,6 +108,8 @@ export interface ShownItem {
 	kind: string;
 	date_text: string;
 	thumb: string | null;
+	/** What the picture shows, for people who cannot see it. */
+	alt: string;
 	open: boolean;
 	interview: boolean;
 	canListen: boolean;
@@ -130,6 +132,7 @@ export async function itemFor(db: D1Database, viewer: Viewer, itemId: string | n
 				kind: item.kind,
 				date_text: item.date_text,
 				thumb: open ? item.thumb_file_id : null,
+				alt: open ? item.alt_text : '',
 				open,
 				interview,
 				canListen: open && interview

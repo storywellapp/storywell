@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
-	import { prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
+	import { describePrepared, prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 
 	let { data }: PageProps = $props();
@@ -73,7 +73,7 @@
 					entry.fraction = fraction;
 				});
 				if (prepared.thumb && prepared.thumbSha256) {
-					await uploadBlob(endpoint, prepared.thumb, prepared.thumbSha256, 'image/webp');
+					await uploadBlob(endpoint, prepared.thumb, prepared.thumbSha256, prepared.thumb.type);
 				}
 				entry.stage = 'Sent';
 			}
@@ -91,14 +91,8 @@
 					items: usable.map((entry) => ({
 						title: entry.title,
 						date_text: entry.date_text,
-						file: {
-							sha256: entry.prepared!.sha256,
-							name: entry.prepared!.name,
-							pages: entry.prepared!.pages,
-							textState: entry.prepared!.textState,
-							passages: entry.prepared!.passages,
-							thumbSha256: entry.prepared!.thumbSha256
-						}
+						// A steward makes the web copy, so that a slow link sends less.
+						file: { ...describePrepared(entry.prepared!), web: null }
 					}))
 				})
 			});
@@ -144,6 +138,7 @@
 							<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
 							<div class="field"><label for="d{entry.key}">Date</label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="2019" /></div>
 							<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
+							{#if entry.prepared?.location}<p class="muted">This photograph may carry the place where it was taken. The stewards keep the file exactly as you send it, and visitors get a copy without the place.</p>{/if}
 						{/if}
 					</div>
 				{/each}

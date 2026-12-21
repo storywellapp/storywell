@@ -1,5 +1,7 @@
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { browsersShow, findLocation, LOCATION, readerFor, type Location } from '../shared/photo.ts';
+import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
 const CHUNK = 4 * 1024 * 1024;
 const SINGLE_LIMIT = 90 * 1024 * 1024;
@@ -15,6 +17,22 @@ export interface Prepared {
 	passages: { page: number; body: string }[];
 	thumb: Blob | null;
 	thumbSha256: string | null;
+	/** Size of a picture as it is seen, or null for anything else. */
+	width: number | null;
+	height: number | null;
+	/** A web-size copy, when the original is large, cannot be shown, or carries a location. */
+	web: WebCopy | null;
+	/** Whether the file says where it was taken. */
+	location: Location;
+	/** False for a picture that visitors will not be able to see without a JPEG copy. */
+	showable: boolean;
+}
+
+export interface WebCopy {
+	blob: Blob;
+	sha256: string;
+	width: number;
+	height: number;
 }
 
 export type Report = (stage: string, fraction?: number) => void;
@@ -30,23 +48,31 @@ export async function hashBlob(blob: Blob, report?: Report): Promise<string> {
 	return hasher.digest('hex');
 }
 
-function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
-	return new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
-}
+/** Large enough that a phone should not have to fetch the original to show it. */
+const HEAVY = 2 * 1024 * 1024;
 
-async function imageThumb(file: File): Promise<Blob | null> {
-	try {
-		const bitmap = await createImageBitmap(file);
-		const scale = Math.min(1, 640 / bitmap.width);
-		const canvas = document.createElement('canvas');
-		canvas.width = Math.round(bitmap.width * scale);
-		canvas.height = Math.round(bitmap.height * scale);
-		canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-		bitmap.close();
-		return canvasBlob(canvas);
-	} catch {
-		return null;
+export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'web' | 'thumb' | 'location' | 'showable'> {}
+
+/**
+ * Draws the small copies of a picture. `always` makes the web copy even when the
+ * original would do, for a copy that stands in for something else.
+ */
+export async function preparePicture(file: Blob, mime = file.type, always = false): Promise<PreparedPicture> {
+	const location = await findLocation(readerFor(file), file.size);
+	const picture = await openPicture(file);
+	if (!picture) return { width: null, height: null, web: null, thumb: null, location, showable: browsersShow(mime) && !location };
+	const { width, height } = picture;
+	let web: WebCopy | null = null;
+	const moving = mime === 'image/gif' && !location;
+	if (always || !browsersShow(mime) || location || (!moving && (Math.max(width, height) > WEB_SIZE || file.size > HEAVY))) {
+		const canvas = picture.draw(WEB_SIZE);
+		const blob = await canvasBlob(canvas);
+		if (blob) web = { blob, sha256: await hashBlob(blob), width: canvas.width, height: canvas.height };
 	}
+	const small = picture.draw(Math.max(640, Math.round((640 * height) / width)));
+	const thumb = await canvasBlob(small);
+	picture.close();
+	return { width, height, web, thumb, location, showable: web !== null || (browsersShow(mime) && !location) };
 }
 
 /** Reads a PDF in the browser, so its text never needs a third-party service. */
@@ -86,11 +112,13 @@ async function readPdf(file: File, report: Report) {
 
 export async function prepareFile(file: File, report: Report): Promise<Prepared> {
 	const sha256 = await hashBlob(file, report);
-	const mime = file.type || 'application/octet-stream';
+	// Some systems do not know what a TIFF or an iPhone picture is.
+	const mime = file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
 	let pages: number | null = null;
 	let textState: Prepared['textState'] = 'none';
 	let passages: Prepared['passages'] = [];
 	let thumb: Blob | null = null;
+	let picture: PreparedPicture | null = null;
 
 	if (mime === 'application/pdf') {
 		try {
@@ -100,11 +128,76 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		}
 	} else if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
 		report('Making a preview');
-		thumb = await imageThumb(file);
+		picture = await preparePicture(file, mime);
+		thumb = picture.thumb;
 	}
 
 	const thumbSha256 = thumb ? await hashBlob(thumb) : null;
-	return { sha256, name: file.name, mime, size: file.size, pages, textState, passages, thumb, thumbSha256 };
+	return {
+		sha256,
+		name: file.name,
+		mime,
+		size: file.size,
+		pages,
+		textState,
+		passages,
+		thumb,
+		thumbSha256,
+		width: picture?.width ?? null,
+		height: picture?.height ?? null,
+		web: picture?.web ?? null,
+		location: picture?.location ?? LOCATION.none,
+		showable: picture?.showable ?? true
+	};
+}
+
+const UNNAMED: Record<string, string> = { tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
+
+/** What the server needs to know about a file that has been sent. */
+export function describePrepared(prepared: Prepared) {
+	const { sha256, name, pages, textState, passages, thumbSha256, width, height, web } = prepared;
+	return { sha256, name, pages, textState, passages, thumbSha256, width, height, web: web && { sha256: web.sha256, width: web.width, height: web.height } };
+}
+
+/** Sends the original and its small copies, then describes them for the server. */
+export async function sendPrepared(endpoint: string, file: Blob, prepared: Prepared, report?: Report) {
+	await uploadBlob(endpoint, file, prepared.sha256, prepared.mime, report);
+	if (prepared.web) await uploadBlob(endpoint, prepared.web.blob, prepared.web.sha256, prepared.web.blob.type);
+	if (prepared.thumb && prepared.thumbSha256) await uploadBlob(endpoint, prepared.thumb, prepared.thumbSha256, prepared.thumb.type);
+	return describePrepared(prepared);
+}
+
+export interface StoredPicture {
+	id: string;
+	name: string;
+	mime: string;
+}
+
+/**
+ * Makes the web copy of a picture that is already in the archive. With `chosen`,
+ * the steward's own JPEG stands in for an original that browsers cannot show.
+ */
+export async function makeWebCopy(file: StoredPicture, chosen?: File): Promise<{ made: boolean; movedToReview: boolean }> {
+	let source: Blob;
+	if (chosen) source = chosen;
+	else {
+		const response = await fetch(`/file/${file.id}/${encodeURIComponent(file.name)}`);
+		if (!response.ok) throw new Error('The original could not be opened. Please try again.');
+		source = await response.blob();
+	}
+	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen));
+	if (!picture.width) return { made: false, movedToReview: false };
+	const thumbSha256 = picture.thumb ? await hashBlob(picture.thumb) : null;
+	if (picture.web) await uploadBlob('/desk/api/blob', picture.web.blob, picture.web.sha256, picture.web.blob.type);
+	if (picture.thumb && thumbSha256) await uploadBlob('/desk/api/blob', picture.thumb, thumbSha256, picture.thumb.type);
+	const { movedToReview } = (await post(`/desk/api/files/${file.id}/web`, {
+		width: picture.width,
+		height: picture.height,
+		web: picture.web && { sha256: picture.web.sha256, width: picture.web.width, height: picture.web.height },
+		thumbSha256,
+		chosen: Boolean(chosen)
+	})) as { movedToReview?: boolean };
+	return { made: true, movedToReview: movedToReview === true };
 }
 
 function put(url: string, body: Blob, report?: (fraction: number) => void): Promise<string> {
@@ -119,7 +212,7 @@ function put(url: string, body: Blob, report?: (fraction: number) => void): Prom
 	});
 }
 
-async function post(url: string, body?: unknown) {
+export async function post(url: string, body?: unknown) {
 	const response = await fetch(url, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

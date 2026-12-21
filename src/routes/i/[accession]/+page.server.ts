@@ -4,6 +4,8 @@ import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
+import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
+import { browsersShow } from '#lib/shared/photo.ts';
 import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import type { PageServerLoad } from './$types';
@@ -14,7 +16,33 @@ export interface ItemFile {
 	mime: string;
 	size: number;
 	pages: number | null;
-	text_state: string;
+	width: number | null;
+	height: number | null;
+	/** What a visitor sees of a picture: the original, its web copy, or nothing. */
+	view: 'original' | 'web' | 'none';
+	/** The original is kept by the stewards, and what downloads is the web copy. */
+	held: boolean;
+}
+
+/** The files of an item as a visitor may see them. Why one is held back is not said here. */
+async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
+	const scans = await loadScans(env.DB, itemId);
+	await checkLocations(env, scans.filter((scan) => isPicture(scan.mime)));
+	return scans.map((scan) => {
+		const held = isPicture(scan.mime) && originalIsHeld(scan);
+		const web = scan.web_width !== null;
+		return {
+			id: scan.id,
+			name: held && web ? scan.name.replace(/\.[a-z0-9]{1,5}$/i, '') : scan.name,
+			mime: scan.mime,
+			size: held && web ? scan.web_size! : scan.size,
+			pages: scan.pages,
+			width: scan.web_width ?? scan.width,
+			height: scan.web_height ?? scan.height,
+			view: web ? 'web' : browsersShow(scan.mime) && !held ? 'original' : 'none',
+			held
+		};
+	});
 }
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -44,15 +72,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, words] = await Promise.all([
 		canOpen
-			? all<ItemFile>(
-					db,
-					`SELECT file.id, file.name, file.pages, file.text_state, blob.mime, blob.size
-					 FROM file JOIN blob ON blob.sha256 = file.sha256
-					 WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort`,
-					[item.id]
-				)
+			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
 		all<{ id: string; author: string; relation: string; body: string; created_at: number }>(
@@ -82,7 +104,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			 FROM evidence JOIN finding ON finding.id = evidence.finding_id
 			 WHERE evidence.item_id = ? AND finding.status = 'published'`,
 			[item.id]
-		)
+		),
+		canOpen
+			? one<{ pages: number; unchecked: number }>(
+					db,
+					`SELECT COUNT(*) AS pages, SUM(passage.source = 'machine' AND file.text_checked_at IS NULL) AS unchecked
+					 FROM passage JOIN file ON file.id = passage.file_id WHERE passage.item_id = ?`,
+					[item.id]
+				)
+			: null
 	]);
 
 	// An oral history plays with its transcript. Private lines show only as a gap.
@@ -106,11 +136,14 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
 	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, ...shown } = item;
+	// A description of the picture tells as much as the picture does.
+	if (!canOpen) shown.alt_text = '';
 
 	return {
 		item: shown,
 		collection,
 		files,
+		words: { pages: words?.pages ?? 0, unchecked: (words?.unchecked ?? 0) > 0 },
 		canOpen,
 		steward,
 		subjects: subjects.map((s) => s.subject),
