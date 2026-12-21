@@ -71,7 +71,7 @@ test('embed: a listed website gets the story, and others get what missing looks 
 	const shown = await response.json();
 	assert.equal(shown.title, 'The second kitchen');
 	assert.match(shown.html, /spinning room walked out/);
-	assert.match(shown.html, /Listen from 0:27/);
+	assert.match(shown.html, /i\/HS-0011\?t=27"/);
 	assert.doesNotMatch(shown.html, /<!--| (src|href)="\/(?!\/)| style="/, 'every address is a full one, and styles are carried apart');
 	for (const tag of shown.html.match(/<img[^>]*>/g) ?? []) assert.match(tag, /src="[^"]+\/embed\/v1\/file\/[^"]+".*crossorigin="anonymous"/);
 

@@ -86,7 +86,7 @@ ${script ? `<script nonce="${nonce}">${script}</script>` : ''}
 		page(
 			shown.title,
 			`<main class="sw-embed sw-framed" data-look="${look}" data-intro="${intro}">${html}</main>`,
-			`${exhibitCss}\n${embedCss}\n${frameCss}\n.sw-embed { --sw-accent: ${accent}; }`,
+			`${exhibitCss}\n${embedCss}\n${frameCss}\n.sw-embed { --accent: ${accent}; }`,
 			`(() => {\n${enhanceScript}\n${frameScript}\n})();`
 		),
 		{ headers: headers(frameAncestors(found.sites)) }

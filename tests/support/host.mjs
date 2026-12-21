@@ -1,6 +1,6 @@
 // A stand-in for a museum's own website: a different address from the archive,
 // serving the pages in tests/fixtures/host. Run it by hand to look at them:
-//   node tests/support/host.mjs 8854 http://localhost:8853
+//   node tests/support/host.mjs 8953 http://localhost:8853
 
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -29,7 +29,7 @@ export function startHost(port, archive) {
 }
 
 if (process.argv[1]?.endsWith('host.mjs')) {
-	const [port = '8854', archive = 'http://localhost:8853'] = process.argv.slice(2);
+	const [port = '8953', archive = 'http://localhost:8853'] = process.argv.slice(2);
 	await startHost(Number(port), archive);
 	console.log(`http://localhost:${port}`);
 }

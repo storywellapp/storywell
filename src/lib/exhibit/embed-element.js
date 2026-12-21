@@ -149,6 +149,7 @@
 
 		show(answer) {
 			const hadFocus = this.contains(document.activeElement) || this.root.activeElement !== null;
+			this.plain();
 			const page = document.createElement('template');
 			page.innerHTML = answer.html;
 			this.style_(answer.css, EMBED_CSS);
@@ -159,13 +160,12 @@
 			}
 			this.shown = true;
 			this.site = answer.accent;
-			this.stage.dataset.look = LOOKS.includes(this.getAttribute('look')) ? this.getAttribute('look') : 'page';
 			this.stage.dataset.intro = this.getAttribute('intro') === 'off' ? 'off' : 'on';
 			this.state('shown');
 			this.dress();
 			this.name(answer.title);
 			try {
-				enhance(this.stage);
+				this.undo = enhance(this.stage);
 			} catch (error) {
 				// It can still be read without its extras.
 				console.error(error);
@@ -179,10 +179,10 @@
 
 		fail(words) {
 			say(words);
+			this.plain();
 			this.shown = false;
 			this.style_(EMBED_CSS);
 			this.stage.replaceChildren(this.link);
-			this.stage.dataset.look = 'page';
 			if (!this.textContent.trim() && this.getAttribute('src')) {
 				const link = document.createElement('a');
 				link.href = this.getAttribute('src');
@@ -191,6 +191,12 @@
 			}
 			this.state('failed');
 			this.dispatchEvent(new CustomEvent('storywell:failed', { bubbles: true, detail: { reason: words } }));
+		}
+
+		/** Lets go of whatever enhance() was holding, before its markup goes. */
+		plain() {
+			if (typeof this.undo === 'function') this.undo();
+			this.undo = null;
 		}
 
 		/** A named region, so someone using a screen reader can find it and skip past it. */
@@ -218,7 +224,7 @@
 			return this.getAttribute('intro') === 'off' ? Math.max(1, level - 1) : level;
 		}
 
-		/** Takes what it can from the page: heading font, link colour and background. */
+		/** Takes what it can from the page: its heading font and link colour. The rest is inherited. */
 		dress() {
 			const set = (name, value) => (value ? this.stage.style.setProperty(name, value) : this.stage.style.removeProperty(name));
 			const own = getComputedStyle(this);
@@ -230,21 +236,14 @@
 			const heading = [...document.querySelectorAll('h1, h2, h3')].find((h) => h.textContent.trim() && !h.closest('header, nav, footer'));
 			const type = heading ? getComputedStyle(heading) : null;
 			set('--sw-heading-font', this.getAttribute('heading-font') || theirs('--sw-heading-font') || (this.getAttribute('font') ? '' : type?.fontFamily));
-			set('--sw-heading-weight', theirs('--sw-heading-weight') || type?.fontWeight);
 
 			let link = '';
 			const sample = this.querySelector('a') ?? document.querySelector('main a, article a, p a');
 			if (sample) link = getComputedStyle(sample).color;
 			// A link colour chosen for the page may not be readable on another ground.
-			if (PLAIN_LINK.includes(link) || link === own.color || this.stage.dataset.look !== 'page') link = '';
+			if (PLAIN_LINK.includes(link) || link === own.color || LOOKS.includes(this.getAttribute('look'))) link = '';
 			set('--sw-accent', this.getAttribute('accent') || theirs('--sw-accent') || link || this.site);
 
-			let ground = '';
-			for (let part = this; part && !ground; part = part.parentElement) {
-				const colour = getComputedStyle(part).backgroundColor;
-				if (colour && !/^rgba\(.*, 0(\.\d+)?\)$|\/ 0(\.\d+)?\)$|^transparent$/.test(colour)) ground = colour;
-			}
-			set('--sw-page-ground', ground || 'Canvas');
 			this.spread();
 		}
 
