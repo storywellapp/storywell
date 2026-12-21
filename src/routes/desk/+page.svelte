@@ -13,7 +13,7 @@
 		['requests', 'Requests'],
 		['drafts', 'Drafts']
 	] as const;
-	const OTHER = { story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'] } as Record<
+	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'] } as Record<
 		string,
 		[string, string]
 	>;

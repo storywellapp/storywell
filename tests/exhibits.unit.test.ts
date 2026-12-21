@@ -16,7 +16,8 @@ import {
 	type ExhibitRow
 } from '../src/lib/server/exhibits.ts';
 import { chooseFile } from '../src/lib/server/files.ts';
-import { missingFrom, readSeconds, STARTING_POINTS } from '../src/lib/exhibit/parts.ts';
+import { locate, toBlocks, toRooms } from '../src/lib/exhibit/draft.ts';
+import { missingFrom, readSeconds, STARTING_POINTS, type ExhibitBlockInput } from '../src/lib/exhibit/parts.ts';
 import { LAYOUTS } from '../src/lib/exhibit/types.ts';
 // @ts-expect-error plain JavaScript
 import { database } from './support/d1.mjs';
@@ -313,4 +314,27 @@ test('the picker says plainly what visitors would see', async () => {
 test('addresses are made from titles', () => {
 	assert.equal(exhibitSlug('Fed by the Second Kitchen!'), 'fed-by-the-second-kitchen');
 	assert.equal(exhibitSlug('…'), 'exhibit');
+});
+
+test('the Desk turns a list into rooms and back again without losing anything', () => {
+	const flat: ExhibitBlockInput[] = [
+		{ kind: 'text', layout: 'large', title: '', body: 'Before any room' },
+		{ kind: 'section', layout: 'cover', title: 'One', body: '', entries: [{ accession: 'HS-0001' }] },
+		{ kind: 'recording', layout: 'player', title: '', body: '', start: 83, end: null, entries: [{ accession: 'HS-0008', caption: 'Lena' }] },
+		{ kind: 'section', layout: 'plain', title: 'Two', body: '' },
+		{ kind: 'map', layout: 'wide', title: '', body: '', entries: [{ place_id: 'row', caption: '' }] }
+	];
+	const rooms = toRooms(flat);
+	assert.deepEqual(rooms.map((room) => [room.named, room.title, room.blocks.length]), [[false, '', 1], [true, 'One', 1], [true, 'Two', 1]]);
+	const back = toBlocks(rooms);
+	assert.deepEqual(back.map((block) => [block.kind, block.layout, block.title, block.body]), flat.map((block) => [block.kind, block.layout, block.title, block.body]));
+	assert.equal(back[2].start, '1:23');
+	assert.deepEqual(back[1].entries, [{ accession: 'HS-0001' }]);
+	assert.deepEqual(back[4].entries, [{ place_id: 'row', caption: '' }]);
+	assert.deepEqual(toBlocks(toRooms(back)), back, 'a second trip changes nothing');
+	assert.equal(locate(rooms, 0)?.block?.kind, 'text');
+	assert.equal(locate(rooms, 1)?.room.title, 'One');
+	assert.equal(locate(rooms, 1)?.block, null);
+	assert.equal(locate(rooms, 4)?.block?.kind, 'map');
+	assert.equal(locate(rooms, 9), null);
 });

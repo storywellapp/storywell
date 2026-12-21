@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const KIND: Record<string, string> = { place: 'Place', tour: 'Walking tour', story: 'Story', item: 'From the archive' };
+	const KIND: Record<string, string> = { place: 'Place', tour: 'Walking tour', story: 'Story', item: 'From the archive', exhibit: 'Exhibit' };
 </script>
 
 <svelte:head><title>Markers to print · Desk</title></svelte:head>

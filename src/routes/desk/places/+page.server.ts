@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) redirect(303, '/desk');
 	const db = locals.db;
-	const [places, tours, markers, stories, items] = await Promise.all([
+	const [places, tours, markers, stories, items, exhibits] = await Promise.all([
 		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; items: number }>(
 			db,
 			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat,
@@ -35,11 +35,13 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			db,
 			"SELECT id, accession, title FROM item WHERE collection_id = ? AND status != 'withdrawn' ORDER BY accession LIMIT 5000",
 			[active.id]
-		)
+		),
+		all<{ id: string; title: string }>(db, 'SELECT id, title FROM exhibit WHERE collection_id = ? ORDER BY title', [active.id])
 	]);
 	const names = new Map<string, string>([
 		...places.map((p) => [`place:${p.id}`, p.name] as [string, string]),
 		...tours.map((t) => [`tour:${t.id}`, t.title] as [string, string]),
+		...exhibits.map((e) => [`exhibit:${e.id}`, e.title] as [string, string]),
 		...stories.map((s) => [`story:${s.id}`, s.title] as [string, string]),
 		...items.map((i) => [`item:${i.id}`, `${i.accession} · ${i.title}`] as [string, string])
 	]);
@@ -52,7 +54,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}))
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
-	return { places, tours, markers: withState, stories, items, tab, origin: url.origin };
+	return { places, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {

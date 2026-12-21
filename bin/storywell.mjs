@@ -118,6 +118,8 @@ async function exportArchive({ from, key, to }) {
 	await writeFile(join(catalog, 'people.csv'), toCsv(manifest.people));
 	await writeFile(join(catalog, 'history.jsonl'), manifest.events.map((event) => JSON.stringify(event)).join('\n') + '\n');
 
+	await saveExhibits(manifest, data);
+
 	const entries = [];
 	let bytes = 0;
 	for await (const path of walk(data)) {
@@ -144,6 +146,97 @@ async function exportArchive({ from, key, to }) {
 	await writeFile(join(to, 'tagmanifest-sha256.txt'), tags.join('\n') + '\n');
 	console.log(`Saved ${manifest.items.length} items and ${verified} files to ${to}. Every file matched its fingerprint.`);
 	console.log('This copy includes restricted material. Keep it somewhere safe.');
+}
+
+const html = (value) =>
+	String(value ?? '')
+		.replaceAll('&', '&amp;')
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;')
+		.replaceAll('"', '&quot;');
+
+/**
+ * Each exhibit twice: as JSON with everything it names spelled out, and as one
+ * plain page that opens in any browser and uses the files saved beside it.
+ */
+async function saveExhibits(manifest, data) {
+	if (!manifest.exhibits?.length) return;
+	const folder = join(data, 'exhibits');
+	await mkdir(folder, { recursive: true });
+	const items = new Map(manifest.items.map((item) => [item.id, item]));
+	const places = new Map((manifest.places ?? []).map((place) => [place.id, place]));
+	const files = Map.groupBy(manifest.files, (file) => file.item_id);
+	const used = new Set();
+	const fileOf = (item) => {
+		const own = files.get(item.id) ?? [];
+		const file = own.find((one) => one.role === 'original' && /^(image|audio|video)\//.test(one.mime)) ?? own.find((one) => one.role === 'thumb') ?? own[0];
+		return file && { path: `../files/${file.sha256.slice(0, 2)}/${file.sha256}.${EXTENSIONS[file.mime] ?? 'bin'}`, mime: file.mime };
+	};
+
+	for (const exhibit of manifest.exhibits) {
+		const blocks = manifest.exhibit_blocks
+			.filter((block) => block.exhibit_id === exhibit.id)
+			.sort((a, b) => a.sort - b.sort)
+			.map(({ id, exhibit_id: _exhibit, sort: _sort, ...block }) => ({
+				...block,
+				entries: manifest.exhibit_entries
+					.filter((entry) => entry.block_id === id)
+					.sort((a, b) => a.sort - b.sort)
+					.map((entry) => {
+						const item = items.get(entry.item_id);
+						const place = places.get(entry.place_id);
+						if (item) return { item: item.accession, title: item.title, caption: entry.caption, file: fileOf(item) ?? null };
+						return { place: place?.name ?? null, lat: place?.lat ?? null, lng: place?.lng ?? null, caption: entry.caption };
+					})
+			}));
+		// The address comes from a server, so it is made safe before it names a file.
+		const base = String(exhibit.slug).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80) || 'exhibit';
+		let name = base;
+		for (let n = 2; used.has(name); n++) name = `${base}-${n}`;
+		used.add(name);
+		const { title, subtitle, summary, credits, look, access, status, published_at } = exhibit;
+		const cover = items.get(exhibit.cover_item_id)?.accession ?? null;
+		await writeFile(join(folder, `${name}.json`), JSON.stringify({ title, subtitle, summary, credits, look, access, status, published_at, cover, blocks }, null, '\t'));
+
+		const time = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+		const words = (text) => (text ? `<p>${html(text)}</p>` : '');
+		const entry = (one) => {
+			if (!('item' in one)) return `<li>${html(one.place)}${one.lat === null ? '' : ` (${html(one.lat)}, ${html(one.lng)})`}${one.caption ? `. ${html(one.caption)}` : ''}</li>`;
+			const { file } = one;
+			const shown = !file
+				? ''
+				: file.mime.startsWith('image/')
+					? `<img src="${html(file.path)}" alt="${html(one.title)}">`
+					: /^(audio|video)\//.test(file.mime)
+						? `<${file.mime.slice(0, 5)} controls src="${html(file.path)}"></${file.mime.slice(0, 5)}>`
+						: `<a href="${html(file.path)}">Open the file</a>`;
+			return `<figure>${shown}<figcaption>${html(one.item)}. ${html(one.title)}${one.caption ? `. ${html(one.caption)}` : ''}</figcaption></figure>`;
+		};
+		const body = blocks.map((block) => {
+			const heading = block.kind === 'section' ? `<h2>${html(block.title)}</h2>` : block.title ? `<h3>${html(block.title)}</h3>` : '';
+			const text = block.kind === 'quote' ? `<blockquote>${words(block.body)}<p>${html(block.attribution)}</p></blockquote>` : words(block.body);
+			const from = block.start_s === null && block.end_s === null ? '' : `<p>From ${time(block.start_s ?? 0)}${block.end_s === null ? '' : ` to ${time(block.end_s)}`}</p>`;
+			const list = block.entries.map(entry).join('\n');
+			return [heading, text, from, block.kind === 'map' ? `<ul>${list}</ul>` : list].filter(Boolean).join('\n');
+		});
+		await writeFile(
+			join(folder, `${name}.html`),
+			`<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>${html(title)}</title>
+<style>body{max-width:44rem;margin:2rem auto;padding:0 1rem;font:1.1rem/1.6 Georgia,serif}p{white-space:pre-line}img,video{max-width:100%}audio{width:100%}figure{margin:2rem 0}figcaption{font-size:.9rem}</style>
+<h1>${html(title)}</h1>
+${subtitle ? `<p>${html(subtitle)}</p>` : ''}
+${words(summary)}
+${status === 'published' && access === 'public' ? '' : '<p><strong>This exhibit was not open to everyone when this copy was made.</strong></p>'}
+${body.join('\n')}
+${credits ? `<h2>Credits</h2>${words(credits)}` : ''}
+</html>
+`
+		);
+	}
 }
 
 async function verifyArchive(folder) {

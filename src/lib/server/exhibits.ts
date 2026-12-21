@@ -5,7 +5,7 @@ import { chooseFiles } from './files.ts';
 import { lockedByNarrator, readTerms, type NarratorTerms } from './interviews.ts';
 import type { ItemRow } from './items.ts';
 import { loadSite } from './site.ts';
-import { missingFrom, MOST_BLOCKS, MOST_ENTRIES, PART, readSeconds, type ExhibitBlockInput } from '../exhibit/parts.ts';
+import { missingFrom, MOST_BLOCKS, MOST_ENTRIES, PART, readSeconds, type ExhibitBlockInput, type PickItem, type PickPlace } from '../exhibit/parts.ts';
 import {
 	EXHIBIT_BLOCK_KINDS,
 	LAYOUTS,
@@ -605,20 +605,6 @@ export function audienceOf(exhibit: Pick<ExhibitRow, 'access' | 'circle_id' | 'c
 	};
 }
 
-export interface PickItem {
-	accession: string;
-	title: string;
-	kind: string;
-	date_text: string;
-	/** For the steward's own eyes: the picture as it is, whoever may see it. */
-	thumb: string | null;
-	media: { id: string; type: 'audio' | 'video' } | null;
-	/** Whether visitors to this exhibit would see all of it, only its title, or nothing. */
-	shows: 'all' | 'title' | 'nothing';
-	/** Said plainly beside the item, when visitors would not see all of it. */
-	note: string;
-}
-
 type PickRow = ItemRow & { picture: string | null; media_id: string | null; media_mime: string | null; files: number };
 
 const FIRST_FILE = (types: string) => `(SELECT file.id FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
@@ -687,13 +673,6 @@ export async function searchToPick(db: D1Database, exhibit: ExhibitRow, options:
 		[exhibit.collection_id, ...words, PICK_PAGE + 1, options.page * PICK_PAGE]
 	);
 	return { items: await pickItems(db, exhibit, rows.slice(0, PICK_PAGE)), more: rows.length > PICK_PAGE };
-}
-
-export interface PickPlace {
-	id: string;
-	name: string;
-	shows: 'all' | 'title' | 'nothing';
-	note: string;
 }
 
 export async function placesToPick(db: D1Database, exhibit: ExhibitRow): Promise<PickPlace[]> {

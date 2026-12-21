@@ -90,6 +90,28 @@ export function missingFrom(block: { kind: ExhibitBlockKind; title: string; body
 	return entries ? null : 'Choose some items.';
 }
 
+/** An item as the Desk offers it, with what visitors would see of it. */
+export interface PickItem {
+	accession: string;
+	title: string;
+	kind: string;
+	date_text: string;
+	/** For the steward's own eyes: the picture as it is, whoever may see it. */
+	thumb: string | null;
+	media: { id: string; type: 'audio' | 'video' } | null;
+	/** Whether visitors to this exhibit would see all of it, only its title, or nothing. */
+	shows: 'all' | 'title' | 'nothing';
+	/** Said plainly beside the item, when visitors would not see all of it. */
+	note: string;
+}
+
+export interface PickPlace {
+	id: string;
+	name: string;
+	shows: 'all' | 'title' | 'nothing';
+	note: string;
+}
+
 export interface StartingPoint {
 	key: string;
 	name: string;

@@ -49,8 +49,11 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			 UNION ALL
 			 SELECT 'tour', tour.id, tour.title, tour.updated_at, member.name, '' FROM tour LEFT JOIN member ON member.id = tour.submitted_by
 			 WHERE tour.collection_id = ? AND tour.status = 'review'
+			 UNION ALL
+			 SELECT 'exhibit', exhibit.id, exhibit.title, exhibit.updated_at, member.name, '' FROM exhibit LEFT JOIN member ON member.id = exhibit.submitted_by
+			 WHERE exhibit.collection_id = ? AND exhibit.status = 'review'
 			 ORDER BY 4`,
-			[active.id, active.id, active.id]
+			[active.id, active.id, active.id, active.id]
 		)
 	]);
 	const tabs = ['review', 'deposits', 'requests', 'drafts'] as const;

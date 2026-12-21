@@ -1,6 +1,7 @@
 import { entityClause } from '#lib/server/access.ts';
 import { collectionBySlug, readFeatures } from '#lib/server/collections.ts';
 import { all, one } from '#lib/server/db.ts';
+import { listExhibits } from '#lib/server/exhibits.ts';
 import { countItems, facets, listItems } from '#lib/server/items.ts';
 import type { PageServerLoad } from './$types';
 
@@ -21,7 +22,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const storyAccess = entityClause(viewer, 'story');
 	const placeAccess = entityClause(viewer, 'place');
 	const tourAccess = entityClause(viewer, 'tour');
-	const [items, total, choices, stories, places, tours] = await Promise.all([
+	const [items, total, choices, stories, places, tours, exhibits] = await Promise.all([
 		listItems(db, viewer, {
 			collectionId: collection.id,
 			kind,
@@ -52,7 +53,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					collection.id,
 					...tourAccess.params
 				])
-			: null
+			: null,
+		listExhibits(db, viewer, collection, { published: true, limit: 3 })
 	]);
 
 	return {
@@ -70,6 +72,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		filters: { kind: kind ?? '', subject: subject ?? '', decade: decadeStart ? String(decadeStart) : '' },
 		choices,
 		stories,
+		exhibits,
 		places: places?.n ?? 0,
 		tours: tours?.n ?? 0
 	};
