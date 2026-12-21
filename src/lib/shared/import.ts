@@ -9,13 +9,14 @@ import { KINDS, RIGHTS } from './vocab.ts';
 
 /** The most rows one sheet may bring in. Its file names are kept with the import, in one database value. */
 export const MOST_ROWS = 10_000;
-export const MOST_NEW_FIELDS = 60;
-export const FIELD_LIMIT = 10_000;
+/** How many fields of its own a collection may have, and how long each value may be. Settings and the item page use the same limits. */
+export const MOST_FIELDS = 40;
+export const FIELD_LIMIT = 2000;
 export const MOST_SUBJECTS = 30;
 
 /** Item columns a sheet can fill, with the same limits as the form on the item page. */
 export const LIMITS = {
-	local_id: 120,
+	local_id: 100,
 	title: 300,
 	title_as_found: 300,
 	kind: 40,
@@ -23,7 +24,7 @@ export const LIMITS = {
 	creator: 300,
 	summary: 500,
 	description: 20000,
-	series: 200,
+	series: 300,
 	place: 300,
 	publisher: 300,
 	language: 20,
@@ -247,27 +248,37 @@ export function matchRights(words: string): string | null {
 	return RIGHTS.find(([code, label]) => simple(code) === text || simple(label) === text)?.[0] ?? OFFICIAL[text] ?? null;
 }
 
-const KIND_WORDS: [RegExp, string][] = [
-	[/\b(oral histor\w*|interviews?)\b/, 'oral-history'],
-	[/\b(photo\w*|negatives?|slides?|daguerreotypes?|tintypes?|ambrotypes?|cabinet cards?|cartes? de visite|snapshots?)\b/, 'photograph'],
-	[/\b(letters?|correspondence|telegrams?|postcards?)\b/, 'letter'],
-	[/\b(maps?|plans?|plats?|atlas(es)?)\b/, 'map'],
-	[/\b(thes[ei]s|dissertations?)\b/, 'thesis'],
-	[/\b(articles?|clippings?|newspapers?|magazines?)\b/, 'article'],
-	[/\b(books?|pamphlets?|yearbooks?)\b/, 'book'],
-	[/\breports?\b/, 'report'],
-	[/\b(audio|sound|cassettes?|reel to reel|phonograph)\b/, 'audio'],
-	[/\b(video\w*|films?|vhs|moving images?|motion pictures?)\b/, 'video'],
-	[/\b(certificates?|deeds?|census|ledgers?|minutes|permits?)\b/, 'record'],
-	[/\b(documents?|manuscripts?|papers?|programs?|text)\b/, 'document'],
-	[/\b(objects?|artifacts?|artefacts?|textiles?|quilts?|tools?|furniture|clothing|jewelry|sculptures?|paintings?|ceramics?|pottery)\b/, 'object']
+/** The first kind in each list that this version of Storywell has. */
+const KIND_WORDS: [RegExp, string[]][] = [
+	[/\b(oral histor\w*|interviews?)\b/, ['oral-history']],
+	[/\b(contact sheets?|proof sheets?)\b/, ['contact-sheet', 'photograph']],
+	[/\b(negatives?|photographic negatives?)\b/, ['print', 'photograph']],
+	[/\b(albums?|scrapbooks?)\b/, ['album', 'book']],
+	[/\b(photo\w*|slides?|daguerreotypes?|tintypes?|ambrotypes?|cabinet cards?|cartes? de visite|snapshots?)\b/, ['photograph']],
+	[/\b(letters?|correspondence|telegrams?|postcards?)\b/, ['letter']],
+	[/\b(maps?|plans?|plats?|atlas(es)?)\b/, ['map']],
+	[/\b(thes[ei]s|dissertations?)\b/, ['thesis']],
+	[/\b(clippings?|newspapers?)\b/, ['newspaper', 'article']],
+	[/\b(articles?|magazines?)\b/, ['article']],
+	[/\b(posters?|flyers?|broadsides?)\b/, ['poster', 'document']],
+	[/\b(books?|pamphlets?|yearbooks?)\b/, ['book']],
+	[/\breports?\b/, ['report']],
+	[/\b(sheet music|music)\b/, ['music', 'audio']],
+	[/\b(audio|sound|cassettes?|reel to reel|phonograph)\b/, ['audio']],
+	[/\b(video\w*|films?|vhs|moving images?|motion pictures?)\b/, ['video']],
+	[/\b(certificates?|deeds?|census|ledgers?|minutes|permits?)\b/, ['record']],
+	[/\b(paintings?|sculptures?|drawings?|lithographs?|etchings?|artworks?|engravings?)\b/, ['artwork', 'object']],
+	[/\b(textiles?|quilts?|clothing|dress(es)?|uniforms?|hats?|shoes?|costumes?)\b/, ['textile', 'object']],
+	[/\b(documents?|manuscripts?|papers?|programs?|text)\b/, ['document']],
+	[/\b(objects?|artifacts?|artefacts?|tools?|furniture|jewelry|ceramics?|pottery)\b/, ['object']]
 ];
 
 export function matchKind(words: string): { kind: string | null; exact: boolean } {
 	const text = simple(words);
 	const exact = KINDS.find(([key, label]) => simple(key) === text || simple(label) === text || `${simple(label)}s` === text);
 	if (exact) return { kind: exact[0], exact: true };
-	return { kind: KIND_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? null, exact: false };
+	const candidates = KIND_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? [];
+	return { kind: candidates.find((kind) => KINDS.some(([key]) => key === kind)) ?? null, exact: false };
 }
 
 const LANGUAGES: Record<string, string> = {
@@ -555,4 +566,4 @@ export function toSent(rows: PlanRow[], importId: string, fieldIds: Record<numbe
 	});
 }
 
-export const fieldKey = (label: string) => simple(label).replace(/ /g, '-').slice(0, 60) || 'field';
+export const fieldKey = (label: string) => simple(label).replace(/ /g, '_').slice(0, 40) || 'field';

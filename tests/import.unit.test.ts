@@ -129,9 +129,9 @@ function planFor(text: string, choices = {}, known: Parameters<typeof buildPlan>
 
 test('plan: words that have no home are kept, and said', () => {
 	const long = 'x'.repeat(400);
-	const { plan } = planFor(`Object ID,Title,Type,Date,Rights,Artist,Subjects\n1,Star quilt,Quilt,the old days,Ask the family,${long},"Quilts; Moss, Ada"\n2,,,1893,In Copyright,,`);
+	const { plan } = planFor(`Object ID,Title,Type,Date,Rights,Artist,Subjects\n1,Star chair,Chair,the old days,Ask the family,${long},"Quilts; Moss, Ada"\n2,,,1893,In Copyright,,`);
 	const [first, second] = plan.add;
-	assert.deepEqual([first.values.kind, first.subjects], ['object', ['Quilts', 'Moss, Ada', 'Quilt']]);
+	assert.deepEqual([first.values.kind, first.subjects], ['object', ['Quilts', 'Moss, Ada', 'Chair']]);
 	assert.deepEqual(plan.badDates, [{ text: 'the old days', rows: 1 }]);
 	assert.equal(first.values.date_text, 'the old days');
 	assert.deepEqual([first.values.rights, first.values.rights_note], [undefined, 'Ask the family']);

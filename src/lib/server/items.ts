@@ -2,6 +2,7 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
+import { recordRows } from './record-search.ts';
 
 export interface ItemRow {
 	id: string;
@@ -240,47 +241,14 @@ export async function setSubjects(db: D1Database, itemId: string, subjects: stri
 
 /**
  * Rebuilds the search rows for one item. Record fields are one row, protected
- * by record access. Each page of text is another, protected by file access.
+ * by record access, and private fields another, for the Desk only. Each page of text is another, protected by file access.
  * Withdrawn items leave the index entirely.
  */
 export async function reindexItem(db: D1Database, itemId: string) {
 	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [itemId]);
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
-		const subjects = await all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ?', [itemId]);
-		// Only fields that visitors may see. A private one, such as a shelf, must not turn up in a search.
-		const own = await all<{ value: string }>(
-			db,
-			`SELECT item_field.value FROM item_field JOIN field ON field.id = item_field.field_id
-			 WHERE item_field.item_id = ? AND field.shown = 1 ORDER BY field.sort, field.id`,
-			[itemId]
-		);
-		// A change here belongs in RECORD_WORDS in imports.ts too, which does the same for many items at once.
-		const body = [
-			item.title_as_found,
-			item.summary,
-			item.description,
-			item.creator,
-			item.publisher,
-			item.place,
-			item.source,
-			item.date_text,
-			item.accession,
-			item.local_id,
-			item.series,
-			item.alt_text,
-			...own.map((field) => field.value),
-			...subjects.map((s) => s.subject)
-		]
-			.filter(Boolean)
-			.join('\n');
-		statements.push(
-			stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, NULL, 'record', ?, ?)", [
-				itemId,
-				item.title,
-				body
-			])
-		);
+		statements.push(...recordRows(db, 'item.id = ?', [itemId]));
 		const passages = await all<{ page: number; body: string }>(
 			db,
 			'SELECT page, body FROM passage WHERE item_id = ? ORDER BY page',
