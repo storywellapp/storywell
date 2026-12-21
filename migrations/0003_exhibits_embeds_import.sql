@@ -87,6 +87,10 @@ CREATE TABLE field (
   -- 1 shows on the public item page. 0 is for stewards only, such as Shelf or Value.
   shown         INTEGER NOT NULL DEFAULT 0,
   sort          INTEGER NOT NULL DEFAULT 0,
+  -- The steward who asked for a private field to be shown. It stays private
+  -- until a second steward agrees.
+  asked_by      TEXT REFERENCES member(id) ON DELETE SET NULL,
+  asked_at      INTEGER,
   UNIQUE (collection_id, key)
 );
 

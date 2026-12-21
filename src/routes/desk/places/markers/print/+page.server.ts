@@ -1,11 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import { all } from '#lib/server/db.ts';
 import { qrPath } from '#lib/server/qr.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) redirect(303, '/desk');
+	await requireFeature(locals.db, active.id, 'places');
 	const markers = await all<{ code: string; label: string; target_type: string; name: string | null }>(
 		locals.db,
 		`SELECT marker.code, marker.label, marker.target_type,

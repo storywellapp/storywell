@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { newId, one, sha256Hex, stmt } from './db.ts';
 import { DEFAULT_AGREEMENT } from '../shared/agreement.ts';
+import { startingPoint } from '../shared/starting-points.ts';
 
 export interface CollectionRow {
 	id: string;
@@ -52,17 +53,29 @@ export function prefixFrom(title: string): string {
 /** Statements that create a collection, its first agreement, and its first steward. */
 export async function createCollectionStatements(
 	db: D1Database,
-	options: { title: string; summary?: string; prefix?: string; stewardId: string | null; createdBy: string | null }
+	options: {
+		title: string;
+		summary?: string;
+		prefix?: string;
+		stewardId: string | null;
+		createdBy: string | null;
+		/** What is being kept. See src/lib/shared/starting-points.ts. */
+		kind?: string;
+		/** False only when one person was asked, and chose to publish alone. */
+		secondReview?: boolean;
+	}
 ) {
 	const id = newId();
 	const now = Date.now();
 	const prefix = options.prefix || prefixFrom(options.title);
 	const slug = slugify(options.title) || id;
+	const start = startingPoint(options.kind);
+	const alone = start.mayPublishAlone && options.secondReview === false;
 	const statements = [
 		stmt(
 			db,
-			`INSERT INTO collection (id, slug, prefix, title, summary, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			[id, slug, prefix, options.title, options.summary ?? '', now]
+			`INSERT INTO collection (id, slug, prefix, title, summary, kind, features, second_review, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			[id, slug, prefix, options.title, options.summary ?? '', start.key, JSON.stringify(start.features), alone ? 0 : 1, now]
 		),
 		stmt(
 			db,
@@ -80,7 +93,7 @@ export async function createCollectionStatements(
 			])
 		);
 	}
-	return { id, slug, prefix, statements };
+	return { id, slug, prefix, kind: start.key, alone, statements };
 }
 
 export async function collectionBySlug(db: D1Database, slug: string): Promise<CollectionRow> {

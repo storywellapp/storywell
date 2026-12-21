@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import CollectionList from '#lib/components/CollectionList.svelte';
 	import Wall from '#lib/components/Wall.svelte';
 
 	let { data }: PageProps = $props();
@@ -16,6 +17,9 @@
 		{#if data.site.tagline}<p class="lede">{data.site.tagline}</p>{/if}
 	</section>
 
+	{#if data.list}
+		<CollectionList list={data.list} />
+	{:else}
 	{#each data.sections as section (section.id)}
 		<section class="collection">
 			<div class="spread head">
@@ -34,6 +38,7 @@
 	{:else}
 		<p class="muted">Nothing has been published yet.</p>
 	{/each}
+	{/if}
 </div>
 
 <style>

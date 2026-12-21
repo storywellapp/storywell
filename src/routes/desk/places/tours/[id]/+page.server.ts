@@ -3,6 +3,7 @@ import { isSteward, type Access } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, placeholders, run, stmt } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { TourRow } from '#lib/server/places.ts';
 import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { storySlug } from '#lib/server/stories.ts';
@@ -12,6 +13,7 @@ async function loadTour(event: RequestEvent) {
 	const viewer = requireMember(event);
 	const tour = await one<TourRow>(event.locals.db, 'SELECT * FROM tour WHERE id = ?', [event.params.id!]);
 	if (!tour || !isSteward(viewer, tour.collection_id)) error(404, 'We could not find that.');
+	await requireFeature(event.locals.db, tour.collection_id, 'places');
 	return { viewer, tour };
 }
 

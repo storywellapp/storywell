@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { all, one, run } from '#lib/server/db.ts';
 import { gettingStarted } from '#lib/server/guide.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
+import { featureOn } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
@@ -42,15 +43,18 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		all<{ kind: string; id: string; title: string; updated_at: number; submitter: string | null; collection_slug: string }>(
 			db,
 			`SELECT 'story' AS kind, story.id, story.title, story.updated_at, member.name AS submitter, '' AS collection_slug
-			 FROM story LEFT JOIN member ON member.id = story.submitted_by WHERE story.collection_id = ? AND story.status = 'review'
+			 FROM story LEFT JOIN member ON member.id = story.submitted_by WHERE story.collection_id = ? AND story.status = 'review' AND ${featureOn('story', 'stories')}
 			 UNION ALL
 			 SELECT 'place', place.id, place.name, place.updated_at, member.name, '' FROM place LEFT JOIN member ON member.id = place.submitted_by
-			 WHERE place.collection_id = ? AND place.status = 'review'
+			 WHERE place.collection_id = ? AND place.status = 'review' AND ${featureOn('place', 'places')}
 			 UNION ALL
 			 SELECT 'tour', tour.id, tour.title, tour.updated_at, member.name, '' FROM tour LEFT JOIN member ON member.id = tour.submitted_by
-			 WHERE tour.collection_id = ? AND tour.status = 'review'
+			 WHERE tour.collection_id = ? AND tour.status = 'review' AND ${featureOn('tour', 'places')}
+			 UNION ALL
+			 SELECT 'field', field.id, field.label, field.asked_at, member.name, '' FROM field LEFT JOIN member ON member.id = field.asked_by
+			 WHERE field.collection_id = ? AND field.asked_at IS NOT NULL
 			 ORDER BY 4`,
-			[active.id, active.id, active.id]
+			[active.id, active.id, active.id, active.id]
 		)
 	]);
 	const tabs = ['review', 'deposits', 'requests', 'drafts'] as const;
