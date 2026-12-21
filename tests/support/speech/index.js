@@ -24,7 +24,7 @@ export default class Speech extends WorkerEntrypoint {
 		return {
 			transcription_info: { language: input.language ?? 'en', duration: seconds },
 			text: 'We lived on MACHINEWORD Row. It was cold.',
-			segments: [say('We lived on MACHINEWORD Row.', 0, seconds / 2), say(`It was cold for ${Math.round(seconds)} winters.`, seconds / 2, seconds)]
+			segments: [say('We lived on MACHINEWORD Row.', 0, 4), say(`It was cold for ${Math.round(seconds)} winters.`, seconds / 2, seconds / 2 + 4)]
 		};
 	}
 
