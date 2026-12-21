@@ -96,10 +96,10 @@ const START = 47;
 const END = 109.5;
 const song = record('', 'Swing Low, Sweet Chariot', {
 	kind: 'audio',
-	creator: 'Fisk University Jubilee Quartet',
+	creator: 'Fisk University Jubilee Singers',
 	date_text: '1909',
 	date_sort: 19090101,
-	credit: 'Victor Talking Machine Company. Out of copyright.',
+	credit: 'Library of Congress, National Jukebox. Out of copyright.',
 	image: null,
 	media: {
 		id: 'fisk-swing-low-1909',
@@ -143,12 +143,12 @@ export function sample(look: Look = 'light'): ShownExhibit {
 				body: 'Thomas E. Askew ran a studio in his home. Many of the portraits in the albums are now credited to him, although the albums themselves did not name him.',
 				cover: null
 			},
-			{ kind: 'item', layout: 'wide', title: '', body: '', item: entry(ensemble, 'The group sat for Askew in his own studio. The painted backdrop also appears in portraits of his children.') },
+			{ kind: 'item', layout: 'wide', title: '', body: '', item: entry(ensemble, 'The group sat for Askew in his home studio. His twin sons are among the players.') },
 			{
 				kind: 'text',
 				layout: 'column',
 				title: 'Finding the names',
-				body: 'For most of a century these pictures were shown without a photographer. Researchers matched **backdrops, chairs and curtains** across the albums to show which were made in one room.\n\nThe work continues. If you recognize someone, the full record of each picture has a way to say so.'
+				body: 'The albums did not say who made each picture. The credits here follow **later research**, which is recorded in the Library of Congress catalog.\n\nMany of the people have no name in the record yet. If you recognize someone, the full record of each picture has a way to say so.'
 			},
 			{
 				kind: 'gallery',
@@ -161,10 +161,10 @@ export function sample(look: Look = 'light'): ShownExhibit {
 				kind: 'item',
 				layout: 'beside-left',
 				title: 'A carriage and its owners',
-				body: 'David Tobias Howard was an undertaker. He sits here with his mother and his wife, outside a house shaded by large trees.\n\nPictures of property were chosen with care. They answered a claim, common at the time, that Black Georgians owned nothing.',
+				body: 'David Tobias Howard was an undertaker. He sits here with his mother and his wife. A house shaded by large trees stands behind them.\n\nPictures like this one sat beside drawings that counted land, houses and furniture owned by Black Georgians.',
 				item: entry(carriage)
 			},
-			{ kind: 'section', anchor: 'the-drawings', layout: 'cover', title: 'Drawn by hand, in color', body: 'Du Bois and his students drew more than sixty sheets in ink and watercolor. They turned census tables into shapes that could be read from across a room.', cover: property },
+			{ kind: 'section', anchor: 'the-drawings', layout: 'cover', title: 'Drawn by hand, in color', body: 'Du Bois and his students drew about sixty sheets in ink and watercolor. They turned census tables into shapes that could be read from across a room.', cover: property },
 			{
 				kind: 'gallery',
 				layout: 'strip',
@@ -193,7 +193,7 @@ export function sample(look: Look = 'light'): ShownExhibit {
 				start: START,
 				end: END
 			},
-			{ kind: 'quote', layout: 'column', body: 'I looked over Jordan and what did I see, coming for to carry me home.', attribution: 'Fisk University Jubilee Quartet', item: song, start: 97 },
+			{ kind: 'quote', layout: 'column', body: 'I looked over Jordan and what did I see, coming for to carry me home.', attribution: 'Fisk University Jubilee Singers', item: song, start: 97 },
 			{ kind: 'section', anchor: 'where-and-when', layout: 'plain', title: 'Where and when', body: '', cover: null },
 			{
 				kind: 'map',
@@ -201,9 +201,9 @@ export function sample(look: Look = 'light'): ShownExhibit {
 				title: '',
 				body: '',
 				places: [
-					entry({ id: 'university', name: 'Atlanta University', summary: 'The steps in several of the photographs are here.', point: { lat: 33.7553, lng: -84.4073, approximate: false } }),
-					entry({ id: 'church', name: 'First Congregational Church', summary: 'Reverend Proctor’s church.', point: { lat: 33.7569, lng: -84.3829, approximate: false } }, 'The present building is from 1908, after the photograph.'),
-					entry({ id: 'summit', name: 'Summit Avenue', summary: 'Askew’s home and studio.', point: { lat: 33.76, lng: -84.37, approximate: true } }),
+					entry({ id: 'university', name: 'Atlanta University', summary: 'Several of the photographs were made on steps at the university.', point: { lat: 33.75438, lng: -84.40871, approximate: false } }),
+					entry({ id: 'church', name: 'First Congregational Church', summary: 'Reverend Proctor’s church.', point: { lat: 33.75733, lng: -84.38398, approximate: false } }, 'The present building is from 1908, after the photograph.'),
+					entry({ id: 'summit', name: 'Summit Avenue', summary: 'Askew’s home and studio.', point: { lat: 33.77, lng: -84.38, approximate: true } }),
 					entry({ id: 'howard', name: 'The Howard family home', summary: 'The house behind the carriage.', point: null })
 				]
 			},
