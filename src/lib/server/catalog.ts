@@ -1,5 +1,6 @@
 import { all, one } from './db.ts';
-import { kindLabel, rightsLabel, rightsUri } from '../shared/vocab.ts';
+import { dcmiType, kindLabel, rightsLabel, rightsUri } from '../shared/vocab.ts';
+import type { OwnFact } from './fields.ts';
 
 /** Only fully public, published records ever appear in machine-readable feeds. */
 export const PUBLIC_RECORD = `item.status = 'published' AND item.record_access = 'public'`;
@@ -17,6 +18,8 @@ export interface CatalogRow {
 	place: string;
 	source: string;
 	rights: string;
+	local_id: string;
+	series: string;
 	updated_at: number;
 	status: string;
 	slug: string;
@@ -24,7 +27,7 @@ export interface CatalogRow {
 }
 
 const COLUMNS = `item.id, item.accession, item.title, item.summary, item.creator, item.publisher, item.date_text,
-	item.kind, item.language, item.place, item.source, item.rights, item.updated_at, item.status,
+	item.kind, item.language, item.place, item.source, item.rights, item.local_id, item.series, item.updated_at, item.status,
 	collection.slug, collection.title AS collection_title`;
 
 export function publicRecords(db: D1Database, collectionId: string) {
@@ -54,8 +57,13 @@ const csvCell = (value: string) => {
 	return `"${safe.replaceAll('"', '""')}"`;
 };
 
-export function toCsv(rows: CatalogRow[], origin: string): string {
-	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url'];
+/** `own` holds an organization's own fields. It must come from `publicFieldsOf`. */
+export function toCsv(
+	rows: CatalogRow[],
+	origin: string,
+	own: { columns: { key: string; label: string }[]; byItem: Map<string, OwnFact[]> } = { columns: [], byItem: new Map() }
+): string {
+	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url', 'object_number', 'series', ...own.columns.map((column) => column.label)];
 	const lines = rows.map((row) =>
 		[
 			row.accession,
@@ -69,15 +77,19 @@ export function toCsv(rows: CatalogRow[], origin: string): string {
 			row.place,
 			row.source,
 			rightsLabel(row.rights),
-			`${origin}/i/${row.accession}`
+			`${origin}/i/${row.accession}`,
+			row.local_id,
+			row.series,
+			...own.columns.map((column) => own.byItem.get(row.id)?.find((fact) => fact.key === column.key)?.value ?? '')
 		]
 			.map(csvCell)
 			.join(',')
 	);
-	return [head.join(','), ...lines].join('\n') + '\n';
+	return [head.map((name) => (/^[a-z_]+$/.test(name) ? name : csvCell(name))).join(','), ...lines].join('\n') + '\n';
 }
 
-export function dublinCore(row: CatalogRow, subjects: string[], origin: string): string {
+/** `own` must come from `publicFields`, which never returns a private field. */
+export function dublinCore(row: CatalogRow, subjects: string[], origin: string, own: OwnFact[] = []): string {
 	const field = (name: string, value: string) => (value ? `<dc:${name}>${xml(value)}</dc:${name}>` : '');
 	return [
 		'<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ http://www.openarchives.org/OAI/2.0/oai_dc.xsd">',
@@ -85,10 +97,17 @@ export function dublinCore(row: CatalogRow, subjects: string[], origin: string):
 		field('creator', row.creator),
 		...subjects.map((subject) => field('subject', subject)),
 		field('description', row.summary),
+		// Dublin Core has a place for the first two. The rest keep their own names.
+		...own.map((fact) =>
+			['medium', 'dimensions'].includes(fact.key) ? field('format', fact.value) : field('description', `${fact.label}: ${fact.value}`)
+		),
 		field('publisher', row.publisher),
 		field('date', row.date_text),
 		field('type', kindLabel(row.kind)),
+		field('type', dcmiType(row.kind) ?? ''),
 		field('identifier', `${origin}/i/${row.accession}`),
+		field('identifier', row.local_id),
+		field('relation', row.series),
 		field('source', row.source),
 		field('language', row.language),
 		field('coverage', row.place),

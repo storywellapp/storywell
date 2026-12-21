@@ -1,5 +1,6 @@
 import { canOpenFiles, canSeeEntity, canSeeRecord, loadItemCircles, type Access, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, stmt } from './db.ts';
+import { featureOn } from './features.ts';
 import type { ItemRow } from './items.ts';
 import { shownPoint } from '../shared/geo.ts';
 
@@ -160,7 +161,7 @@ export async function placeFor(db: D1Database, viewer: Viewer, placeId: string |
 		access: Access;
 		circle_id: string | null;
 		status: string;
-	}>(db, 'SELECT * FROM place WHERE id = ?', [placeId]);
+	}>(db, `SELECT * FROM place WHERE id = ? AND ${featureOn('place', 'places')}`, [placeId]);
 	if (!place || !canSeeEntity(viewer, place)) return null;
 	return { id: place.id, name: place.name, summary: place.summary, point: shownPoint(place.precision, place.lat, place.lng) };
 }
