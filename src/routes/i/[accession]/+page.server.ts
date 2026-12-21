@@ -5,6 +5,7 @@ import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
+import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
@@ -42,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (!canSeeRecord(viewer, item, circles)) error(404, 'We could not find that.');
 	const canOpen = canOpenFiles(viewer, item, circles);
 
-	const collection = await one<{ slug: string; title: string }>(db, 'SELECT slug, title FROM collection WHERE id = ?', [
+	const collection = await one<{ slug: string; title: string; embed_sites: string }>(db, 'SELECT slug, title, embed_sites FROM collection WHERE id = ?', [
 		item.collection_id
 	]);
 
@@ -112,7 +113,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	return {
 		item: shown,
-		collection,
+		collection: collection && { slug: collection.slug, title: collection.title },
+		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
 		canOpen,
 		steward,

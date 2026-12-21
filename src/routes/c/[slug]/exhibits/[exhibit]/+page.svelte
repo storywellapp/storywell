@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import ExhibitPage from '#lib/components/ExhibitPage.svelte';
 
 	let { data }: PageProps = $props();
@@ -17,6 +18,8 @@
 		<meta property="og:site_name" content={exhibit.archive} />
 	{:else}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+
+<EmbedDiscovery on={data.shareable} />
 
 {#if data.editId}
 	<div class="page">

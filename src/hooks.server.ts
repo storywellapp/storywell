@@ -15,9 +15,12 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	// A narrator's link is a key, so it is never sent anywhere, even to this site.
 	headers.set('Referrer-Policy', url.pathname.startsWith('/narrator/') ? 'no-referrer' : 'same-origin');
 	if (url.pathname.startsWith('/narrator/')) headers.set('Cache-Control', 'private, no-store');
-	headers.set('X-Frame-Options', 'DENY');
+	// Showing on other websites. Those routes check the website first and then open
+	// one answer at a time. The framed version is held by its frame-ancestors rule.
+	const elsewhere = url.pathname.startsWith('/embed/');
+	if (!(url.pathname === '/embed/frame' && headers.has('Content-Security-Policy'))) headers.set('X-Frame-Options', 'DENY');
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-	headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+	if (!(elsewhere && headers.has('Cross-Origin-Resource-Policy'))) headers.set('Cross-Origin-Resource-Policy', 'same-origin');
 	headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), browsing-topics=()');
 	if (url.protocol === 'https:') {
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -50,7 +53,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, '/setup');
 	}
 
-	const session = await readSession(db, cookies.get(sessionCookieName(url)));
+	// Other websites are only ever shown what a visitor sees, so nobody is signed in there.
+	const session = url.pathname.startsWith('/embed/') ? null : await readSession(db, cookies.get(sessionCookieName(url)));
 	if (session) {
 		const viewer = await loadViewer(db, session.memberId);
 		if (viewer) {
