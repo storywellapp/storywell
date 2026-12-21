@@ -1,0 +1,708 @@
+[
+	{
+		"slug": "chart-city-and-rural-population",
+		"title": "City and rural population, 1890",
+		"title_as_found": "[The Georgia Negro] City and rural population. 1890.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A hand-drawn chart showing how many Black Georgians lived in cities, towns and the countryside in 1890. The chart gives 78,139 in cities of over 10,000 people and 734,952 in the country and villages, drawn as a long red spiral.",
+		"alt": "A hand-drawn chart. A short green bar joins a blue and a yellow line, then a long red line that winds into a tight spiral.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650430/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 11",
+		"reproduction_number": "LC-DIG-ppmsca-33873",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Population"
+		],
+		"files": [
+			{
+				"name": "chart-city-and-rural-population.jpg",
+				"width": 1432,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "summit-avenue-ensemble",
+		"title": "Summit Avenue Ensemble, Atlanta",
+		"title_as_found": "[Summit Avenue Ensemble, Atlanta, Georgia]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Six young men with their instruments in the photographer's home studio on Summit Avenue, Atlanta. From left: the photographer's twin sons Clarence and Norman Askew, son Arthur Askew, neighbor Jake Sansome, and sons Robert and Walter Askew.",
+		"alt": "Six young men in dark suits with flowers in their lapels pose in a studio with a cello, a violin and plucked instruments.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472449/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 356",
+		"reproduction_number": "LC-DIG-ppmsca-08772",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Music",
+			"Portraits"
+		],
+		"files": [
+			{
+				"name": "summit-avenue-ensemble.jpg",
+				"width": 1800,
+				"height": 1464
+			}
+		]
+	},
+	{
+		"slug": "chart-taxable-property",
+		"title": "Value of all taxable property owned by Black Georgians",
+		"title_as_found": "[The Georgia Negro] Assessed valuation of all taxable property owned by Georgia Negroes.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A chart of ringed circles showing the assessed value of all taxable property owned by Black Georgians. The center is marked $5,393,885 for 1875, and the outermost ring is 1899.",
+		"alt": "A hand-drawn chart of rings, black at the center, then blue, yellow and red, each ring larger than the last.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650442/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 22",
+		"reproduction_number": "LC-DIG-ppmsca-33884",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Land and property"
+		],
+		"files": [
+			{
+				"name": "chart-taxable-property.jpg",
+				"width": 1437,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "nine-women-atlanta-university",
+		"title": "Nine women on the steps at Atlanta University",
+		"title_as_found": "[Nine African American women, full-length portrait, seated on steps of a building at Atlanta University, Georgia]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Nine women seated on the steps of a building at Atlanta University. The catalog record does not name them.",
+		"alt": "Nine women in long dark skirts sit in two rows on wide stone steps in front of a wooden door.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/95507098/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 341",
+		"reproduction_number": "LC-DIG-ppmsca-08757",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Atlanta University"
+		],
+		"files": [
+			{
+				"name": "nine-women-atlanta-university.jpg",
+				"width": 1800,
+				"height": 1524
+			}
+		]
+	},
+	{
+		"slug": "du-bois-article-1900",
+		"title": "“The American Negro at Paris,” an article by W. E. B. Du Bois",
+		"title_as_found": "The American Negro at Paris",
+		"kind": "article",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "November 1900",
+		"date_sort": 19001101,
+		"description": "Two of the three pages of an article Du Bois wrote about the exhibit while the exposition was still open. It includes a photograph of the display and, in a footnote, the awards it received.",
+		"alt": "A magazine page of two columns around a photograph of a corner display: framed charts and portraits on a dark wall, charts on hinged panels, and shelves of books.",
+		"source": "The American Monthly Review of Reviews, volume 22, number 130, pages 576 and 577",
+		"held_by": "Internet Archive, digitized from microfilm",
+		"source_url": "https://archive.org/details/sim_review-of-reviews-us_1900-11_22_130/page/n65/mode/1up",
+		"rights": "Published in the United States in 1900 and out of copyright.",
+		"rights_code": "NoC-US",
+		"call_number": "Vol. 22, no. 130, pp. 576–577",
+		"reproduction_number": "",
+		"series": "In print",
+		"subjects": [
+			"Paris Exposition, 1900"
+		],
+		"files": [
+			{
+				"name": "du-bois-article-1900-p576.jpg",
+				"width": 1305,
+				"height": 1800,
+				"text": "576 THE AMERICAN MONTHLY REVIEW OF REVIEWS.\n\nof factory inspectors and typical industrial plants. All these exhibits, are, unfortunately, rather fragmentary, and do scant justice to the wonderful social and economic development of America.\n\nIn the right-hand corner, however, as one enters, is an exhibit which, more than most others in the building, is sociological in the larger sense of the term—that is, is an attempt to give, in as systematic and compact a form as possible, the history and present condition of a large group of human beings. This is the exhibit of American Negroes, planned and executed by Negroes, and collected and installed under the direction of a Negro special agent, Mr. Thomas J. Calloway.\n\nIn this exhibit there are, of course, the usual paraphernalia for catching the eye—photographs, models, industrial work, and pictures. But it does not stop here; beneath all this is a carefully thought-out plan, according to which the exhibitors have tried to show:\n\n(a) The history of the American Negro.\n(b) His present condition.\n(c) His education.\n(d) His literature.\n\n[Caption to the photograph:] EXHIBIT OF AMERICAN NEGROES AT THE PARIS EXPOSITION.\n\nThe history of the Negro is illustrated by charts and photographs; there is, for instance, a series of striking models of the progress of the colored people, beginning with the homeless freedman and ending with the modern brick schoolhouse and its teachers. There are charts of the increase of Negro population, the routes of the African slave-trade, the progress of emancipation, and the decreasing illiteracy. There are pictures of the old cabins, and, in three great manuscript volumes, the complete black code of Georgia, from colonial times to the end of the nineteenth century. Not the least interesting contribution to history is the case given to Negro medal-of-honor men in the army and navy—from the man who “seized the colors after two color-bearers had been shot down and bore them nobly through the fight” to the black men in the Spanish War who “voluntarily went ashore in the face of the enemy and aided in the rescue of their wounded comrades.” It was a Massachusetts lawyer who replied to the Patent-Office inquiry, “I never knew a negro to invent anything but lies;” and yet here is a record of 350 patents granted to black men since 1834.\n\nThe bulk of the exhibit, is naturally, an attempt to picture present conditions. Thirty-two charts, 500 photographs, and numerous maps and plans form the basis of this exhibit. The charts are in two sets, one illustrating conditions in the entire United States and the other conditions in the typical State of Georgia. At a glance one can see the successive steps by which the 220,000 negroes of 1750 had increased to"
+			},
+			{
+				"name": "du-bois-article-1900-p577.jpg",
+				"width": 1327,
+				"height": 1800,
+				"text": "THE AMERICAN NEGRO AT PARIS. 577\n\n7,500,000 in 1890; their distribution throughout the different States; a comparison of the size of the Negro population with European countries bringing out the striking fact that there are nearly half as many Negroes in the United States as Spaniards in Spain. The striking movement by which the 4 1/5 per cent. of Negroes living in the cities in 1860 has increased to 12 per cent. in 1890 is shown, as is also the fact that recognized mulattoes have increased 50 per cent. in 30 years, even in the defective census returns. Twenty per cent. of the Negroes are shown to be home-owners, 60 per cent. of their children are in school, and their illiteracy is less than that of Russia, and only equal to that of Hungary.\n\nIt was a good idea to supplement these very general figures with a minute social study in a typical Southern State. It would hardly be suggested, in the light of recent history, that conditions in the State of Georgia are such as to give a rose-colored picture of the Negro; and yet Georgia, having the largest Negro population, is an excellent field of study. Here again we have statistics: the increase of the black population in a century from 30,000 to 860,000, the huddling in the Black Belt for self-protection since the war, and a comparison of the age distribution with France showing the wonderful reproductive powers of the blacks. The school enrollment has increased from 10,000 in 1870 to 180,000 in 1897, and the Negroes are distributed among the occupations as follows:\n\nIn agriculture, 62 per cent.; in domestic and personal service, 28 per cent.; in manufacturing and mechanical industries, 5 per cent.; in trade and transportation, 4 1/2 per cent.; in the professions, 1/2 per cent.\n\nThey own 1,000,000 acres of land and pay taxes on $12,000,000 worth of property—not large, but telling figures; and the charts indicate, from year to year, the struggle they have had to accumulate and hold this property. There are several volumes of photographs of typical Negro faces, which hardly square with conventional American ideas. Several maps show the peculiar distribution of the white and black inhabitants in various towns and counties.\n\nThe education of the Negro is illustrated in the work of five great institutions—Fisk, Atlanta, and Howard Universities, and Tuskegee and Hampton Institutes. The exhibit from Fisk illustrates, by photographs and examination papers, the work of secondary and higher education. Atlanta University shows her work in social study and the work of her college and normal graduates; Howard University shows the work of her professional schools, especially in medicine, theology, and law. From Hampton there is an especially excellent series of photographs illustrating the Hampton idea of “teaching by doing,” and from Tuskegee there are numerous specimens of work from the manual-training and technical departments.\n\nPerhaps the most unique and striking exhibit is that of American Negro literature. The development of Negro thought—the view of themselves which these millions of freedmen have taken—is of intense psychological and practical interest. There are many who have scarcely heard of a Negro book, much less read one; still here is a bibliography made by the Library of Congress containing 1,400 titles of works written by Negroes; 200 of these books are exhibited on the shelves. The Negroes have 150 periodicals, mostly weekly papers, many of which are exhibited here.\n\nWe have thus, it may be seen, an honest, straightforward exhibit of a small nation of people, picturing their life and development without apology or gloss, and above all made by themselves. In a way this marks an era in the history of the Negroes of America. It is no new thing for a group of people to accomplish much under the help and guidance of a stronger group; indeed, the whole Palace of Social Economy at the Paris Exposition shows how vast a system of help and guidance of this order is being carried on to-day throughout the world. When, however, the inevitable question arises, What are these guided groups doing for themselves? there is in the whole building no more encouraging answer than that given by the American negroes, who are here shown to be studying, examining, and thinking of their own progress and prospects.*\n\n* Mr. Thomas J. Calloway, the special agent of the Negro exhibit, gives the following list of awards to the exhibit, together with a note of explanation, which we print below:\n\nGrand Prix—American Negro Exhibit (on the collection as a whole): Hampton Normal and Agricultural Institute, Hampton, Va. Gold Medals—Tuskegee Normal and Industrial Institute, Tuskegee, Ala.; Howard University, Washington, D. C.; T. J. Calloway, Special Agent Negro Exhibit (as compiler); W. E. B. Du Bois, Collaborator as Compiler of Georgia Negro Exhibit. Silver Medals—Fisk University, Nashville, Tenn.; Agricultural and Mechanical College, Greensboro’, N. C.; Berea College, Berea, Ky.; Atlanta University, Atlanta, Ga.; Booker T. Washington, Monograph on Education of Negro. Bronze Medals—Roger Williams University, Nashville, Tenn.; Central Tennessee College, Nashville, Tenn.; Atlanta University, Atlanta, Ga.; Pine Bluff Normal and Industrial School, Pine Bluff, Ark. Honorable Mention—Haines Normal and Industrial Institute, Augusta, Ga.; Claflin University, Orangeburg, S. C.\n\nWhile these awards represent the appreciation of the several juries, taken together there is not the even balancing that might be wished. Some of the principal features were not installed till after the juries were disbanded. For example, the books, the models, patents, etc., fall under this lists. The awards, therefore, except in certain cases like Hampton, Tuskegee, Atlanta, etc., do not necessarily represent the strongest features of the exhibit."
+			}
+		]
+	},
+	{
+		"slug": "chart-household-furniture",
+		"title": "Value of household and kitchen furniture",
+		"title_as_found": "[The Georgia Negro] Assessed value of household and kitchen furniture owned by Georgia Negroes.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A circular bar graph of the assessed value of household and kitchen furniture owned by Black Georgians. The figures on the chart rise from $21,186 in 1875 to $1,434,975 in 1899.",
+		"alt": "A hand-drawn chart of colored bands that wind inward like a watch spring, the red one longest.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650445/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 25",
+		"reproduction_number": "LC-DIG-ppmsca-33887",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Land and property"
+		],
+		"files": [
+			{
+				"name": "chart-household-furniture.jpg",
+				"width": 1419,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "askew-daughter",
+		"title": "Daughter of Thomas E. Askew",
+		"title_as_found": "[Daughter of Thomas E. Askew, head-and-shoulders portrait, seated, right hand on cheek, with open book]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Thomas E. Askew's daughter, seated with her hand on her cheek and an open book in front of her. The catalog record does not give her name.",
+		"alt": "A girl in a ruffled dress rests her cheek on her hand over an open picture book, beside a potted plant.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/98518743/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 53",
+		"reproduction_number": "LC-USZ6-2232",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Portraits"
+		],
+		"files": [
+			{
+				"name": "askew-daughter.jpg",
+				"width": 1800,
+				"height": 1238
+			}
+		]
+	},
+	{
+		"slug": "chart-acres-of-land",
+		"title": "Acres of land owned by Black Georgians",
+		"title_as_found": "[The Georgia Negro] Acres of land owned by Negroes in Georgia.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A bar graph of the land owned by Black Georgians, one bar for each year. The first bar is marked 338,769 acres (1874) and the last 1,062,223 acres (1899).",
+		"alt": "A hand-drawn chart of red horizontal bars, one for each year, growing longer from top to bottom.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650438/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 19",
+		"reproduction_number": "LC-DIG-ppmsca-33881",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Land and property"
+		],
+		"files": [
+			{
+				"name": "chart-acres-of-land.jpg",
+				"width": 1427,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "askew-self-portrait",
+		"title": "Thomas E. Askew, self-portrait",
+		"title_as_found": "[Thomas E. Askew, self-portrait]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "The Atlanta photographer Thomas E. Askew, photographed by himself. The Library of Congress notes that he took many of the portraits and views in Du Bois's album “Types of American Negroes.”",
+		"alt": "A man with a mustache and small beard, in a dark suit and patterned bow tie, looks to the left.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472217/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 201",
+		"reproduction_number": "LC-USZ62-124795",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Portraits"
+		],
+		"files": [
+			{
+				"name": "askew-self-portrait.jpg",
+				"width": 1223,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "chart-population-by-county",
+		"title": "Black population of Georgia by county, 1870 and 1880",
+		"title_as_found": "[The Georgia Negro] Negro population of Georgia by counties.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "Two maps of Georgia, for 1870 and 1880, with each county colored by the number of Black residents.",
+		"alt": "Two hand-colored maps of Georgia, one above the other, with the counties filled in seven colors.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650425/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 6",
+		"reproduction_number": "LC-DIG-ppmsca-33868",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Maps",
+			"Population"
+		],
+		"files": [
+			{
+				"name": "chart-population-by-county.jpg",
+				"width": 1434,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "four-women-atlanta-university",
+		"title": "Four women on the steps at Atlanta University",
+		"title_as_found": "[Four African American women seated on steps of building at Atlanta University, Georgia]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Four women in hats seated on the steps of a building at Atlanta University. The catalog record does not name them.",
+		"alt": "Four women in straw hats and light blouses sit in a row on stone steps, leaning toward one another.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/95507126/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 362",
+		"reproduction_number": "LC-DIG-ppmsca-08778",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Atlanta University"
+		],
+		"files": [
+			{
+				"name": "four-women-atlanta-university.jpg",
+				"width": 1800,
+				"height": 1265
+			}
+		]
+	},
+	{
+		"slug": "chart-occupations",
+		"title": "Occupations in Georgia",
+		"title_as_found": "[The Georgia Negro] Occupations of Negroes and whites in Georgia.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A fan-shaped chart comparing the occupations of Black and white Georgians. It puts 62 percent of Black workers and 64 percent of white workers in agriculture, fisheries and mining.",
+		"alt": "A hand-drawn chart of two fans that meet at a point. The largest part of each is red.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2005676812/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 27",
+		"reproduction_number": "LC-DIG-ppmsca-33889",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Work"
+		],
+		"files": [
+			{
+				"name": "chart-occupations.jpg",
+				"width": 1426,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "howard-family-carriage",
+		"title": "The Howard family in their carriage, Atlanta",
+		"title_as_found": "[David Tobias Howard, an undertaker, his mother Fannie Howard, and wife Ella Branner Howard, Atlanta, Georgia; seated in a horse-drawn carriage with tree-shaded house in background]",
+		"kind": "photograph",
+		"creator": "Photographer not known",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "David Tobias Howard, an Atlanta undertaker, with his mother Fannie Howard and his wife Ella Branner Howard in a horse-drawn carriage. A house shaded by trees stands behind them.",
+		"alt": "A horse and closed carriage with a driver on a tree-lined street in front of a white house.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472385/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 283",
+		"reproduction_number": "LC-USZC4-10673",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Homes and streets",
+			"Business"
+		],
+		"files": [
+			{
+				"name": "howard-family-carriage.jpg",
+				"width": 1800,
+				"height": 1407
+			}
+		]
+	},
+	{
+		"slug": "chart-business-men",
+		"title": "Black business owners in the United States",
+		"title_as_found": "[A series of statistical charts illustrating the condition of the descendants of former African slaves now in residence in the United States of America] Negro business men in the United States.",
+		"kind": "chart",
+		"creator": "Atlanta University students, collected by W. E. B. Du Bois",
+		"date_text": "About 1900",
+		"date_sort": 19000101,
+		"description": "A chart of colored blocks showing the relative number of Black Americans in various businesses, among them grocers, general merchandise stores, undertakers, publishers and druggists. It is labeled in English and French and marked “Done by Atlanta University.”",
+		"alt": "A hand-drawn chart of solid blocks in green, yellow, blue, black, brown and red, beside labels in English and French.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2014645363/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 57",
+		"reproduction_number": "LC-DIG-ppmsca-33919",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Work"
+		],
+		"files": [
+			{
+				"name": "chart-business-men.jpg",
+				"width": 1425,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "mcdougald-drug-store",
+		"title": "Inside Dr. McDougald’s drug store",
+		"title_as_found": "[Interior view of \"Dr. McDougald's Drug Store\"]",
+		"kind": "photograph",
+		"creator": "Photographer not known",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "The inside of Dr. McDougald's Drug Store, with glass display cases, shelves of bottles and several people at the counters. The photograph is in Du Bois's album “Negro Life in Georgia, U.S.A.”",
+		"alt": "The inside of a drug store with glass cases, shelves of bottles to the ceiling, and people at the counters.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472386/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 285",
+		"reproduction_number": "LC-USZ62-69910",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Business"
+		],
+		"files": [
+			{
+				"name": "mcdougald-drug-store.jpg",
+				"width": 1800,
+				"height": 1399
+			}
+		]
+	},
+	{
+		"slug": "chart-the-georgia-negro",
+		"title": "Title chart of the Georgia series",
+		"title_as_found": "The Georgia Negro A social study / / By W. E. Burghardt Du Bois.",
+		"kind": "chart",
+		"creator": "W. E. B. Du Bois",
+		"date_text": "1900",
+		"date_sort": 19000101,
+		"description": "The first chart of Du Bois's Georgia series: two hemispheres with the routes of the African slave trade, and Georgia marked by a star. Along the bottom is the line “The problem of the 20th century is the problem of the color-line.”",
+		"alt": "Hand-drawn chart with two globes. Africa and parts of the Americas are shaded black, with lines crossing the Atlantic between them.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/2013650420/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11931, no. 1",
+		"reproduction_number": "LC-DIG-ppmsca-33863",
+		"series": "Charts drawn for Paris",
+		"subjects": [
+			"Maps"
+		],
+		"files": [
+			{
+				"name": "chart-the-georgia-negro.jpg",
+				"width": 1441,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "bazoline-usher",
+		"title": "Bazoline Estelle Usher, student at Atlanta University",
+		"title_as_found": "[Bazoline Estelle Usher, Atlanta University student, half-length portrait, facing front]",
+		"kind": "photograph",
+		"creator": "Photographer not known",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Portrait of Bazoline Estelle Usher when she was a student at Atlanta University's preparatory school.",
+		"alt": "Oval portrait of a girl in a white pinafore with wide ruffles over a checked dress.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/98518739/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 6",
+		"reproduction_number": "LC-USZ6-2231",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Portraits",
+			"Atlanta University"
+		],
+		"files": [
+			{
+				"name": "bazoline-usher.jpg",
+				"width": 1254,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "first-congregational-church",
+		"title": "Members of the First Congregational Church, Atlanta",
+		"title_as_found": "[Members of the First Congregational Church, Atlanta, Georgia, posed outside the brick church]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "About 30 members of the First Congregational Church outside the brick church in Atlanta. The Library of Congress notes that the Reverend Henry Hugh Proctor stands seventh from left and the photographer third from right.",
+		"alt": "A large group of men, women and children in their best clothes in front of a brick church.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472436/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 335",
+		"reproduction_number": "LC-USZ62-124911",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Church"
+		],
+		"files": [
+			{
+				"name": "first-congregational-church.jpg",
+				"width": 1800,
+				"height": 1423
+			}
+		]
+	},
+	{
+		"slug": "reverend-proctor",
+		"title": "Reverend Henry Hugh Proctor",
+		"title_as_found": "[Reverend Henry Hugh Proctor, pastor of the First Congregational Church, Atlanta, Georgia; head-and-shoulders portrait, facing right]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Studio portrait of the Reverend Henry Hugh Proctor, pastor of the First Congregational Church in Atlanta.",
+		"alt": "Head and shoulders of a man with a mustache in a dark suit, white collar and wide tie.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472098/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 61",
+		"reproduction_number": "LC-USZ62-124661",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Portraits",
+			"Church"
+		],
+		"files": [
+			{
+				"name": "reverend-proctor.jpg",
+				"width": 1231,
+				"height": 1800
+			}
+		]
+	},
+	{
+		"slug": "group-on-steps-atlanta-university",
+		"title": "Men and women on the steps at Atlanta University",
+		"title_as_found": "[African American men and women posed for portrait on steps at Atlanta University, Georgia]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Men and women posed on steps beside a brick wall at Atlanta University. The catalog record does not name them.",
+		"alt": "Two men in hats and eight women in light blouses and long skirts stand and sit on steps below a brick building.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472443/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 348",
+		"reproduction_number": "LC-DIG-ppmsca-08764",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Atlanta University"
+		],
+		"files": [
+			{
+				"name": "group-on-steps-atlanta-university.jpg",
+				"width": 1800,
+				"height": 1458
+			}
+		]
+	},
+	{
+		"slug": "lawyers-home-atlanta",
+		"title": "Home of a lawyer, Atlanta",
+		"title_as_found": "[Home of an African American lawyer, Atlanta, Georgia, with men, women, and children posed on porch of house]",
+		"kind": "photograph",
+		"creator": "Thomas E. Askew",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Men, women and children on the porch of an African American lawyer's home in Atlanta. The catalog record does not name the family.",
+		"alt": "A wooden house with a wide porch. Women, men and children stand and sit on the porch and steps.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472446/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 352",
+		"reproduction_number": "LC-DIG-ppmsca-08768",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Homes and streets"
+		],
+		"files": [
+			{
+				"name": "lawyers-home-atlanta.jpg",
+				"width": 1800,
+				"height": 1486
+			}
+		]
+	},
+	{
+		"slug": "band-on-steps",
+		"title": "A band on the steps of a brick building",
+		"title_as_found": "[African American band posed on steps to brick building]",
+		"kind": "photograph",
+		"creator": "Photographer not known",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "A band posed with its instruments on the steps of a brick building. The catalog record does not name the band or the place.",
+		"alt": "A large uniformed band with brass instruments and drums stands on the steps of a brick building, its leader in front.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/99472444/",
+		"rights": "The Library’s record gives no rights statement. The photograph was made in 1899 or 1900.",
+		"rights_code": "CNE",
+		"call_number": "LOT 11930, no. 350",
+		"reproduction_number": "LC-DIG-ppmsca-08766",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Music"
+		],
+		"files": [
+			{
+				"name": "band-on-steps.jpg",
+				"width": 1800,
+				"height": 1493
+			}
+		]
+	},
+	{
+		"slug": "morris-brown-baseball",
+		"title": "Baseball players from Morris Brown College",
+		"title_as_found": "[African American baseball players from Morris Brown College, with boy and another man standing at door, Atlanta, Georgia]",
+		"kind": "photograph",
+		"creator": "Photographer not known",
+		"date_text": "1899 or 1900",
+		"date_sort": 18990101,
+		"description": "Baseball players from Morris Brown College, Atlanta, with a boy, and another man standing at the door behind them.",
+		"alt": "Young men in Morris Brown baseball uniforms, with bats and mitts, a boy among them and a man in a suit in the doorway.",
+		"source": "Library of Congress, Prints and Photographs Division",
+		"held_by": "Library of Congress, Prints and Photographs Division, Daniel Murray Collection",
+		"source_url": "https://www.loc.gov/item/95507100/",
+		"rights": "The Library of Congress lists no known restrictions on publication.",
+		"rights_code": "NKC",
+		"call_number": "LOT 11930, no. 337",
+		"reproduction_number": "LC-USZ62-114266",
+		"series": "Albums of photographs",
+		"subjects": [
+			"Sport"
+		],
+		"files": [
+			{
+				"name": "morris-brown-baseball.jpg",
+				"width": 1800,
+				"height": 1443
+			}
+		]
+	},
+	{
+		"slug": "fisk-swing-low-1909",
+		"title": "“Swing Low, Sweet Chariot,” sung by the Fisk University Jubilee Singers",
+		"title_as_found": "Swing low, sweet chariot",
+		"kind": "audio",
+		"creator": "Fisk University Jubilee Singers: J. A. Myers, John Wesley Work, Noah Walker Ryder and Alfred Garfield King",
+		"date_text": "December 1, 1909",
+		"date_sort": 19091201,
+		"description": "A male quartet from the Fisk University Jubilee Singers, recorded for Victor. The recording was made nine years after the exposition and was not part of the exhibit. Fisk University’s work was shown there.",
+		"alt": "",
+		"source": "Library of Congress, National Jukebox",
+		"held_by": "Library of Congress, Recorded Sound Section",
+		"source_url": "https://www.loc.gov/item/jukebox-128141/",
+		"rights": "Recorded in 1909 and published before 1923, so it has been in the public domain in the United States since January 1, 2022.",
+		"rights_code": "NoC-US",
+		"call_number": "Victor 16453",
+		"reproduction_number": "Matrix B-8420, take 3",
+		"series": "Recordings",
+		"subjects": [
+			"Music"
+		],
+		"files": [
+			{
+				"name": "fisk-swing-low-1909.mp3"
+			}
+		]
+	}
+]
