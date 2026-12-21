@@ -1,4 +1,5 @@
-import { all, one } from './db.ts';
+import { all } from './db.ts';
+import { publicFiles } from './public-files.ts';
 import { kindLabel, rightsLabel, rightsUri } from '../shared/vocab.ts';
 
 /** Only fully public, published records ever appear in machine-readable feeds. */
@@ -21,23 +22,35 @@ export interface CatalogRow {
 	status: string;
 	slug: string;
 	collection_title: string;
+	/** Subjects, joined with semicolons. */
+	subjects?: string | null;
+	/** Kinds of file anyone may open, and the small picture. Filled in by publicRecords. */
+	formats?: string;
+	thumb?: string;
 }
 
 const COLUMNS = `item.id, item.accession, item.title, item.summary, item.creator, item.publisher, item.date_text,
 	item.kind, item.language, item.place, item.source, item.rights, item.updated_at, item.status,
 	collection.slug, collection.title AS collection_title`;
 
-export function publicRecords(db: D1Database, collectionId: string) {
-	return all<CatalogRow>(
+export async function publicRecords(db: D1Database, collectionId: string) {
+	const rows = await all<CatalogRow>(
 		db,
-		`SELECT ${COLUMNS} FROM item JOIN collection ON collection.id = item.collection_id
+		`SELECT ${COLUMNS}, (SELECT group_concat(subject, '; ') FROM item_subject WHERE item_id = item.id) AS subjects FROM item JOIN collection ON collection.id = item.collection_id
 		 WHERE ${PUBLIC_RECORD} AND item.collection_id = ? ORDER BY item.accession LIMIT 50000`,
 		[collectionId]
 	);
-}
-
-export async function subjectsFor(db: D1Database, itemId: string) {
-	return (await all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ?', [itemId])).map((s) => s.subject);
+	for (let i = 0; i < rows.length; i += 1000) {
+		const group = rows.slice(i, i + 1000);
+		const files = await publicFiles(db, group.map((row) => row.id));
+		for (const row of group) {
+			const open = files.get(row.id) ?? [];
+			const thumb = open.find((file) => file.thumb);
+			row.formats = [...new Set(open.filter((file) => !file.thumb).map((file) => file.mime))].join('; ');
+			row.thumb = thumb ? `/file/${thumb.id}/${encodeURIComponent(thumb.name)}` : '';
+		}
+	}
+	return rows;
 }
 
 export const xml = (value: string) =>
@@ -55,7 +68,7 @@ const csvCell = (value: string) => {
 };
 
 export function toCsv(rows: CatalogRow[], origin: string): string {
-	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url'];
+	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url', 'subject', 'format', 'rights_uri', 'thumbnail'];
 	const lines = rows.map((row) =>
 		[
 			row.accession,
@@ -69,34 +82,14 @@ export function toCsv(rows: CatalogRow[], origin: string): string {
 			row.place,
 			row.source,
 			rightsLabel(row.rights),
-			`${origin}/i/${row.accession}`
+			`${origin}/i/${row.accession}`,
+			row.subjects ?? '',
+			row.formats ?? '',
+			rightsUri(row.rights),
+			row.thumb ? origin + row.thumb : ''
 		]
 			.map(csvCell)
 			.join(',')
 	);
 	return [head.join(','), ...lines].join('\n') + '\n';
-}
-
-export function dublinCore(row: CatalogRow, subjects: string[], origin: string): string {
-	const field = (name: string, value: string) => (value ? `<dc:${name}>${xml(value)}</dc:${name}>` : '');
-	return [
-		'<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ http://www.openarchives.org/OAI/2.0/oai_dc.xsd">',
-		field('title', row.title),
-		field('creator', row.creator),
-		...subjects.map((subject) => field('subject', subject)),
-		field('description', row.summary),
-		field('publisher', row.publisher),
-		field('date', row.date_text),
-		field('type', kindLabel(row.kind)),
-		field('identifier', `${origin}/i/${row.accession}`),
-		field('source', row.source),
-		field('language', row.language),
-		field('coverage', row.place),
-		field('rights', rightsUri(row.rights)),
-		'</oai_dc:dc>'
-	].join('');
-}
-
-export async function collectionForSet(db: D1Database, slug: string) {
-	return one<{ id: string }>(db, 'SELECT id FROM collection WHERE slug = ? AND listed = 1', [slug]);
 }
