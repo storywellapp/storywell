@@ -21,5 +21,17 @@ const sql = `INSERT INTO invite (token_hash, id, kind, label, member_id, created
 	SELECT '${hash}', '${hash.slice(0, 22)}', 'recover', 'Make a new passkey', id, ${now}, ${now + 86400000}
 	FROM member WHERE is_owner = 1 AND disabled_at IS NULL ORDER BY created_at LIMIT 1`;
 
-execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--command', sql], { stdio: ['ignore', 'ignore', 'inherit'] });
+try {
+	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--command', sql], { stdio: ['ignore', 'ignore', 'inherit'] });
+} catch {
+	console.error(`
+That did not work, and nothing was changed. Check two things, then try again:
+
+  - You are in a copy of this archive's own code, downloaded from its GitHub
+    repository. Its wrangler.jsonc names the right archive.
+  - You are signed in to the Cloudflare account that owns the archive. To sign
+    in, run: npx wrangler login
+`);
+	process.exit(1);
+}
 console.log(`\nOpen this link within a day. It works once:\n\n  ${url}/join/${token}\n`);
