@@ -42,6 +42,7 @@
 				<Noted note={item.content_note} what={media.type === 'video' ? 'film' : 'recording'}>
 					<div class="sw-player" data-start={from} data-end={end ?? ''} data-name={item.title}>
 						{#if media.type === 'video'}
+							<!-- svelte-ignore a11y_media_has_caption -->
 							<video class="sw-media" src={source} controls preload="metadata" playsinline crossorigin={cors}>
 								{#if captions}<track kind="captions" src={captions} srclang="en" label="Transcript" default />{/if}
 							</video>
