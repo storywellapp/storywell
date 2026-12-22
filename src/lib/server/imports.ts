@@ -6,7 +6,8 @@ import { attachFiles, type IncomingFile, type ItemRow } from './items.ts';
 import { recordRows } from './record-search.ts';
 import { unchanged } from './review.ts';
 import { dateSort } from '../shared/dates.ts';
-import { KINDS, RIGHTS } from '../shared/vocab.ts';
+import { standardField } from '../shared/standard-fields.ts';
+import { isRights, KINDS } from '../shared/vocab.ts';
 import { FIELD_LIMIT, fieldKey, LIMITS, MOST_FIELDS, MOST_PER_REQUEST, MOST_ROWS, MOST_SUBJECTS, type Existing, type ItemColumn, type SentRow } from '../shared/import.ts';
 
 /**
@@ -69,6 +70,8 @@ export async function findExisting(db: D1Database, collectionId: string, numbers
 export interface NewField {
 	label: string;
 	shown: boolean;
+	/** A field of the standard library to switch on, by its key. */
+	standard?: string;
 }
 
 /** Opens an import and makes any new fields. Starting the same one again is harmless and picks it up where it stopped. */
@@ -80,28 +83,42 @@ export async function startImport(
 	const known = await one<ImportRow>(db, 'SELECT * FROM import_batch WHERE id = ?', [input.id]);
 	if (known && known.collection_id !== input.collectionId) throw new ImportProblem('We could not find that import.');
 	if (known?.undone_at) throw new ImportProblem('This import was undone. Start a new one.');
-	const own = await all<{ id: string; key: string; label: string }>(db, 'SELECT id, key, label FROM field WHERE collection_id = ?', [input.collectionId]);
+	const own = await all<{ id: string; key: string; label: string; standard: string }>(db, 'SELECT id, key, label, standard FROM field WHERE collection_id = ?', [input.collectionId]);
 	const byLabel = new Map(own.map((field) => [field.label.trim().toLowerCase(), field.id]));
 	const keys = new Set(own.map((field) => field.key));
-	const labels = input.newFields.map((field) => ({ label: String(field.label).trim().slice(0, 80), shown: field.shown === true ? 1 : 0 })).filter((field) => field.label);
-	const fields: { id: string; key: string; label: string; shown: number }[] = [];
-	for (const { label, shown } of labels) {
+	const labels = input.newFields
+		.map((field) => {
+			const known = standardField(field.standard);
+			// A standard field that starts private stays private here. Settings is where a second steward can agree to show it.
+			if (known) return { label: known.label, shown: known.shown && field.shown === true ? 1 : 0, standard: known.key, help: known.help };
+			return { label: String(field.label).trim().slice(0, 80), shown: field.shown === true ? 1 : 0, standard: '', help: '' };
+		})
+		.filter((field) => field.label);
+	const fields: { id: string; key: string; label: string; shown: number; standard: string; help: string }[] = [];
+	for (const { label, shown, standard, help } of labels) {
 		if (byLabel.has(label.toLowerCase())) continue;
-		let key = fieldKey(label);
-		for (let n = 2; keys.has(key); n++) key = `${fieldKey(label)}_${n}`;
+		const same = standard && own.find((field) => field.standard === standard);
+		if (same) {
+			byLabel.set(label.toLowerCase(), same.id);
+			continue;
+		}
+		const base = standard || fieldKey(label);
+		let key = base;
+		for (let n = 2; keys.has(key); n++) key = `${base}_${n}`;
 		keys.add(key);
 		const id = newId();
 		byLabel.set(label.toLowerCase(), id);
-		fields.push({ id, key, label, shown });
+		fields.push({ id, key, label, shown, standard, help });
 	}
-	if (own.length + fields.length > MOST_FIELDS) {
-		throw new ImportProblem(`A collection can have ${MOST_FIELDS} fields of its own. This sheet would make ${own.length + fields.length}. Go back and leave some columns out, or send them to Description.`);
+	const ownCount = [...own, ...fields].filter((field) => !field.standard).length;
+	if (fields.some((field) => !field.standard) && ownCount > MOST_FIELDS) {
+		throw new ImportProblem(`A collection can have ${MOST_FIELDS} fields of its own. This sheet would make ${ownCount}. Go back and leave some columns out, or send them to Description.`);
 	}
 	const statements = [
 		stmt(
 			db,
-			`INSERT INTO field (id, collection_id, key, label, shown, sort)
-			 SELECT value ->> 'id', ?, value ->> 'key', value ->> 'label', value ->> 'shown',
+			`INSERT INTO field (id, collection_id, key, label, shown, standard, help, sort)
+			 SELECT value ->> 'id', ?, value ->> 'key', value ->> 'label', value ->> 'shown', value ->> 'standard', value ->> 'help',
 				(SELECT COALESCE(MAX(sort), 0) FROM field WHERE collection_id = ?) + 1 + key
 			 FROM json_each(?)`,
 			[input.collectionId, input.collectionId, JSON.stringify(fields)]
@@ -147,7 +164,7 @@ function tidy(row: SentRow): SentRow & { date_sort: number | null } {
 		if (typeof value === 'string' && value.trim()) values[column] = value.trim().slice(0, limit);
 	}
 	if (values.kind && !KINDS.some(([kind]) => kind === values.kind)) delete values.kind;
-	if (values.rights && !RIGHTS.some(([code]) => code === values.rights)) delete values.rights;
+	if (values.rights && !isRights(values.rights)) delete values.rights;
 	if (values.source_url && !/^https?:\/\//.test(values.source_url)) delete values.source_url;
 	return {
 		n: Number(row.n) || 0,
@@ -173,7 +190,7 @@ const askedAgain = (db: D1Database, viewer: Viewer, collectionId: string, json: 
 		[viewer.memberId, collectionId, json]
 	);
 
-const DEFAULTS: Partial<Record<ItemColumn, string>> = { title: 'Untitled', kind: 'document', language: 'en', rights: 'CNE' };
+const DEFAULTS: Partial<Record<ItemColumn, string>> = { title: 'Untitled', kind: 'document', rights: 'CNE' };
 
 /**
  * Adds one group of rows as private drafts, all or nothing. Each row's id comes
@@ -195,7 +212,7 @@ export async function addRows(db: D1Database, viewer: Viewer, batch: ImportRow, 
 			db,
 			`INSERT INTO item (id, collection_id, accession, import_id, created_by, created_at, updated_at, date_sort, ${columns.join(', ')})
 			 SELECT new.id, collection.id, collection.prefix || '-' || printf('%04d', collection.next_number + new.place), ?, ?, ?, ?, new.value ->> 'date_sort',
-				${columns.map((column) => `COALESCE(new.value ->> '$.values.${column}', '${DEFAULTS[column] ?? ''}')`).join(', ')}
+				${columns.map((column) => `COALESCE(new.value ->> '$.values.${column}', ${column === 'language' ? 'collection.usual_language' : `'${DEFAULTS[column] ?? ''}'`})`).join(', ')}
 			 FROM (SELECT value ->> 'id' AS id, value, ROW_NUMBER() OVER (ORDER BY key) - 1 AS place FROM json_each(?)
 				WHERE NOT EXISTS (SELECT 1 FROM item WHERE item.id = value ->> 'id')) AS new
 			 JOIN collection ON collection.id = ? ORDER BY new.place`,
@@ -290,7 +307,7 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 	if (changes.length === 0) return { filled: 0, sentBack: 0, leftPublished };
 
 	const json = JSON.stringify(changes);
-	const columns = [...(Object.keys(LIMITS) as ItemColumn[]).filter((column) => !['title', 'kind', 'language'].includes(column)), 'date_sort'];
+	const columns = [...(Object.keys(LIMITS) as ItemColumn[]).filter((column) => !['title', 'kind'].includes(column)), 'date_sort'];
 	const sentBack = changes.filter((change) => change.back).map((change) => change.accession);
 	await recordMany(
 		db,
@@ -373,7 +390,9 @@ const KEPT = `CASE
 	WHEN EXISTS (SELECT 1 FROM marker WHERE marker.target_type = 'item' AND marker.target_id = item.id) THEN 'used'
 	WHEN ${[
 		...['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview'].map((table) => [table, 'item_id']),
-		...['exhibit', 'story'].map((table) => [table, 'cover_item_id'])
+		...['exhibit', 'story'].map((table) => [table, 'cover_item_id']),
+		['item_link', 'item_id'],
+		['item_link', 'other_id']
 	]
 		// One question for each table. D1 refuses a single SELECT joined from this many.
 		.map(([table, column]) => `item.id IN (SELECT ${column} FROM ${table} WHERE ${column} IS NOT NULL)`)

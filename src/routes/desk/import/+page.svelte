@@ -12,6 +12,7 @@
 		inBatches,
 		MOST_FIELDS,
 		MOST_ROWS,
+		newFieldLabel,
 		TARGETS,
 		targetLabel,
 		toSent,
@@ -20,7 +21,8 @@
 		type Existing,
 		type PlanRow
 	} from '#lib/shared/import.ts';
-	import { KINDS, kindLabel, RIGHTS, rightsLabel } from '#lib/shared/vocab.ts';
+	import { standardField } from '#lib/shared/standard-fields.ts';
+	import { KINDS, kindLabel, LICENSES, RIGHTS, rightsLabel } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
 
@@ -53,7 +55,8 @@
 	const leftOutFilled = $derived(leftOut.filter((column) => column.filled > 0));
 	const newFields = $derived(columns.filter((column) => column.target === 'new'));
 	const noTitleColumn = $derived(!columns.some((column) => column.target === 'title'));
-	const tooMany = $derived(data.fields.length + new Set(newFields.map((column) => (column.newLabel.trim() || column.heading).toLowerCase())).size - MOST_FIELDS);
+	const madeUp = $derived(newFields.filter((column) => !column.useStandard));
+	const tooMany = $derived(madeUp.length ? data.fields.filter((field) => !field.standard).length + new Set(madeUp.map((column) => newFieldLabel(column).toLowerCase())).size - MOST_FIELDS : 0);
 	const joined = $derived(
 		TARGETS.map(([key, label]) => ({ label, headings: columns.filter((column) => column.target === key).map((column) => column.heading) })).filter((group) => group.headings.length > 1)
 	);
@@ -165,25 +168,26 @@
 					total: plan.add.length + plan.fill.length,
 					sheet: sheetHash,
 					mapping: {
-						columns: columns.map(({ heading, target, newLabel, newShown }) => ({ heading, target, newLabel, newShown })),
+						columns: columns.map(({ heading, target, newLabel, newShown, standard, useStandard }) => ({ heading, target, newLabel, newShown, standard, useStandard })),
 						choices: $state.snapshot(choices)
 					},
-					newFields: newFields.map((column) => ({ label: column.newLabel.trim() || column.heading, shown: column.newShown }))
+					newFields: newFields.map((column) => ({ label: newFieldLabel(column), shown: column.newShown, standard: column.useStandard ? column.standard : '' }))
 				},
 				wait
 			);
 			const ids: Record<number, string> = {};
 			columns.forEach((column, index) => {
 				if (column.target.startsWith('field:')) ids[index] = column.target.slice(6);
-				if (column.target === 'new') ids[index] = fields[(column.newLabel.trim() || column.heading).slice(0, 80).trim()];
+				if (column.target === 'new') ids[index] = fields[newFieldLabel(column)];
 			});
-			for (const batch of inBatches(toSent(plan.add, importId, ids))) {
+			const headings = columns.map((column) => column.heading);
+			for (const batch of inBatches(toSent(plan.add, importId, ids, headings))) {
 				await send('/desk/api/import', { step: 'rows', importId, rows: batch }, wait);
 				waiting = '';
 				sent += batch.length;
 			}
 			let filled = 0;
-			for (const batch of inBatches(toSent(plan.fill, importId, ids))) {
+			for (const batch of inBatches(toSent(plan.fill, importId, ids, headings))) {
 				const answer = await send<{ filled: number }>('/desk/api/import', { step: 'fill', importId, rows: batch, published: choices.fillPublished }, wait);
 				waiting = '';
 				filled += answer.filled;
@@ -281,10 +285,20 @@
 						<optgroup label="Something else"><option value="new">Make a new field</option></optgroup>
 					</select>
 					{#if column.target === 'new'}
+						{@const known = standardField(column.standard)}
 						<div class="new">
-							<label class="small" for="label-{index}">Name of the new field</label>
-							<input id="label-{index}" type="text" maxlength="80" bind:value={column.newLabel} />
-							<label class="check"><input type="checkbox" bind:checked={column.newShown} /> <span>Visitors may see this once an item is published</span></label>
+							{#if known}
+								<label class="check"><input type="checkbox" bind:checked={column.useStandard} /> <span>Switch on <strong>{known.label}</strong>, one of the standard fields, and put these words there</span></label>
+							{/if}
+							{#if !known || !column.useStandard}
+								<label class="small" for="label-{index}">Name of the new field</label>
+								<input id="label-{index}" type="text" maxlength="80" bind:value={column.newLabel} />
+							{/if}
+							{#if known && column.useStandard && !known.shown}
+								<p class="hint">Only stewards will see it.</p>
+							{:else}
+								<label class="check"><input type="checkbox" bind:checked={column.newShown} /> <span>Visitors may see this once an item is published</span></label>
+							{/if}
 						</div>
 					{/if}
 					{#if column.why}<p class="hint">{column.why}</p>{/if}
@@ -360,7 +374,7 @@
 							<label for="rights-{index}">{phrase.text.length > 160 ? `${phrase.text.slice(0, 160)}…` : phrase.text} <span class="label">{many(phrase.rows, 'row')}</span></label>
 							<select id="rights-{index}" value={choices.rights[phrase.text] ?? ''} onchange={(event) => (choices.rights = { ...choices.rights, [phrase.text]: event.currentTarget.value })}>
 								<option value="">Copyright not evaluated</option>
-								{#each RIGHTS.filter(([code]) => code !== 'CNE') as [code, label]}<option value={code}>{label}</option>{/each}
+								{#each [...RIGHTS.filter(([code]) => code !== 'CNE'), ...LICENSES] as [code, label]}<option value={code}>{label}</option>{/each}
 							</select>
 						</li>
 					{/each}
