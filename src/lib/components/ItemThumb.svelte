@@ -6,12 +6,14 @@
 		title,
 		kind,
 		date = '',
-		noted = false
-	}: { thumb: string | null; title: string; kind: string; date?: string; noted?: boolean } = $props();
+		noted = false,
+		shape = null
+	}: { thumb: string | null; title: string; kind: string; date?: string; noted?: boolean; shape?: number | null } = $props();
 </script>
 
 {#if thumb}
-	<img src="/file/{thumb}/thumb" alt="" loading="lazy" decoding="async" />
+	<!-- With its shape known, the picture's place is held, and nothing jumps when it arrives. -->
+	<img src="/file/{thumb}/thumb" alt="" loading="lazy" decoding="async" style:width={shape ? `min(100%, ${(15 * shape).toFixed(2)}rem)` : null} style:aspect-ratio={shape ? `auto ${shape.toFixed(4)}` : null} />
 {:else}
 	<!-- With no image to show, the item stands as a catalog slip. -->
 	<div class="slip" aria-hidden="true">

@@ -38,7 +38,7 @@
 			</div>
 		{:else if owner}
 			<p>You are the owner of this archive. The owner looks after its name and settings, makes new collections, and invites the first steward of each. Owning it does not let you see inside a collection.</p>
-			<h3>Make someone else the owner</h3>
+			<h2 class="h3">Make someone else the owner</h2>
 			{#if owner.candidates.length}
 				<ul class="plain changes">
 					<li>They look after the archive’s settings and its people from that moment.</li>
@@ -77,7 +77,7 @@
 	.fields {
 		max-width: 44rem;
 	}
-	h3 {
+	h2 {
 		margin-block: 1.25rem 0.5rem;
 	}
 	.changes {
