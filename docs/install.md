@@ -11,7 +11,7 @@ If you run a museum, a community group or a project, read [Setting up Storywell 
 3. Press the Deploy to Cloudflare button in the [README](../README.md). Choose a name, and make up a long setup key.
 4. Wait a few minutes for Cloudflare to publish it. Cloudflare makes your copy of the code on GitHub, creates the database and the storage, and publishes every later change you make to that copy.
 5. If you want your own web address, [connect it now](#your-own-web-address), before the next step.
-6. Go to your address with `/setup` on the end. Enter the setup key and your name, say what you are keeping, name your archive and its first collection, and make a passkey.
+6. Go to your address with `/setup` on the end. If it says “Page not found”, wait a minute and reload: a new address takes a little while to be ready everywhere. Enter the setup key and your name, say what you are keeping, name your archive and its first collection, and make a passkey.
 7. Print your recovery code and keep it away from your devices.
 8. [Turn on updates](#turning-on-updates).
 
