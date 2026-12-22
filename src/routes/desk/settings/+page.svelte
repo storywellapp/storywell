@@ -30,7 +30,7 @@
 
 <div class="page-head"><h1>Settings</h1><HelpLink topic="before-you-start" /></div>
 
-{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{:else if form?.asked}<p class="notice" role="status">This field stays private until a second steward reads what is in it and agrees. They will find it in the Queue.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.problem}<p class="notice says" role="alert">{form.problem}</p>{:else if form?.asked}<p class="notice says" role="status">This field stays private until a second steward reads what is in it and agrees. They will find it in the Queue.</p>{:else if form?.saved}<p class="notice good says" role="status">Saved.</p>{/if}
 {#if form?.link}
 	<div class="made">
 		<p class="muted">Send this to the collection’s first steward.</p>
@@ -175,6 +175,12 @@
 <style>
 	.first {
 		margin-top: 1rem;
+	}
+	/* The page is long, so what happened stays in view wherever the button was. */
+	.says {
+		position: sticky;
+		top: 0.5rem;
+		z-index: 2;
 	}
 	.jump {
 		display: flex;

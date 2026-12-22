@@ -127,7 +127,8 @@
 	}
 	nav {
 		display: flex;
-		gap: 1.25rem;
+		flex-wrap: wrap;
+		gap: 0.35rem 1.25rem;
 		margin-left: auto;
 		font-size: 0.975rem;
 	}
