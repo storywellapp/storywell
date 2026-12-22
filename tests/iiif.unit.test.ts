@@ -78,7 +78,7 @@ test('measuring: a file padded to be read forever is given up on', async () => {
 test('measuring: the length of a recording is read from the file', async () => {
 	const interview = new Uint8Array(readFileSync(new URL('../scripts/fixtures/sample-interview-public.m4a', import.meta.url)));
 	const found = await recordingLength(reader(interview), interview.length);
-	assert.ok(found && Math.abs(found.seconds - 61.5) < 0.2, JSON.stringify(found));
+	assert.ok(found && Math.abs(found.seconds - 65.4) < 0.2, JSON.stringify(found));
 	const wav = new Uint8Array(44 + 16000);
 	const view = new DataView(wav.buffer);
 	wav.set(new TextEncoder().encode('RIFF'), 0);

@@ -83,7 +83,7 @@ function blocks(lines, heads) {
 			const head = cells(now);
 			let rows = '';
 			for (i += 2; i < lines.length && lines[i].startsWith('|'); i++) rows += `<tr>${cells(lines[i]).map((cell) => `<td>${cell}</td>`).join('')}</tr>`;
-			html += `<div class="table" tabindex="0"><table>${head.some(Boolean) ? `<thead><tr>${head.map((cell) => `<th>${cell}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows}</tbody></table></div>`;
+			html += `<div class="table" tabindex="0"><table>${head.some(Boolean) ? `<thead><tr>${head.map((cell) => (cell ? `<th>${cell}</th>` : '<td></td>')).join('')}</tr></thead>` : ''}<tbody>${rows}</tbody></table></div>`;
 		} else if (now.startsWith('>')) {
 			const body = [];
 			while (i < lines.length && lines[i].startsWith('>')) body.push(lines[i++].replace(/^>\s?/, ''));

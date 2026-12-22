@@ -2,7 +2,23 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
-## Unreleased
+## 0.3.0
+
+**Never losing it**
+
+- **Safekeeping** is new. A list shows what is safe and what is not yet.
+- Make a full copy from your browser, to a drive or a folder, without a terminal. The next time, only what is new is copied. The copy opens in any browser without the internet, with search and players.
+- A second copy at another company, such as Backblaze or Amazon, brought up to date every night in an account you own.
+- A safe key on paper. If everyone who could sign in has gone, whoever has the sheet can take over after three days, unless a steward says no.
+- A page for the accounts behind the archive, to print, and reminders for your calendar.
+- Bring an archive back from a copy, on a new Storywell anywhere. Items keep their numbers, their history, and the rules about who can see them.
+- A copy of only what visitors can see, as a small website in a folder.
+
+**Where it runs**
+
+- Storywell no longer needs Cloudflare. The same program runs on a server or a computer of your own, with Docker or without.
+- `npm run setup` can connect your own web address, and `npm run doctor` says whether everything is in order.
+- Instructions for AI helpers such as Claude Code and Codex, so that they can set it up with you.
 
 **Describing the collection**
 
@@ -21,7 +37,12 @@ These notes are shown to the people who look after an archive when a new version
 - Maps can show streets. A steward presses a button, and your archive asks OpenStreetMap once and keeps the answer. Hidden places are never sent.
 - You can print a card of what to photograph and record at each stop, and a paper version of the walk.
 - Fixed: on a place's page, the link to a tour could open the wrong stop when an earlier stop was hidden from the reader.
-- The database changes. Nothing is removed.
+
+**Before you update**
+
+- The database changes. It updates itself on the first visit, and nothing is removed.
+- If you deleted the `SETUP_KEY` secret after claiming your archive, set it again before you turn on the nightly copy. It protects the key to your storage.
+- An export key made with the old terminal tool still works, and `storywell.mjs` is newer: download it again from your archive.
 
 ## 0.2.0
 

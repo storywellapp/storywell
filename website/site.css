@@ -479,8 +479,8 @@ footer ul { display: flex; flex-wrap: wrap; gap: 12px 30px; font-weight: 700; ju
 .contents summary { font-size: 18px; padding: 13px 0; }
 .contents summary::before, .contents summary::after { top: 23px; right: 0; }
 .guide .contents ul { list-style: none; padding: 0 0 14px; columns: 2; column-gap: 30px; }
-.guide .contents li { margin: 0 0 9px; break-inside: avoid; }
-.contents a { text-decoration: none; }
+.guide .contents li { margin: 0; break-inside: avoid; }
+.contents a { display: block; padding: 5px 0; text-decoration: none; }
 .source { margin-top: 3em !important; padding-top: 1.1em; border-top: 3px solid var(--ink); font: 500 17px/1.5 Parkinsans, sans-serif; }
 .shelfmarks { font-size: 16px; line-height: 1.3; }
 .shelfmarks h2 { font-size: 16px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; margin: 26px 0 10px; }

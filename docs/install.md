@@ -1,6 +1,8 @@
 # Installing Storywell
 
-Storywell runs on your own Cloudflare account, from your own copy of the code on GitHub. Its makers have no access to either.
+This page puts Storywell on your own Cloudflare account, from your own copy of the code on GitHub. Its makers have no access to either. To run it on a server or a computer of your own instead, read [Running Storywell without Cloudflare](self-hosting.md).
+
+You can do every step yourself, or have [an AI helper](with-an-ai-helper.md) do the technical ones with you.
 
 If you run a museum, a community group or a project, read [Setting up Storywell for an organization](for-organizations.md) first. It explains who should hold the accounts, how long each step takes, and what it costs. This page has the details.
 
@@ -27,12 +29,24 @@ You need [Node.js](https://nodejs.org/) 22.18 or newer, and R2 turned on as in s
 git clone https://github.com/storywellapp/storywell
 cd storywell
 npm install
-npm run setup
+npm run setup -- --domain archive.yourmuseum.org
 ```
 
-This signs you in to Cloudflare, asks which account to use if you have several, creates the database and storage, publishes the site, and prints a one-time link to claim it. If it stops, it says what to fix, and you can run it again. It saves the name and account in `wrangler.jsonc`, so keep that folder.
+Leave out `--domain` and its address if you do not have one on Cloudflare yet. The archive then starts at a free address.
+
+This signs you in to Cloudflare, asks which account to use if you have several, creates the database and storage, publishes the site, and prints a one-time link to claim it. If it stops, it says what to fix, and you can run it again. It saves the name, the account and the address in `wrangler.jsonc`, so keep that folder.
+
+To see whether everything is in order, then or later:
+
+```bash
+npm run doctor -- --url https://archive.yourmuseum.org
+```
+
+It looks at the archive from outside, changes nothing, and says what to fix.
 
 ## After setup
+
+**Open Safekeeping** in the Desk and follow the list there. With it done, no one person, company or computer can take the archive with it. [Never losing your archive](never-lose-it.md) explains each part.
 
 **Invite a second steward straight away.** Go to Desk, then People. Publishing takes two people unless you chose to publish alone, and a collection with one steward depends on one device.
 
@@ -47,6 +61,8 @@ This signs you in to Cloudflare, asks which account to use if you have several, 
 ## Your own web address
 
 The domain has to be [active on Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), in the same account. [Setting up Storywell for an organization](for-organizations.md#using-your-own-web-address) explains the choices when it is managed somewhere else.
+
+If you set it up from a terminal with `--domain`, this is done. Otherwise:
 
 1. Open your Worker, then Settings, then Domains & Routes, then Add, then Custom Domain. The address must not already have a CNAME record.
 2. In the same Settings, under Variables and Secrets, add a variable called `PUBLIC_ORIGIN` with your address, such as `https://archive.example.org`. Sign-in then always uses that address, even if someone arrives at the workers.dev one.
@@ -143,6 +159,7 @@ In Cloudflare, open your Worker, then Deployments, and [roll back](https://devel
 
 - **Lost a device, have your recovery code:** use the link on the sign-in page.
 - **A steward lost their device:** another steward can make them a new sign-in link in People.
+- **You have the archive's safe key:** choose **Get back in** on the sign-in page and type it. You become a steward after three days, unless a steward who is still there says no.
 - **Everyone is locked out, or the owner has left:** someone who can sign in to the Cloudflare account can make a one-day link for the owner's place. They need Node.js and a download of your own copy from GitHub. This is one reason that account matters so much. An owner who knows they are leaving can choose the next one under People first.
 
 ```bash
