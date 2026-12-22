@@ -18,8 +18,8 @@
 	{#each exhibits as exhibit (exhibit.slug)}
 		<li>
 			<a href="/c/{collection}/exhibits/{exhibit.slug}">
-				<span class="art" class:bare={!exhibit.cover?.image}>
-					{#if exhibit.cover?.image}
+				<span class="art" class:bare={!exhibit.cover?.image || exhibit.cover.content_note}>
+					{#if exhibit.cover?.image && !exhibit.cover.content_note}
 						<img
 							src="/file/{exhibit.cover.image.id}/cover?size=web"
 							alt=""

@@ -11,7 +11,7 @@ If you run a museum, a community group or a project, read [Setting up Storywell 
 3. Press the Deploy to Cloudflare button in the [README](../README.md). Choose a name, and make up a long setup key.
 4. Wait a few minutes for Cloudflare to publish it. Cloudflare makes your copy of the code on GitHub, creates the database and the storage, and publishes every later change you make to that copy.
 5. If you want your own web address, [connect it now](#your-own-web-address), before the next step.
-6. Go to your address with `/setup` on the end. Enter the setup key, your name and the name of your archive, and make a passkey.
+6. Go to your address with `/setup` on the end. Enter the setup key and your name, say what you are keeping, name your archive and its first collection, and make a passkey.
 7. Print your recovery code and keep it away from your devices.
 8. [Turn on updates](#turning-on-updates).
 
@@ -30,11 +30,15 @@ This signs you in to Cloudflare, asks which account to use if you have several, 
 
 ## After setup
 
-**Invite a second steward straight away.** Go to Desk, then People. Publishing takes two people, and a collection with one steward depends on one device.
+**Invite a second steward straight away.** Go to Desk, then People. Publishing takes two people unless you chose to publish alone, and a collection with one steward depends on one device.
 
 **Add a second passkey** from your account page, on another device.
 
-**Read the [stewards' guide](stewards-guide.md).**
+**Add a public contact.** Under Settings, in The whole archive, write an email address. Libraries that collect your records use it to reach you.
+
+**Decide about draft transcripts.** They are off until a steward turns them on in Settings, and nothing is sent to speech recognition before that. If you never want them, you can delete the `ai` line from `wrangler.jsonc`.
+
+**Read the [stewards' guide](stewards-guide.md).** To bring in a catalogue, read [Bringing in a catalogue](importing.md). To show exhibits on your website, read [Showing your archive on your website](embedding.md).
 
 ## Your own web address
 
@@ -70,6 +74,7 @@ Cloudflare charges you directly. Prices change, so check [Workers](https://devel
 |---|---|
 | Under 10 GB of files | $5 a month for the Workers Paid plan |
 | Each 100 GB of files past the first 10 | About $1.85 a month more |
+| Draft transcripts, if you turn them on | About 3 cents for each hour of sound, with around three and a half hours free each day |
 
 Cloudflare's free plan allows 10 ms of computing time per request. On a test archive, 75% of requests used under 4 ms, but the slowest 1% took about 33 ms, which looks like passkey sign-in. So browsing should fit, and signing in may not. Use the paid plan for an archive you care about.
 

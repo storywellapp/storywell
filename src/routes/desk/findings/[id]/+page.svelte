@@ -22,7 +22,7 @@
 			{#if data.isAuthor}
 				<p class="muted">Waiting for a second steward.</p>
 			{:else}
-				<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+				<form method="POST" action="?/approve" use:enhance><input type="hidden" name="seen" value={data.finding.revision} /><button class="btn">Approve and publish</button></form>
 			{/if}
 			<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Back to draft</button></form>
 		{:else}

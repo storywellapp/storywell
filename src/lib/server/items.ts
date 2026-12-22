@@ -44,6 +44,8 @@ export interface ItemRow {
 	/** Goes up with every change while the item waits for review. */
 	revision: number;
 	published_at: number | null;
+	/** When anyone at all could first see it. The database writes this down. See migrations/0005. */
+	public_at: number | null;
 	withdrawn_at: number | null;
 	withdrawn_by: string | null;
 	sealed_until: number | null;
@@ -67,6 +69,8 @@ export interface ListedItem {
 	date_sort: number | null;
 	status: string;
 	thumb: string | null;
+	/** 1 when there is a note to read before looking, so lists leave the picture out. */
+	noted: number;
 	collection_id: string;
 	collection_slug: string;
 	collection_title: string;
@@ -121,7 +125,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		`SELECT item.id, item.accession, item.local_id, item.title, item.kind, item.summary, item.creator,
 			item.date_text, item.date_sort, item.status, item.collection_id,
 			collection.slug AS collection_slug, collection.title AS collection_title,
-			CASE WHEN ${file.sql} THEN item.thumb_file_id END AS thumb
+			CASE WHEN ${file.sql} AND item.content_note = '' THEN item.thumb_file_id END AS thumb, item.content_note <> '' AS noted
 		 FROM item JOIN collection ON collection.id = item.collection_id
 		 WHERE ${where.join(' AND ')}
 		 ORDER BY ${order} LIMIT ? OFFSET ?`,
@@ -527,15 +531,15 @@ export const incomingHashes = (file: IncomingFile | undefined) =>
 const pixels = (value: unknown) => (Number.isInteger(value) && (value as number) > 0 && (value as number) < 1000000 ? (value as number) : null);
 
 /** Links stored bytes to an item, keeps their text, and picks the thumbnail. `after` is how many files it already has. */
-export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[], after = 0) {
+export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[], after = 0, addedBy: string | null = null) {
 	let thumbId: string | null = null;
 	for (const [index, file] of files.entries()) {
 		const fileId = newId();
 		const statements = [
 			stmt(
 				db,
-				`INSERT INTO file (id, item_id, sha256, name, pages, text_state, text_source, width, height, sort, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO file (id, item_id, sha256, name, pages, text_state, text_source, width, height, sort, created_at, added_by)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				[
 					fileId,
 					itemId,
@@ -547,7 +551,8 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 					pixels(file.width),
 					pixels(file.height),
 					after + index,
-					Date.now()
+					Date.now(),
+					addedBy
 				]
 			),
 			...(file.web && pixels(file.web.width) && pixels(file.web.height)

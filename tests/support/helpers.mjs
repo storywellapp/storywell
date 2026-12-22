@@ -27,7 +27,10 @@ export function sql(command) {
 	if (file) {
 		const db = new DatabaseSync(file, { timeout: 10000 });
 		try {
-			return db.prepare(command).all().map((row) => ({ ...row }));
+			if (/^\s*(SELECT|WITH|PRAGMA)\b/i.test(command)) return db.prepare(command).all().map((row) => ({ ...row }));
+			// Runs every statement. prepare() would run the first and ignore the rest without a word.
+			db.exec(command);
+			return [];
 		} finally {
 			db.close();
 		}

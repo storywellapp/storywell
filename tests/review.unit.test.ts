@@ -143,12 +143,12 @@ test('review: every change to something waiting moves the version its approver r
 	assert.equal(w.seen('item'), quiet, 'listening to a recording changes nothing');
 });
 
-test('review: the fourth migration runs one statement at a time, as the app runs it', () => {
+test('review: the later migrations run one statement at a time, as the app runs it', () => {
 	const db = new DatabaseSync(':memory:');
-	for (const name of ['0001_init', '0002_guides_interviews_stories_places', '0003_exhibits_embeds_import', '0004_review_revisions']) {
+	for (const name of ['0001_init', '0002_guides_interviews_stories_places', '0003_exhibits_embeds_import', '0004_review_revisions', '0005_kept_private']) {
 		for (const sql of splitStatements(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'))) db.prepare(sql).run();
 	}
-	assert.equal((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%SET revision%'").get() as { n: number }).n, 45);
+	assert.equal((db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'trigger' AND sql LIKE '%SET revision%'").get() as { n: number }).n, 56);
 });
 
 for (const table of TABLES) {

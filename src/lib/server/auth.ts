@@ -191,6 +191,8 @@ export async function finishPasskeySignin(
 export interface InviteGrants {
 	roles?: { collectionId: string; role: 'steward' | 'contributor' }[];
 	circles?: string[];
+	/** For a sign-in link: what the account opened when it was made. This grants nothing. */
+	reach?: string[];
 }
 
 export interface InviteRow {
@@ -203,6 +205,33 @@ export interface InviteRow {
 	member_id: string | null;
 	expires_at: number;
 	used_at: number | null;
+}
+
+/**
+ * Everything one account opens: 'owner', and each collection and circle. A steward
+ * can do all a contributor can, so losing the bigger role never looks like a new one.
+ */
+export async function accountReach(db: D1Database, memberId: string): Promise<{ what: string; collection_id: string | null }[]> {
+	const { results } = await stmt(
+		db,
+		`SELECT 'owner' AS what, NULL AS collection_id FROM member WHERE id = ?1 AND is_owner = 1
+		 UNION ALL SELECT 'member ' || collection_id, collection_id FROM collection_role WHERE member_id = ?1
+		 UNION ALL SELECT 'steward ' || collection_id, collection_id FROM collection_role WHERE member_id = ?1 AND role = 'steward'
+		 UNION ALL SELECT 'circle ' || circle.id, circle.collection_id FROM circle_member JOIN circle ON circle.id = circle_member.circle_id WHERE circle_member.member_id = ?1`,
+		[memberId]
+	).all<{ what: string; collection_id: string | null }>();
+	return results;
+}
+
+/**
+ * A sign-in link hands over a whole account. One made by a steward opens only what
+ * the account opened on the day it was made, so it stops working if that has grown.
+ * A person's own recovery code, and the owner's script, make links with no collection.
+ */
+export async function hasOutgrown(db: D1Database, invite: InviteRow): Promise<boolean> {
+	if (invite.kind !== 'recover' || !invite.member_id || invite.collection_id === null) return false;
+	const { reach } = JSON.parse(invite.grants) as InviteGrants;
+	return (await accountReach(db, invite.member_id)).some((now) => (reach ? !reach.includes(now.what) : now.collection_id !== invite.collection_id));
 }
 
 export async function createInvite(

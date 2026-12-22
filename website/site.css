@@ -173,6 +173,14 @@ mark { color: inherit; background: linear-gradient(#f0b91f, #f0b91f) 0 62% / 100
 .last .words { display: grid; grid-template-columns: calc(29.5 * var(--u)) minmax(0, 1fr); column-gap: calc(5.2 * var(--u)); margin-top: 1.9rem; }
 .code pre { white-space: pre-wrap; overflow-wrap: anywhere; padding-bottom: 0.9rem; font: 400 1rem/1.7 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
 storywell-embed { display: block; margin-top: calc(5 * var(--u)); }
+/* Only the opening of the sample exhibit shows, until someone asks for all of it. */
+.opening { position: relative; }
+.opening input { position: absolute; bottom: 0.4rem; left: 0; opacity: 0; }
+.opening label { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.8rem; font-weight: 600; text-decoration: underline 2px; text-underline-offset: 0.2em; cursor: pointer; }
+.opening input:focus-visible ~ label { outline: 3px solid var(--ink); outline-offset: 4px; }
+.opening input:not(:checked) ~ .cut:has(storywell-embed:defined) { max-height: 74rem; overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); }
+.opening input:not(:checked) ~ label .less-of, .opening input:checked ~ label .more-of { display: none; }
+.opening:has(storywell-embed:not(:defined)) :is(label, input) { display: none; }
 storywell-embed:not(:defined) { padding-block: calc(5 * var(--u)); border: solid var(--ink); border-width: 2px 0; }
 storywell-embed .name { font-size: calc(7.02 * var(--u)); line-height: 1; font-weight: 560; letter-spacing: -0.028em; }
 storywell-embed .name + p { max-width: 35em; margin-top: 1.6rem; }
