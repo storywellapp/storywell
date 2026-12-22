@@ -18,5 +18,5 @@ export const GET: RequestHandler = async ({ locals, params, request }) => {
 export const OPTIONS: RequestHandler = async ({ locals, params, request }) => {
 	const owner = await sitesForFile(locals.db, params.id);
 	if (!owner || !mayAsk(request, owner.sites)) return notFound();
-	return (await chooseFile(locals.db, ANONYMOUS, params.id, { original: false })) ? preflight(request) : notFound();
+	return (await chooseFile(locals.db, ANONYMOUS, params.id, { original: false, bucket: locals.env.FILES })) ? preflight(request) : notFound();
 };
