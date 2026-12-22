@@ -1,5 +1,6 @@
 import { entityClause, fileClause, recordClause, type Viewer } from './access.ts';
 import { all } from './db.ts';
+import { featureOn } from './features.ts';
 import { matchName, normalizeName, phonetic, type NameMatch } from '../shared/names.ts';
 
 /** Turns what someone typed into a safe FTS5 query. Quoted phrases are kept. */
@@ -7,7 +8,8 @@ export function toMatch(input: string): string | null {
 	const terms: string[] = [];
 	for (const piece of input.slice(0, 200).matchAll(/"([^"]+)"|(\S+)/g)) {
 		const phrase = piece[1];
-		const word = piece[2]?.replace(/[^\p{L}\p{N}'-]/gu, '');
+		// Object numbers such as 1994.12.3 are looked for as their parts, in order.
+		const word = piece[2]?.replace(/(?<=[\p{L}\p{N}])[./](?=[\p{L}\p{N}])/gu, ' ').replace(/[^\p{L}\p{N}' -]/gu, '');
 		if (phrase?.trim()) terms.push(`"${phrase.replaceAll('"', '').trim()}"`);
 		else if (word) terms.push(`"${word}"*`);
 	}
@@ -152,5 +154,7 @@ export async function searchNames(
 
 /** Living people are never public, whatever a record says. */
 export function personClause(viewer: Viewer, alias = 'person') {
-	return entityClause(viewer, alias, { living: true });
+	const access = entityClause(viewer, alias, { living: true });
+	// When a collection does not use names, nobody meets them on a public page.
+	return { sql: `(${access.sql} AND ${featureOn(alias, 'names')})`, params: access.params };
 }

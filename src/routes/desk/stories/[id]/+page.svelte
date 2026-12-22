@@ -2,6 +2,7 @@
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatMoment } from '#lib/shared/dates.ts';
 	import { formatTime, parseTime } from '#lib/shared/transcript.ts';
@@ -257,6 +258,13 @@
 				</form>
 			</details>
 		{/if}
+	</div>
+</section>
+
+<section class="ledger" id="your-website">
+	<div class="margin label">Other websites</div>
+	<div class="body">
+		<EmbedPanel path={publicUrl} collection={{ id: story.collection_id, slug: data.collectionSlug }} published={story.status === 'published' && story.access === 'public'} />
 	</div>
 </section>
 

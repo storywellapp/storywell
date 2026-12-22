@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import Mark from '#lib/components/Mark.svelte';
+	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
 
@@ -9,6 +10,16 @@
 	let name = $state('');
 	let archive = $state('');
 	let collection = $state('');
+	let kind = $state('');
+	let review = $state('');
+	const examples: Record<string, [string, string]> = {
+		community: ['The Harbor Street Archive', 'Mill Workers’ Records'],
+		museum: ['The Harbor Street Museum', 'The Permanent Collection'],
+		'oral-history': ['Harbor Street Voices', 'Interviews, 2026'],
+		artist: ['Ruth Allen, Photographs', 'Work since 1978'],
+		family: ['The Allen Family Archive', 'Grandmother’s Albums']
+	};
+	const example = $derived(examples[kind] ?? examples.community);
 	let busy = $state(false);
 	let problem = $state('');
 	let recoveryCode = $state('');
@@ -22,7 +33,9 @@
 				key,
 				name,
 				archive,
-				collection
+				collection,
+				kind,
+				review
 			});
 			recoveryCode = result.recoveryCode;
 		} catch (error) {
@@ -62,13 +75,14 @@
 				<label for="name">Your name</label>
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
 			</div>
+			<StartingChoice bind:kind bind:review />
 			<div class="field">
 				<label for="archive">Name of the archive</label>
-				<input id="archive" type="text" bind:value={archive} required placeholder="The Harbor Street Archive" />
+				<input id="archive" type="text" bind:value={archive} required placeholder={example[0]} />
 			</div>
 			<div class="field">
 				<label for="collection">First collection</label>
-				<input id="collection" type="text" bind:value={collection} required placeholder="Mill Workers’ Records" />
+				<input id="collection" type="text" bind:value={collection} required placeholder={example[1]} />
 				<span class="hint">One archive can hold many collections, each with its own stewards. You can add more later.</span>
 			</div>
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
@@ -79,7 +93,7 @@
 
 <style>
 	.wrap {
-		max-width: 30rem;
+		max-width: 34rem;
 		margin-inline: auto;
 		padding: clamp(2rem, 8vh, 5rem) 1.25rem 4rem;
 	}

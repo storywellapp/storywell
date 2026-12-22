@@ -4,9 +4,24 @@ import { createInvite } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { createCollectionStatements, slugify, type CollectionRow } from '#lib/server/collections.ts';
 import { all, newId, one, run, sha256Hex } from '#lib/server/db.ts';
+import { showElsewhere } from '#lib/server/embed.ts';
 import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
 import { saveSetting, validAccent } from '#lib/server/site.ts';
+import { fieldActions } from '#lib/server/field-actions.ts';
+import { fieldsForSettings } from '#lib/server/fields.ts';
+import { frontExhibits, saveLook } from '#lib/server/look.ts';
+import { FEATURES, readFeatures } from '#lib/shared/features.ts';
+import { isStartingKey, startingPoint, unfilledBlank } from '#lib/shared/starting-points.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+/** Example text is there to be changed. It is never saved with its blanks still in it. */
+function stillAnExample(form: FormData, boxes: [string, string][]) {
+	for (const [key, label] of boxes) {
+		const blank = unfilledBlank(text(form, key, 8000));
+		if (blank) return `“${label}” still has part of the example in it: ${blank}. Put your own words there, then save.`;
+	}
+	return null;
+}
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
@@ -29,7 +44,13 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward') ORDER BY title`
 			)
 		: [];
-	return { collection, agreement, orphans };
+	return {
+		collection,
+		agreement,
+		orphans,
+		fields: collection ? await fieldsForSettings(locals.db, locals.viewer, collection.id) : [],
+		frontExhibits: locals.viewer.isOwner ? await frontExhibits(locals.db) : []
+	};
 };
 
 async function stewardInvite(event: RequestEvent, viewer: Viewer, collectionId: string, title: string) {
@@ -52,10 +73,16 @@ export const actions: Actions = {
 		const viewer = requireSteward(event, id);
 		const title = text(form, 'title', 160);
 		if (!title) return fail(400, { problem: 'A collection needs a title.' });
+		const example = stillAnExample(form, [['statement', 'What this collection is']]);
+		if (example) return fail(400, { problem: example, at: 'collection', typed: { statement: text(form, 'statement', 8000) } });
 		const db = event.locals.db;
-		const before = await one<CollectionRow>(db, 'SELECT second_review FROM collection WHERE id = ?', [id]);
+		const before = await one<CollectionRow>(db, 'SELECT second_review, features FROM collection WHERE id = ?', [id]);
 		const secondReview = form.get('second_review') === 'on' ? 1 : 0;
-		const features = JSON.stringify({ stories: form.get('stories') === 'on', places: form.get('places') === 'on' });
+		// A browser sends nothing for an empty box, so the form says that it had the boxes at all.
+		const parts = readFeatures(before?.features);
+		const wanted = form.has('parts') ? Object.fromEntries(FEATURES.map((key) => [key, form.get(key) === 'on'])) : parts;
+		const switched = FEATURES.filter((key) => wanted[key] !== parts[key]);
+		const features = JSON.stringify(wanted);
 		await run(
 			db,
 			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ?, features = ? WHERE id = ?',
@@ -75,14 +102,48 @@ export const actions: Actions = {
 			action: 'collection.edited',
 			collectionId: id,
 			// Turning off second review is the kind of change people should be able to find.
-			detail: before?.second_review !== secondReview ? { second_review: secondReview } : {}
+			detail: {
+				...(before?.second_review !== secondReview ? { second_review: secondReview } : {}),
+				...(switched.length ? { parts: Object.fromEntries(switched.map((key) => [key, wanted[key] ? 'on' : 'off'])) } : {})
+			}
 		});
 		return { saved: true };
 	},
+	starting: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const kind = text(form, 'kind', 20);
+		if (!isStartingKey(kind)) return fail(400, { problem: 'Choose what you are keeping.' });
+		const withParts = form.get('usual_parts') === 'on';
+		if (withParts) {
+			await run(event.locals.db, 'UPDATE collection SET kind = ?, features = ?, guide_dismissed = 0 WHERE id = ?', [
+				kind,
+				JSON.stringify(startingPoint(kind).features),
+				id
+			]);
+		} else {
+			await run(event.locals.db, 'UPDATE collection SET kind = ?, guide_dismissed = 0 WHERE id = ?', [kind, id]);
+		}
+		await record(event.locals.db, { actor: viewer, action: 'collection.starting_point_changed', collectionId: id, detail: { kind, usual_parts: withParts } });
+		return { saved: true };
+	},
+	...fieldActions,
+	look: saveLook,
 	charter: async (event) => {
 		const form = await event.request.formData();
 		const id = text(form, 'collection', 40);
 		const viewer = requireSteward(event, id);
+		const example = stillAnExample(form, [
+			['answers_to', 'Who the stewards answer to'],
+			['collects', 'What we collect'],
+			['declines', 'What we do not collect'],
+			['decides', 'How we decide']
+		]);
+		if (example) {
+			const typed = Object.fromEntries(['answers_to', 'collects', 'declines', 'decides'].map((key) => [key, text(form, key, 4000)]));
+			return fail(400, { problem: example, at: 'charter', typed });
+		}
 		await run(event.locals.db, 'UPDATE collection SET answers_to = ?, collects = ?, declines = ?, decides = ? WHERE id = ?', [
 			text(form, 'answers_to', 2000),
 			text(form, 'collects', 2000),
@@ -93,6 +154,7 @@ export const actions: Actions = {
 		await record(event.locals.db, { actor: viewer, action: 'collection.charter_edited', collectionId: id });
 		return { saved: true };
 	},
+	showElsewhere,
 	showGuide: async (event) => {
 		const form = await event.request.formData();
 		const id = text(form, 'collection', 40);
@@ -148,15 +210,19 @@ export const actions: Actions = {
 		}
 		const prefix = text(form, 'prefix', 6).toUpperCase().replace(/[^A-Z0-9]/g, '');
 		const selfSteward = form.get('self_steward') === 'on';
+		const start = startingPoint(text(form, 'kind', 20));
+		const review = text(form, 'review', 5);
 		try {
-			const { id, statements } = await createCollectionStatements(db, {
+			const { id, kind, alone, statements } = await createCollectionStatements(db, {
 				title,
 				prefix,
 				stewardId: selfSteward ? viewer.memberId : null,
-				createdBy: viewer.memberId
+				createdBy: viewer.memberId,
+				kind: start.key,
+				secondReview: review !== 'one'
 			});
 			await db.batch(statements);
-			await record(db, { actor: viewer, action: 'collection.created', collectionId: id, detail: { title } });
+			await record(db, { actor: viewer, action: 'collection.created', collectionId: id, detail: { title, kind, second_review: alone ? 0 : 1 } });
 			if (selfSteward) {
 				await record(db, { actor: viewer, action: 'role.granted', targetType: 'member', targetId: viewer.memberId!, collectionId: id, detail: { role: 'steward' } });
 				return { saved: true };
