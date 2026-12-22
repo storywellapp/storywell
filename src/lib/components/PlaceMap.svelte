@@ -117,7 +117,7 @@
 		{#if path}<path d={path} class="route" />{/if}
 
 		{#each placed as p (p.id)}
-			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate} aria-label={p.name}>
+			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate} aria-label={p.n ? `${p.n}. ${p.name}` : p.name}>
 				<title>{p.name}{p.approximate ? ' (approximate)' : ''}</title>
 				{#if p.approximate}
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} class="area" />
