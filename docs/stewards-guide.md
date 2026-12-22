@@ -188,6 +188,12 @@ Open **Safekeeping**. An archive in one place can be lost, so aim for three copi
 
 An export includes restricted material and original recordings. Keep it as carefully as you would the originals.
 
+## Handing over, and leaving
+
+One person owns the archive. They look after its settings and make new collections, and owning it does not let them see inside one. To pass that on, the owner opens **People**, chooses another steward under **Make someone else the owner**, and confirms with a passkey. It happens at once, and only the new owner can give it back. Everyone stays a steward or contributor where they were.
+
+To stop being a steward, open **People** and press **Leave** next to your own name. Your unused invitations, export keys and deposit links stop working. The last steward of a collection cannot leave, so invite another first.
+
 ## If you are the only steward
 
 Publishing needs two people. Find a second steward if you can. If you cannot, you can turn this off in **Settings**. The change is recorded in the history.
