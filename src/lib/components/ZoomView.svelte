@@ -427,7 +427,7 @@
 	{#if !full}
 		<p class="file label">
 			{#if !picture.held || web}
-				<a href={address(picture, 'download')}>{picture.held ? 'Download this picture' : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} · {/if}{formatBytes(picture.size)}
+				<a href={address(picture, 'download')}>{picture.held ? 'Download this picture' : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} ·&#32;{/if}{formatBytes(picture.size)}
 			{/if}
 		</p>
 	{/if}

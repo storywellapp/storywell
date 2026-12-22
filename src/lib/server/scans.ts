@@ -102,6 +102,9 @@ export async function countWithoutWebCopy(db: D1Database, collectionId: string):
 /** A depositor who said no to text search is not asked twice. */
 const SEARCH_ALLOWED = `(item.deposit_id IS NULL OR (SELECT json_extract(deposit.terms, '$.allow_search') FROM deposit WHERE deposit.id = item.deposit_id) = 1)`;
 
+/** Pictures of people, places and things. Their words, if any, can still be typed from the item itself. */
+const SELDOM_WORDS = `('photograph', 'print', 'contact-sheet', 'artwork', 'object', 'textile')`;
+
 /** Scans with pages whose words nobody has typed and no software has read. */
 export function listUnread(db: D1Database, collectionId: string): Promise<(ListedScan & { kind: string })[]> {
 	return all<ListedScan & { kind: string }>(
@@ -111,7 +114,7 @@ export function listUnread(db: D1Database, collectionId: string): Promise<(Liste
 		 FROM ${SCAN_TABLES}
 		 WHERE item.collection_id = ? AND item.status != 'withdrawn' AND file.role = 'original' AND ${SEARCH_ALLOWED}
 			AND ((blob.mime = 'application/pdf' AND file.text_state = 'needs_ocr')
-				OR (blob.mime LIKE 'image/%' AND blob.mime != 'image/svg+xml' AND file.text_source = ''
+				OR (blob.mime LIKE 'image/%' AND blob.mime != 'image/svg+xml' AND item.kind NOT IN ${SELDOM_WORDS} AND file.text_source = ''
 					AND NOT EXISTS (SELECT 1 FROM passage WHERE passage.file_id = file.id)))
 		 ORDER BY item.accession, file.sort LIMIT 500`,
 		[collectionId]

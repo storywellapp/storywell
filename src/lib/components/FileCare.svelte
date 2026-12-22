@@ -77,7 +77,7 @@
 		<a href="/file/{file.id}/{encodeURIComponent(file.name)}">{file.name}</a>
 	</p>
 	<p class="label">
-		{formatBytes(file.size)}{#if file.width} · {file.width} × {file.height} pixels{/if}{#if file.pages} · {file.pages} {file.pages === 1 ? 'page' : 'pages'}{/if}{#if file.web_size} · web copy {formatBytes(file.web_size)}{/if}
+		{formatBytes(file.size)}{#if file.width}&#32;· {file.width} × {file.height} pixels{/if}{#if file.pages}&#32;· {file.pages} {file.pages === 1 ? 'page' : 'pages'}{/if}{#if file.web_size}&#32;· web copy {formatBytes(file.web_size)}{/if}
 	</p>
 	<p class="label hash">SHA-256 {file.sha256}</p>
 	{#if count > 1}

@@ -8,8 +8,9 @@
 
 	let { data }: PageProps = $props();
 
-	// Photographs seldom have words, and published items go back for review.
-	const usual = (scan: PageProps['data']['unread'][number]) => scan.kind !== 'photograph' && scan.status !== 'published';
+	// Published items go back for review, so they are not chosen for you.
+	const reviewed = $derived(data.active?.second_review === 1);
+	const usual = (scan: PageProps['data']['unread'][number]) => !(reviewed && scan.status === 'published');
 	let changed = $state<Record<string, boolean>>({});
 	const isChosen = (scan: PageProps['data']['unread'][number]) => changed[scan.id] ?? usual(scan);
 	const chosen = $derived(data.unread.filter(isChosen));
@@ -87,7 +88,10 @@
 	<div class="body">
 		{#if data.unread.length}
 			<p>Search cannot find the words in these scans yet. Software can read English print and typewriting. It does not read handwriting, so letters and ledgers written by hand need a person to type them out.</p>
-			<ReadWords scans={chosen.map((scan) => ({ ...scan, label: scan.accession }))} button="Read {chosenPages} {chosenPages === 1 ? 'page' : 'pages'}" ondone={invalidateAll} />
+			{#if reviewed && data.unread.some((scan) => scan.status === 'published')}
+				<p>Adding words to a published item sends it back for review, and visitors cannot see it until a second steward approves it. Those are not ticked for you.</p>
+			{/if}
+			<ReadWords scans={chosen.map((scan) => ({ ...scan, label: scan.accession }))} button={chosenPages ? `Read ${chosenPages} ${chosenPages === 1 ? 'page' : 'pages'}` : 'Read the ones you choose'} ondone={invalidateAll} />
 			<ul class="rows list">
 				{#each data.unread as scan (scan.id)}
 					<li>
@@ -95,8 +99,7 @@
 							<input type="checkbox" checked={isChosen(scan)} onchange={(event) => (changed[scan.id] = event.currentTarget.checked)} />
 							<span>
 								{scan.title}
-								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1} · {scan.pages} pages{/if}{#if scan.read} · {scan.read} read so far{/if}</span>
-								{#if scan.status === 'published'}<span class="warn">Published. New words send it back for review, and it is hidden until a second steward approves it.</span>{/if}
+								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1} · {scan.pages} pages{/if}{#if scan.read} · {scan.read} read so far{/if}{#if scan.status === 'published'} · Published{/if}</span>
 							</span>
 						</label>
 						<a class="type" href="/desk/items/{scan.item_id}/words">Type it out<span class="visually-hidden"> {scan.title}</span></a>
@@ -157,11 +160,6 @@
 	.list .label {
 		display: block;
 		overflow-wrap: anywhere;
-	}
-	.warn {
-		display: block;
-		font-size: 0.9rem;
-		color: var(--warn);
 	}
 	.type {
 		flex: none;
