@@ -231,7 +231,7 @@
 								<li>
 									<a class="statement" href="/f/{finding.id}">{finding.statement}</a>
 									<p class="label">
-										{certaintyLabel(finding.certainty)} · {SUPPORT_LABEL[finding.support]}{#if finding.page} · page {finding.page}{/if}
+										{certaintyLabel(finding.certainty)} · {SUPPORT_LABEL[finding.support]}{#if finding.page}&#32;· page {finding.page}{/if}
 									</p>
 								</li>
 							{/each}

@@ -89,7 +89,7 @@
 				<summary>See which</summary>
 				<ul class="rows">
 					{#each data.pictures as picture (picture.id)}
-						<li><a href="/desk/items/{picture.item_id}">{picture.title}</a> <span class="label">{picture.accession} · {picture.name} · {formatBytes(picture.size)}{#if picture.location === 1} · carries a location{/if}{#if picture.status === 'published'} · Published{/if}</span></li>
+						<li><a href="/desk/items/{picture.item_id}">{picture.title}</a> <span class="label">{picture.accession} · {picture.name} · {formatBytes(picture.size)}{#if picture.location === 1}&#32;· carries a location{/if}{#if picture.status === 'published'}&#32;· Published{/if}</span></li>
 					{/each}
 				</ul>
 			</details>
@@ -129,7 +129,7 @@
 							<input type="checkbox" checked={isChosen(scan)} onchange={(event) => (changed[scan.id] = event.currentTarget.checked)} />
 							<span>
 								{scan.title}
-								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1} · {scan.pages} pages{/if}{#if scan.read} · {scan.read} read so far{/if}{#if scan.status === 'published'} · Published{/if}</span>
+								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1}&#32;· {scan.pages} pages{/if}{#if scan.read}&#32;· {scan.read} read so far{/if}{#if scan.status === 'published'}&#32;· Published{/if}</span>
 							</span>
 						</label>
 						<a class="type" href="/desk/items/{scan.item_id}/words">Type it out<span class="visually-hidden"> {scan.title}</span></a>

@@ -239,7 +239,7 @@
 				<li>
 					<a class="title" href="/desk/import/{batch.id}">{batch.name}</a>
 					<p class="label">
-						{many(batch.items, 'item')} · {batch.who ?? 'someone'} · {formatDay(batch.created_at)}{#if batch.undone_at} · undone{:else if !batch.finished} · stopped before the end{/if}
+						{many(batch.items, 'item')} · {batch.who ?? 'someone'} · {formatDay(batch.created_at)}{#if batch.undone_at}&#32;· undone{:else if !batch.finished}&#32;· stopped before the end{/if}
 					</p>
 				</li>
 			{/each}

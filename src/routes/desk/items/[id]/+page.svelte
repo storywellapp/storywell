@@ -50,7 +50,7 @@
 		{:else if item.status === 'review'}
 			{#if data.steward && !(data.secondReview && data.isSubmitter)}
 				<h2>Approve this?</h2>
-				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.{#if data.files.some((file) => file.web_width)} Under Files, compare the copy visitors get with the original.{/if}</p>
+				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.{#if data.files.some((file) => file.web_width)}&#32;Under Files, compare the copy visitors get with the original.{/if}</p>
 				<div class="row">
 					<Approve revision={item.revision} />
 					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>
@@ -285,7 +285,7 @@
 			{#each data.voices as voice (voice.id)}
 				<div class="voice">
 					<p>{voice.body}</p>
-					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'} · waiting for a second steward{/if}</p>
+					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'}&#32;· waiting for a second steward{/if}</p>
 					<div class="row">
 						{#if voice.status === 'review' && voice.created_by !== data.me}
 							<form method="POST" action="?/approveVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Approve</button></form>
