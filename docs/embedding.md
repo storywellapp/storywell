@@ -33,12 +33,19 @@ The link inside is what visitors see if the archive cannot be reached, so please
 
 ### WordPress
 
-Edit the page, add a **Custom HTML** block, paste the lines, and update the page.
+1. Edit the page and add a **Custom HTML** block.
+2. Press **Edit HTML**. Stay on the **HTML** tab and paste both lines there. Do not use the JavaScript tab. Older versions of WordPress have no button or tabs: paste into the block itself.
+3. Press **Update** in that window, then **Publish** or **Save** the page.
+4. Look at the page itself. While you are editing, WordPress shows only the link.
 
-- On a site you host yourself, an administrator or an editor has to do this. WordPress removes scripts pasted by anyone else, and on a network of sites it removes them from everyone but the network's own administrator. ([WordPress: roles and capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/#unfiltered_html))
-- On WordPress.com, scripts need a paid plan with hosting features turned on. ([WordPress.com: Custom HTML block](https://wordpress.com/support/wordpress-editor/blocks/custom-html-block/))
+**Who can do this.** On a site you host yourself, an administrator or an editor. When anyone else pastes the lines, WordPress removes the script without saying so, and visitors see only a link to the archive. On a network of sites it does this to everyone but the network's own administrator. ([WordPress: roles and capabilities](https://wordpress.org/documentation/article/roles-and-capabilities/#unfiltered_html)) On WordPress.com, scripts need a paid plan with hosting features turned on. ([WordPress.com: Custom HTML block](https://wordpress.com/support/wordpress-editor/blocks/custom-html-block/))
 
-If you cannot use that block, paste the page's ordinary address on a line of its own. WordPress then asks the archive for a version in a frame. WordPress limits such a frame to 1,000 pixels tall, so longer pages scroll inside it, and it looks like the archive rather than like your website.
+**If you are an author.** There are two ways through.
+
+- Ask an administrator or editor to paste the lines once and save them as a pattern: select the block, open its **Options** menu (the three dots), choose **Create pattern**, give it a name and leave **Synced** on. You can then add that pattern to your own posts, and the exhibit appears there in full. Do not detach the pattern, because WordPress would then remove the script when you save.
+- Or paste the page's ordinary address on a line of its own. WordPress then asks the archive for a version in a frame. WordPress limits such a frame to 1,000 pixels tall, so longer pages scroll inside it, and it looks like the archive rather than like your website.
+
+If your page already has a title, the exhibit's own title repeats it. Tick **Leave out the title and summary** in the Desk before you copy the lines.
 
 ### Squarespace
 
@@ -46,12 +53,18 @@ Edit the page, add a **Code** block, choose HTML, and paste the lines. Squarespa
 
 You may see a note instead of the exhibit while you are signed in and editing. Look at the page in a private window to see what visitors see.
 
+Some older Squarespace sites, on version 7.0, change pages without loading them afresh. There, visitors who arrive from another page of yours may see only the link until they reload. Turn off **Enable Ajax loading** in **Site Styles**. If your template does not let you, put the first of the two lines, the one that starts with `<script`, under **Code Injection** in the **Header** box, so that every page has it. ([Squarespace: Ajax loading](https://support.squarespace.com/hc/en-us/articles/115000253288-Ajax-loading-in-version-7-0))
+
 ### Wix
 
 1. Choose **Add Elements**, then **Embed Code**, then **Custom Element**.
 2. Under **Choose Source**, choose **Server URL** and enter `https://archive.example.org/embed/v1.js`.
 3. For **Tag Name**, enter `storywell-embed`.
 4. Choose **Set Attributes**, add one named `src`, and give it the address of the page you want to show.
+
+The element grows as tall as the exhibit. If what comes after it on the page is covered, set the element's height to **Auto**, or leave it as the last thing on the page. Look at the published page to judge this, because Wix shows custom elements in a frame while you edit.
+
+Do not use Wix's **Embed HTML** for these lines. It keeps them in a frame of a fixed height, on an address that is not your website's, so the archive will not answer unless any website may show the collection.
 
 Wix asks for a Premium plan, your own domain, and no Wix ads. Wix also says attributes are not open to every account yet. If you do not see that choice, use the [frame](#if-your-website-builder-does-not-allow-scripts). ([Wix: adding a custom element](https://support.wix.com/en/article/wix-editor-adding-a-custom-element-to-your-site))
 
@@ -61,7 +74,7 @@ In the theme editor, open the page, add a **Custom Liquid** section or block, pa
 
 ### Google Sites
 
-Google Sites keeps pasted code in a frame of its own, so an exhibit there cannot take on the look of the page. Use the [frame](#if-your-website-builder-does-not-allow-scripts): choose **Insert**, then **Embed**, and enter the address. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
+Google Sites keeps pasted code in a frame of its own, on an address that is not your website's, so an exhibit there cannot take on the look of the page. Do not paste the two lines. Use the [frame](#if-your-website-builder-does-not-allow-scripts): choose **Insert**, then **Embed**, and enter the address. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
 
 Google shows it from changing addresses of its own. Expect it to work only if the collection may be shown on any website. If that is not right for your collection, add a button that links to the archive.
 
@@ -80,6 +93,7 @@ It shows the same things, with the archive's look instead of yours. You choose i
 Visitors see a plain link when something is wrong. The reason is written for you in the browser's console. In most browsers, right-click the page, choose **Inspect**, then **Console**, and look for a line that starts with "Storywell".
 
 - **"was not shown."** The page is not published for everyone, or your website is not on the list in Settings. The message names the address to add. The archive does not say which of the two it is, so that nobody can use it to find out what is kept private.
+- **"in a sealed frame."** Your website builder puts what you paste in a frame that hides which website it is on. Use the [frame](#if-your-website-builder-does-not-allow-scripts) instead.
 - **"did not answer."** The archive cannot be reached, or your website's security policy does not allow it. See [below](#content-security-policy).
 
 ## What is sent about your visitors
