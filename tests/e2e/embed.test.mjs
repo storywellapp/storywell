@@ -166,6 +166,14 @@ test('embed: a browser that asks first is answered', async () => {
 		assert.match(yes.headers.get('access-control-allow-headers'), /Range/);
 		assert.equal((await ask(path, 'https://evil.example')).status, 404);
 	}
+	// Asking first must not tell a hidden item from one that was never there, even from the archive's own address.
+	const [{ accession }] = await read("SELECT accession FROM item WHERE status = 'draft' ORDER BY accession LIMIT 1");
+	const [closed] = await read("SELECT file.id FROM file JOIN item ON item.id = file.item_id WHERE item.file_access = 'stewards' LIMIT 1");
+	for (const origin of [SITE, ORIGIN]) {
+		assert.equal((await ask(showPath(`/i/${accession}`), origin)).status, 404);
+		assert.equal((await ask(showPath('/i/HS-9999'), origin)).status, 404);
+		assert.equal((await ask(`/embed/v1/file/${closed.id}`, origin)).status, 404);
+	}
 });
 
 test('embed: a withdrawn item is gone from other websites at the next look', async () => {

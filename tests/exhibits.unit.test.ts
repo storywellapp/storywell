@@ -356,3 +356,12 @@ test('a draft transcript nobody has checked stays out of exhibits, and so does a
 	assert.deepEqual(checked.map((block) => block.kind), ['recording', 'quote']);
 	assert.ok(checked[0].kind === 'recording' && checked[0].item.thing.media?.lines.length === 3);
 });
+
+test('a collection that turns places off shows none in its exhibits', async () => {
+	const w = world();
+	await put(w, [{ kind: 'text', body: 'Words' }, { kind: 'map', entries: [{ place_id: 'row' }] }]);
+	const kinds = async () => (await showExhibit(w.db, ANONYMOUS, 'fed', collection))!.blocks.map((block) => block.kind);
+	assert.deepEqual(await kinds(), ['text', 'map']);
+	w.sqlite.exec(`UPDATE collection SET features = '{"places":false}' WHERE id = 'mill'`);
+	assert.deepEqual(await kinds(), ['text']);
+});

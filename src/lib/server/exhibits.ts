@@ -2,6 +2,7 @@ import { canOpenFiles, canSeeEntity, canSeeRecord, entityClause, loadCirclesFor,
 import type { CollectionRow } from './collections.ts';
 import { checkedCue, shownCue } from './cues.ts';
 import { all, newId, one, stmt } from './db.ts';
+import { featureOn } from './features.ts';
 import { chooseFiles } from './files.ts';
 import { lockedByNarrator, readTerms, type NarratorTerms } from './interviews.ts';
 import type { ItemRow } from './items.ts';
@@ -384,7 +385,7 @@ export async function exhibitPlaces(db: D1Database, viewer: Viewer, placeIds: st
 		access: Access;
 		circle_id: string | null;
 		status: string;
-	}>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify([...new Set(placeIds)])]);
+	}>(db, `SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?)) AND ${featureOn('place', 'places')}`, [JSON.stringify([...new Set(placeIds)])]);
 	return new Map(
 		rows
 			.filter((row) => canSeeEntity(viewer, row))
