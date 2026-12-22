@@ -8,13 +8,17 @@ export type Reader = (offset: number, length: number) => Promise<Uint8Array>;
 
 const BLOCK = 64 * 1024;
 const MOST_READS = 40;
+/** A file can be padded so that walking through it takes a step for every byte. */
+const MOST_STEPS = 5000;
 
 /** Keeps the last block, so that walking through a header costs few reads. */
 function buffered(read: Reader): Reader {
 	let start = 0;
 	let block: Uint8Array = new Uint8Array(0);
 	let reads = 0;
+	let steps = 0;
 	return async (offset, length) => {
+		if (++steps > MOST_STEPS) return new Uint8Array(0);
 		if (offset < start || offset + length > start + block.length) {
 			if (++reads > MOST_READS) return new Uint8Array(0);
 			block = await read(offset, Math.max(length, BLOCK));

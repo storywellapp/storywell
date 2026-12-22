@@ -3,6 +3,7 @@ import second from '../../../migrations/0002_guides_interviews_stories_places.sq
 import third from '../../../migrations/0003_exhibits_embeds_import.sql?raw';
 import fourth from '../../../migrations/0004_review_revisions.sql?raw';
 import fifth from '../../../migrations/0005_kept_private.sql?raw';
+import sixth from '../../../migrations/0006_places_in_files.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
 
 /**
@@ -14,7 +15,8 @@ const MIGRATIONS = [
 	{ version: 2, sql: second },
 	{ version: 3, sql: third },
 	{ version: 4, sql: fourth },
-	{ version: 5, sql: fifth }
+	{ version: 5, sql: fifth },
+	{ version: 6, sql: sixth }
 ];
 
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;

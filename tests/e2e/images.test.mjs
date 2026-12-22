@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { anonymous, ORIGIN } from '../support/client.mjs';
 import { FAMILIES, HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
-import { jpeg, webp, withPlace } from '../support/photos.mjs';
+import { jpeg, movie, placeNotes, webp, withPlace } from '../support/photos.mjs';
 
 // The database commands between requests are slow on a busy machine, and the
 // server may close an idle connection meanwhile. Those requests are sent again.
@@ -113,10 +113,14 @@ test('places: with no copy to show, visitors get nothing, and it looks like a mi
 	await publish(item.id);
 	for (const query of ['', '?download', '?size=web']) assert.equal((await visitor.get(`/file/${item.file}/x${query}`)).status, 404, query);
 	assert.match((await visitor.text(`/i/${item.accession}`)).body, /This picture cannot be shown yet/);
-	// A steward's browser makes the copy, which hides nothing new, so it stays published.
+	// The server cannot tell whether a copy shows the same picture, so a second steward looks at it.
 	const made = await ada.json(`/desk/api/files/${item.file}/web`, { width: 4000, height: 3000, web: await webCopy(ada) });
 	assert.equal(made.status, 200, JSON.stringify(made.data));
-	assert.equal(made.data.movedToReview, false);
+	assert.equal(made.data.movedToReview, true);
+	assert.equal((await visitor.get(`/file/${item.file}/x`)).status, 404);
+	assert.match((await ben.text(`/desk/items/${item.id}`)).body, /Compare what visitors get with the original/);
+	assert.notEqual((await ada.approve(`/desk/items/${item.id}`)).type, 'success', 'the same steward cannot approve it');
+	assert.equal((await ben.approve(`/desk/items/${item.id}`)).type, 'success');
 	assert.equal((await visitor.get(`/file/${item.file}/x`)).status, 200);
 	assert.equal(sql(`SELECT COUNT(*) AS n FROM event WHERE target_id = '${item.id}' AND action = 'item.web_copy_made'`)[0].n, 1);
 });
@@ -126,6 +130,20 @@ test('places: the server looks for itself, whatever name or type the file came w
 	await publish(item.id);
 	assert.equal((await visitor.get(`/file/${item.file}/notes.bin?download`)).status, 404);
 	assert.equal(sql(`SELECT location FROM file WHERE id = '${item.file}'`)[0].location, 1);
+});
+
+test('places: a video that says where it was made is held back, and the Desk says so', async () => {
+	const original = unique(movie({ notes: [placeNotes.short] }));
+	const item = await add(ada, { original, mime: 'video/quicktime', name: 'IMG_0043.mov', web: false, title: 'A porch video' });
+	assert.match((await ada.text(`/desk/items/${item.id}`)).body, /This recording carries the place where it was made/);
+	await publish(item.id);
+	assert.equal((await visitor.get(`/file/${item.file}/IMG_0043.mov`)).status, 404);
+	assert.match((await visitor.text(`/i/${item.accession}`)).body, /The stewards are keeping this file back for now/);
+	assert.match((await ben.text('/desk/scans')).body, new RegExp(`Kept back[\\s\\S]*${item.accession}`));
+	assert.match((await ben.text('/desk')).body, /Visitors cannot open/);
+	await ada.form(`/desk/items/${item.id}?/original`, { file: item.file, open: '1' });
+	await ben.approve(`/desk/items/${item.id}`);
+	assert.equal((await fetchBytes(visitor, `/file/${item.file}/IMG_0043.mov`)).hash, sha256(original));
 });
 
 test('places: a steward can open the original, a second one agrees, and one can take it back', async () => {

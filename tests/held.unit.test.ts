@@ -12,6 +12,7 @@ import type { ItemRow } from '../src/lib/server/items.ts';
 import { publicFiles } from '../src/lib/server/public-files.ts';
 import { countKeptBack, listKeptBack, loadScans, saveWebCopy, setOriginalOpen } from '../src/lib/server/scans.ts';
 import { LOCATION } from '../src/lib/shared/photo.ts';
+import { splitStatements } from '../src/lib/shared/sql.ts';
 // @ts-expect-error plain JavaScript
 import { database } from './support/d1.mjs';
 // @ts-expect-error plain JavaScript
@@ -128,13 +129,14 @@ test('files: the Desk says which published files are kept back, and only those',
 test('files: answers from before Storywell could read every kind are looked for again', () => {
 	const sqlite = new DatabaseSync(':memory:');
 	const folder = new URL('../migrations/', import.meta.url);
-	const [newest, ...older] = readdirSync(folder).sort().reverse();
-	for (const name of older.reverse()) sqlite.exec(readFileSync(new URL(name, folder), 'utf8'));
+	const run = (name: string) => splitStatements(readFileSync(new URL(name, folder), 'utf8')).forEach((sql) => sqlite.prepare(sql).run());
+	const all = readdirSync(folder).sort();
+	all.filter((name) => name < '0006').forEach(run);
 	sqlite.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c', 'c', 'C', 'C', 0);
 		INSERT INTO item (id, collection_id, accession, title, kind, created_at, updated_at) VALUES ('i', 'c', 'C-1', 'i', 'video', 0, 0);
 		INSERT INTO blob (sha256, size, mime, created_at) VALUES ('s', 1, 'video/mp4', 0);`);
 	for (const location of [0, 1, 2]) sqlite.exec(`INSERT INTO file (id, item_id, sha256, name, created_at, location) VALUES ('f${location}', 'i', 's', 'x', 0, ${location})`);
-	sqlite.exec(readFileSync(new URL(newest, folder), 'utf8'));
+	all.filter((name) => name >= '0006').forEach(run);
 	assert.deepEqual(sqlite.prepare('SELECT location FROM file ORDER BY id').all().map((row) => row.location), [null, 1, 2]);
 });
 
