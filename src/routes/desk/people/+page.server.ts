@@ -1,14 +1,21 @@
-import { error, fail, type RequestEvent } from '@sveltejs/kit';
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { createInvite, type InviteGrants } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run, stmt } from '#lib/server/db.ts';
-import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
+import { hasRecentConfirmation, requireOwner, requireSteward, text } from '#lib/server/guards.ts';
+import { handover, stewardships, transferOwnership } from '#lib/server/owner.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
-	if (!active || !isSteward) error(404, 'We could not find that.');
 	const db = locals.db;
+	const me = locals.viewer.memberId;
+	const owner = locals.viewer.isOwner && me ? await handover(db, me) : null;
+	if (!active || !isSteward) {
+		if (!owner) error(404, 'We could not find that.');
+		// An owner who is not a steward here sees only how to hand the archive over.
+		return { team: [], circles: [], circleMembers: [], pending: [], me, owner };
+	}
 	const [team, circles, circleMembers, pending] = await Promise.all([
 		all<{ id: string; name: string; role: string }>(
 			db,
@@ -33,7 +40,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			[active.id, Date.now()]
 		)
 	]);
-	return { team, circles, circleMembers, pending, me: locals.viewer.memberId };
+	return { team, circles, circleMembers, pending, me, owner };
 };
 
 function collectionFrom(event: RequestEvent, form: FormData) {
@@ -114,9 +121,15 @@ export const actions: Actions = {
 		const { collectionId, viewer } = collectionFrom(event, form);
 		const db = event.locals.db;
 		const memberId = text(form, 'member', 40);
-		const stewards = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM collection_role WHERE collection_id = ? AND role = 'steward'", [collectionId]);
+		// Someone whose account is turned off cannot look after anything, so they do not count.
+		const others = await one(
+			db,
+			`SELECT 1 FROM collection_role JOIN member ON member.id = collection_role.member_id
+			 WHERE collection_id = ? AND role = 'steward' AND member_id != ? AND member.disabled_at IS NULL LIMIT 1`,
+			[collectionId, memberId]
+		);
 		const target = await one<{ role: string }>(db, 'SELECT role FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]);
-		if (target?.role === 'steward' && (stewards?.n ?? 0) <= 1) return fail(400, { problem: 'A collection needs at least one steward.' });
+		if (target?.role === 'steward' && !others) return fail(400, { problem: 'A collection needs at least one steward.' });
 		// Whatever they set up before leaving goes with them.
 		await db.batch([
 			stmt(db, 'DELETE FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]),
@@ -125,7 +138,29 @@ export const actions: Actions = {
 			stmt(db, 'UPDATE deposit_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId])
 		]);
 		await record(db, { actor: viewer, action: 'role.removed', targetType: 'member', targetId: memberId, collectionId });
+		// Someone who has just left can no longer see this page.
+		if (memberId === viewer.memberId) redirect(303, '/desk');
 		return {};
+	},
+	makeOwner: async (event) => {
+		const viewer = requireOwner(event);
+		const form = await event.request.formData();
+		const db = event.locals.db;
+		// A stolen session cannot give the archive away.
+		if (!hasRecentConfirmation(event)) return fail(403, { ownerProblem: 'Please confirm with your passkey.' });
+		const memberId = text(form, 'member', 40);
+		const moved = await transferOwnership(db, viewer, memberId);
+		if (!moved) {
+			return fail(409, { ownerProblem: 'Nothing was changed. That person cannot be made the owner, or somebody else already has been. Reload this page to see how things are now.' });
+		}
+		await record(db, {
+			actor: viewer,
+			action: 'archive.owner_changed',
+			targetType: 'member',
+			targetId: memberId,
+			detail: { from: viewer.memberId, to: memberId, invites_ended: moved.invitesEnded }
+		});
+		return { newOwner: moved.name, stillSteward: await stewardships(db, viewer.memberId!), hasDesk: viewer.steward.length + viewer.contributor.length > 0 };
 	},
 	addCircle: async (event) => {
 		const form = await event.request.formData();

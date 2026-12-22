@@ -20,7 +20,7 @@
 	);
 	const care = $derived(
 		[
-			['/desk/people', 'People', data.isSteward],
+			['/desk/people', 'People', data.isSteward || data.isOwner],
 			['/desk/safekeeping', 'Safekeeping', data.isSteward],
 			['/desk/history', 'History', data.isSteward],
 			['/desk/settings', 'Settings', data.isSteward || data.isOwner],
@@ -58,7 +58,7 @@
 		</nav>
 	</div>
 	<div class="page work">
-		{#if data.active || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
+		{#if data.active || page.url.pathname.startsWith('/desk/people') || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
 			{@render children()}
 		{:else}
 			<h1>Your desk</h1>

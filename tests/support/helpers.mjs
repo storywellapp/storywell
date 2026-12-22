@@ -25,6 +25,8 @@ export async function member(name, grants) {
 	const token = `test-${name.replace(/\W/g, '')}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 	const hash = sha256(token);
 	sql(`INSERT INTO invite (token_hash, id, kind, grants, created_at, expires_at) VALUES ('${hash}', '${hash.slice(0, 20)}', 'join', '${JSON.stringify(grants)}', 0, ${Date.now() + 86400000})`);
+	// sql() blocks, so give fetch a moment to notice connections the server closed meanwhile.
+	await new Promise((resolve) => setTimeout(resolve, 20));
 	const person = new Person(name);
 	const joined = await person.join(token);
 	if (joined.status !== 200) throw new Error(`${name} could not join: ${JSON.stringify(joined.data)}`);
