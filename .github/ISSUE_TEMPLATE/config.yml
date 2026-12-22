@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question by email
+    url: mailto:hello@storywell.app
+    about: You do not need to be technical. We are glad to help you set up an archive.
+  - name: Report a security problem in private
+    url: https://github.com/storywellapp/storywell/security/advisories/new
+    about: Please do not describe a security problem in a public issue.

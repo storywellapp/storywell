@@ -30,7 +30,7 @@
 	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 	<p><button class="btn" onclick={signIn} disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Sign in with your passkey'}</button></p>
 	<p class="muted small">
-		Lost your device? <a href="/recover">Use your recovery code</a>, or ask a steward for a new link.
+		Lost your device, or holding the archive’s safe key? <a href="/recover">Get back in</a> with a code, or ask a steward for a new link.
 	</p>
 </div>
 

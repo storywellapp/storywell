@@ -1,0 +1,32 @@
+# Storywell on a server of your own, with a certificate that renews itself.
+#
+#   1. Point your web address at this server.
+#   2. Save this file in an empty folder, and beside it a file called .env with one line:
+#        ARCHIVE_ADDRESS=archive.yourmuseum.org
+#   3. docker compose up -d
+#   4. docker compose logs storywell     shows the link that claims the archive
+#
+# Everything the archive keeps is in the folder ./storywell-data beside this file.
+# To move to a newer version:  docker compose pull && docker compose up -d
+# docs/self-hosting.md has the rest.
+
+services:
+  storywell:
+    image: ghcr.io/storywellapp/storywell:latest
+    restart: unless-stopped
+    user: '${ARCHIVE_USER:-1000:1000}'
+    environment:
+      PUBLIC_ORIGIN: https://${ARCHIVE_ADDRESS:?Write ARCHIVE_ADDRESS=your.web.address in a file called .env}
+      # Caddy, below, is the only thing that can reach this container.
+      TRUST_PROXY: '1'
+    volumes:
+      - ./storywell-data:/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [storywell]
+    command: caddy reverse-proxy --from ${ARCHIVE_ADDRESS} --to storywell:8080
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./caddy:/data

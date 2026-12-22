@@ -1,0 +1,33 @@
+name: Something went wrong
+description: A page that broke, a step that did not work, or words that were not clear.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Please leave out names, addresses and anything private from your archive.
+  - type: textarea
+    id: what
+    attributes:
+      label: What were you doing, and what happened?
+      placeholder: I chose 40 scans in Add. After about ten, it said "We could not save that."
+    validations: { required: true }
+  - type: textarea
+    id: hoped
+    attributes:
+      label: What did you expect?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does your archive run?
+      options: [On Cloudflare, On a server or computer of our own, I only tried the sample archive, I am not sure]
+  - type: input
+    id: version
+    attributes:
+      label: Which version is it?
+      description: In the Desk, open Settings. It is at the bottom of the page.
+  - type: input
+    id: device
+    attributes:
+      label: Which browser and device?
+      placeholder: Safari on an iPhone 15
