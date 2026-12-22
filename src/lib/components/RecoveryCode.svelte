@@ -13,7 +13,8 @@
 	<input type="checkbox" bind:checked={saved} />
 	<span>I have put this somewhere safe</span>
 </label>
-<p><a class="btn" class:off={!saved} href={saved ? next : undefined} aria-disabled={!saved}>Continue</a></p>
+<!-- A fresh page, because this one still thinks nobody is signed in and the archive has no name. -->
+<p><a class="btn" class:off={!saved} href={saved ? next : undefined} aria-disabled={!saved} data-sveltekit-reload>Continue</a></p>
 
 <style>
 	.code {
