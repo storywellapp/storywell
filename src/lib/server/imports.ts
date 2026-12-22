@@ -163,6 +163,15 @@ function tidy(row: SentRow): SentRow & { date_sort: number | null } {
 	};
 }
 
+/** Whoever adds words to a field that waits for a second steward becomes the one who asked, as on the item page. */
+const askedAgain = (db: D1Database, viewer: Viewer, collectionId: string, json: string) =>
+	stmt(
+		db,
+		`UPDATE field SET asked_by = ? WHERE collection_id = ? AND asked_at IS NOT NULL
+			AND id IN (SELECT own.key FROM json_each(?) AS sent, json_each(sent.value, '$.fields') AS own)`,
+		[viewer.memberId, collectionId, json]
+	);
+
 const DEFAULTS: Partial<Record<ItemColumn, string>> = { title: 'Untitled', kind: 'document', language: 'en', rights: 'CNE' };
 
 /**
@@ -207,6 +216,7 @@ export async function addRows(db: D1Database, viewer: Viewer, batch: ImportRow, 
 			 FROM json_each(?) AS sent ${mine}, json_each(sent.value, '$.fields') AS own JOIN field ON field.id = own.key AND field.collection_id = ?`,
 			[json, batch.id, now, batch.collection_id]
 		),
+		askedAgain(db, viewer, batch.collection_id, json),
 		...recordRows(db, "item.id IN (SELECT value ->> 'id' FROM json_each(?)) AND item.import_id = ? AND item.created_at = ?", [json, batch.id, String(now)]),
 		stmt(
 			db,
@@ -310,6 +320,7 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 				"INSERT OR IGNORE INTO item_field (item_id, field_id, value) SELECT sent.value ->> 'id', own.key, own.value FROM json_each(?) AS sent, json_each(sent.value, '$.fields') AS own",
 				[json]
 			),
+			askedAgain(db, viewer, batch.collection_id, json),
 			...reindexItems(db, changes.map((change) => change.id))
 		]
 	);
@@ -349,10 +360,13 @@ export async function finishImport(db: D1Database, viewer: Viewer, batch: Import
 const KEPT = `CASE
 	WHEN item.status != 'draft' THEN 'moved'
 	WHEN item.updated_at != item.created_at OR EXISTS (SELECT 1 FROM event WHERE event.target_type = 'item' AND event.target_id = item.id) THEN 'edited'
-	WHEN item.id IN (${['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview']
-		.map((table) => `SELECT item_id FROM ${table} WHERE item_id IS NOT NULL`)
-		.join(' UNION ALL ')} UNION ALL SELECT cover_item_id FROM exhibit WHERE cover_item_id IS NOT NULL
-		UNION ALL SELECT cover_item_id FROM story WHERE cover_item_id IS NOT NULL) THEN 'used'
+	WHEN ${[
+		...['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview'].map((table) => [table, 'item_id']),
+		...['exhibit', 'story'].map((table) => [table, 'cover_item_id'])
+	]
+		// One question for each table. D1 refuses a single SELECT joined from this many.
+		.map(([table, column]) => `item.id IN (SELECT ${column} FROM ${table} WHERE ${column} IS NOT NULL)`)
+		.join(' OR ')} THEN 'used'
 	END`;
 
 export type KeptWhy = 'moved' | 'edited' | 'used';
