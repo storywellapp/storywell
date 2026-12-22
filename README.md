@@ -1,42 +1,56 @@
 # Storywell
 
-A community archive that people own together.
+A digital archive that a community, a museum or one person can run for themselves.
 
-Storywell keeps the records of a place or a people safe, makes them searchable, and leaves the decisions about what is shown with the community those records belong to. It holds documents, photographs and recordings, oral histories with their narrators' consent, stories told through the collection, and the places where it all happened, down to the QR code on a sign. It runs on your own Cloudflare account, so there is no server to patch. Cloudflare charges for the hosting: about $5 a month for most archives.
+Storywell keeps photographs, documents, recordings and places together with what is known about them. It makes them searchable, leaves the decisions about what is shown with the people they belong to, and turns them into exhibits you can show on your own website. It runs on your own Cloudflare account, so there is no server to look after. Cloudflare charges for the hosting: about $5 a month for most archives.
 
-It was built with a real need in mind: a descendants' coalition receiving theses, articles, family papers and interviews about a place where people suffered, and wanting them kept safe and findable, with care for who sees what. It suits any community with a history worth keeping: a neighborhood, a congregation, a union, a family association, a tribe, a town.
+It began with a descendants' coalition receiving theses, articles, family papers and interviews about a place where people suffered. They wanted those kept safe and findable, with care for who sees what.
 
 **[How it works](docs/how-it-works.md)** follows one item from the moment it arrives to the day it is withdrawn, and explains the approach behind each step.
 
+## Who it is for
+
+When you make a collection you say which of these you are, and Storywell sets itself up to match. You can change every setting later.
+
+- **A community or a family** looking after its own history, with several people deciding together
+- **A museum, library or historical society** that already has a catalog and a website, and wants to bring in the first and show exhibits on the second
+- **An oral history project**, recording people and giving them a say over their own interviews
+- **An artist or photographer** keeping a body of work, with editions, dimensions and rights
+
 ## What it does
 
-**For visitors**
+**Bringing things in**
 
-- A wall of objects, a list, and a timeline
-- Search that reaches inside documents and recordings, and opens them at the page or the moment
-- A name search that finds spellings and sound-alikes, because old records rarely agree
-- Oral histories with a transcript that follows the voice, and links to any moment
-- Stories: pages that lead readers through items, quotes and places
-- Places on a drawn map, and walking tours with something to read or hear at each stop
-- Findings: statements the archive makes, each tied to its evidence and marked with how sure the stewards are
-- Several voices on one item: the scholar's description and the family's memory, side by side
-- A way to add what you know, ask for access, suggest a correction, or ask for something to be removed
-
-**For stewards**
-
-- A guide in the Desk, a short list of first steps that checks itself, and a link from every page to the part of the guide that explains it
-- Drop in files. Text in PDFs is read in your own browser, and each file is fingerprinted
+- Drop in scans, photographs, documents, recordings and video. Each file is fingerprinted, so any change to it can be detected
+- Bring a catalog from a spreadsheet, match its columns, check it, and undo it if it went wrong
+- Several scans can be the pages of one record, in order
+- Text in PDFs is read in your own browser. So is printed text in scans, and a steward checks it before anyone else sees it
 - Record an interview in the browser, in four steps: what to tell the narrator, how they agreed, the recording, and saving. The recording is kept on the device as it goes, so a closed tab loses nothing
-- Send the narrator a private link to listen, read the transcript, mark lines private, choose who may listen, close it until a year they choose, or withdraw it. Their choices are limits
-- Transcripts from WebVTT, SRT or timed text. Private lines never leave the Desk, and a public copy with those parts silenced is what visitors hear
+- Transcripts from WebVTT, SRT or timed text. If you allow it, a computer can write the first draft for you to correct
+- Places on a map, shown exactly, roughly, or not at all. Graves and homes start hidden
+- Deposit links, so a researcher can share their work with no account, agree to plain-language terms, and withdraw later
+
+**Looking after them**
+
 - Choose who can find a record and, separately, who can open its files, and close files until a date
 - Four questions before anything is published, and a second steward to approve it
-- Places shown exactly, roughly, or not at all. Graves and homes start hidden
-- Walking tours, and QR markers for signs and plaques, with a sheet ready to print
-- Deposit links, so a researcher can share their work with no account, agree to plain-language terms, and withdraw later
+- Send a narrator a private link to listen, read the transcript, mark lines private, choose who may listen, or withdraw. Their choices are limits
+- Private lines never leave the Desk, and a public copy with those parts silenced is what visitors hear
 - Circles, so a family can see what the public cannot
+- Your own fields, for what your records need and the standard ones lack
 - A history of everything that happens, sealed so that changes can be detected
 - A safekeeping page that checks files for damage and shows how many copies exist
+
+**Showing them**
+
+- Exhibits: photographs, scans, recordings, quotes, places and your own words, arranged on one page
+- Show an exhibit on your own website. It sits in the page as part of it, in your typeface and your colors, and follows every change you make here
+- A wall of objects, a list, a timeline, and search that opens documents at the page and recordings at the moment
+- Zoom into a scan, and open it in any viewer that reads IIIF, the standard museums and libraries use to share images
+- Oral histories with a transcript that follows the voice
+- Stories, walking tours, and QR markers for signs and plaques
+- Findings: statements the archive makes, each tied to its evidence and marked with how sure the stewards are
+- A way for visitors to add what they know, ask for access, suggest a correction, or ask for something to be removed
 
 ## What it promises
 
@@ -49,19 +63,21 @@ It was built with a real need in mind: a descendants' coalition receiving theses
 7. **Files are checked for damage.** Files are checked for damage and kept in open formats.
 8. **You can take everything with you.** A full copy, in a standard format, any time.
 9. **No tracking.** No analytics, no third-party scripts, no map tiles from elsewhere, no record of who reads what or who scans a sign.
-10. **No AI use without consent.** AI crawlers are turned away unless stewards decide otherwise.
+10. **No AI use without consent.** AI crawlers are turned away unless stewards decide otherwise. Draft transcripts are off until a steward turns them on.
 
 [PRINCIPLES.md](PRINCIPLES.md) says what each one means and how the code keeps it.
 
 ## Install
 
-You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account. Plan on $5 a month for the Workers paid plan. The [install guide](docs/install.md) has the details.
+Setting this up for a museum, a community group or a project? Start with **[Setting up Storywell for an organization](docs/for-organizations.md)**. It goes step by step in plain words, with the time and cost of each part, and covers having someone else do it for you.
+
+You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account with file storage (R2) turned on. Plan on $5 a month for the Workers paid plan. The [install guide](docs/install.md) has the details.
 
 **The easy way**
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/storywell-archive/storywell)
 
-Choose a name, make up a setup key, and press Deploy. Then visit your new address, enter the key, and make a passkey. That is all. The database sets itself up, and updates itself when you upgrade.
+Choose a name, make up a setup key, and press Deploy. Then visit your new address, enter the key, and make a passkey. The database sets itself up. Then [turn on updates](docs/install.md#upgrading), once, so that new versions are offered to your copy.
 
 **From a terminal**
 
@@ -82,7 +98,7 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Open <http://localhost:8833>, set up with the key from `.dev.vars`, then run `npm run seed` in another terminal for a fictional sample archive: a mill town that never existed, with documents, an interview spoken by synthetic voices, a story, five places and a walking tour.
+Open <http://localhost:8833>, set up with the key from `.dev.vars`, then run `npm run seed` in another terminal for a fictional sample archive: a mill town that never existed, with documents, an interview spoken by synthetic voices, a story, an exhibit, five places and a walking tour. `node scripts/seed-atlanta.mjs` adds a second sample made of real records: charts and photographs from Atlanta that W. E. B. Du Bois showed in Paris in 1900, held by the Library of Congress.
 
 ## How it is built
 
@@ -93,7 +109,7 @@ Open <http://localhost:8833>, set up with the key from `.dev.vars`, then run `np
 - Maps drawn in the page from the places' own coordinates, so no map company sees who looks at what
 - Very few dependencies, on purpose. Archives need to outlast their software
 
-Standards it speaks: Dublin Core, RightsStatements.org, OAI-PMH 2.0, BagIt (RFC 8493), WebVTT. See [docs/architecture.md](docs/architecture.md).
+Standards it speaks: Dublin Core, RightsStatements.org, OAI-PMH 2.0, IIIF, BagIt (RFC 8493), WebVTT. See [docs/architecture.md](docs/architecture.md).
 
 ## Leaving
 
@@ -106,6 +122,8 @@ This writes every file, including original recordings, public copies and signed 
 
 ## Documentation
 
+- [Setting up for an organization](docs/for-organizations.md): who needs to be involved, each step, and what it costs
+- [Showing exhibits on your website](docs/embedding.md): the two lines to paste, and where they go in WordPress, Squarespace and others
 - [How it works](docs/how-it-works.md): the life of an item, of an interview and of a place, and the approach behind them
 - [A guide for stewards](docs/stewards-guide.md): the same guide the Desk shows
 - [Principles](PRINCIPLES.md) and [Security](SECURITY.md)
@@ -113,13 +131,13 @@ This writes every file, including original recordings, public copies and signed 
 
 ## What is not here yet
 
-- Reading text from scanned images. Scans are stored and shown, and stewards can type or paste their text, but nothing recognizes it for you yet. Run [OCRmyPDF](https://ocrmypdf.readthedocs.io/) first if you can
-- Transcribing recordings. Bring a transcript from a tool such as Whisper, then check it line by line
+- Reading handwriting. Printed words in a scan are read for you, and letters and ledgers still have to be typed
 - Street maps under the drawn ones. These would come from a map file the archive hosts itself, so that visitors' requests still go nowhere else
-- Importing a whole catalog from a spreadsheet
-- Search by meaning, and AI help with cataloguing. Both will be opt-in
-- IIIF, and a translated interface
+- Loading a full copy from one Storywell into another
+- Search by meaning. It will be opt-in
+- Screens in languages other than English
 - Email alerts. Stewards check the Queue
+- Walking tours on another website. Exhibits, stories, places and single items can be shown there
 
 ## Credit
 
