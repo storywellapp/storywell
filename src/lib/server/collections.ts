@@ -25,6 +25,8 @@ export interface CollectionRow {
 	/** JSON list of hosts. See src/lib/shared/embed.ts. */
 	embed_sites: string;
 	machine_transcripts: number;
+	/** The language new items start with, or empty for none. */
+	usual_language: string;
 }
 
 export { readFeatures, type Features } from '../shared/features.ts';

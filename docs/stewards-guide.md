@@ -31,6 +31,10 @@ Each field is private unless you choose **Visitors can see this**. Only stewards
 
 If a private field is already filled in on some items, showing it to visitors would make those words public. So if your collection asks for two stewards, a second steward has to read what is in the field and agree. Hiding a field takes one steward and happens at once.
 
+### Standard fields
+
+In Settings, **Add standard fields** lists the ones museums and archives use most, such as size, credit line and condition, with a line of help for each. Tick what you need. Ones that could cause harm, such as prices, storage places and earlier owners, start private.
+
 ## The words we use
 
 - **Item:** one thing in the archive. A letter, a thesis, a photograph, an interview.
@@ -68,6 +72,14 @@ If you add several pictures at once, Storywell asks whether they are separate th
 ### Things that belong together
 
 On an item's page, write the name of its series, album, box or body of work in **Part of**, such as *Auburn Avenue, 1978-1984*. Items with the same words there are shown together. Each series that visitors can see has its own address, which you can share.
+
+### Links between items
+
+At the bottom of an item, **Links** ties it to another: goes with, part of, another copy of, or answers. Type the other item’s number, or words from its title. Both pages show the link, but only to people who may see both items. A new link on a published item is read by a second steward first.
+
+### A guide to the whole collection
+
+**Guide to this collection** in the Desk is one page that says what the collection is, who made it, how much there is and how to use it. Every part is optional, and the page tells you which are still missing. You can also describe each series there. A second steward reads the guide before visitors see it, and again after each change.
 
 ### Your own numbers
 

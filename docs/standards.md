@@ -9,6 +9,8 @@ Storywell can hand its public records to other systems in formats they already r
 | IIIF list of an exhibit | `/iiif/exhibit/harbor-street-mill/the-walkout` | When stewards allow any website |
 | OAI-PMH, for library harvesters | `/oai` | Always, for collections that are listed |
 | Spreadsheet of a collection | `/c/harbor-street-mill/catalog.csv` | Always |
+| Spreadsheet in Dublin Core | `/c/harbor-street-mill/dublin-core.csv` | Always |
+| Guide to a collection, as EAD 2002 | `/c/harbor-street-mill/guide.xml` | When the guide is published |
 | Facts for search engines and link previews | In each item page | When anyone may see the record |
 
 ## IIIF: pictures and recordings in someone else's viewer
@@ -86,6 +88,20 @@ DPLA does not collect from a single archive. It works through partners such as t
 ## The spreadsheet
 
 `catalog.csv` lists every public record in a collection, with subjects, file types, the web address of the rights statement, a link to a small picture, the object number, the series and your own public fields. It opens in Excel, Numbers and Google Sheets. A library that cannot harvest can use this file.
+
+`dublin-core.csv` holds the same public records under Dublin Core headings such as `dcterms:title`. Several values in one box are joined with ` | `. We wrote it for the CSV importer in Omeka S; set the multivalue separator there to `|`. We have not yet tested it in a running Omeka S.
+
+## The guide to a collection
+
+A guide is what archivists call a finding aid. Stewards write it in the Desk, and a published one is at `/c/harbor-street-mill/guide`. The form asks for the ten parts that [DACS](https://saa-ts-dacs.github.io/) requires and says which are still missing.
+
+`guide.xml` is the same guide as EAD 2002, for ArchivesSpace and similar programs. Each series is a `c01` and each item in it a `c02`, with a link to the item’s page. It holds only what everyone may see, whoever downloads it. ArchivesSpace refuses a file without dates, an amount and a language, so where nobody has written them the file says “undated”, counts the items described online, and marks the language as undetermined. We checked files against the EAD 2002 schema and followed the rules in ArchivesSpace’s own importer, but have not yet loaded one into a running ArchivesSpace.
+
+## Rights, licenses and standard terms
+
+An item carries one of the twelve statements from RightsStatements.org, or a Creative Commons license if you own the rights. Its web address goes into every feed.
+
+A steward can look up a subject or a name at the Library of Congress. The words typed are sent only when the button is pressed, and they go through your own server. The address of the chosen term is kept and goes out in the library feed.
 
 ## Search engines and link previews
 

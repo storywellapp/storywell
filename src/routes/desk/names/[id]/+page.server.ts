@@ -2,6 +2,7 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
+import { isTermUri } from '#lib/server/terms.ts';
 import { normalizeName, phonetic } from '#lib/shared/names.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
@@ -20,6 +21,8 @@ interface PersonRow {
 	status: string;
 	submitted_by: string | null;
 	revision: number;
+	/** Their entry at the Library of Congress, if a steward chose one. */
+	uri: string;
 }
 
 async function loadPerson(event: RequestEvent) {
@@ -61,10 +64,11 @@ export const actions: Actions = {
 		if (!living) await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(
 			event.locals.db,
-			`UPDATE person SET name = ?, born = ?, died = ?, summary = ?, living = ?, access = ?, circle_id = ?,
+			`UPDATE person SET name = ?, uri = ?, born = ?, died = ?, summary = ?, living = ?, access = ?, circle_id = ?,
 				status = CASE WHEN ? = 1 THEN 'draft' ELSE status END, updated_at = ? WHERE id = ?`,
 			[
 				name,
+				form.has('uri') ? (isTermUri(text(form, 'uri', 200)) ? text(form, 'uri', 200) : '') : person.uri,
 				text(form, 'born', 60),
 				text(form, 'died', 60),
 				text(form, 'summary', 1000),

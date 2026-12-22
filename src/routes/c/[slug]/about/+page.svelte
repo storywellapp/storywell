@@ -49,6 +49,17 @@
 	</section>
 
 	<section class="ledger">
+		<div class="margin label">Look closer</div>
+		<div class="body">
+			{#if data.guide}<p><a href="/c/{data.collection.slug}/guide">Guide to this collection</a>, with what it holds, series by series.</p>{/if}
+			<p>
+				The public catalog as a spreadsheet: <a href="/c/{data.collection.slug}/catalog.csv">with plain headings</a>, or
+				<a href="/c/{data.collection.slug}/dublin-core.csv">with the headings libraries share</a> <span class="muted">(Dublin Core, which Omeka S can read)</span>.
+			</p>
+		</div>
+	</section>
+
+	<section class="ledger">
 		<div class="margin label">Contact the stewards</div>
 		<div class="body">
 			<p>
