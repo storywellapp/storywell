@@ -399,7 +399,11 @@ ${hung(COUNTIES, S.places, { cls: 'solo' })}
 <figure class="code"><pre tabindex="0"><code>${esc(`<script src="${EMBED_SCRIPT_URL}" async></script>`)}
 ${esc(`<storywell-embed src="${DEMO_EXHIBIT_URL}"></storywell-embed>`)}</code></pre><figcaption class="label"><cite>Two lines for a web page</cite><span>HTML, 2026</span><span class="more">They show the exhibit below, which is kept in the sample archive.</span></figcaption></figure>
 </div>
-<storywell-embed src="${DEMO_EXHIBIT_URL}"><p class="name">${esc(EXHIBIT.title)}</p><p>${esc(EXHIBIT.summary)}</p><p class="go"><a href="${DEMO_EXHIBIT_URL}">Open the sample exhibit</a></p></storywell-embed>
+<div class="opening">
+<input type="checkbox" id="whole" />
+<div class="cut"><storywell-embed src="${DEMO_EXHIBIT_URL}"><p class="name">${esc(EXHIBIT.title)}</p><p>${esc(EXHIBIT.summary)}</p><p class="go"><a href="${DEMO_EXHIBIT_URL}">Open the sample exhibit</a></p></storywell-embed></div>
+<label for="whole"><span class="more-of">Show the whole exhibit</span><span class="less-of">Show only its opening</span></label>
+</div>
 </section>`;
 
 	const promises = `<section class="promises" id="promises" aria-labelledby="h-promises">
