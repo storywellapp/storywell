@@ -467,6 +467,8 @@ if (TEST) {
 		status: 'withdrawn',
 		recordAccess: 'public',
 		fileAccess: 'public',
+		// It was public once, so it leaves a marker.
+		public_at: now - 86400000,
 		withdrawn_at: now,
 		published_at: now - 1000,
 		tombstone: 'Withdrawn at a family’s request.'
