@@ -613,7 +613,9 @@ type PickRow = ItemRow & { picture: string | null; media_id: string | null; medi
 
 const FIRST_FILE = (types: string) => `(SELECT file.id FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
 	AND file.role = 'original' AND (${types}) ORDER BY file.sort, file.created_at, file.id LIMIT 1)`;
-const PICK_COLUMNS = `item.*, COALESCE(item.thumb_file_id, ${FIRST_FILE(SHOWN_IMAGES.map((mime) => `blob.mime = '${mime}'`).join(' OR '))}) AS picture,
+/** What stands for an item in the picker. A scanned PDF has no image file of its own, only the picture made of its first page. */
+const PICTURE = `COALESCE(item.thumb_file_id, ${FIRST_FILE(SHOWN_IMAGES.map((mime) => `blob.mime = '${mime}'`).join(' OR '))})`;
+const PICK_COLUMNS = `item.*, ${PICTURE} AS picture,
 	${FIRST_FILE("blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%'")} AS media_id,
 	(SELECT blob.mime FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id AND file.role = 'original'
 		AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%') ORDER BY file.sort, file.created_at, file.id LIMIT 1) AS media_mime,
@@ -668,7 +670,7 @@ export const PICK_PAGE = 48;
 export async function searchToPick(db: D1Database, exhibit: ExhibitRow, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
 	const words = options.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 	const record = "lower(item.accession || ' ' || item.local_id || ' ' || item.title || ' ' || item.creator || ' ' || item.date_text || ' ' || item.place || ' ' || item.series || ' ' || item.summary)";
-	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${FIRST_FILE("blob.mime LIKE 'image/%'")} IS NOT NULL` }[options.only];
+	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${PICTURE} IS NOT NULL` }[options.only];
 	const rows = await all<PickRow>(
 		db,
 		`SELECT ${PICK_COLUMNS} FROM item WHERE item.collection_id = ? AND item.status != 'withdrawn' ${kinds}

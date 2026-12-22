@@ -133,7 +133,7 @@
 			</ul>
 			{#if more}<p class="more"><button type="button" class="btn quiet" onclick={() => look(true)} disabled={standing === 'looking'}>Show more</button></p>{/if}
 		{:else if standing === 'ready'}
-			<p class="muted">{q ? 'Nothing matches those words. Try fewer of them, or a different spelling.' : ask?.only === 'recordings' ? 'There are no recordings in this collection yet.' : 'There is nothing in this collection yet.'}</p>
+			<p class="muted">{q ? 'Nothing matches those words. Try fewer of them, or a different spelling.' : only === 'recordings' ? 'There are no recordings in this collection yet.' : only === 'pictures' ? 'Nothing in this collection has a picture yet.' : 'There is nothing in this collection yet.'}</p>
 		{/if}
 		{#if standing === 'failed'}<p class="notice" role="alert">The collection could not be searched just now. Check your connection and try again.</p>{/if}
 	</div>
