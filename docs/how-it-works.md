@@ -86,9 +86,9 @@ A place is a site that matters to the collection: a house, a mill, a church, a g
 
 The rounding happens on the server, so the exact point never reaches a visitor's browser. Showing a place more precisely or to more people goes back to a second steward, like any other widening.
 
-Maps are drawn in the page from the places' own coordinates. There are no map tiles from another company, so nobody outside the archive learns who looked at which grave or which house.
+Maps are drawn in the page from the places' own coordinates. There are no map tiles from another company, so nobody outside the archive learns who looked at which grave or which house. A steward can add streets. The archive's server then asks OpenStreetMap once for what is in a box around the public places, and keeps the answer. Hidden places are never part of what is sent.
 
-**Walking tours** put places in order, with something to read at each stop, an item to show, or an interview to play from a given moment. A note for walkers covers the ground, access, and how to behave at a cemetery or on private land. On the walk, a visitor can tap to see how far the next stop is and in which direction. Their location is used only on their phone. Storywell never receives it.
+**Walking tours** put places in order, with something to read at each stop, and, if the stewards add them, a voice, an old view beside today's, a picture to look around in, directions and sources. A visitor can walk it or take it from home. The page loads the whole tour at the start, so it goes on working where the signal is weak, and tells a walker when they have arrived. A note for walkers covers the ground, access, and how to behave at a cemetery or on private land. A visitor's location is used only on their phone. Storywell never receives it.
 
 **Markers** give a sign or plaque a QR code that opens a place, a tour, a story, an exhibit or an item. The code's address never changes. If what it opens is withdrawn, the code still works and says so plainly. Scans are not counted or recorded.
 

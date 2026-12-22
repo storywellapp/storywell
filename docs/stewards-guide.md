@@ -288,11 +288,25 @@ Paste coordinates, or paste a map link, or press **Use where I am** while standi
 
 ## Walking tours
 
-A tour is a route through places, in order. Under **Places**, open **Tours** and make one. For each stop, choose a place and write what to say there. A stop can also show an item, or play an interview from a given moment.
+A tour is a route through places, in order. Under **Places**, open **Tours** and make one. For each stop, choose a place and write what to say there. That is enough: a stop with only a title and a few sentences is a finished stop. Everything below is optional.
 
-Write a **note for walkers**: how long the walk takes, whether it is accessible, and anything they should know about the ground, such as private land or a cemetery where quiet is expected.
+**A voice.** Open **A voice** at a stop and press **Record now**, or choose a recording that is already in the archive and say where to start and stop. A minute or less is best. A new recording is saved with the interviews as a private draft, so consent and review work as they always do, and visitors hear it once it is published there. If a recording is withdrawn later, the stop keeps its text.
 
-On a phone, a walker can tap **Use my location** to see how far the next stop is. Their location stays on their phone. Storywell never receives it.
+**Pictures.** Add plain pictures, or an old view and the same view today. With both, visitors can slide from one to the other. Press **Line up then and now** and move today's picture until one thing that has not changed, such as the corner of a roof, sits in the same spot in both. You can also add a panorama from a phone, or a 360 picture, for visitors to look around in. Say in words what it shows, for people who cannot see it. Take care at a place that is not on maps, because a picture can show where it is.
+
+**Finding it.** Write what to look for at the stop, and how to get from there to the next one. Phones are often wrong about where they are, and these two lines work without one.
+
+**Sources.** Write where the words come from, one source to a line. An item number, such as HS-0004, becomes a link with the item's title.
+
+Write a **note for walkers**: whether the way is accessible, and anything they should know about the ground, such as private land or a cemetery where quiet is expected. Under **Credits**, say who made the tour and who speaks in it.
+
+**Before you go out to take pictures,** press **Field card**. It prints a list of what each stop still needs. The code beside each stop opens it on your phone, if you are signed in there.
+
+**The streets.** At first the map shows the stops and nothing else. Press **Draw the streets** to add streets, water, rail lines and parks. Your archive's server asks OpenStreetMap, a free public map, for what is inside a box around the tour's public places. It does this once, and keeps the answer. Hidden places, and the real spot of approximate ones, are not sent. Visitors never contact OpenStreetMap. If you later hide or move one of the places, the streets come off the map until you draw them again. The same button is under **Places**, for the map of the whole collection.
+
+**What visitors get.** They choose between walking it and taking it from home. Everything loads when they press Start, after the page has said how large it is, so the stops still work where the signal is weak. Someone walking sees how far the next stop is and in which direction, and the page tells them when they arrive. **I'm here** always works, with or without a location. Their location stays on their phone. Storywell never receives it. There is also a page for each stop, for browsers without JavaScript, and a version to print for a visitor without a phone.
+
+Walk the whole route yourself before you publish it, with the phone you would expect a visitor to have.
 
 ## Markers and QR codes
 
