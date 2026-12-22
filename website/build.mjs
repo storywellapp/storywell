@@ -124,13 +124,10 @@ function well() {
 	// The end of the coil is at AT, heading straight down the page.
 	d += `V1000`;
 	const words = `${KEPT.join(' · ')} · `;
-	const face = 0.335;
 	return drawing(
 		800,
-		`<defs><path id="coil" d="${d}"/><clipPath id="eye"><circle cx="${cx}" cy="${cy}" r="98"/></clipPath></defs>
+		`<defs><path id="coil" d="${d}"/></defs>
 <g fill="none"><path d="${d}" stroke="${INK}" stroke-width="${EDGE + 2}"/><path d="${d}" stroke="${RED}" stroke-width="${BAND + 2}"/></g>
-<image href="${picture('askew-daughter', 720, [280, 150, 720, 620])}" x="${cx - 365 * face - 6}" y="${cy - 275 * face}" width="${720 * face}" height="${620 * face}" clip-path="url(#eye)"/>
-<circle cx="${cx}" cy="${cy}" r="98" fill="none" stroke="${INK}" stroke-width="4"/>
 <text class="on-line" dy="9" fill="#fff"><textPath href="#coil" startOffset="14" id="words">${esc(words + words + words)}</textPath></text>`,
 		{ cls: 'well' }
 	);
@@ -247,7 +244,7 @@ function home() {
 		`<section class="part hero"><div class="in"><div class="words"><h1>Build an online archive of your history.</h1>
 <p>Storywell is free software for museums, community groups, families and artists. It keeps your photographs, papers and recordings together, and you decide what the public can see. Hosting costs about $5 a month.</p>
 ${go([DEMO_URL, 'See a sample archive'], ['#get', 'How to get it', 'plain'])}
-<p class="small">The girl in the middle is from an album made in 1900. The lettering is from charts of the same year. <a href="#look">See where they come from</a>.</p></div><div class="figure">${well()}</div></div></section>`,
+<p class="small">The lettering is from charts made in 1900. <a href="#look">See where they come from</a>.</p></div><div class="figure">${well()}</div></div></section>`,
 
 		`<section class="part tan for" id="for" aria-labelledby="h-for"><i class="rule" aria-hidden="true"></i><div class="in"><h2 id="h-for">Who it is for</h2>
 <ul>${FOR.map(([name, image, crop, line]) => `<li><img src="${picture(image, 520, crop ?? undefined)}" alt="" loading="lazy" decoding="async" width="260" height="195" /><h3>${name}</h3><p>${line}</p></li>`).join('')}</ul></div></section>`,
@@ -287,7 +284,7 @@ ${OPEN ? `<p>Stuck, or not sure it fits? Write to <a href="mailto:${EMAIL}">${EM
 
 		`<section class="part tan look" id="look" aria-labelledby="h-look"><div class="in"><div class="words"><h2 id="h-look">Where this look comes from</h2>
 <p>In 1900, W. E. B. Du Bois and students at Atlanta University drew a set of charts by hand and sent them to the Paris Exposition. The colors, the lettering and the line on this page come from those charts.</p>
-<p>The photographs went to Paris too. The girl at the top is the daughter of Thomas E. Askew, who had a photography studio in Atlanta. The album doesn’t give her name.</p>
+<p>The photographs on this page went to Paris too.</p>
 ${go([`${DEMO_URL}/c/atlanta-at-paris-1900`, 'See them in the sample archive'])}</div>
 <figure><img src="${picture('chart-city-and-rural-population', 1000)}" width="1432" height="1800" alt="${esc(RECORDS.get('chart-city-and-rural-population').alt || 'A hand-drawn chart: a line in four colors that ends in a red spiral.')}" loading="lazy" decoding="async" /><figcaption>City and Rural Population, 1890. <a href="${RECORDS.get('chart-city-and-rural-population').source_url}">Library of Congress</a></figcaption></figure></div></section>`
 	].join('\n');
