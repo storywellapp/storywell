@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
@@ -78,10 +79,18 @@
 		whole.problem = '';
 	}
 
-	function movePage(index: number, step: number) {
+	let pageList = $state<HTMLOListElement>();
+	let saveButton = $state<HTMLButtonElement>();
+	let draftsButton = $state<HTMLButtonElement>();
+
+	async function movePage(index: number, step: number) {
 		const to = index + step;
 		if (to < 0 || to >= order.length) return;
 		[order[index], order[to]] = [order[to], order[index]];
+		await tick();
+		// Stay with the page that moved, so the keyboard can move it again. At an end, one of the two is off.
+		const [up, down] = pageList?.children[to]?.querySelectorAll('button') ?? [];
+		(step < 0 ? [up, down] : [down, up]).find((button) => button && !button.disabled)?.focus();
 	}
 
 	/** Adds scans that arrive after the pages were put together to the end. */
@@ -155,6 +164,9 @@
 			}
 		}
 		saving = false;
+		await tick();
+		// The button that was pressed is off or gone, so the keyboard would be back at the top of the page.
+		if ([document.body, saveButton].includes(document.activeElement as HTMLButtonElement)) (draftsButton ?? saveButton)?.focus({ preventScroll: true });
 	}
 
 	const thumbs = new Map<number, string>();
@@ -252,7 +264,7 @@
 			</div>
 			{#if whole.problem}<p class="notice" role="alert">{whole.problem}</p>{/if}
 			<p class="muted">The pages are in the order of their file names. Move any that are out of place.</p>
-			<ol class="rows pages">
+			<ol class="rows pages" bind:this={pageList}>
 				{#each pages as entry, index (entry.key)}
 					<li>
 						<span class="small-picture">{#if entry.prepared?.thumb}<img src={thumbUrl(entry)} alt="" />{/if}</span>
@@ -331,10 +343,10 @@
 
 	<div class="row actions">
 		{#if allSaved}
-			<button class="btn" onclick={() => goto('/desk?tab=drafts')}>See your drafts</button>
+			<button class="btn" bind:this={draftsButton} onclick={() => goto('/desk?tab=drafts')}>See your drafts</button>
 			<button class="btn quiet" onclick={startAgain}>Add more</button>
 		{:else}
-			<button class="btn" onclick={saveAll} disabled={saving || drafts === 0}>
+			<button class="btn" bind:this={saveButton} onclick={saveAll} disabled={saving || drafts === 0}>
 				{saving ? 'Saving' : `Save ${drafts} ${drafts === 1 ? 'draft' : 'drafts'}`}
 			</button>
 		{/if}
