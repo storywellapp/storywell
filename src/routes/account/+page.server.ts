@@ -3,11 +3,15 @@ import { endSession, issueRecoveryCode } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, one, run } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.ts';
+import { settleKeys, waitingAs } from '#lib/server/safe-key.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
 	const viewer = requireMember(event);
 	const db = event.locals.db;
+	// Someone whose three days are over sees it here first.
+	const before = await waitingAs(db, viewer.memberId!);
+	if (before.some((use) => use.opens_at <= Date.now()) && (await settleKeys(db)) > 0) redirect(303, '/account');
 	const [passkeys, roles, circles] = await Promise.all([
 		all<{ id: string; label: string; created_at: number; last_used_at: number | null }>(
 			db,
@@ -28,7 +32,7 @@ export const load: PageServerLoad = async (event) => {
 			[viewer.memberId]
 		)
 	]);
-	return { passkeys, roles, circles };
+	return { passkeys, roles, circles, waiting: before };
 };
 
 export const actions: Actions = {

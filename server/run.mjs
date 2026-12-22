@@ -193,9 +193,22 @@ const server = createServer((incoming, outgoing) => {
 // A recording of several gigabytes may take a slow connection hours to send.
 server.requestTimeout = 0;
 
+/** Waits for the jobs to finish, so that two never run at once. */
+let working = false;
+async function jobs(cron) {
+	const waiting = [];
+	working = true;
+	try {
+		await app.scheduled({ cron, scheduledTime: Date.now() }, env, { waitUntil: (work) => waiting.push(work) });
+		await Promise.all(waiting);
+	} finally {
+		working = false;
+	}
+}
+
 /** Once a day: check files for damage, tidy up, and keep a copy of the catalog. */
 async function nightly() {
-	await app.scheduled({}, env, { waitUntil: (work) => work });
+	await jobs('daily');
 	const folder = join(data, 'snapshots');
 	mkdirSync(folder, { recursive: true });
 	const today = join(folder, `archive-${new Date().toISOString().slice(0, 10)}.db`);
@@ -205,7 +218,10 @@ async function nightly() {
 }
 const dueSince = () => Date.now() - (statSync(join(data, 'last-check.txt'), { throwIfNoEntry: false })?.mtimeMs ?? 0);
 // Asked every half hour, so a computer that was asleep at night catches up.
-const checkDue = () => dueSince() > 23.5 * 3600000 && nightly().catch(console.error);
+const checkDue = () => {
+	if (working) return;
+	(dueSince() > 23.5 * 3600000 ? nightly() : jobs('hourly')).catch(console.error);
+};
 setInterval(checkDue, 1800000).unref();
 setTimeout(checkDue, 60000).unref();
 

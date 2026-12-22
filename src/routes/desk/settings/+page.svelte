@@ -199,6 +199,14 @@
 			{/each}
 		</div>
 	</section>
+
+	<section class="ledger" id="bring-in">
+		<div class="margin label">Bring in a copy</div>
+		<div class="body">
+			<p class="muted">Turn a complete copy, made in Safekeeping here or in another Storywell archive, back into a working collection.</p>
+			<p><a class="btn quiet" href="/desk/bring-in">Bring in a copy</a></p>
+		</div>
+	</section>
 {/if}
 
 <style>

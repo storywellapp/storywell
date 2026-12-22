@@ -860,12 +860,12 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 	const folder = mkdtempSync(join(tmpdir(), 'storywell-export-'));
 	try {
 		execFileSync('node', ['bin/storywell.mjs', 'export', '--from', ORIGIN, '--key', key, '--to', folder], { stdio: 'ignore' });
-		assert.deepEqual(readdirSync(folder).sort(), ['bag-info.txt', 'bagit.txt', 'data', 'manifest-sha256.txt', 'tagmanifest-sha256.txt']);
+		assert.deepEqual(readdirSync(folder).sort(), ['READ-ME.txt', 'START-HERE.html', 'bag-info.txt', 'bagit.txt', 'data', 'manifest-sha256.txt', 'tagmanifest-sha256.txt']);
 		const manifest = JSON.parse(execFileSync('cat', [join(folder, 'data/catalog/storywell-export.json')], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 		assert.ok(manifest.items.length > 3);
 		assert.equal(JSON.stringify(manifest.deposits).includes('jordan@example.org'), false, 'contact details stay out of exports');
 		const files = readFileSync(join(folder, 'data/catalog/files.csv'), 'utf8').trim().split('\n');
-		assert.equal(files.length, manifest.files.length + 1, 'every file is listed with its item');
+		assert.ok(files.length > manifest.files.length, 'every file is listed with its item, and the copies made of it');
 		for (const line of files.slice(1)) assert.ok(existsSync(join(folder, 'data', /"(files\/[^"]+)"/.exec(line)[1])), line);
 		const handed = await fetch(`${ORIGIN}/storywell.mjs`);
 		assert.match(handed.headers.get('content-type'), /^text\/javascript/);
@@ -881,7 +881,8 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 test('export tool: a hostile server cannot choose where files land', async () => {
 	const server = createServer((request, response) => {
 		response.setHeader('content-type', 'application/json');
-		response.end(JSON.stringify({ collection: { title: 'x' }, items: [], findings: [], people: [], events: [], files: [{ sha256: '../../../escape', mime: 'text/plain' }] }));
+		const files = [{ id: 'f', sha256: '../../../escape', name: 'x', role: 'original', mime: 'text/plain', size: 1 }];
+		response.end(JSON.stringify(request.url.includes('/part?') ? { rows: files, next: null } : { format: 'storywell-export', scope: 'everything', site: {}, collection: { title: 'x' }, lists: ['files'] }));
 	});
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const folder = mkdtempSync(join(tmpdir(), 'storywell-hostile-'));

@@ -42,7 +42,8 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		? await all<{ id: string; title: string }>(
 				locals.db,
 				`SELECT id, title FROM collection WHERE NOT EXISTS
-				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward') ORDER BY title`
+				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward')
+				 AND NOT EXISTS (SELECT 1 FROM restore WHERE restore.collection_id = collection.id AND finished_at IS NULL) ORDER BY title`
 			)
 		: [];
 	return {

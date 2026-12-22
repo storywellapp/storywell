@@ -19,8 +19,9 @@
 	// and a steward presses the button. Safe to delete if you never want it.
 	// It has no copy that runs on your own computer, so use `wrangler dev --local`.
 	"ai": { "binding": "AI" },
-	// Daily checksum check and contact-detail cleanup.
-	"triggers": { "crons": ["17 4 * * *"] },
+	// Every hour. Most of the work, such as reading files again to see that they
+	// are sound, is done once a day. See runJobs in src/lib/server/jobs.ts.
+	"triggers": { "crons": ["17 * * * *"] },
 	"ratelimits": [
 		{ "name": "RL_STRICT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
 		{ "name": "RL_GENERAL", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }

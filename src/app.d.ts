@@ -23,6 +23,8 @@ declare global {
 		SETUP_KEY?: string;
 		PUBLIC_ORIGIN?: string;
 		DEMO_MODE?: string;
+		/** '1' when Storywell runs on a computer of its own. See server/run.mjs. */
+		SELF_HOSTED?: string;
 		RL_STRICT?: RateLimit;
 		RL_GENERAL?: RateLimit;
 	}

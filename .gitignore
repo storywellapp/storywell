@@ -27,3 +27,4 @@ wrangler.*.local.jsonc
 .wrangler
 website/dist/
 website/objects/source/work/
+.claude/worktrees/
