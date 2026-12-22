@@ -65,7 +65,8 @@ test('web copies: the smaller picture is shown, and the original is untouched', 
 	const whole = await fetchBytes(visitor, `/file/${item.file}/picture.jpg`);
 	assert.equal(whole.hash, sha256(item.original));
 	const { body } = await visitor.text(`/i/${item.accession}`);
-	assert.match(body, /picture\.jpg\?size=web"[^>]* width="2000" height="1500"/);
+	// The page keeps room by the size of the original, which has the same shape.
+	assert.match(body, /picture\.jpg\?size=web"[^>]* width="4000" height="3000"/);
 });
 
 test('web copies: a picture without one falls back to the original', async () => {

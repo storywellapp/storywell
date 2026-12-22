@@ -74,13 +74,15 @@ async function editAndApprove(id, changes) {
 }
 
 test('fields: a museum’s usual ones are offered, and each is private unless it says otherwise', async () => {
+	// Other test files add fields to the same sample collection.
+	const before = sql(`SELECT id FROM field WHERE collection_id = '${HARBOR}'`).map((row) => row.id);
 	await ana.form('/desk/settings?/starting', { collection: HARBOR, kind: 'museum' });
 	const added = await ana.form('/desk/settings?/suggestedFields', { collection: HARBOR, suggest: ['medium', 'credit_line', 'location', 'insurance_value'] });
 	assert.equal(added.type, 'success', JSON.stringify(added.result));
 	const own = await ana.form('/desk/settings?/addField', { collection: HARBOR, label: 'Curator’s note' });
 	assert.equal(own.type, 'success');
 	assert.deepEqual(
-		sql(`SELECT label, shown FROM field WHERE collection_id = '${HARBOR}' ORDER BY sort`).map((row) => [row.label, row.shown]),
+		sql(`SELECT id, label, shown FROM field WHERE collection_id = '${HARBOR}' ORDER BY sort`).filter((row) => !before.includes(row.id)).map((row) => [row.label, row.shown]),
 		[['Medium', 1], ['Credit line', 1], ['Location in the building', 0], ['Insurance value', 0], ['Curator’s note', 0]]
 	);
 	const again = await ana.form('/desk/settings?/addField', { collection: HARBOR, label: 'medium' });
