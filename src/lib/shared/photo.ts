@@ -294,24 +294,26 @@ async function unpack(packed: Uint8Array, bare: boolean): Promise<Uint8Array | n
 	return out;
 }
 
-/** One stream of a PDF: a picture that is packed again, notes about a picture, or a file attached to it. */
-async function streamLocation(read: ReadBytes, at: number, about: string, depth: number): Promise<Location> {
+/** One stream of a PDF: a picture that is packed again, notes about a picture, or a file attached to it. Says where it stopped reading. */
+async function streamLocation(read: ReadBytes, at: number, about: string, depth: number): Promise<[Location, number]> {
 	const picture = /\/DCT(Decode)?\b/.test(about);
 	const notes = /\/Type\s*\/Metadata\b/.test(about);
-	if (!picture && !notes && !/\/EmbeddedFile\b/.test(about)) return LOCATION.none;
+	if (!picture && !notes && !/\/EmbeddedFile\b/.test(about)) return [LOCATION.none, at];
 	const packed = /\/Fl(ateDecode)?\b/.test(about);
 	if (picture) {
 		const first = await read(at, 2);
 		// A picture that sits in the file as it is gets looked at on the way past.
-		if (first[0] === 0xff && first[1] === 0xd8) return LOCATION.none;
-		if (!packed) return LOCATION.unsure;
+		if (first[0] === 0xff && first[1] === 0xd8) return [LOCATION.none, at];
+		if (!packed) return [LOCATION.unsure, at];
 	}
 	const data = (await read(at, MOST_TEXT)).slice();
-	const end = indexOf(data, 'endstream');
-	const open = packed ? await unpack(data, false) : data.subarray(0, end === -1 ? data.length : end);
-	if (!open || (picture && open[0] !== 0xff)) return LOCATION.unsure;
-	if (notes) return textLocation(open) || (/xpacket|xmpmeta|rdf:/i.test(words(open)) ? LOCATION.none : LOCATION.unsure);
-	return findLocation(inMemory(open), open.length, depth + 1);
+	const marked = indexOf(data, 'endstream');
+	const body = data.subarray(0, marked === -1 ? data.length : marked);
+	const end = at + body.length;
+	const open = packed ? await unpack(body, false) : body;
+	if (!open || (picture && open[0] !== 0xff)) return [LOCATION.unsure, end];
+	if (notes) return [textLocation(open) || (/xpacket|xmpmeta|rdf:/i.test(words(open)) ? LOCATION.none : LOCATION.unsure), end];
+	return [await findLocation(inMemory(open), open.length, depth + 1), end];
 }
 
 const FURTHEST_BACK = 4096;
@@ -335,6 +337,7 @@ function nextMark(part: Uint8Array, i: number, stop: number): number {
  */
 async function insideLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
 	let answer: Location = LOCATION.none;
+	let done = 0;
 	for (let from = 0; from < size; from += SPAN) {
 		const back = Math.min(from, FURTHEST_BACK);
 		const part = await read(from - back, back + SPAN + 32);
@@ -351,7 +354,9 @@ async function insideLocation(read: ReadBytes, size: number, depth: number): Pro
 				if (!line) continue;
 				let first = i;
 				while (first > 0 && i - first < FURTHEST_BACK && !(part[first] === 0x6f && part[first + 1] === 0x62 && part[first + 2] === 0x6a)) first--;
-				found = await streamLocation(read, at + line, ascii(part, first, i - first), depth);
+				// Streams never overlap, except in a file made to be read over and over.
+				if (at < done) found = LOCATION.unsure;
+				else [found, done] = await streamLocation(read, at + line, ascii(part, first, i - first), depth);
 			} else if (LATITUDE.test(ascii(part, Math.max(0, i - 4), 20))) found = LOCATION.found;
 			if (found === LOCATION.found) return found;
 			answer = answer || found;

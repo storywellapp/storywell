@@ -66,6 +66,15 @@ test('measuring: the size of a picture is read from its first bytes', async () =
 	}
 });
 
+test('measuring: a file padded to be read forever is given up on', async () => {
+	const padded = new Uint8Array(4 * 1024 * 1024).fill(0xff);
+	padded[1] = 0xd8;
+	let blocks = 0;
+	const read = (offset: number, length: number) => (blocks++, reader(padded)(offset, length));
+	assert.equal(await pictureSize(read), null);
+	assert.ok(blocks < 5, `${blocks} blocks were read`);
+});
+
 test('measuring: the length of a recording is read from the file', async () => {
 	const interview = new Uint8Array(readFileSync(new URL('../scripts/fixtures/sample-interview-public.m4a', import.meta.url)));
 	const found = await recordingLength(reader(interview), interview.length);
