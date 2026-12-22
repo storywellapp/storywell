@@ -17,6 +17,7 @@ let owner;
 let open;
 let other;
 let closed;
+let before;
 
 const quote = (value) => String(value).replaceAll("'", "''");
 const status = (id) => sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status;
@@ -38,6 +39,7 @@ test('people, and three items: two open and one closed', async () => {
 	const items = sql(`SELECT id, accession FROM item WHERE collection_id = '${HARBOR}' AND status = 'published' AND record_access = 'public' ORDER BY accession LIMIT 3`);
 	assert.equal(items.length, 3);
 	[open, other, closed] = items;
+	before = { open: editorForm(open.id), closed: sql(`SELECT title, series, record_access, file_access FROM item WHERE id = '${closed.id}'`)[0], review: sql(`SELECT second_review FROM collection WHERE id = '${HARBOR}'`)[0].second_review, fields: sql(`SELECT id FROM field WHERE collection_id = '${HARBOR}'`).map((row) => row.id) };
 	sql(`UPDATE item SET record_access = 'stewards', file_access = 'stewards', title = 'SENTINELTITLE ledger', series = 'SENTINELSERIES' WHERE id = '${closed.id}'`);
 	sql(`UPDATE collection SET second_review = 1 WHERE id = '${HARBOR}'`);
 });
@@ -125,7 +127,10 @@ test('links: both pages show one after review, and a closed item is never named'
 	assert.match((await ana.text(`/i/${open.accession}`)).body, /SENTINELTITLE/, 'a steward may see both');
 	const feed = await visitor.text('/oai?verb=ListRecords&metadataPrefix=oai_qdc');
 	assert.ok(feed.body.includes(`<dcterms:isPartOf>${ORIGIN}/i/${other.accession}</dcterms:isPartOf>`));
-	assert.ok(!feed.body.includes(closed.accession));
+	// A record that was public and closed again is announced as deleted, by its number and nothing else.
+	const live = feed.body.replaceAll(/<header status="deleted">.*?<\/header>/gs, '');
+	assert.ok(!live.includes(closed.accession));
+	assert.doesNotMatch(feed.body, /SENTINEL/);
 
 	const [row] = sql(`SELECT id FROM item_link WHERE kind = 'with' AND '${closed.id}' IN (item_id, other_id)`);
 	assert.equal((await ana.form(`/desk/items/${open.id}?/unlink`, { link: row.id })).type, 'success');
@@ -209,7 +214,7 @@ test('usual language: new items start with it, or with none', async () => {
 	await save('');
 	assert.equal(await add('Catalog stool'), '');
 	await save(before.usual_language);
-	sql("DELETE FROM item WHERE title IN ('Catalog drum', 'Catalog stool')");
+	sql("DELETE FROM item WHERE title IN ('Catalog drum', 'Catalog stool'); DELETE FROM search WHERE item_id NOT IN (SELECT id FROM item)");
 });
 
 test('looking up a term: stewards only, and only when there are words to send', async () => {
@@ -223,7 +228,15 @@ test('looking up a term: stewards only, and only when there are words to send', 
 	assert.match((await ana.text(`/desk/items/${open.id}`)).body, /This sends the words you typed to the Library of Congress\./);
 });
 
-test('afterwards: the closed item is put back', () => {
-	sql(`UPDATE item SET record_access = 'public', file_access = 'public' WHERE id = '${closed.id}'`);
-	sql(`DELETE FROM series_note WHERE collection_id = '${HARBOR}'`);
+test('afterwards: the sample archive is as it was, for the tests that follow', async () => {
+	sql(`DELETE FROM item_link; DELETE FROM series_note; DELETE FROM finding_aid`);
+	assert.equal((await ana.form(`/desk/items/${open.id}?/save`, before.open)).type, 'success');
+	if (status(open.id) === 'review') assert.equal((await ben.approve(`/desk/items/${open.id}`)).type, 'success');
+	const ours = sql(`SELECT id FROM field WHERE collection_id = '${HARBOR}'`).map((row) => row.id).filter((id) => !before.fields.includes(id));
+	for (const id of ours) sql(`DELETE FROM item_field WHERE field_id = '${id}'; DELETE FROM field WHERE id = '${id}'`);
+	const { title, series, record_access, file_access } = before.closed;
+	sql(`UPDATE item SET title = '${quote(title)}', series = '${quote(series)}', record_access = '${record_access}', file_access = '${file_access}' WHERE id = '${closed.id}'`);
+	sql(`UPDATE collection SET second_review = ${before.review} WHERE id = '${HARBOR}'`);
+	assert.deepEqual(editorForm(open.id), before.open);
+	assert.equal(status(open.id), 'published');
 });

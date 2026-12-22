@@ -3,12 +3,14 @@
 
 	/**
 	 * The fields a collection has switched on, in the item editor. They sit under
-	 * a few headings, and a long group starts folded, so that a museum with thirty
-	 * fields and a family with two both get a form they can take in.
+	 * a few headings. A long group starts folded, and so does every group once there
+	 * are many fields, so that a museum with thirty and a family with two both get a
+	 * form they can take in.
 	 */
 	let { fields }: { fields: { id: string; standard: string; label: string; help: string; shown: number; value: string }[] } = $props();
 
 	const LONG = 4;
+	const MANY = 8;
 	const groups = $derived(inGroups(fields));
 	const filled = (list: { value: string }[]) => list.filter((field) => field.value).length;
 </script>
@@ -19,7 +21,7 @@
 		<div class="body fields">
 			<p class="muted">All optional. Visitors can see these when they can see the item, except the ones marked for stewards only, which are never on a public page, in search or in a feed.</p>
 			{#each groups as group (group.label)}
-				<details open={groups.length === 1 || group.fields.length < LONG}>
+				<details open={groups.length === 1 || (fields.length <= MANY && group.fields.length < LONG)}>
 					<summary><span class="name">{group.label}</span> <span class="muted">{filled(group.fields)} of {group.fields.length} filled in</span></summary>
 					{#each group.fields as field (field.id)}
 						<div class="field">
