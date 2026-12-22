@@ -3,7 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { makeWebCopy } from '#lib/client/intake.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
-	import { browsersShow } from '#lib/shared/photo.ts';
+	import { browsersShow, whatItSays } from '#lib/shared/photo.ts';
 	import ReadWords from './ReadWords.svelte';
 
 	interface Kept {
@@ -23,6 +23,7 @@
 		web_width: number | null;
 		web_height: number | null;
 		web_size: number | null;
+		public_copy: number;
 		wordPages: number;
 		machinePages: number;
 	}
@@ -35,13 +36,26 @@
 		count,
 		first,
 		steward,
-		published
-	}: { file: Kept; itemId: string; number: number; count: number; first: number; steward: boolean; published: boolean } = $props();
+		published,
+		thumb = null
+	}: {
+		file: Kept;
+		itemId: string;
+		number: number;
+		count: number;
+		first: number;
+		steward: boolean;
+		/** Published, in a collection where changes go back to a second steward. */
+		published: boolean;
+		/** The small picture that stands for the item in lists. */
+		thumb?: string | null;
+	} = $props();
 
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
 	const readable = $derived(picture || file.mime === 'application/pdf');
 	const pages = $derived(file.pages ?? 1);
-	const held = $derived(picture && !file.original_open && (file.location === 1 || file.location === 2));
+	const held = $derived(!file.original_open && (file.location === 1 || file.location === 2));
+	const address = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const large = $derived(Math.max(file.width ?? 0, file.height ?? 0) > 2000);
 	const wants = $derived(picture && file.web_width === null && (file.width === null || large || held || !browsersShow(file.mime)));
 
@@ -74,7 +88,7 @@
 <li>
 	<p>
 		{#if count > 1}<span class="label">Page {first}{pages > 1 ? ` to ${first + pages - 1}` : ''}</span><br />{/if}
-		<a href="/file/{file.id}/{encodeURIComponent(file.name)}">{file.name}</a>
+		<a href={address}>{file.name}</a>
 	</p>
 	<p class="label">
 		{formatBytes(file.size)}{#if file.width}&#32;· {file.width} × {file.height} pixels{/if}{#if file.pages}&#32;· {file.pages} {file.pages === 1 ? 'page' : 'pages'}{/if}{#if file.web_size}&#32;· web copy {formatBytes(file.web_size)}{/if}
@@ -90,13 +104,15 @@
 		</div>
 	{/if}
 
-	{#if picture && file.location}
+	{#if file.location}
 		<div class="notice place">
 			<p>
-				{#if file.location === 1}<strong>This picture carries the place where it was taken.</strong>{:else}<strong>Storywell could not tell whether this picture carries the place where it was taken.</strong>{/if}
-				{#if file.original_open}A steward has said the original may be public, so anyone who can open this item can download it and see where it was taken.
+				<strong>{whatItSays(file.mime, file.location)}</strong>
+				{#if file.original_open}A steward has said the original may be public, so anyone who can open this item can download it and find that place.
+				{:else if file.public_copy}Only stewards can open the original. Visitors get the public copy.
 				{:else if file.web_width}Only stewards can open the original. Visitors get the web copy, which does not say where it was taken.
-				{:else}Only stewards can open the original. Visitors will see nothing until there is a web copy.{/if}
+				{:else if picture}Only stewards can open the original. Visitors will see nothing until there is a web copy.
+				{:else}Only stewards can open it, and visitors get nothing. If it may be public, let visitors have it below. If not, save it again without the place, and add that as a new item.{/if}
 			</p>
 			{#if steward}
 				<form method="POST" action="?/original" use:enhance>
@@ -121,6 +137,7 @@
 				{#if !browsersShow(file.mime)}Browsers cannot show this kind of picture, so visitors need a web copy.
 				{:else if held}Visitors need a web copy before they can see this.
 				{:else}A web-size copy makes this quicker to open. The original stays as it is.{/if}
+				{#if published}The item goes back for review, and it is hidden until a second steward approves the copy.{/if}
 			</p>
 			<div class="row">
 				<button type="button" class="btn quiet" disabled={busy} onclick={() => copy()}>{busy ? 'Making the copy' : 'Make a web copy'}</button>
@@ -132,6 +149,19 @@
 			{file.web_width ? 'Use a different JPEG copy' : 'Add a JPEG copy'}
 			<input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onchange={(event) => event.currentTarget.files?.[0] && copy(event.currentTarget.files[0])} />
 		</label>
+	{/if}
+	{#if picture && file.web_width}
+		<details>
+			<summary>Compare what visitors get with the original</summary>
+			<div class="compare">
+				<figure><img src="{address}?size=web" alt="The web copy" loading="lazy" /><figcaption class="label">The web copy, for visitors</figcaption></figure>
+				<figure>
+					{#if browsersShow(file.mime)}<img src={address} alt="The original" loading="lazy" />{:else}<p class="muted">Browsers cannot show this kind of picture. <a href="{address}?download">Download the original</a> to compare it.</p>{/if}
+					<figcaption class="label">The original</figcaption>
+				</figure>
+				{#if thumb}<figure><img src="/file/{thumb}/small" alt="As it looks in lists" loading="lazy" /><figcaption class="label">The small picture, for lists</figcaption></figure>{/if}
+			</div>
+		</details>
 	{/if}
 	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 	{#if done}<p class="notice good" role="status">{done}</p>{/if}
@@ -200,6 +230,19 @@
 	}
 	.place .btn {
 		margin-top: 0.4rem;
+	}
+	.compare {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 1rem;
+		align-items: start;
+	}
+	.compare figure {
+		margin: 0;
+	}
+	.compare img {
+		width: 100%;
+		height: auto;
 	}
 	.choose {
 		margin-top: 0.6rem;

@@ -60,6 +60,9 @@
 	{/if}
 
 	<h1>Queue</h1>
+	{#if data.keptBack}
+		<p class="notice">Visitors cannot open {data.keptBack} {data.keptBack === 1 ? 'file' : 'files'} on published items, because {data.keptBack === 1 ? 'it says' : 'they say'} where {data.keptBack === 1 ? 'it was' : 'they were'} made, or may do. <a href="/desk/scans#kept-back">See which, and what to do</a>.</p>
+	{/if}
 	<nav class="tabs" aria-label="Queue">
 		{#each tabs as [key, label]}
 			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined}>

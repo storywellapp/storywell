@@ -465,5 +465,15 @@ export async function findLocation(source: ReadBytes, size: number, depth = 0): 
 	}
 }
 
+/** One sentence for the people who look after a file. */
+export function whatItSays(mime: string, location: Location | number): string {
+	const [thing, place] = mime.startsWith('image/')
+		? ['picture', 'the place where it was taken']
+		: /^(audio|video)\//.test(mime)
+			? ['recording', 'the place where it was made']
+			: ['file', 'the place where it, or a picture in it, was made'];
+	return location === LOCATION.found ? `This ${thing} carries ${place}.` : `Storywell could not tell whether this ${thing} carries ${place}.`;
+}
+
 export const readerFor = (blob: Blob): ReadBytes => async (offset, length) =>
 	new Uint8Array(await blob.slice(offset, offset + length).arrayBuffer());

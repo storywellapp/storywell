@@ -94,6 +94,9 @@ test('review: every change to something waiting moves the version its approver r
 			"INSERT INTO access_copy (file_id, sha256, name, created_at) VALUES ('file', 'sha', 'copy', 0)",
 			"UPDATE access_copy SET name = 'copy 2' WHERE file_id = 'file'",
 			"DELETE FROM access_copy WHERE file_id = 'file'",
+			"INSERT INTO rendition (file_id, sha256, width, height, created_at) VALUES ('file', 'sha', 1, 1, 0)",
+			"UPDATE rendition SET width = 2 WHERE file_id = 'file'",
+			"DELETE FROM rendition WHERE file_id = 'file'",
 			"DELETE FROM file WHERE id = 'more'"
 		],
 		exhibit: [

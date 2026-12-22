@@ -133,7 +133,7 @@ export interface ChooseOptions {
 	original?: boolean;
 	/** The web-size copy of a picture, if it has one. */
 	size?: 'web';
-	/** Lets a file nobody has looked inside yet be checked for a location now. */
+	/** Lets a file nobody has looked inside yet be looked at now. Without it, such a file is held back. */
 	bucket?: R2Bucket;
 	/**
 	 * Only for deciding which links a page shows, never for sending bytes. A file
@@ -143,20 +143,40 @@ export interface ChooseOptions {
 }
 
 /**
- * Looks inside a stored file, once, for the place where it was taken, and
- * remembers the answer. The server does this itself, so it does not depend on
- * who sent the file or how.
+ * Looks inside a stored file, once, for the place where it was made, and
+ * remembers the answer, "could not tell" included. The server does this itself,
+ * so it does not depend on who sent the file or how. If storage does not answer,
+ * nothing is remembered, and the file is held back until it does.
  */
 export async function checkLocation(db: D1Database, bucket: R2Bucket, sha256: string, size: number): Promise<Location> {
 	let missing = false;
 	const found = await findLocation(async (offset, length) => {
-		const object = await bucket.get(blobKey(sha256), { range: { offset, length: Math.min(length, size - offset) } });
-		if (!object) missing = true;
-		return object ? new Uint8Array(await object.arrayBuffer()) : new Uint8Array(0);
+		const bytes = await bucket
+			.get(blobKey(sha256), { range: { offset, length: Math.min(length, size - offset) } })
+			.then((object) => object?.arrayBuffer())
+			.catch(() => null);
+		if (bytes) return new Uint8Array(bytes);
+		missing = true;
+		throw new Error('Storage did not answer.');
 	}, size);
 	if (missing) return LOCATION.unsure;
 	await run(db, 'UPDATE file SET location = ? WHERE sha256 = ? AND location IS NULL', [found, sha256]);
 	return found;
+}
+
+/**
+ * Looks inside a few files nobody has looked at yet, published ones first, so
+ * that stewards hear of one that is held back before a visitor misses it.
+ */
+export async function lookInside(env: Env, limit: number, collectionId: string | null = null) {
+	const files = await all<{ sha256: string; size: number }>(
+		env.DB,
+		`SELECT file.sha256, blob.size FROM file JOIN blob ON blob.sha256 = file.sha256 JOIN item ON item.id = file.item_id
+		 WHERE file.location IS NULL AND (?1 IS NULL OR item.collection_id = ?1)
+		 GROUP BY file.sha256 ORDER BY MAX(item.status = 'published') DESC, blob.size LIMIT ?2`,
+		[collectionId, limit]
+	);
+	for (const file of files) await checkLocation(env.DB, env.FILES, file.sha256, file.size);
 }
 
 export const webCopyName = (name: string, mime: string) =>
@@ -182,9 +202,10 @@ const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_i
  * recording with private lines reaches anyone else only through a public copy
  * with those parts removed, and never at all without one.
  *
- * An original that carries the place where it was taken goes to stewards only.
- * Everyone else gets the web copy, which carries nothing but the picture, and
- * nothing at all if there is no web copy. A steward may open the original.
+ * An original of any kind that carries the place where it was made, or may do,
+ * goes to stewards only. Everyone else gets the web copy, which carries nothing
+ * but the picture, and nothing at all if there is no web copy. A steward may open
+ * the original.
  */
 export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: ChooseOptions = {}): Promise<Served | null> {
 	const file = await one<FileRow>(db, `${FILE_ROW} WHERE file.id = ?`, [fileId]);
@@ -221,11 +242,7 @@ async function pickBytes(db: D1Database, viewer: Viewer, file: FileRow, circles:
 	if (file.original_open) return original;
 	const location =
 		file.location ??
-		(options.bucket
-			? await checkLocation(db, options.bucket, file.sha256, file.size)
-			: options.listing || /^(audio|video)\/|^application\/pdf$/.test(file.mime)
-				? LOCATION.none
-				: LOCATION.unsure);
+		(options.bucket ? await checkLocation(db, options.bucket, file.sha256, file.size) : options.listing ? LOCATION.none : LOCATION.unsure);
 	return location === LOCATION.none ? original : web;
 }
 

@@ -1,6 +1,6 @@
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { browsersShow, findLocation, LOCATION, readerFor, type Location } from '../shared/photo.ts';
+import { browsersShow, findLocation, readerFor, type Location } from '../shared/photo.ts';
 import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
 const CHUNK = 4 * 1024 * 1024;
@@ -22,7 +22,7 @@ export interface Prepared {
 	height: number | null;
 	/** A web-size copy, when the original is large, cannot be shown, or carries a location. */
 	web: WebCopy | null;
-	/** Whether the file says where it was taken. */
+	/** Whether the file says where it was made. */
 	location: Location;
 	/** False for a picture that visitors will not be able to see without a JPEG copy. */
 	showable: boolean;
@@ -146,7 +146,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		width: picture?.width ?? null,
 		height: picture?.height ?? null,
 		web: picture?.web ?? null,
-		location: picture?.location ?? LOCATION.none,
+		location: picture?.location ?? (await findLocation(readerFor(file), file.size)),
 		showable: picture?.showable ?? true
 	};
 }

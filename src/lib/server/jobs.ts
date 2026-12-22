@@ -1,6 +1,6 @@
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
-import { blobKey } from './files.ts';
+import { blobKey, lookInside } from './files.ts';
 
 const BATCH = 50;
 const MAX_BYTES_TO_HASH = 256 * 1024 * 1024;
@@ -109,4 +109,5 @@ export async function runDailyJobs(env: Env) {
 	await clearAbandonedUploads(env);
 	await clearStaleUploads(env);
 	await checkFixity(env);
+	await lookInside(env, 100);
 }

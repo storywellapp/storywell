@@ -5,16 +5,23 @@
 	import ReadWords from '#lib/components/ReadWords.svelte';
 	import { makeWebCopy } from '#lib/client/intake.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
+	import { whatItSays } from '#lib/shared/photo.ts';
 
 	let { data }: PageProps = $props();
 
 	// Published items go back for review, so they are not chosen for you.
 	const reviewed = $derived(data.active?.second_review === 1);
-	const usual = (scan: PageProps['data']['unread'][number]) => !(reviewed && scan.status === 'published');
+	const goesBack = (scan: { status: string }) => reviewed && scan.status === 'published';
+	const usual = (scan: PageProps['data']['unread'][number]) => !goesBack(scan);
 	let changed = $state<Record<string, boolean>>({});
 	const isChosen = (scan: PageProps['data']['unread'][number]) => changed[scan.id] ?? usual(scan);
 	const chosen = $derived(data.unread.filter(isChosen));
 	const chosenPages = $derived(chosen.reduce((sum, scan) => sum + (scan.pages ?? 1), 0));
+
+	const onPublished = $derived(data.pictures.filter(goesBack));
+	let publishedToo = $state(false);
+	const toCopy = $derived(publishedToo ? data.pictures : data.pictures.filter((picture) => !goesBack(picture)));
+	let sentBack = $state(0);
 
 	let copying = $state(false);
 	let stop = $state(false);
@@ -25,17 +32,19 @@
 	let finished = $state(false);
 
 	async function copyAll() {
-		const list = [...data.pictures];
+		const list = [...toCopy];
 		copying = true;
 		stop = finished = false;
-		at = made = 0;
+		at = made = sentBack = 0;
 		total = list.length;
 		failed = [];
 		for (const picture of list) {
 			if (stop) break;
 			at++;
 			try {
-				if ((await makeWebCopy(picture)).made) made++;
+				const copy = await makeWebCopy(picture);
+				if (copy.movedToReview) sentBack++;
+				if (copy.made) made++;
 				else failed.push(`${picture.accession}, ${picture.name}`);
 			} catch {
 				failed.push(`${picture.accession}, ${picture.name}`);
@@ -59,6 +68,7 @@
 			<p class="notice" class:good={failed.length === 0} role="status">
 				{stop ? 'Stopped. ' : ''}{made} {made === 1 ? 'picture is' : 'pictures are'} done.
 				{#if failed.length}This browser could not open {failed.length === 1 ? 'one picture' : `${failed.length} pictures`}: {failed.join('; ')}. Save each as a JPEG with other software, and add that copy on its item page.{/if}
+				{#if sentBack}{sentBack} {sentBack === 1 ? 'item has' : 'items have'} gone back for review. Another steward can <a href="/desk/items?status=review">approve them together in Items</a>.{/if}
 			</p>
 		{/if}
 		{#if copying}
@@ -68,12 +78,18 @@
 			<button type="button" class="btn quiet" disabled={stop} onclick={() => (stop = true)}>Stop after this one</button>
 		{:else if data.pictures.length}
 			<p>{data.pictures.length} {data.pictures.length === 1 ? 'picture needs' : 'pictures need'} a copy that is quick to open and carries no location. The originals stay exactly as they are.</p>
-			<button type="button" class="btn" onclick={copyAll}>Make {data.pictures.length === 1 ? 'the copy' : 'the copies'}</button>
+			{#if onPublished.length}
+				<p>
+					{onPublished.length} of them {onPublished.length === 1 ? 'is' : 'are'} on published items. A new copy sends its item back for review, and visitors cannot see the item until a second steward approves it. That steward can approve many at once in Items.
+				</p>
+				<label class="check"><input type="checkbox" bind:checked={publishedToo} /> <span>Make copies for published items too</span></label>
+			{/if}
+			<button type="button" class="btn" disabled={toCopy.length === 0} onclick={copyAll}>Make {toCopy.length === 1 ? 'the copy' : `${toCopy.length} copies`}</button>
 			<details>
 				<summary>See which</summary>
 				<ul class="rows">
 					{#each data.pictures as picture (picture.id)}
-						<li><a href="/desk/items/{picture.item_id}">{picture.title}</a> <span class="label">{picture.accession} · {picture.name} · {formatBytes(picture.size)}{#if picture.location === 1} · carries a location{/if}</span></li>
+						<li><a href="/desk/items/{picture.item_id}">{picture.title}</a> <span class="label">{picture.accession} · {picture.name} · {formatBytes(picture.size)}{#if picture.location === 1} · carries a location{/if}{#if picture.status === 'published'} · Published{/if}</span></li>
 					{/each}
 				</ul>
 			</details>
@@ -82,6 +98,20 @@
 		{/if}
 	</div>
 </section>
+
+{#if data.keptBack.length}
+	<section class="ledger" id="kept-back">
+		<div class="margin label">Kept back</div>
+		<div class="body">
+			<p>These files are on published items, and visitors cannot open them. Each one says where it was made, or may do. On the item’s page you can add a copy of a picture, or let visitors have the original if the place is no secret.</p>
+			<ul class="rows list">
+				{#each data.keptBack as file (file.id)}
+					<li><span><a href="/desk/items/{file.item_id}">{file.title}</a> <span class="label">{file.accession} · {file.name} · {whatItSays(file.mime, file.location ?? 2)}</span></span></li>
+				{/each}
+			</ul>
+		</div>
+	</section>
+{/if}
 
 <section class="ledger">
 	<div class="margin label">Words to read</div>

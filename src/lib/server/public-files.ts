@@ -16,8 +16,8 @@ const KEEPS_PRIVATE = `(EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AN
 		AND CASE WHEN json_valid(interview.terms) THEN COALESCE(json_array_length(interview.terms, '$.private_ranges'), 0) > 0 ELSE 1 END))`;
 
 /**
- * The original carries the place where it was taken, or may do, and no steward
- * has opened it. Visitors get its web copy, or nothing. A file nobody has looked
+ * The original carries the place where it was made, or may do, whatever kind of
+ * file it is, and no steward has opened it. Visitors get its web copy, or nothing. A file nobody has looked
  * inside yet is listed, and looked at before its bytes are sent.
  */
 const HOLDS_PLACE = '(file.original_open = 0 AND COALESCE(file.location, 0) != 0)';

@@ -33,9 +33,10 @@ export interface ItemFile {
 /** The files of an item as a visitor may see them. Why one is held back is not said here. */
 async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 	const scans = await loadScans(env.DB, itemId);
-	await checkLocations(env, scans.filter((scan) => isPicture(scan.mime)));
+	// Other papers may have to be read from end to end, so they wait until someone opens them.
+	await checkLocations(env, scans.filter((scan) => isPicture(scan.mime) || /^(audio|video)\//.test(scan.mime)));
 	return scans.map((scan) => {
-		const held = isPicture(scan.mime) && originalIsHeld(scan);
+		const held = originalIsHeld(scan);
 		const web = scan.web_width !== null;
 		return {
 			id: scan.id,
@@ -129,7 +130,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (interview && canOpen) {
 		const media = files.find((file) => /^(audio|video)\//.test(file.mime));
 		if (media) {
-			const served = await chooseFile(db, viewer, media.id, { original: false });
+			const served = await chooseFile(db, viewer, media.id, { original: false, bucket: locals.env.FILES });
 			const cues = (await loadPublicCues(db, item.id)).filter((cue) => cue.file_id === media.id);
 			recording = {
 				fileId: media.id,

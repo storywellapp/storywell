@@ -50,7 +50,7 @@
 		{:else if item.status === 'review'}
 			{#if data.steward && !(data.secondReview && data.isSubmitter)}
 				<h2>Approve this?</h2>
-				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.</p>
+				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.{#if data.files.some((file) => file.web_width)} Under Files, compare the copy visitors get with the original.{/if}</p>
 				<div class="row">
 					<Approve revision={item.revision} />
 					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>
@@ -212,6 +212,7 @@
 					first={(before.get(file.id) ?? 0) + 1}
 					steward={data.steward}
 					published={item.status === 'published' && data.secondReview}
+					thumb={index === 0 ? item.thumb_file_id : null}
 				/>
 			{/each}
 		</ul>
