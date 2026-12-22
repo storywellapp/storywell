@@ -98,8 +98,8 @@ export class Person {
 		return { status: response.status, type: result.type, value: result.value, result };
 	}
 
-	async setup(archive, collection) {
-		const fields = { key: process.env.SETUP_KEY ?? 'local-setup-key', name: this.name, archive, collection };
+	async setup(archive, collection, more = {}) {
+		const fields = { key: process.env.SETUP_KEY ?? 'local-setup-key', name: this.name, archive, collection, ...more };
 		const first = await this.json('/auth/setup', { ...fields, step: 'options' });
 		if (first.status !== 200) return first;
 		return this.json('/auth/setup', {
