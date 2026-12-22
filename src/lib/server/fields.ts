@@ -220,7 +220,8 @@ async function setShown(db: D1Database, viewer: Viewer, field: FieldRow, shown: 
  * takes one steward. Showing one that already holds words shows those words to
  * the public for the first time, so it waits for a second steward, as
  * publishing does. Until then it stays private, and nothing already published
- * is hidden.
+ * is hidden. A new name takes one steward even where visitors see it, so the
+ * history keeps the old and the new one.
  */
 export async function saveField(
 	db: D1Database,
@@ -233,13 +234,14 @@ export async function saveField(
 	if (others.some((other) => sameLabel(other.label, next.label))) return { ok: false, reason: 'There is already a field with that name.' };
 	if (next.label !== field.label || next.help !== field.help) {
 		await run(db, 'UPDATE field SET label = ?, help = ? WHERE id = ?', [next.label, next.help, field.id]);
+		const renamed = next.label !== field.label;
 		await record(db, {
 			actor: viewer,
-			action: 'field.renamed',
+			action: renamed ? 'field.renamed' : 'field.help_changed',
 			targetType: 'field',
 			targetId: field.id,
 			collectionId: field.collection_id,
-			detail: { from: field.label, to: next.label }
+			detail: renamed ? { from: field.label, to: next.label, visitors_see: field.shown === 1, items: await uses(db, field.id) } : { label: field.label }
 		});
 	}
 	const named = { ...field, label: next.label };

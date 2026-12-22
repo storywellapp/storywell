@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { ANONYMOUS, type Viewer } from '../src/lib/server/access.ts';
 import { fieldActions } from '../src/lib/server/field-actions.ts';
-import { publicFields, saveOwnFields } from '../src/lib/server/fields.ts';
+import { publicFields, saveField, saveOwnFields, type FieldRow } from '../src/lib/server/fields.ts';
 import * as review from '../src/lib/server/review.ts';
 import { splitStatements } from '../src/lib/shared/sql.ts';
 import { actions as exhibitActions } from '../src/routes/desk/exhibits/[id]/+page.server.ts';
@@ -262,4 +262,19 @@ test('stories, tours and places: back in review before the new words are written
 		assert.equal(found, 'review', table);
 		assert.equal(w.row(table)[table === 'place' ? 'name' : 'title'], 'Unreviewed');
 	}
+});
+
+test('fields: a new name on a field visitors see is in the history, with the old one', async () => {
+	const w = world('published');
+	w.sqlite.exec("INSERT INTO item_field VALUES ('item', 'medium', 'Iron')");
+	const field = () => w.row('field', 'medium') as unknown as FieldRow;
+	const last = () => {
+		const { action, actor_id, detail } = w.sqlite.prepare('SELECT action, actor_id, detail FROM event ORDER BY seq DESC LIMIT 1').get() as Record<string, string>;
+		return { action, actor_id, detail: JSON.parse(detail) };
+	};
+	await saveField(w.db, ana, field(), { label: 'Made of', help: '', shown: true });
+	assert.deepEqual(last(), { action: 'field.renamed', actor_id: 'ana', detail: { from: 'Medium', to: 'Made of', visitors_see: true, items: 1 } });
+	assert.deepEqual((await publicFields(w.db, 'item')).map((fact) => fact.label), ['Made of']);
+	await saveField(w.db, ana, field(), { label: 'Made of', help: 'Iron, oak', shown: true });
+	assert.deepEqual(last(), { action: 'field.help_changed', actor_id: 'ana', detail: { label: 'Made of' } });
 });
