@@ -211,6 +211,8 @@
 	</section>
 {/if}
 
+<p class="muted version">Storywell {data.version}. <a href="https://github.com/storywellapp/storywell/releases">What changed in each version</a></p>
+
 <style>
 	.first {
 		margin-top: 1rem;
@@ -274,5 +276,9 @@
 	}
 	.orphan {
 		margin-top: 0.75rem;
+	}
+	.version {
+		margin-top: 2.5rem;
+		font-size: 0.93rem;
 	}
 </style>

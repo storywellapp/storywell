@@ -42,7 +42,7 @@ async function fromOutside() {
 	}
 	if (!robots.ok) return say('bad', `${url} answers with an error (${robots.status}).`, 'If it was set up a moment ago, wait a minute and try again.');
 	const tool = await get('/storywell.mjs').then((r) => (r.ok ? r.text() : ''));
-	if (!tool.includes('Storywell')) return say('bad', `Something answers at ${url}, and it is not Storywell.`, 'Check the address.');
+	if (!tool.includes('Storywell')) return say('bad', `Something answers at ${url}, and it is not Storywell.`, 'Check the address. If you set it up a moment ago, wait a minute and try again.');
 	say('ok', `The archive answers at ${url}.`);
 	if (protocol === 'http:' && !here) say('bad', 'The address starts with http.', 'Nobody can sign in without https. docs/self-hosting.md has the simplest ways to get it.');
 

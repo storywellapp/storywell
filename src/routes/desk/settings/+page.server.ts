@@ -14,6 +14,7 @@ import { frontExhibits, saveLook } from '#lib/server/look.ts';
 import { FEATURES, readFeatures } from '#lib/shared/features.ts';
 import { languageCode } from '#lib/shared/import.ts';
 import { isStartingKey, startingPoint, unfilledBlank } from '#lib/shared/starting-points.ts';
+import { version } from '../../../../package.json';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Example text is there to be changed. It is never saved with its blanks still in it. */
@@ -48,6 +49,7 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			)
 		: [];
 	return {
+		version,
 		collection,
 		agreement,
 		orphans,

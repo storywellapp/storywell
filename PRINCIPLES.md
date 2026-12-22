@@ -52,7 +52,7 @@ The records need to outlast any software that holds them.
 
 Stewards can take a full copy at any time, without asking anyone.
 
-**In the code:** `storywell export` writes a complete BagIt package using a key any steward can make. `storywell verify` checks it with no connection to Storywell. The public catalog is also available as CSV and through OAI-PMH.
+**In the code:** Safekeeping writes a complete copy to a folder or a drive, in the BagIt format, and the copy opens in any browser. The same copy can go to a second company every night. It can be checked with no connection to Storywell, and another Storywell can be made from it. `storywell export` and `storywell verify` do the same from a terminal. The public catalog is also available as CSV and through OAI-PMH.
 
 ## 9. No tracking
 
