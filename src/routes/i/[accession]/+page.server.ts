@@ -5,6 +5,7 @@ import type { ItemRow } from '#lib/server/items.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
+import { noteModels } from '#lib/server/rooms.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
 import { publicFacts } from '#lib/server/item-page.ts';
 import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
@@ -29,6 +30,8 @@ export interface ItemFile {
 	view: 'original' | 'web' | 'none';
 	/** The original is kept by the stewards, and what downloads is the web copy. */
 	held: boolean;
+	/** A scanned object, and how far it is turned to show its front. */
+	model: { facing: number } | null;
 }
 
 /** The files of an item as a visitor may see them. Why one is held back is not said here. */
@@ -36,6 +39,7 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 	const scans = await loadScans(env.DB, itemId);
 	// Other papers may have to be read from end to end, so they wait until someone opens them.
 	await checkLocations(env, scans.filter((scan) => isPicture(scan.mime) || /^(audio|video)\//.test(scan.mime)));
+	const models = await noteModels(env, scans);
 	return scans.map((scan) => {
 		const held = originalIsHeld(scan);
 		const web = scan.web_width !== null;
@@ -49,7 +53,8 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 			height: held ? scan.web_height : scan.height,
 			web: web ? { width: scan.web_width!, height: scan.web_height! } : null,
 			view: web ? 'web' : browsersShow(scan.mime) && !held ? 'original' : 'none',
-			held
+			held,
+			model: models.get(scan.id) ?? null
 		};
 	});
 }

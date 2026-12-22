@@ -2,6 +2,7 @@ import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { tiffPages } from '../shared/pages.ts';
 import { browsersShow, findLocation, readerFor, type Location } from '../shared/photo.ts';
+import { GLB_MIME, isGlb, isGlbName, readGlb } from '../room/glb.ts';
 import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
 const CHUNK = 4 * 1024 * 1024;
@@ -29,6 +30,8 @@ export interface Prepared {
 	showable: boolean;
 	/** How many pages a picture file holds. Only a TIFF holds more than one, and the copies show the first. */
 	inside: number;
+	/** For a scanned object: why it cannot be shown, or nothing when it can. Null for any other file. */
+	scan: { problem: string } | null;
 }
 
 export interface WebCopy {
@@ -118,12 +121,14 @@ async function readPdf(file: File, report: Report) {
 export async function prepareFile(file: File, report: Report): Promise<Prepared> {
 	const sha256 = await hashBlob(file, report);
 	// Some systems do not know what a TIFF or an iPhone picture is.
-	const mime = file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
+	const model = isGlbName(file.name) && isGlb(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
+	const mime = model ? GLB_MIME : file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
 	let pages: number | null = null;
 	let textState: Prepared['textState'] = 'none';
 	let passages: Prepared['passages'] = [];
 	let thumb: Blob | null = null;
 	let picture: PreparedPicture | null = null;
+	let scan: Prepared['scan'] = null;
 
 	if (mime === 'application/pdf') {
 		try {
@@ -131,6 +136,13 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		} catch {
 			textState = 'needs_ocr';
 		}
+	} else if (model) {
+		report('Making a preview');
+		const bytes = await file.arrayBuffer();
+		const read = readGlb(bytes);
+		scan = { problem: read.ok ? '' : read.problem };
+		// Without its still picture it is still kept, and one can be made later on its page.
+		if (read.ok) thumb = await import('../room/scene/scan.ts').then(({ stillOf }) => stillOf(bytes)).catch(() => null);
 	} else if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
 		report('Making a preview');
 		picture = await preparePicture(file, mime);
@@ -153,7 +165,8 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		web: picture?.web ?? null,
 		location: picture?.location ?? (await findLocation(readerFor(file), file.size)),
 		showable: picture?.showable ?? true,
-		inside: picture?.inside ?? 1
+		inside: picture?.inside ?? 1,
+		scan
 	};
 }
 
@@ -265,7 +278,8 @@ export function titleFromFileName(name: string): string {
 	return base ? base[0].toUpperCase() + base.slice(1) : 'Untitled';
 }
 
-export function guessKind(mime: string): string {
+export function guessKind(mime: string, name = ''): string {
+	if (isGlbName(name)) return 'object';
 	if (mime.startsWith('image/')) return 'photograph';
 	if (mime.startsWith('audio/')) return 'audio';
 	if (mime.startsWith('video/')) return 'video';

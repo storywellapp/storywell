@@ -4,6 +4,7 @@ import { record } from '#lib/server/audit.ts';
 import { one } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
 import { requireCleanWebCopy } from '#lib/server/scans.ts';
+import { noteModelsOf } from '#lib/server/rooms.ts';
 import { requireContributor } from '#lib/server/guards.ts';
 import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
@@ -63,6 +64,7 @@ export const POST: RequestHandler = async (event) => {
 		}
 	});
 	await attachFiles(db, id, files);
+	await noteModelsOf(event.locals.env, [id]);
 	await record(db, {
 		actor: viewer,
 		action: 'item.created',

@@ -150,7 +150,7 @@ export async function startWalk(options: WalkOptions) {
 			rooms.set(index, built);
 			world.add(built.group);
 			for (const thing of built.art.keys()) if (!options.covered(thing)) want(thing);
-			for (const thing of built.room.things) if (thing.kind === 'object') bring(thing, built);
+			for (const thing of built.room.things) if (thing.kind === 'object' && !options.covered(thing)) bring(thing, built);
 		}
 		for (const [index, built] of rooms) {
 			if (built.door) built.door.visible = !rooms.has(index + 1);
@@ -421,7 +421,15 @@ export async function startWalk(options: WalkOptions) {
 			const thing = hall.things[at];
 			const cloth = rooms.get(thing.room)?.cloths.get(thing);
 			if (cloth) cloth.visible = on;
-			if (on) {
+			if (thing.kind === 'object') {
+				const built = rooms.get(thing.room);
+				const scan = scans.get(thing);
+				if (on && scan) {
+					built?.group.remove(scan.holder);
+					scan.dispose();
+					scans.delete(thing);
+				} else if (!on && built && !scan) bring(thing, built);
+			} else if (on) {
 				drop(thing);
 				const material = rooms.get(thing.room)?.art.get(thing)?.material;
 				if (material) material.uniforms.ready.value = 0;
