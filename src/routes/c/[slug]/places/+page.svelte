@@ -38,7 +38,7 @@
 	{#if data.places.length}
 		<div class="layout">
 			{#if onMap.length}
-				<div class="map"><PlaceMap points={onMap} height={460} label="Places in this collection" /></div>
+				<div class="map"><PlaceMap points={onMap} streets={data.streets} height={460} label="Places in this collection" /></div>
 			{/if}
 			<ul class="plain list">
 				{#each data.places as place (place.id)}

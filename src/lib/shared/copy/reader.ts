@@ -180,6 +180,7 @@ const SCRIPT = String.raw`
 		return [
 			el('p', { class: 'label' }, item.kind), el('h1', {}, item.title), closed(item.closed), text(item.summary), files, text(item.description),
 			el('table', {}, el('tbody', {}, item.facts.map(function (fact) { return el('tr', {}, el('th', { scope: 'row' }, fact[0]), el('td', {}, fact[1])); }))),
+			item.links.length ? [el('h2', {}, 'Goes with'), el('ul', { class: 'plain' }, item.links.map(function (one) { var other = byNumber.get(one.number); return other ? el('li', {}, one.label + ': ', link(one.number, other.title)) : null; }))] : null,
 			lines, pages,
 			el('p', { class: 'small' }, before ? ['Before: ', link(before.number, before.title), '. '] : null, after ? ['Next: ', link(after.number, after.title)] : null)
 		];
@@ -212,6 +213,13 @@ const SCRIPT = String.raw`
 		findings: function () {
 			return [el('h1', {}, 'Findings'), el('ul', { class: 'plain' }, room.findings.map(function (finding) { return el('li', {}, el('p', { class: 'text' }, finding.statement), el('p', { class: 'small' }, finding.certainty), text(finding.note), finding.evidence.map(function (one) { return el('p', { class: 'small' }, one.how + ': ', byNumber.has(one.item) ? link(one.item) : one.item, one.quote ? '. “' + one.quote + '”' : null); })); }))];
 		},
+		guide: function () {
+			return [
+				el('h1', {}, 'Guide to ' + room.collection.title),
+				el('table', {}, el('tbody', {}, room.guide.parts.map(function (one) { return el('tr', {}, el('th', { scope: 'row' }, one[0]), el('td', {}, one[1])); }))),
+				room.guide.series.map(function (one) { return [el('h2', {}, one.name), one.under ? el('p', { class: 'small' }, one.under) : null, text(one.about), numbers(one.items)]; })
+			];
+		},
 		about: function () {
 			var day = new Date(room.made).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 			return [
@@ -236,7 +244,7 @@ const SCRIPT = String.raw`
 	};
 	function missing() { return [el('h1', {}, 'That is not in this copy'), el('p', {}, el('a', { href: '#/' }, 'See everything'))]; }
 
-	var LINKS = [['', 'Items', true], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
+	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
 	var nav = document.querySelector('nav');
 	document.querySelector('.top strong').append(el('a', { href: '#/' }, room.archive.name));
 
@@ -245,7 +253,7 @@ const SCRIPT = String.raw`
 		var page = path[0] === 'item' ? itemPage(path.slice(1).join('/'))
 			: path[1] && ['exhibits', 'stories', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
 			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'tours' ? listPage('tours', 'Tours')
-			: PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
+			: path[0] === 'guide' && !room.guide ? missing() : PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
 		main.replaceChildren();
 		add(main, page);
 		nav.replaceChildren.apply(nav, LINKS.map(function (one) { return el('a', { href: '#/' + one[0], 'aria-current': (path[0] === 'item' ? '' : path[0]) === one[0] ? 'page' : null }, one[1]); }));
@@ -266,7 +274,6 @@ export const readerPage = (title: string, data: string): string => `<!doctype ht
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; frame-src 'self' file:; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title>
 <style>${STYLE}</style>
 </head>

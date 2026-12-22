@@ -17,7 +17,7 @@ import { COPY_TABLES, type CopyTable, type Row } from '../shared/copy/tables.ts'
  */
 const TABLES = new Map(COPY_TABLES.map((table) => [table.key, table]));
 /** Kept as drafts until the end. A recording must not open before its private lines are known. */
-const HELD = new Set(['items', 'exhibits', 'stories', 'tours']);
+const HELD = new Set(['items', 'exhibits', 'stories', 'tours', 'guides']);
 /** The version of the oldest copy that can be read. */
 const OLDEST = 2;
 
@@ -222,7 +222,7 @@ export async function restoreSearch(db: D1Database, restore: RestoreRow, after: 
 	return items.length === count ? items.at(-1)!.id : null;
 }
 
-/** Gives held items, exhibits, stories and tours the standing they had. */
+/** Gives held items, exhibits, stories, tours and the guide the standing they had. */
 export async function releaseRows(db: D1Database, restore: RestoreRow, key: string, list: Row[]): Promise<boolean> {
 	const table = TABLES.get(key);
 	if (!table || !HELD.has(key)) return false;

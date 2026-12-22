@@ -13,7 +13,15 @@ These notes are shown to the people who look after an archive when a new version
 - The importer knows more headings. Earlier owners go to a private field, and a description never becomes a title.
 - New items no longer start as English unless your collection says so. Existing collections keep English.
 - A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
-- The database changes.
+
+**Walking tours**
+
+- A tour is now one page that visitors can walk or take from home. It loads everything at the start, so it keeps working where the signal is weak, and it tells a walker when they have arrived. Nobody's location leaves their phone.
+- A stop can have a voice, recorded in the browser or taken from an interview; an old view and today's, lined up so that visitors can slide between them; a panorama to look around in; what to look for; the way to the next stop; and sources. All of it is optional, and tours you have already made are unchanged.
+- Maps can show streets. A steward presses a button, and your archive asks OpenStreetMap once and keeps the answer. Hidden places are never sent.
+- You can print a card of what to photograph and record at each stop, and a paper version of the walk.
+- Fixed: on a place's page, the link to a tour could open the wrong stop when an earlier stop was hidden from the reader.
+- The database changes. Nothing is removed.
 
 ## 0.2.0
 

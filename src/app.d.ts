@@ -25,6 +25,8 @@ declare global {
 		DEMO_MODE?: string;
 		/** '1' when Storywell runs on a computer of its own. See server/run.mjs. */
 		SELF_HOSTED?: string;
+		/** Another Overpass server to ask for streets, for an installation that runs its own. */
+		OVERPASS_URL?: string;
 		RL_STRICT?: RateLimit;
 		RL_GENERAL?: RateLimit;
 	}

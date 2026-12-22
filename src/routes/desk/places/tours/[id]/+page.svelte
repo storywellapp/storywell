@@ -2,23 +2,21 @@
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import Approve from '#lib/components/Approve.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
-	import { formatTime, parseTime } from '#lib/shared/transcript.ts';
+	import ItemPicker from '#lib/components/exhibit-desk/ItemPicker.svelte';
+	import LineUp from '#lib/components/tour-desk/LineUp.svelte';
+	import RecordHere from '#lib/components/tour-desk/RecordHere.svelte';
+	import StopEditor, { type Stop, type Tools } from '#lib/components/tour-desk/StopEditor.svelte';
+	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
+	import type { DeskPicture } from '#lib/server/tour-desk.ts';
 
 	let { data, form }: PageProps = $props();
 	const tour = $derived(data.tour);
 	const STATUS: Record<string, string> = { draft: 'Draft', review: 'Waiting for review', published: 'Published' };
 
-	interface Stop {
-		key: number;
-		place_id: string;
-		title: string;
-		body: string;
-		accession: string;
-		at: number | null;
-	}
 	let nextKey = 0;
 	const fresh = () => data.stops.map((stop) => ({ ...stop, key: nextKey++ }) as Stop);
 	// svelte-ignore state_referenced_locally
@@ -26,7 +24,15 @@
 	// svelte-ignore state_referenced_locally
 	let access = $state(data.tour.access);
 	let saved = $state('');
-	const serialize = () => JSON.stringify(stops.map(({ key: _key, ...rest }) => rest));
+	// Only what the server keeps: which items, and how they are used.
+	const serialize = () =>
+		JSON.stringify(
+			stops.map(({ key: _key, voice, pictures, ...rest }) => ({
+				...rest,
+				voice: voice && { accession: voice.item.accession, start: voice.start, end: voice.end },
+				pictures: pictures.map(({ item, inside, ...how }) => ({ ...how, accession: item.accession, view: how.role === 'around' ? inside.view : null }))
+			}))
+		);
 	$effect.pre(() => {
 		void data.stops;
 		untrack(() => {
@@ -47,7 +53,7 @@
 	const unpublished = $derived(stops.filter((stop) => placeById.get(stop.place_id)?.status !== 'published').length);
 
 	function add() {
-		stops.push({ key: nextKey++, place_id: data.places[0]?.id ?? '', title: '', body: '', accession: '', at: null });
+		stops.push({ key: nextKey++, place_id: data.places[0]?.id ?? '', title: '', body: '', accession: '', at: null, landmark: '', onward: '', sources: '', arrive_m: null, voice: null, pictures: [] });
 	}
 	function move(index: number, by: number) {
 		const target = index + by;
@@ -55,10 +61,27 @@
 		const [stop] = stops.splice(index, 1);
 		stops.splice(target, 0, stop);
 	}
-	function setTime(stop: Stop, value: string) {
-		const ms = value.trim() ? parseTime(value) : null;
-		stop.at = ms === null ? null : Math.floor(ms / 1000);
-	}
+	let picker: ItemPicker;
+	let recorder = $state<RecordHere>();
+	let lining: LineUp;
+	const address = $derived(`/desk/places/tours/${tour.id}/pick`);
+	const look = async (accession: string): Promise<DeskPicture['inside'] | null> => {
+		const response = await fetch(`${address}?item=${encodeURIComponent(accession)}`);
+		return response.ok ? response.json() : null;
+	};
+	const tools: Tools = $derived({
+		look,
+		pick: async (title, only) => {
+			const [item] = await picker.choose({ title, most: 1, only });
+			const inside = item && (await look(item.accession));
+			return item && inside ? { item, inside } : null;
+		},
+		record: data.canRecord ? async (place) => (await recorder?.record(place)) ?? null : null,
+		lineUp: async (then, now) => {
+			const fit = await lining.lineUp(then.inside.image!, now.inside.image!, now);
+			if (fit) Object.assign(now, fit);
+		}
+	});
 	const keep = () => ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => update({ reset: false });
 </script>
 
@@ -70,12 +93,13 @@
 	<p class="number"><a href="/desk/places?tab=tours">Tours</a> · {STATUS[tour.status]}</p>
 	<div class="row">
 		<HelpLink topic="walking-tours" />
+		<a class="btn quiet" href="/desk/places/tours/{tour.id}/card">Field card</a>
 		<a class="btn quiet" href="/c/{data.collectionSlug}/tours/{tour.slug}">{tour.status === 'published' ? 'Open the tour' : 'Preview'}</a>
 	</div>
 </div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.drew}<p class="notice good" role="status">The streets are on the map.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 <h1 class="visually-hidden">Tour: {tour.title}</h1>
 <form method="POST" action="?/save" use:enhance={keep} class="editor">
@@ -88,6 +112,12 @@
 	</div>
 	<div class="field"><label for="care">A note for walkers</label><textarea id="care" name="care_note" rows="2" placeholder="The river path is unpaved. Stop 4 is a cemetery: please keep to the path and keep voices low.">{tour.care_note}</textarea><span class="hint">Access, the ground, and anything walkers should respect along the way.</span></div>
 	<fieldset class="who">
+		<legend class="field-label">How people get from stop to stop</legend>
+		<label class="check"><input type="radio" name="travel" value="walk" checked={tour.travel === 'walk'} /> <span>On foot</span></label>
+		<label class="check"><input type="radio" name="travel" value="drive" checked={tour.travel === 'drive'} /> <span>By car</span></label>
+		<label class="check"><input type="radio" name="travel" value="anywhere" checked={tour.travel === 'anywhere'} /> <span>They do not. It is a tour to take from home.</span></label>
+	</fieldset>
+	<fieldset class="who">
 		<legend class="field-label">Who can take it</legend>
 		<label class="check"><input type="radio" name="access" value="public" bind:group={access} /> <span>Anyone</span></label>
 		<label class="check"><input type="radio" name="access" value="circle" bind:group={access} /> <span>A circle</span></label>
@@ -96,32 +126,14 @@
 	</fieldset>
 
 	{#if mapped.length}
-		<div class="map"><PlaceMap points={mapped} route height={300} label="The route" /></div>
+		<div class="map"><PlaceMap points={mapped} streets={data.streets} route height={300} label="The route" /></div>
 	{/if}
 
 	<h2>Stops</h2>
 	{#if unpublished}<p class="muted small">{unpublished} {unpublished === 1 ? 'stop is at a place' : 'stops are at places'} not yet published. Visitors will not see {unpublished === 1 ? 'it' : 'them'} until {unpublished === 1 ? 'it is' : 'they are'}.</p>{/if}
 	<ol class="stops">
 		{#each stops as stop, index (stop.key)}
-			<li class="stop">
-				<div class="stop-head">
-					<span class="n number">{index + 1}</span>
-					<select bind:value={stop.place_id} aria-label="Place">{#each data.places as place (place.id)}<option value={place.id}>{place.name}{place.precision === 'hidden' ? ' (not on maps)' : ''}</option>{/each}</select>
-					<span class="controls">
-						<button type="button" class="icon" onclick={() => move(index, -1)} disabled={index === 0} aria-label="Move up">↑</button>
-						<button type="button" class="icon" onclick={() => move(index, 1)} disabled={index === stops.length - 1} aria-label="Move down">↓</button>
-						<button type="button" class="icon" onclick={() => stops.splice(index, 1)} aria-label="Remove this stop">×</button>
-					</span>
-				</div>
-				<div class="field"><label for="st-{stop.key}">Title at this stop <span class="muted">(optional)</span></label><input id="st-{stop.key}" type="text" bind:value={stop.title} placeholder={placeById.get(stop.place_id)?.name} /></div>
-				<div class="field"><label for="sb-{stop.key}">What to say here</label><textarea id="sb-{stop.key}" rows="4" bind:value={stop.body}></textarea></div>
-				<div class="pair">
-					<div class="field"><label for="si-{stop.key}">Show an item <span class="muted">(optional)</span></label><input id="si-{stop.key}" type="text" list="items" bind:value={stop.accession} placeholder="HS-0011" /></div>
-					{#if itemKind(stop.accession) === 'oral-history'}
-						<div class="field"><label for="sa-{stop.key}">Play from</label><input id="sa-{stop.key}" type="text" value={stop.at === null ? '' : formatTime(stop.at * 1000)} onchange={(event) => setTime(stop, event.currentTarget.value)} placeholder="0:44" /></div>
-					{/if}
-				</div>
-			</li>
+			<StopEditor bind:stop={stops[index]} {index} last={index === stops.length - 1} places={data.places} kind={itemKind(stop.accession)} {tools} move={(by) => move(index, by)} remove={() => stops.splice(index, 1)} />
 		{/each}
 	</ol>
 	{#if data.places.length}
@@ -130,11 +142,24 @@
 		<p class="muted"><a href="/desk/places">Add places</a> first, then put them in order here.</p>
 	{/if}
 
+	<div class="field credits"><label for="credits">Credits</label><textarea id="credits" name="credits" rows="3" placeholder="Researched by the Harbor Street Families Association. Read by Lena Sayles.">{tour.credits}</textarea><span class="hint">Who made the tour, who speaks in it, and who to thank. Shown at the end.</span></div>
+
 	<div class="savebar" class:dirty>
 		<span class="muted small">{dirty ? 'Unsaved changes' : 'All changes saved'}</span>
 		<button class="btn">Save the tour</button>
 	</div>
 </form>
+
+<ItemPicker bind:this={picker!} {address} />
+<LineUp bind:this={lining!} />
+{#if data.canRecord}<RecordHere bind:this={recorder} collection={tour.collection_id} me={page.data.viewer?.name ?? ''} />{/if}
+
+<section class="ledger">
+	<div class="margin label">The map</div>
+	<div class="body">
+		<StreetsCard drawn={data.drawn} about="this tour’s" />
+	</div>
+</section>
 
 <section class="ledger">
 	<div class="margin label">Next step</div>
@@ -229,53 +254,6 @@
 		padding: 0;
 		list-style: none;
 	}
-	.stop {
-		padding: 0.85rem 1rem 0.5rem;
-		background: var(--raised);
-		border: 1px solid var(--rule);
-		border-radius: 4px;
-	}
-	.stop-head {
-		display: grid;
-		grid-template-columns: auto 1fr auto;
-		gap: 0.75rem;
-		align-items: center;
-		margin-bottom: 0.75rem;
-	}
-	.n {
-		display: grid;
-		place-items: center;
-		width: 1.8rem;
-		height: 1.8rem;
-		border-radius: 50%;
-		background: var(--accent-text);
-		color: var(--on-accent);
-		font-size: 0.8rem;
-	}
-	.stop-head select {
-		font-family: var(--serif);
-		font-size: 1.1rem;
-	}
-	.controls {
-		display: flex;
-		gap: 0.1rem;
-	}
-	.icon {
-		width: 1.9rem;
-		height: 1.9rem;
-		padding: 0;
-		border: 1px solid transparent;
-		border-radius: 3px;
-		background: none;
-		color: var(--ink-2);
-		cursor: pointer;
-	}
-	.icon:hover:not(:disabled) {
-		border-color: var(--rule);
-	}
-	.icon:disabled {
-		opacity: 0.3;
-	}
 	.chip {
 		padding: 0.4rem 0.9rem;
 		border: 1px solid var(--rule);
@@ -287,6 +265,9 @@
 	.chip:hover {
 		border-color: var(--accent-text);
 		color: var(--accent-text);
+	}
+	.credits {
+		margin-top: 1.5rem;
 	}
 	.savebar {
 		position: sticky;
