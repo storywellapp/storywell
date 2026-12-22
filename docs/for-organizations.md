@@ -6,7 +6,7 @@ This is for the person who runs a museum, a descendants' group, an oral history 
 
 You get your own archive at your own web address. Three things hold it up, and all three belong to you:
 
-- **A Cloudflare account.** Cloudflare is the company whose computers run the archive and store your files and catalogue. You pay Cloudflare directly.
+- **A Cloudflare account.** Cloudflare is the company whose computers run the archive and store your files and catalog. You pay Cloudflare directly.
 - **A copy of Storywell's code on GitHub.** GitHub is a website where software is kept. Your copy is what Cloudflare publishes, and new versions arrive there.
 - **Your web address**, such as `archive.yourmuseum.org`.
 
@@ -62,13 +62,13 @@ In the Desk, open **People** and make a link for each person. Send it by text or
 
 Before you publish, fill in **How it is run** under Settings: who the stewards answer to, what you collect, and how you decide. The [stewards' guide](stewards-guide.md) covers the daily work.
 
-## Bringing in an existing catalogue
+## Bringing in an existing catalog
 
-If your catalogue is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
+If your catalog is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
 
 Start with twenty rows, look at the result with your second steward, and then do the rest. Allow several days for a large collection. The computer's part is quick, and deciding what may be public takes care and time.
 
-Keep using your present catalogue for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
+Keep using your present catalog for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
 
 ## Showing exhibits on your existing website
 
@@ -99,7 +99,7 @@ The button leaves the monthly check out of a new copy, which is why step 8 above
 
 ## Leaving
 
-You can leave at any time and take everything with you. The safekeeping copy holds every file, the catalogue as spreadsheets, and the full history, in a standard form that libraries use (called BagIt). It can be read without Storywell. When you have checked your copy, delete the Worker, its database and its storage in Cloudflare, and cancel the paid plan there. There is no tool yet that loads a full copy into another Storywell.
+You can leave at any time and take everything with you. The safekeeping copy holds every file, the catalog as spreadsheets, and the full history, in a standard form that libraries use (called BagIt). It can be read without Storywell. When you have checked your copy, delete the Worker, its database and its storage in Cloudflare, and cancel the paid plan there. There is no tool yet that loads a full copy into another Storywell.
 
 ## What differs, by kind of group
 
@@ -109,7 +109,7 @@ You can leave at any time and take everything with you. The safekeeping copy hol
 | **Account owner** | An address two people can open | A museum address, with the director as second person | The institution that will still exist after the grant ends | You, with one person who could step in |
 | **Web address** | A new domain bought in Cloudflare | `archive.` on the museum's domain, if it can move | A new domain, or a page on the host's site | Your own domain |
 | **Stewards** | Two or three from the group | Collections staff, and someone from the community | The interviewer, and someone the narrators trust | You alone. Turn off the two-person rule in Settings |
-| **First job** | Write down who the stewards answer to | Import the catalogue | Adjust the consent agreement, then record one test interview | Choose twenty works and describe them well |
+| **First job** | Write down who the stewards answer to | Import the catalog | Adjust the consent agreement, then record one test interview | Choose twenty works and describe them well |
 | **Space to expect** | Under 10 GB | 100 scans of 100 MB take 10 GB | About 1 GB for each hour of high-quality sound | 1,000 full-size photographs of 50 MB take 50 GB |
 | **Cloudflare's monthly charge** | $5 | $7 to $15 for 100 to 500 GB | $5 to $7 for up to 100 hours | About $6 |
 

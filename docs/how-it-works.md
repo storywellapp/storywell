@@ -16,7 +16,7 @@ Each collection says on its public About page who its stewards answer to, what i
 
 ## The life of an item
 
-**1. It arrives.** A steward drops in a file, a depositor sends one through a link, or a spreadsheet brings in a whole catalogue with its scans. Several scans can be the pages of one item. The browser reads any text in a PDF and works out the file's SHA-256 fingerprint before anything is sent. Storage refuses the upload unless the bytes match the fingerprint. From then on the fingerprint is the file's name, so a copy can always be checked against the original.
+**1. It arrives.** A steward drops in a file, a depositor sends one through a link, or a spreadsheet brings in a whole catalog with its scans. Several scans can be the pages of one item. The browser reads any text in a PDF and works out the file's SHA-256 fingerprint before anything is sent. Storage refuses the upload unless the bytes match the fingerprint. From then on the fingerprint is the file's name, so a copy can always be checked against the original.
 
 Large pictures get a smaller web copy for visitors. If a photograph carries the place where it was taken, visitors get only the web copy, which does not carry it, unless a steward opens the original. Videos, recordings, PDFs and other files that say where they were made stay with the stewards until one of them opens the file. So does any file Storywell cannot read.
 
@@ -101,7 +101,7 @@ A story is a page that leads a reader through the collection, built from blocks:
 Storywell is built for people who are not archivists, so it carries a good deal of the process for them.
 
 - **A question at the start.** Storywell asks what you are keeping: a community's records, a museum collection, oral histories, your own work, or a family's papers. The answer sets the advice, the examples and the parts that are switched on. All of it can be changed later.
-- **First steps.** A new collection shows a short list on the Queue. For a community it begins with who the stewards answer to. For a museum it includes bringing in the catalogue. Each step checks itself.
+- **First steps.** A new collection shows a short list on the Queue. For a community it begins with who the stewards answer to. For a museum it includes bringing in the catalog. Each step checks itself.
 - **A guide in the Desk.** Plain-language instructions for everything stewards do, linked from most pages.
 - **Questions at the moments that matter.** The four questions before publishing. A harm question before a place is shown. What to tell a narrator before recording.
 - **Rules that hold.** Two people to publish, unless a collection has chosen one. One to protect. Depositors' and narrators' limits enforced. Living people never public. Places hidden by default. These are in the code, so they do not depend on anyone remembering them.
