@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Storywell's command line. It has no dependencies, so it keeps working long
-// after the app around it has changed.
+// Copies a Storywell archive to your computer, and checks a copy. It has no
+// dependencies, so it keeps working long after the app around it has changed.
+// Every archive hands out this file, at /storywell.mjs.
 //
-//   storywell export --from https://archive.example --key KEY --to ./my-archive
-//   storywell verify ./my-archive
+//   node storywell.mjs export --from https://archive.example --key KEY --to my-archive
+//   node storywell.mjs verify my-archive
 
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
@@ -39,12 +40,32 @@ const EXTENSIONS = {
 	'image/jpeg': 'jpg',
 	'image/png': 'png',
 	'image/webp': 'webp',
+	'image/gif': 'gif',
+	'image/avif': 'avif',
+	'image/heic': 'heic',
+	'image/heif': 'heif',
 	'image/tiff': 'tif',
 	'audio/mpeg': 'mp3',
+	'audio/mp4': 'm4a',
+	'audio/x-m4a': 'm4a',
+	'audio/aac': 'aac',
+	'audio/flac': 'flac',
+	'audio/webm': 'webm',
+	'audio/ogg': 'ogg',
 	'audio/wav': 'wav',
+	'audio/x-wav': 'wav',
 	'video/mp4': 'mp4',
+	'video/webm': 'webm',
+	'video/quicktime': 'mov',
 	'text/plain': 'txt'
 };
+
+/** What the file is, or what it was called, so that a double click opens it. */
+function extensionOf(file) {
+	return EXTENSIONS[file.mime] ?? /\.([a-z0-9]{1,8})$/i.exec(file.name ?? '')?.[1].toLowerCase() ?? 'bin';
+}
+
+const ROLES = { original: 'original', thumb: 'small picture', access_copy: 'public copy', web_copy: 'web copy', consent: 'consent form' };
 
 function csvCell(value) {
 	const text = value === null || value === undefined ? '' : String(value);
@@ -60,7 +81,7 @@ function toCsv(rows) {
 
 async function exportArchive({ from, key, to }) {
 	if (!from || !key || !to) {
-		console.error('Usage: storywell export --from URL --key KEY --to FOLDER');
+		console.error('Usage: node storywell.mjs export --from URL --key KEY --to FOLDER');
 		process.exit(2);
 	}
 	const origin = from.replace(/\/$/, '');
@@ -80,8 +101,7 @@ async function exportArchive({ from, key, to }) {
 	for (const [sha256, file] of unique) {
 		// The manifest comes from a server. Never let it choose a path.
 		if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error('The archive sent a file name that is not a fingerprint.');
-		const extension = EXTENSIONS[file.mime] ?? 'bin';
-		const path = join(data, 'files', sha256.slice(0, 2), `${sha256}.${extension}`);
+		const path = join(data, 'files', sha256.slice(0, 2), `${sha256}.${extensionOf(file)}`);
 		await mkdir(dirname(path), { recursive: true });
 		const existing = await stat(path).catch(() => null);
 		if (!existing || (await hashFile(path)) !== sha256) {
@@ -119,6 +139,18 @@ async function exportArchive({ from, key, to }) {
 	// The organization's own fields, one line for each thing written on each item.
 	const fields = new Map((manifest.fields ?? []).map((field) => [field.id, field]));
 	const numbers = new Map(manifest.items.map((item) => [item.id, item.accession]));
+	// Files are named by their fingerprints, so this says which item each one belongs to and what it was called.
+	const titles = new Map(manifest.items.map((item) => [item.id, item.title]));
+	const listed = manifest.files.map((file) => ({
+		item: numbers.get(file.item_id),
+		title: titles.get(file.item_id),
+		name: file.name,
+		what: ROLES[file.role] ?? file.role,
+		saved_as: `files/${file.sha256.slice(0, 2)}/${file.sha256}.${extensionOf(unique.get(file.sha256))}`,
+		type: file.mime,
+		bytes: file.size
+	}));
+	await writeFile(join(catalog, 'files.csv'), toCsv(listed));
 	const own = (manifest.item_fields ?? []).map((row) => ({
 		item: numbers.get(row.item_id),
 		field: fields.get(row.field_id)?.label,
@@ -251,7 +283,7 @@ ${credits ? `<h2>Credits</h2>${words(credits)}` : ''}
 
 async function verifyArchive(folder) {
 	if (!folder) {
-		console.error('Usage: storywell verify FOLDER');
+		console.error('Usage: node storywell.mjs verify FOLDER');
 		process.exit(2);
 	}
 	let failures = 0;
@@ -288,7 +320,7 @@ const actions = {
 };
 
 if (!actions[command]) {
-	console.log('storywell export --from URL --key KEY --to FOLDER\nstorywell verify FOLDER');
+	console.log('node storywell.mjs export --from URL --key KEY --to FOLDER\nnode storywell.mjs verify FOLDER');
 	process.exit(command ? 2 : 0);
 }
 actions[command]().catch((error) => {

@@ -113,9 +113,12 @@ Standards it speaks: Dublin Core, RightsStatements.org, OAI-PMH 2.0, IIIF, BagIt
 
 ## Leaving
 
+Every archive hands out the tool that copies it, a single file with no dependencies. **Safekeeping** in the Desk gives you the key.
+
 ```bash
-npx storywell export --from https://your-archive --key YOUR-KEY --to ./my-archive
-npx storywell verify ./my-archive
+curl -O https://your-archive/storywell.mjs
+node storywell.mjs export --from https://your-archive --key YOUR-KEY --to my-archive
+node storywell.mjs verify my-archive
 ```
 
 This writes every file, including original recordings, public copies and signed consent forms, the catalog as CSV and JSON, and the full history, in the BagIt format libraries use. It needs nothing from Storywell to be read.

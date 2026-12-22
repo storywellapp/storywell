@@ -44,7 +44,7 @@ Daily job: checks stored files, deletes expired contact details
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
 | `src/lib/client/` | Browser-only work: passkeys, reading and uploading files, web copies, reading printed words |
 | `src/routes/` | Public pages, `/desk` for stewards, `/embed`, `/iiif`, `/oai`, `/api/export` |
-| `bin/storywell.mjs` | The export and verify tool. It has no dependencies |
+| `bin/storywell.mjs` | The export and verify tool. It has no dependencies, and every archive hands it out at `/storywell.mjs` |
 | `worker/index.ts` | Wraps the app to add the daily job, and reads harvesters' form requests as links |
 | `tests/` | Unit tests, and end-to-end tests on the real runtime |
 

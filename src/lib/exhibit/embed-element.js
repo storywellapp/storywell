@@ -12,6 +12,13 @@
 	const LOOKS = ['light', 'paper', 'dark'];
 	const RELOAD = ['src', 'look', 'intro', 'heading-level'];
 	const RESTYLE = ['accent', 'font', 'heading-font', 'width'];
+	/** How light a color is, from 0 to 1, or null if it is written in a way this does not read. */
+	const lightness = (color) => {
+		const parts = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+		if (!parts) return null;
+		const [r, g, b] = parts.slice(1).map((part) => (part / 255 <= 0.04045 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
 	// The blue a browser gives links that a website never styled.
 	const PLAIN_LINK = ['rgb(0, 0, 238)', 'rgb(158, 158, 255)', '-webkit-link'];
 
@@ -272,6 +279,10 @@
 			const above = heading && heading.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING;
 			set('--sw-title-size', theirs('--sw-title-size') || (above && !alone ? type.fontSize : ''));
 			set('--sw-heading-weight', theirs('--sw-heading-weight') || (alone ? '' : type?.fontWeight));
+			// A heading in white over a photograph would vanish on the page below it, so both must suit the same ground.
+			const [title, words] = [type && lightness(type.color), lightness(own.color)];
+			const suits = title !== null && words !== null && (words < 0.18 ? title <= 0.3 : title >= 0.2);
+			set('--sw-heading-ink', theirs('--sw-heading-ink') || (suits && !alone ? type.color : ''));
 
 			let link = '';
 			const sample = this.querySelector('a') ?? document.querySelector('main a, article a, p a');

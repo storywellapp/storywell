@@ -324,9 +324,9 @@ A finding is a claim, so it needs evidence. State one thing the records show, li
 
 ## Keeping it safe
 
-Open **Safekeeping**. An archive in one place can be lost, so aim for three copies, one of them far away. Press **Get an export key** to make a full copy on a computer, then put it on a drive and keep that drive with someone you trust. Record where it is. Do this at least twice a year.
+Open **Safekeeping**. An archive in one place can be lost, so aim for three copies, one of them far away. Press **Get an export key** and follow the steps it shows to make a full copy on a computer. You paste one line into Terminal, and may want someone comfortable with that beside you the first time. Then put the copy on a drive and keep that drive with someone you trust. Record where it is. Do this at least twice a year.
 
-An export includes restricted material, private fields and original recordings. Keep it as carefully as you would the originals. Your exhibits are in it too, each as a page that any browser can open.
+An export includes restricted material, private fields and original recordings. Keep it as carefully as you would the originals. Your exhibits are in it too, each as a page that any browser can open. The files are named by their fingerprints: `catalog/files.csv` opens as a spreadsheet and says which item each one belongs to and what it was called.
 
 ## How the archive looks
 

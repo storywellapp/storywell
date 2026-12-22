@@ -36,6 +36,8 @@ These notes are shown to the people who look after an archive when a new version
 **Running the archive**
 
 - A guide inside the Desk, with a list of first steps to suit what you are keeping.
+- Dates and times are the ones where your archive is. The owner can change the time zone in Settings.
+- Safekeeping shows each step of making a full copy on your own computer. The copy has a list saying which file belongs to which item.
 - Parts you do not need can be turned off. Nothing in them is deleted.
 - Someone keeping their own work or a family's papers can choose to publish without a second steward.
 - The owner can hand the archive to another steward.
