@@ -72,15 +72,20 @@ export function keepReadable(paragraphs: Line[][], sureness = 60): { body: strin
 }
 
 export async function openReader(report?: (fraction: number) => void): Promise<WordReader> {
-	const [{ default: tesseract }, english] = await Promise.all([import('tesseract.js/dist/tesseract.esm.min.js'), fetch(englishUrl)]);
-	if (!english.ok) throw new Error('The reading software could not be loaded. Please try again.');
+	const { default: tesseract } = await import('tesseract.js/dist/tesseract.esm.min.js');
 	report?.(0.5);
-	const worker = await tesseract.createWorker([{ code: 'eng', data: new Uint8Array(await english.arrayBuffer()) }], 1, {
+	const worker = await tesseract.createWorker('eng', 1, {
 		workerPath: workerUrl,
 		corePath: fast() ? coreFastUrl : coreUrl,
+		// Tesseract adds "/eng.traineddata.gz" to this address. The # makes that a
+		// fragment, so it fetches exactly this file from this archive. (Handing it the
+		// data itself does not work in version 7: it takes the data for the name.)
+		langPath: `${new URL(englishUrl, location.href)}#`,
 		workerBlobURL: false,
 		cacheMethod: 'none'
 	});
+	// 3 lets Tesseract find the columns. Left alone, it reads straight across them.
+	await worker.setParameters({ tessedit_pageseg_mode: '3' as never });
 	report?.(1);
 	return {
 		async read(canvas) {
