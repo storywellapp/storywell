@@ -7,6 +7,30 @@ export interface Site {
 	contact: string;
 	aiCrawlers: boolean;
 	ready: boolean;
+	logo: Logo | null;
+	/** The organization's own website, linked from the top of every page. Empty for none. */
+	homeUrl: string;
+	/** What the home page opens with: 'wall', 'collections', or 'exhibit:' and an id. */
+	front: string;
+}
+
+export interface Logo {
+	sha256: string;
+	mime: string;
+	size: number;
+	width: number | null;
+	height: number | null;
+	/** The picture already shows the name, so the name is not written beside it. */
+	alone: boolean;
+}
+
+export function readLogo(value: string | undefined | null): Logo | null {
+	try {
+		const logo = JSON.parse(value ?? 'null') as Logo | null;
+		return logo && /^[0-9a-f]{64}$/.test(logo.sha256) ? logo : null;
+	} catch {
+		return null;
+	}
 }
 
 const DEFAULTS: Site = {
@@ -15,7 +39,10 @@ const DEFAULTS: Site = {
 	accent: '#a63d2f',
 	contact: '',
 	aiCrawlers: false,
-	ready: false
+	ready: false,
+	logo: null,
+	homeUrl: '',
+	front: 'wall'
 };
 
 export async function loadSite(db: D1Database): Promise<Site> {
@@ -27,7 +54,10 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		accent: validAccent(map.get('accent')) ?? DEFAULTS.accent,
 		contact: map.get('contact') ?? DEFAULTS.contact,
 		aiCrawlers: map.get('ai_crawlers') === '1',
-		ready: map.get('ready') === '1'
+		ready: map.get('ready') === '1',
+		logo: readLogo(map.get('logo')),
+		homeUrl: map.get('home_url') ?? DEFAULTS.homeUrl,
+		front: map.get('front') ?? DEFAULTS.front
 	};
 }
 

@@ -2,6 +2,7 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 interface FindingRow {
@@ -18,6 +19,7 @@ interface FindingRow {
 async function loadFinding(event: RequestEvent) {
 	const finding = await one<FindingRow>(event.locals.db, 'SELECT * FROM finding WHERE id = ?', [event.params.id!]);
 	if (!finding) error(404, 'We could not find that.');
+	await requireFeature(event.locals.db, finding.collection_id, 'findings');
 	return { finding, viewer: requireSteward(event, finding.collection_id) };
 }
 

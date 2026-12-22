@@ -4,6 +4,9 @@
 	"main": "worker/index.ts",
 	"compatibility_date": "2026-10-01",
 	"compatibility_flags": ["nodejs_compat"],
+	// Keeps variables set in the Cloudflare dashboard, such as PUBLIC_ORIGIN,
+	// when a new version is published.
+	"keep_vars": true,
 	"assets": {
 		"directory": ".svelte-kit/cloudflare",
 		"binding": "ASSETS"

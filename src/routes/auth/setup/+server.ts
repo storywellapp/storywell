@@ -12,6 +12,7 @@ import { createCollectionStatements } from '#lib/server/collections.ts';
 import { newId, stmt } from '#lib/server/db.ts';
 import { limitStrict } from '#lib/server/guards.ts';
 import { memberCount } from '#lib/server/site.ts';
+import { startingPoint } from '#lib/shared/starting-points.ts';
 import type { RequestHandler } from './$types';
 
 /** First run. Works only while nobody has an account, and only with the setup key. */
@@ -29,6 +30,9 @@ export const POST: RequestHandler = async (event) => {
 	const archive = String(body.archive ?? '').trim().slice(0, 120);
 	const collection = String(body.collection ?? '').trim().slice(0, 160);
 	if (!name || !archive || !collection) error(400, 'Please fill in every field.');
+	const start = startingPoint(String(body.kind ?? ''));
+	const review = String(body.review ?? '');
+	if (body.kind && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
 
 	const rp = relyingParty(env, event.url);
 	if (body.step === 'options') {
@@ -39,8 +43,10 @@ export const POST: RequestHandler = async (event) => {
 	if (!passkey) error(400, 'That passkey could not be checked. Please try again.');
 
 	const now = Date.now();
-	const { id: collectionId, statements } = await createCollectionStatements(db, {
+	const { id: collectionId, kind, alone, statements } = await createCollectionStatements(db, {
 		title: collection,
+		kind: start.key,
+		secondReview: review !== 'one',
 		stewardId: passkey.memberId,
 		createdBy: passkey.memberId
 	});
@@ -60,6 +66,13 @@ export const POST: RequestHandler = async (event) => {
 		actor: { memberId: passkey.memberId, name },
 		action: 'archive.created',
 		detail: { archive, collection }
+	});
+	await record(db, {
+		actor: { memberId: passkey.memberId, name },
+		action: 'collection.created',
+		collectionId,
+		// Publishing alone is the kind of choice people should be able to find.
+		detail: { title: collection, kind, second_review: alone ? 0 : 1 }
 	});
 	await record(db, {
 		actor: { memberId: passkey.memberId, name },

@@ -1,8 +1,9 @@
 import { recordClause, fileClause, type Viewer } from './access.ts';
-import { all, newId, one, run, stmt } from './db.ts';
+import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
 import { recordRows } from './record-search.ts';
+import { groupSeries } from '../shared/series.ts';
 
 export interface ItemRow {
 	id: string;
@@ -52,6 +53,7 @@ export interface ItemRow {
 export interface ListedItem {
 	id: string;
 	accession: string;
+	local_id: string;
 	title: string;
 	kind: string;
 	summary: string;
@@ -70,6 +72,8 @@ export interface ListOptions {
 	kind?: string;
 	subject?: string;
 	decadeStart?: number;
+	/** Every spelling of one series. See src/lib/shared/series.ts. */
+	series?: string[];
 	order?: 'date' | 'added' | 'title';
 	limit?: number;
 	offset?: number;
@@ -97,6 +101,10 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		where.push('item.date_sort >= ? AND item.date_sort < ?');
 		params.push(options.decadeStart * 10000, (options.decadeStart + 10) * 10000);
 	}
+	if (options.series) {
+		where.push(`item.series IN (${placeholders(options.series)})`);
+		params.push(...options.series);
+	}
 	const order = {
 		date: 'item.date_sort IS NULL, item.date_sort, item.accession',
 		added: 'item.published_at DESC',
@@ -105,7 +113,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 	params.push(options.limit ?? 60, options.offset ?? 0);
 	return all<ListedItem>(
 		db,
-		`SELECT item.id, item.accession, item.title, item.kind, item.summary, item.creator,
+		`SELECT item.id, item.accession, item.local_id, item.title, item.kind, item.summary, item.creator,
 			item.date_text, item.date_sort, item.status, item.collection_id,
 			collection.slug AS collection_slug, collection.title AS collection_title,
 			CASE WHEN ${file.sql} THEN item.thumb_file_id END AS thumb
@@ -130,7 +138,7 @@ export async function facets(db: D1Database, viewer: Viewer, collectionId: strin
 	const clause = recordClause(viewer, 'item');
 	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`;
 	const params = [...clause.params, collectionId];
-	const [kinds, subjects, decades] = await Promise.all([
+	const [kinds, subjects, decades, series] = await Promise.all([
 		all<{ kind: string; n: number }>(db, `SELECT item.kind, COUNT(*) AS n ${scope} GROUP BY item.kind ORDER BY n DESC`, params),
 		all<{ subject: string; n: number }>(
 			db,
@@ -144,9 +152,10 @@ export async function facets(db: D1Database, viewer: Viewer, collectionId: strin
 			`SELECT (item.date_sort / 100000) * 10 AS decade, COUNT(*) AS n ${scope}
 			 AND item.date_sort IS NOT NULL GROUP BY decade ORDER BY decade`,
 			params
-		)
+		),
+		all<{ series: string; n: number }>(db, `SELECT item.series, COUNT(*) AS n ${scope} AND item.series != '' GROUP BY item.series LIMIT 2000`, params)
 	]);
-	return { kinds, subjects, decades };
+	return { kinds, subjects, decades, series: groupSeries(series) };
 }
 
 /** Next permanent number. Numbers are never reused, even after deletion. */
@@ -179,7 +188,9 @@ export const EDITABLE_FIELDS = [
 	'rights_holder',
 	'rights_note',
 	'content_note',
-	'ai_allowed'
+	'ai_allowed',
+	'local_id',
+	'series'
 ] as const;
 
 type EditableField = (typeof EDITABLE_FIELDS)[number];
@@ -447,6 +458,7 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
 	// Quotes from it would otherwise outlive it, shown with no source.
 	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
+	await run(db, "DELETE FROM exhibit_block WHERE kind IN ('item', 'quote', 'recording') AND id IN (SELECT block_id FROM exhibit_entry WHERE item_id = ?)", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
 	for (const { sha256 } of files) {
 		const used = await one(

@@ -82,7 +82,8 @@
 		<input type="hidden" name="collection" value={page.data.active?.id} />
 		<div class="field">
 			<label for="target">What it opens</label>
-			<select id="target" name="target" required>
+			<select id="target" name="target" value={data.wanted || undefined} required>
+				{#if data.exhibits.length}<optgroup label="Exhibits">{#each data.exhibits as exhibit (exhibit.id)}<option value="exhibit:{exhibit.id}">{exhibit.title}</option>{/each}</optgroup>{/if}
 				{#if data.places.length}<optgroup label="Places">{#each data.places as place (place.id)}<option value="place:{place.id}">{place.name}</option>{/each}</optgroup>{/if}
 				{#if data.tours.length}<optgroup label="Tours">{#each data.tours as tour (tour.id)}<option value="tour:{tour.id}">{tour.title}</option>{/each}</optgroup>{/if}
 				{#if data.stories.length}<optgroup label="Stories">{#each data.stories as story (story.id)}<option value="story:{story.id}">{story.title}</option>{/each}</optgroup>{/if}

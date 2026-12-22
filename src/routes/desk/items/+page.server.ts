@@ -35,7 +35,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		where.push('item.import_id = ?');
 		params.push(importId);
 	}
-	// A number such as 1994.12.3 is looked up as it stands. Search splits it into three words.
+	// An object number is also looked up exactly as it stands.
 	const match = q ? toMatch(q) : null;
 	if (q) {
 		// Private fields are searched only for stewards. A contributor would otherwise learn what they say.

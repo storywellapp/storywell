@@ -1,0 +1,53 @@
+/*
+ * How an exhibit sits inside someone else's page. `:host` is the
+ * <storywell-embed> element; `.sw-embed` is everything it shows.
+ *
+ * The page's font, text size, text colour and direction come in by
+ * inheritance. Inherited habits that would spoil a picture label or a
+ * transcript, such as capitals or a tall line, stop here.
+ */
+:host {
+	/* Important, so a page that resets every element cannot make it inline. */
+	display: block !important;
+	box-sizing: border-box;
+	flex-grow: 1;
+	align-self: stretch;
+	justify-self: stretch;
+	min-inline-size: min(100%, 17rem);
+}
+:host([hidden]) {
+	display: none !important;
+}
+.sw-embed {
+	container-type: inline-size;
+	position: relative;
+	font-family: var(--sw-font, inherit);
+	font-style: normal;
+	font-variant: normal;
+	font-weight: 400;
+	line-height: 1.55;
+	letter-spacing: normal;
+	word-spacing: normal;
+	text-align: start;
+	text-indent: 0;
+	text-transform: none;
+	text-shadow: none;
+	white-space: normal;
+	overflow-wrap: break-word;
+	list-style: none;
+	cursor: auto;
+	visibility: visible;
+}
+.sw-embed:focus {
+	outline: none;
+}
+/* Holds room on the page until the exhibit arrives, so what follows does not jump. */
+.sw-embed[data-state='waiting'] {
+	min-block-size: var(--sw-room, min(32rem, 70vh));
+}
+.sw-embed[data-intro='off'] :is(.sw-title, .sw-opening-words) {
+	display: none;
+}
+.sw-embed[data-intro='off'] .sw-opening {
+	padding-top: 0;
+}

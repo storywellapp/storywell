@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import { seriesSlug } from '#lib/shared/series.ts';
 	import { ACCESS_LABEL, CERTAINTY, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
@@ -19,6 +21,7 @@
 			item.date_text,
 			data.collection?.title,
 			data.site.name,
+			item.local_id,
 			item.accession
 		];
 		return parts.filter(Boolean).join('. ') + '.';
@@ -45,6 +48,7 @@
 		{/if}
 	{/if}
 </svelte:head>
+<EmbedDiscovery on={data.shareable ?? false} />
 
 <div class="page">
 	{#if data.withdrawn}
@@ -66,7 +70,7 @@
 
 		<article>
 			<header class="head">
-				<p class="number">{item.accession}</p>
+				<p class="number">{item.local_id || item.accession}</p>
 				<h1>{item.title}</h1>
 				{#if item.summary}<p class="lede">{item.summary}</p>{/if}
 				{#if data.steward}<p class="edit"><a href="/desk/items/{item.id}">Edit this item</a></p>{/if}
@@ -122,6 +126,11 @@
 							{#if data.interview.interviewer}<dt class="label">Interviewer</dt><dd>{data.interview.interviewer}</dd>{/if}
 						{:else if item.creator}<dt class="label">By</dt><dd>{item.creator}</dd>{/if}
 						{#if item.date_text}<dt class="label">Date</dt><dd>{item.date_text}</dd>{/if}
+						{#if item.series}
+							<dt class="label">Part of</dt>
+							<dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd>
+						{/if}
+						{#each data.own ?? [] as fact (fact.key)}<dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd>{/each}
 						{#if item.publisher}<dt class="label">Publisher</dt><dd>{item.publisher}</dd>{/if}
 						{#if item.place}<dt class="label">Place</dt><dd>{item.place}</dd>{/if}
 						{#if item.title_as_found}<dt class="label">Title as found</dt><dd>{item.title_as_found}</dd>{/if}
@@ -129,6 +138,10 @@
 						{#if data.interview?.reviewed}
 							<dt class="label">Consent</dt>
 							<dd>The narrator agreed to be recorded, and reviewed this interview before it was shared.</dd>
+						{/if}
+						{#if item.local_id}
+							<dt class="label">Object number</dt><dd>{item.local_id}</dd>
+							<dt class="label">Permanent number</dt><dd>{item.accession}</dd>
 						{/if}
 						<dt class="label">Collection</dt>
 						<dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd>
@@ -232,6 +245,10 @@
 </div>
 
 <style>
+	.own {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
 	.gone {
 		padding-block: 5rem;
 	}

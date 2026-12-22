@@ -2,11 +2,13 @@ import { recordClause } from '#lib/server/access.ts';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import { all } from '#lib/server/db.ts';
 import { personClause, searchNames } from '#lib/server/search.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { db, viewer } = locals;
 	const collection = await collectionBySlug(db, params.slug);
+	await requireFeature(db, collection.id, 'names');
 	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
 	const access = personClause(viewer);
 	const visible = recordClause(viewer, 'item');

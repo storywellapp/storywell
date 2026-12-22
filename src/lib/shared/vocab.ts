@@ -1,22 +1,61 @@
 export const KINDS = [
 	['document', 'Document'],
-	['thesis', 'Thesis or paper'],
-	['article', 'Article'],
-	['book', 'Book'],
 	['letter', 'Letter'],
-	['report', 'Report'],
 	['record', 'Official record'],
+	['report', 'Report'],
+	['newspaper', 'Newspaper or clipping'],
+	['book', 'Book'],
+	['article', 'Article'],
+	['thesis', 'Thesis or paper'],
 	['photograph', 'Photograph'],
+	['print', 'Print or negative'],
+	['contact-sheet', 'Contact sheet'],
+	['album', 'Album or scrapbook'],
+	['artwork', 'Artwork'],
+	['poster', 'Poster or flyer'],
 	['map', 'Map'],
-	['audio', 'Audio'],
-	['video', 'Video'],
 	['oral-history', 'Oral history'],
+	['audio', 'Audio'],
+	['music', 'Music'],
+	['video', 'Video'],
 	['object', 'Object'],
+	['textile', 'Textile or clothing'],
 	['other', 'Other']
 ] as const;
 
+export type Kind = (typeof KINDS)[number][0];
+
+/** The same kinds, in groups, for choosing from a list. Every kind is in one group. */
+export const KIND_GROUPS: readonly { label: string; kinds: readonly Kind[] }[] = [
+	{ label: 'Papers', kinds: ['document', 'letter', 'record', 'report', 'newspaper', 'book', 'article', 'thesis'] },
+	{ label: 'Pictures', kinds: ['photograph', 'print', 'contact-sheet', 'album', 'artwork', 'poster', 'map'] },
+	{ label: 'Sound and film', kinds: ['oral-history', 'audio', 'music', 'video'] },
+	{ label: 'Things', kinds: ['object', 'textile', 'other'] }
+];
+
+export const isKind = (value: unknown): value is Kind => KINDS.some(([key]) => key === value);
+
 export const kindLabel = (kind: string): string =>
 	KINDS.find(([value]) => value === kind)?.[1] ?? 'Item';
+
+const DCMI: Partial<Record<Kind, string>> = {
+	photograph: 'StillImage',
+	print: 'StillImage',
+	'contact-sheet': 'StillImage',
+	artwork: 'StillImage',
+	poster: 'StillImage',
+	map: 'StillImage',
+	'oral-history': 'Sound',
+	audio: 'Sound',
+	music: 'Sound',
+	video: 'MovingImage',
+	object: 'PhysicalObject',
+	textile: 'PhysicalObject'
+};
+
+/** The broad type that library catalogs share. Null when a kind could be more than one. */
+export const dcmiType = (kind: string): string | null =>
+	DCMI[kind as Kind] ?? (kind === 'other' || kind === 'album' || !isKind(kind) ? null : 'Text');
 
 /** Standard labels from RightsStatements.org. */
 export const RIGHTS = [

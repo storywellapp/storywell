@@ -5,12 +5,14 @@ import { all, one, run, stmt } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
 import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { blockStatements, cleanBlocks, storySlug, type BlockRow, type StoryRow } from '#lib/server/stories.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function loadStory(event: RequestEvent) {
 	const viewer = requireMember(event);
 	const story = await one<StoryRow>(event.locals.db, 'SELECT * FROM story WHERE id = ?', [event.params.id!]);
 	if (!story || !isSteward(viewer, story.collection_id)) error(404, 'We could not find that.');
+	await requireFeature(event.locals.db, story.collection_id, 'stories');
 	return { viewer, story };
 }
 
