@@ -79,7 +79,7 @@ If you have a list already, you can bring in the whole catalogue at once, with i
 
 Everything arrives as a private draft. If it went wrong, open the import and choose **Undo this import**. That removes the drafts nobody has worked on since, and their files. Items that someone has changed, sent for review or used somewhere else stay.
 
-At the foot of **Items** you can download the collection as a spreadsheet, fill in empty boxes, and bring it back in. That file holds drafts and private fields, so keep it among the stewards. Each download is written in the history.
+At the foot of **Items** you can download the collection as a spreadsheet, fill in empty boxes, and bring it back in. That file holds drafts and private fields, so keep it among the stewards. Each download asks for your passkey and is written in the history.
 
 ## Scans and photographs
 
