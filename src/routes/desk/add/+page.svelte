@@ -130,6 +130,8 @@
 </a>
 {/if}
 
+<p class="many">Do you have a list already? <a href="/desk/import">Bring in a spreadsheet</a> with a row for each item, and the scans that go with it.</p>
+
 <label
 	class="drop"
 	class:over={dragging}
@@ -260,6 +262,9 @@
 		color: var(--accent-text);
 	}
 	.lede {
+		margin-bottom: 1.5rem;
+	}
+	.many {
 		margin-bottom: 1.5rem;
 	}
 	.drop {

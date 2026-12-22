@@ -492,8 +492,8 @@ export interface IncomingFile {
 	thumbSha256?: string | null;
 }
 
-/** Links stored bytes to an item, keeps their text, and picks the thumbnail. */
-export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[]) {
+/** Links stored bytes to an item, keeps their text, and picks the thumbnail. `after` is how many files it already has. */
+export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[], after = 0) {
 	let thumbId: string | null = null;
 	for (const [index, file] of files.entries()) {
 		const fileId = newId();
@@ -501,7 +501,7 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 			stmt(
 				db,
 				'INSERT INTO file (id, item_id, sha256, name, pages, text_state, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', index, Date.now()]
+				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', after + index, Date.now()]
 			),
 			...(file.passages ?? [])
 				.filter((passage) => passage.body.trim())
@@ -526,6 +526,6 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 			);
 		}
 	}
-	if (thumbId) await run(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [thumbId, itemId]);
+	if (thumbId) await run(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ? AND (thumb_file_id IS NULL OR ? = 0)', [thumbId, itemId, after]);
 	await reindexItem(db, itemId);
 }
