@@ -12,7 +12,7 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp'; // comes with wrangler; used only here, to make smaller copies of the pictures
+import sharp from 'sharp'; // used only here, to make smaller copies of the pictures
 import { SOURCE_URL } from '../src/lib/shared/product.ts';
 import { qrPath } from '../src/lib/server/qr.ts';
 import { SAMPLES, work } from './records.mjs';
