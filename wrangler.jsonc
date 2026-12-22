@@ -14,6 +14,11 @@
 	// No ids here on purpose: Cloudflare creates these on first deploy.
 	"d1_databases": [{ "binding": "DB", "migrations_dir": "migrations" }],
 	"r2_buckets": [{ "binding": "FILES" }],
+	// Speech recognition for draft transcripts, in this same Cloudflare account.
+	// Nothing is sent to it until a collection turns it on, the narrator says yes
+	// and a steward presses the button. Safe to delete if you never want it.
+	// It has no copy that runs on your own computer, so use `wrangler dev --local`.
+	"ai": { "binding": "AI" },
 	// Daily checksum check and contact-detail cleanup.
 	"triggers": { "crons": ["17 4 * * *"] },
 	"ratelimits": [

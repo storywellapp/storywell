@@ -181,7 +181,9 @@ if (REMOTE) {
 } else {
 	const proxy = await getPlatformProxy({
 		configPath: options.includes('--config') ? option('--config') : 'wrangler.jsonc',
-		persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' }
+		persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' },
+		// The speech service has no local copy, and loading a sample does not need it.
+		remoteBindings: false
 	});
 	const db = proxy.env.DB;
 	await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');

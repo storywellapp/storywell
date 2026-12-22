@@ -1,7 +1,7 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { all, one } from '#lib/server/db.ts';
 import { limitStrict, text } from '#lib/server/guards.ts';
-import { findByReviewToken, loadCues, narratorDecides, readTerms, type NarratorTerms } from '#lib/server/interviews.ts';
+import { answerMachine, findByReviewToken, loadCues, narratorDecides, readTerms, type NarratorTerms } from '#lib/server/interviews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function loadReview(event: RequestEvent) {
@@ -13,13 +13,13 @@ async function loadReview(event: RequestEvent) {
 export const load: PageServerLoad = async (event) => {
 	const interview = await loadReview(event);
 	const db = event.locals.db;
-	const collection = await one<{ title: string }>(db, 'SELECT title FROM collection WHERE id = ?', [interview.collection_id]);
+	const collection = await one<{ title: string; machine_transcripts: number }>(db, 'SELECT title, machine_transcripts FROM collection WHERE id = ?', [interview.collection_id]);
 	const withdrawn = interview.review_status === 'withdrawn' || interview.status === 'withdrawn';
 	const media = withdrawn
 		? []
-		: await all<{ id: string; mime: string }>(
+		: await all<{ id: string; mime: string; unchecked: number }>(
 				db,
-				`SELECT file.id, blob.mime FROM file JOIN blob ON blob.sha256 = file.sha256
+				`SELECT file.id, blob.mime, (file.text_source = 'machine' AND file.text_checked_at IS NULL) AS unchecked FROM file JOIN blob ON blob.sha256 = file.sha256
 				 WHERE file.item_id = ? AND file.role = 'original' AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%') ORDER BY file.sort`,
 				[interview.item_id]
 			);
@@ -34,6 +34,10 @@ export const load: PageServerLoad = async (event) => {
 		withdrawn,
 		published: interview.status === 'published',
 		terms,
+		// Asked only where the stewards use software, or where there is already an answer to change.
+		asksMachine: !withdrawn && (collection?.machine_transcripts === 1 || terms.machine_transcript !== undefined),
+		machine: terms.machine_transcript ?? null,
+		unchecked: media[0]?.unchecked === 1 && cues.some((cue) => cue.file_id === media[0].id && cue.body !== ''),
 		media: media.map((file) => ({ id: file.id, video: file.mime.startsWith('video/'), src: `/narrator/${event.params.token}/media/${file.id}` })),
 		cues: cues.map((cue) => ({ id: cue.id, file_id: cue.file_id, start_ms: cue.start_ms, end_ms: cue.end_ms, speaker: cue.speaker, body: cue.body, restricted: cue.restricted }))
 	};
@@ -59,6 +63,18 @@ export const actions: Actions = {
 		};
 		await narratorDecides(event.locals.db, interview, { kind: 'approve', terms, contact: text(form, 'contact', 300) });
 		return { done: 'approved' };
+	},
+
+	/** Their answer about software. It takes effect at once, and does not approve anything else. */
+	machine: async (event) => {
+		await limitStrict(event, 'narrator');
+		const interview = await loadReview(event);
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		const answer = (await event.request.formData()).get('machine');
+		if (answer !== 'yes' && answer !== 'no') return fail(400, { problem: 'Choose yes or no.' });
+		const result = await answerMachine(event.locals.db, interview, answer === 'yes', 'narrator', { memberId: null, name: interview.narrator });
+		if (!result.ok) return fail(403, { problem: result.reason });
+		return { done: 'machine', removed: result.removed };
 	},
 
 	changes: async (event) => {

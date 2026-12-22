@@ -338,3 +338,21 @@ test('the Desk turns a list into rooms and back again without losing anything', 
 	assert.equal(locate(rooms, 4)?.block?.kind, 'map');
 	assert.equal(locate(rooms, 9), null);
 });
+
+test('a draft transcript nobody has checked stays out of exhibits, and so does a quote taken from it', async () => {
+	const w = world();
+	w.publicCopy();
+	await put(w, [
+		{ kind: 'recording', start: '0:05', end: '0:45', entries: [{ accession: 'HS-0008' }] },
+		{ kind: 'quote', body: 'We cooked in the front room.', start: 12, entries: [{ accession: 'HS-0008' }] }
+	]);
+	const show = async () => (await showExhibit(w.db, ANONYMOUS, 'fed', collection))!.blocks;
+	w.sqlite.exec("UPDATE file SET text_source = 'machine', text_checked_at = NULL WHERE id = 'file8'");
+	const unchecked = await show();
+	assert.deepEqual(unchecked.map((block) => block.kind), ['recording'], 'the recording still plays, without its words');
+	assert.ok(unchecked[0].kind === 'recording' && !unchecked[0].item.thing.media?.captions && unchecked[0].item.thing.media?.lines.length === 0);
+	w.sqlite.exec("UPDATE file SET text_checked_at = 1 WHERE id = 'file8'");
+	const checked = await show();
+	assert.deepEqual(checked.map((block) => block.kind), ['recording', 'quote']);
+	assert.ok(checked[0].kind === 'recording' && checked[0].item.thing.media?.lines.length === 3);
+});
