@@ -39,8 +39,8 @@ const OF_COLLECTION = 'FROM item JOIN collection ON collection.id = item.collect
 
 /** Every record a harvester should know of, one row each, with the date it last changed. */
 const FEED = `feed AS (
-	SELECT item.id, item.accession, item.collection_id, item.updated_at AS stamp, item.status = 'withdrawn' AS deleted
-	${OF_COLLECTION} WHERE (${LIVE}) OR (${TAKEN_DOWN})
+	SELECT item.id, item.accession, item.collection_id, MAX(item.updated_at, COALESCE(seen.back_at, 0)) AS stamp, item.status = 'withdrawn' AS deleted
+	${OF_COLLECTION} LEFT JOIN harvested seen ON seen.item_id = item.id WHERE (${LIVE}) OR (${TAKEN_DOWN})
 	UNION ALL
 	SELECT harvested.item_id, harvested.accession, harvested.collection_id, harvested.gone_at, 1 FROM harvested
 	WHERE harvested.gone_at IS NOT NULL AND NOT EXISTS (SELECT 1 ${OF_COLLECTION} WHERE item.id = harvested.item_id AND ((${LIVE}) OR (${TAKEN_DOWN})))
@@ -113,7 +113,7 @@ async function noticeChanges(db: D1Database) {
 	const live = `EXISTS (SELECT 1 ${OF_COLLECTION} WHERE item.id = harvested.item_id AND ${LIVE})`;
 	await db.batch([
 		db.prepare(`UPDATE harvested SET gone_at = ? WHERE gone_at IS NULL AND NOT ${live}`).bind(Date.now()),
-		db.prepare(`UPDATE harvested SET gone_at = NULL WHERE gone_at IS NOT NULL AND ${live}`)
+		db.prepare(`UPDATE harvested SET gone_at = NULL, back_at = ? WHERE gone_at IS NOT NULL AND ${live}`).bind(Date.now())
 	]);
 }
 

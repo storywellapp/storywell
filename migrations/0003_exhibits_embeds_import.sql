@@ -149,6 +149,8 @@ CREATE TABLE harvested (
   accession     TEXT NOT NULL,
   collection_id TEXT NOT NULL,
   -- When the record stopped being public. Null while it still is.
-  gone_at       INTEGER
+  gone_at       INTEGER,
+  -- When it was last public again after that, so that it is collected again.
+  back_at       INTEGER
 );
 CREATE INDEX harvested_gone ON harvested(gone_at);

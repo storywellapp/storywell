@@ -97,6 +97,21 @@
 		y = Math.min(mostY, Math.max(-mostY, y));
 	}
 
+	/**
+	 * Listens for the picture arriving. Written as onload it would put a script
+	 * into the page's HTML, which the content security policy refuses.
+	 */
+	function watch(node: HTMLImageElement) {
+		const lost = () => (failed = true);
+		node.addEventListener('load', settle);
+		node.addEventListener('error', lost);
+		if (node.complete) untrack(settle);
+		return () => {
+			node.removeEventListener('load', settle);
+			node.removeEventListener('error', lost);
+		};
+	}
+
 	function fit() {
 		zoom = fitted();
 		x = 0;
@@ -347,8 +362,7 @@
 						decoding="async"
 						fetchpriority="high"
 						bind:this={img}
-						onload={settle}
-						onerror={() => (failed = true)}
+						{@attach watch}
 						style:transform={ready ? `translate(${x}px, ${y}px) rotate(${turn}deg) scale(${zoom})` : undefined}
 					/>
 				</a>

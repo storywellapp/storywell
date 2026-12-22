@@ -394,7 +394,7 @@ export async function exhibitList(db: D1Database, slug: string, exhibitSlug: str
 		label: asWritten(exhibit.title),
 		...(summary.length ? { summary: asWritten(...summary) } : {}),
 		provider: provider(place),
-		homepage: [{ id: `${place.origin}/c/${slug}`, type: 'Text', label: asWritten(exhibit.title), format: 'text/html' }],
+		homepage: [{ id: `${place.origin}/c/${slug}/exhibits/${exhibitSlug}`, type: 'Text', label: asWritten(exhibit.title), format: 'text/html' }],
 		items: await manifestLinks(db, rows, place.origin)
 	};
 }
