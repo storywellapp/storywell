@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -28,6 +29,7 @@
 </nav>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
+{#if form?.drew}<p class="notice good" role="status">The streets are on the map.</p>{/if}
 
 {#if data.tab === 'places'}
 	<p class="lede">Sites that matter to the collection. New places are hidden from maps until you choose otherwise.</p>
@@ -47,6 +49,8 @@
 				</li>
 			{/each}
 		</ul>
+		<h2 class="label streets-title">The map visitors see</h2>
+		<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />
 	{:else}
 		<p class="muted">No places yet.</p>
 	{/if}
@@ -191,5 +195,8 @@
 		.marker-form {
 			grid-template-columns: 1fr;
 		}
+	}
+	.streets-title {
+		margin-top: 2.5rem;
 	}
 </style>
