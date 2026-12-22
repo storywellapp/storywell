@@ -49,10 +49,18 @@ try {
 		.sort()
 		.map((name) => `tests/e2e/${name}`);
 	const first = named.length ? 'tests/e2e/00-setup.mjs' : 'tests/e2e.test.mjs';
-	for (const file of [first, ...more]) execFileSync('node', ['--no-warnings', '--test', '--test-concurrency=1', file], {
-		stdio: 'inherit',
-		env: { ...process.env, STORYWELL_URL: origin, WRANGLER_ARGS: args.join(' ') }
-	});
+	for (const file of [first, ...more]) {
+		try {
+			execFileSync('node', ['--no-warnings', '--test', '--test-concurrency=1', file], {
+				stdio: 'inherit',
+				env: { ...process.env, STORYWELL_URL: origin, WRANGLER_ARGS: args.join(' ') }
+			});
+		} catch {
+			// The others still run, so one failure does not hide the next.
+			process.exitCode = 1;
+			if (file === first) break;
+		}
+	}
 } catch {
 	process.exitCode = 1;
 }
