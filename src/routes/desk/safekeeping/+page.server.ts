@@ -3,14 +3,17 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId, one, randomToken, run, sha256Hex } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
 import { checkFixity } from '#lib/server/jobs.ts';
+import { countWithoutWebCopy } from '#lib/server/scans.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
 	const db = locals.db;
-	const scope = `FROM blob WHERE sha256 IN (SELECT file.sha256 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ?)`;
-	const [stats, copies] = await Promise.all([
+	const scope = `FROM blob WHERE sha256 IN (
+		SELECT file.sha256 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1
+		UNION SELECT rendition.sha256 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1)`;
+	const [stats, copies, pictures] = await Promise.all([
 		one<{ files: number; bytes: number; checked: number; failed: number; oldest: number | null }>(
 			db,
 			`SELECT COUNT(*) AS files, COALESCE(SUM(size), 0) AS bytes,
@@ -23,9 +26,10 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			db,
 			'SELECT id, location, keeper, items, made_at FROM safekeeping_copy WHERE collection_id = ? ORDER BY made_at DESC',
 			[active.id]
-		)
+		),
+		countWithoutWebCopy(db, active.id)
 	]);
-	return { stats, copies };
+	return { stats, copies, pictures };
 };
 
 export const actions: Actions = {

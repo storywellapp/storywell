@@ -1,8 +1,5 @@
-import { prepareFile, uploadBlob, type Prepared } from './intake.ts';
+import { describePrepared, prepareFile, sendPrepared } from './intake.ts';
 import { send } from './send.ts';
-
-/** What the server needs to know about one uploaded file: everything about it except its bytes. */
-const describe = ({ sha256, name, pages, textState, passages, thumbSha256 }: Prepared) => ({ sha256, name, pages, textState, passages, thumbSha256 });
 
 /** Uploads are safe to repeat: the bytes are stored by their own fingerprint. */
 async function again<T>(work: () => Promise<T>): Promise<T> {
@@ -21,7 +18,7 @@ async function again<T>(work: () => Promise<T>): Promise<T> {
  * file that cannot be read or sent is reported and the rest still go.
  */
 export async function sendFiles(importId: string, itemId: string, files: File[], done: (file: File, problem?: string) => void) {
-	let group: { file: File; about: ReturnType<typeof describe> }[] = [];
+	let group: { file: File; about: ReturnType<typeof describePrepared> }[] = [];
 	let weight = 0;
 	const attach = async () => {
 		if (group.length === 0) return;
@@ -38,9 +35,7 @@ export async function sendFiles(importId: string, itemId: string, files: File[],
 	for (const file of files) {
 		try {
 			const prepared = await prepareFile(file, () => {});
-			await again(() => uploadBlob('/desk/api/blob', file, prepared.sha256, prepared.mime));
-			if (prepared.thumb && prepared.thumbSha256) await again(() => uploadBlob('/desk/api/blob', prepared.thumb!, prepared.thumbSha256!, 'image/webp'));
-			group.push({ file, about: describe(prepared) });
+			group.push({ file, about: await again(() => sendPrepared('/desk/api/blob', file, prepared)) });
 			weight += prepared.passages.reduce((sum, passage) => sum + passage.body.length, 0);
 		} catch (problem) {
 			done(file, (problem as Error).message || 'This file could not be read.');
