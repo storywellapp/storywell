@@ -46,6 +46,7 @@
 			this.root.addEventListener('click', (event) => this.jump(event));
 			this.turn = 0;
 			this.shown = false;
+			this.waited = false;
 		}
 
 		connectedCallback() {
@@ -110,6 +111,11 @@
 			this.asking?.abort();
 			const asking = (this.asking = new AbortController());
 			const src = this.getAttribute('src');
+			if (src === null && !this.waited) {
+				// Some website builders, Wix among them, add the element first and its address a moment later.
+				this.waited = true;
+				return void setTimeout(() => this.isConnected && !this.hasAttribute('src') && this.load(), 3000);
+			}
 			let address;
 			try {
 				address = new URL(src ?? '', document.baseURI);
@@ -129,6 +135,11 @@
 			try {
 				const response = await fetch(ask, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: asking.signal });
 				if (turn !== this.turn) return;
+				if (response.status === 404 && window.origin === 'null') {
+					return this.fail(
+						`${address.href} was not shown. Your website builder puts pasted lines in a sealed frame, so the archive cannot tell which website is asking. Use the archive’s address for a frame instead, ${address.origin}/embed/frame?path=${encodeURIComponent(address.pathname)}`
+					);
+				}
 				if (response.status === 404) {
 					return this.fail(
 						`${address.href} was not shown. Either it is not published for everyone, or ${location.host || 'this website'} still needs to be added in the archive, under Desk, Settings, “Showing this on other websites”.`
@@ -154,6 +165,9 @@
 			page.innerHTML = answer.html;
 			this.style_(answer.css, EMBED_CSS);
 			this.stage.replaceChildren(page.content);
+			// Out of sight but still on the page, so that dress() can read the color the website gives a link.
+			this.link.hidden = true;
+			this.root.append(this.link);
 			for (const part of this.stage.querySelectorAll('[data-sw-style]')) {
 				part.style.cssText = part.getAttribute('data-sw-style');
 				part.removeAttribute('data-sw-style');
@@ -170,6 +184,7 @@
 				// It can still be read without its extras.
 				console.error(error);
 			}
+			this.outward();
 			if (hadFocus) {
 				this.stage.tabIndex = -1;
 				this.stage.focus({ preventScroll: true });
@@ -182,6 +197,7 @@
 			this.plain();
 			this.shown = false;
 			this.style_(EMBED_CSS);
+			this.link.hidden = false;
 			this.stage.replaceChildren(this.link);
 			if (!this.textContent.trim() && this.getAttribute('src')) {
 				const link = document.createElement('a');
@@ -189,8 +205,18 @@
 				link.textContent = 'Open this in the archive';
 				this.stage.append(link);
 			}
+			this.outward();
 			this.state('failed');
 			this.dispatchEvent(new CustomEvent('storywell:failed', { bubbles: true, detail: { reason: words } }));
+		}
+
+		/** Some builders keep pasted lines in a frame. The archive will not open inside one, so links leave it. */
+		outward() {
+			if (window.parent === window) return;
+			for (const link of [...this.querySelectorAll('a[href]'), ...this.stage.querySelectorAll('a[href]:not([href^="#"])')]) {
+				link.setAttribute('target', '_blank');
+				link.setAttribute('rel', 'noopener');
+			}
 		}
 
 		/** Lets go of whatever enhance() was holding, before its markup goes. */
@@ -233,7 +259,11 @@
 
 			set('--sw-font', this.getAttribute('font'));
 
-			const heading = [...document.querySelectorAll('h1, h2, h3')].find((h) => h.textContent.trim() && !h.closest('header, nav, footer'));
+			// Not the website's own banner. Many themes also put a page's title in a header, inside the article.
+			const heading = [...document.querySelectorAll('h1, h2, h3')].find((h) => {
+				const part = h.closest('header, nav, footer');
+				return h.textContent.trim() && (!part || (part.tagName === 'HEADER' && part.closest('main, article')));
+			});
 			const type = heading ? getComputedStyle(heading) : null;
 			set('--sw-heading-font', this.getAttribute('heading-font') || theirs('--sw-heading-font') || (this.getAttribute('font') ? '' : type?.fontFamily));
 
