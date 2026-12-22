@@ -10,17 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { anonymous, ORIGIN, Person } from './support/client.mjs';
-
-const extra = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
-const sha256 = (data) => createHash('sha256').update(data).digest('hex');
-
-function sql(command) {
-	const output = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', command, ...extra], {
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'ignore']
-	});
-	return JSON.parse(output)[0].results;
-}
+import { sha256, sql } from './support/helpers.mjs';
 
 /** Writes an invitation straight into the database, as a steward's action would. */
 function invite(token, grants) {

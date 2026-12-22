@@ -7,11 +7,11 @@
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { getPlatformProxy } from 'wrangler';
-import { splitStatements } from '../src/lib/shared/sql.ts';
+import { openArchive } from './lib/open-archive.mjs';
+
 
 const TEST = process.argv.includes('--test');
 const REMOTE = process.argv.includes('--remote');
@@ -84,35 +84,13 @@ function storeBlob(data, mime) {
 	return hash;
 }
 
-// Locally, talk to the same storage `wrangler dev` uses. Remotely, use the wrangler command.
-const proxy = REMOTE
-	? null
-	: await getPlatformProxy({
-			configPath: options.includes('--config') ? option('--config') : 'wrangler.jsonc',
-			persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' },
-			// The speech service has no local copy, and loading a sample does not need it.
-			remoteBindings: false
-		});
-
-// The app updates its own database on its first request. Do the same here, in
-// case the sample is loaded before anyone has opened the site.
-if (proxy) {
-	const db = proxy.env.DB;
-	await db.exec('CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)');
-	const version = (await db.prepare('SELECT MAX(version) AS version FROM schema_version').first())?.version ?? 0;
-	const migrations = new URL('../migrations/', import.meta.url);
-	for (const [index, name] of readdirSync(migrations).filter((name) => name.endsWith('.sql')).sort().entries()) {
-		if (index + 1 <= version) continue;
-		const statements = splitStatements(readFileSync(new URL(name, migrations), 'utf8')).map((text) => db.prepare(text));
-		statements.push(db.prepare('INSERT INTO schema_version (version, applied_at) VALUES (?, ?)').bind(index + 1, Date.now()));
-		await db.batch(statements);
-	}
-}
+// Locally, write straight into the archive on this computer. Remotely, use the wrangler command.
+const archive = REMOTE ? null : await openArchive(options);
 
 const firstMember = 'SELECT id FROM member ORDER BY created_at LIMIT 1';
 const steward = REMOTE
 	? JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--json', '--command', firstMember, ...options], { encoding: 'utf8' }))[0]?.results?.[0]?.id ?? null
-	: ((await proxy.env.DB.prepare(firstMember).first())?.id ?? null);
+	: ((await archive.DB.prepare(firstMember).first())?.id ?? null);
 
 const collection = 'democollection000001';
 sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', 'A sample archive. Harbor Street Mill, its town and its people are invented.');`);
@@ -574,14 +552,14 @@ if (ADD_ROUND_TWO) {
 	blobs.splice(0, blobs.length, ...blobs.filter((blob) => sql.some((statement) => statement.includes(blob.hash))));
 }
 console.log(`Writing ${sql.length} statements and ${blobs.length} files`);
-if (proxy) {
-	for (const statement of sql) await proxy.env.DB.prepare(statement).run();
+if (archive) {
+	for (const statement of sql) await archive.DB.prepare(statement).run();
 	for (const blob of blobs) {
-		await proxy.env.FILES.put(`blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, readFileSync(blob.path), {
+		await archive.FILES.put(`blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, readFileSync(blob.path), {
 			httpMetadata: { contentType: blob.mime }
 		});
 	}
-	await proxy.dispose();
+	await archive.dispose();
 } else {
 	const file = join(dir, 'seed.sql');
 	writeFileSync(file, sql.join('\n') + '\n');

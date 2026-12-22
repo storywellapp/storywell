@@ -2,12 +2,13 @@
 // claimed only once, so this file starts one of its own.
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { after, test } from 'node:test';
+import { selfHosted, startServer } from '../support/server.mjs';
 
 const port = await new Promise((resolve) => {
 	const probe = createServer().listen(0, '127.0.0.1', () => {
@@ -16,36 +17,15 @@ const port = await new Promise((resolve) => {
 	});
 });
 const scratch = mkdtempSync(join(tmpdir(), 'storywell-owner-'));
-const args = ['--config', 'tests/wrangler.test.jsonc', '--persist-to', join(scratch, 'state')];
-const server = spawn('npx', ['wrangler', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', ...args], {
-	stdio: 'ignore',
-	detached: true
-});
-const stop = () => {
-	try {
-		process.kill(-server.pid);
-	} catch {}
-};
-process.on('exit', stop);
+const { args, origin, stop, where } = await startServer({ port, state: join(scratch, 'state') });
 after(() => {
 	stop();
 	rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
-const origin = `http://localhost:${port}`;
-for (let attempt = 0; ; attempt++) {
-	try {
-		await fetch(origin, { redirect: 'manual' });
-		break;
-	} catch {
-		if (attempt > 360) throw new Error('The second test server did not start within three minutes.');
-		await new Promise((resolve) => setTimeout(resolve, 500));
-	}
-}
-
 // These read the address when they load, so they are loaded once it is known.
 process.env.STORYWELL_URL = origin;
-process.env.WRANGLER_ARGS = args.join(' ');
+Object.assign(process.env, where);
 const { Person } = await import('../support/client.mjs');
 const helpers = await import('../support/helpers.mjs');
 
@@ -198,19 +178,24 @@ test('owner: the new owner runs the archive and gains no view', async () => {
 	assert.ok(replaced.value.link, 'they can invite the first steward in place of the link that ended');
 });
 
-test('owner: the way back in from the Cloudflare account opens the new owner’s place', async () => {
-	// The real script, with its one call to wrangler pointed at this test's database.
-	const shim = join(scratch, 'npx');
-	const real = execFileSync('which', ['npx'], { encoding: 'utf8' }).trim();
-	writeFileSync(
-		shim,
-		`#!${process.execPath}\nconst args = process.argv.slice(2).flatMap((arg) => (arg === '--remote' ? ['--local', ...${JSON.stringify(args)}] : [arg]));\nrequire('node:child_process').execFileSync(${JSON.stringify(real)}, args, { stdio: 'inherit' });\n`
-	);
-	chmodSync(shim, 0o755);
-	const output = execFileSync(process.execPath, ['scripts/recover.mjs', '--url', origin], {
-		encoding: 'utf8',
-		env: { ...process.env, PATH: scratch + delimiter + process.env.PATH }
-	});
+test('owner: the way back in for whoever runs the server opens the new owner’s place', async () => {
+	let output;
+	if (selfHosted) {
+		output = execFileSync(process.execPath, ['--no-warnings', 'build/server/storywell-server.mjs', 'recover', '--port', String(port)], { encoding: 'utf8' });
+	} else {
+		// The real script, with its one call to wrangler pointed at this test's database.
+		const shim = join(scratch, 'npx');
+		const real = execFileSync('which', ['npx'], { encoding: 'utf8' }).trim();
+		writeFileSync(
+			shim,
+			`#!${process.execPath}\nconst args = process.argv.slice(2).flatMap((arg) => (arg === '--remote' ? ['--local', ...${JSON.stringify(args)}] : [arg]));\nrequire('node:child_process').execFileSync(${JSON.stringify(real)}, args, { stdio: 'inherit' });\n`
+		);
+		chmodSync(shim, 0o755);
+		output = execFileSync(process.execPath, ['scripts/recover.mjs', '--url', origin], {
+			encoding: 'utf8',
+			env: { ...process.env, PATH: scratch + delimiter + process.env.PATH }
+		});
+	}
 	const back = new Person('New Device');
 	const joined = await back.join(token(output.match(/http\S+/)[0]));
 	assert.equal(joined.status, 200, JSON.stringify(joined.data));
