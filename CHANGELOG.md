@@ -4,7 +4,44 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.2.0
 
-- A guide inside the Desk, with a list of first steps.
+**Showing the collection**
+
+- Exhibits: rooms of pictures, recordings, quotes, maps and dates on one page, with a preview of what visitors will see.
+- Stories, places, walking tours, and QR markers for signs. A marker can also open an exhibit.
+- Exhibits, stories, places and items can appear on your own website. This is off until a steward lists the websites that may do it.
+- Visitors can zoom into pictures, and copy a citation for any item.
+- The owner can add a logo and a link to your main website, and choose what the home page opens with.
+
+**Bringing things in**
+
+- A whole catalogue can come in from a spreadsheet, with its scans, as private drafts. An import can be undone.
+- Several scans can be the pages of one item, in an order you can change.
+- Large pictures get a smaller copy that opens quickly. The original is kept as it is.
+- Software can read the printed words in scans, inside your own browser. A steward checks them.
+- If a photograph carries the place where it was taken, visitors get a copy without it.
+
+**Describing and reviewing**
+
+- You can add your own fields, private or public, keep your own object numbers, and group items into series.
+- Many items can be sent for review, approved or changed together. Interviews are still approved one at a time.
+- You can download the collection as a spreadsheet, fill in the gaps, and bring it back.
+
+**Interviews**
+
 - Interviews can be recorded in the browser, with a private page where the narrator listens and decides.
-- Stories, places, walking tours, and QR markers for signs.
+- Transcripts can be typed and corrected beside the recording.
+- Software can write a first draft of a transcript. This is off until a steward turns it on, and each narrator is asked. The sound goes to speech recognition in your own Cloudflare account. Visitors see nothing until a steward has checked it.
+- A list of all interviews shows what each one is waiting for, and can be downloaded for a report.
+
+**Running the archive**
+
+- A guide inside the Desk, with a list of first steps to suit what you are keeping.
+- Parts you do not need can be turned off. Nothing in them is deleted.
+- Someone keeping their own work or a family's papers can choose to publish without a second steward.
+- The owner can hand the archive to another steward.
+- Museums can open your pictures in their own viewers, if you allow any website to show them. Libraries can collect your public records with more detail than before.
+
+**Before you update**
+
 - The database changes. It updates itself on the first visit.
+- This version closes a gap in privacy. Before it, a visitor who could download an original photograph could also find the place where it was taken, if the file carried it. Photographs already in your archive are covered too. Some may not show to visitors until you make web copies on the **Scans** page.
