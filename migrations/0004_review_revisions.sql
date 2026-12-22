@@ -80,7 +80,7 @@ CREATE TRIGGER file_added AFTER INSERT ON file
 BEGIN
   UPDATE item SET revision = revision + 1 WHERE id = NEW.item_id AND status = 'review';
 END;
-CREATE TRIGGER file_changed AFTER UPDATE OF sha256, name, role, sort, text_source, text_checked_at ON file
+CREATE TRIGGER file_changed AFTER UPDATE OF sha256, name, role, sort, text_source, text_checked_at, original_open ON file
 BEGIN
   UPDATE item SET revision = revision + 1 WHERE id = NEW.item_id AND status = 'review';
 END;

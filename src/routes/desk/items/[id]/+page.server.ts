@@ -7,7 +7,6 @@ import {
 	approveItem,
 	cleanSubjects,
 	deleteItemForGood,
-	reindexItem,
 	restoreItem,
 	returnToDraft,
 	sendBackForReview,
@@ -17,6 +16,8 @@ import {
 	withdrawItem,
 	type ItemRow
 } from '#lib/server/items.ts';
+import { depositLimit } from '#lib/server/bulk.ts';
+import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { seenRevision } from '#lib/server/review.ts';
 import { dateSort } from '#lib/shared/dates.ts';
@@ -35,26 +36,25 @@ async function loadManaged(event: RequestEvent) {
 	return { viewer, item, steward };
 }
 
+/** Commas, unless there is a semicolon: subjects brought in from a catalogue can hold commas of their own. */
+const splitSubjects = (words: string) => words.split(words.includes(';') ? ';' : ',');
+
 const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none: 3 };
 
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
 	const db = event.locals.db;
-	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries] = await Promise.all([
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries, wordCounts] = await Promise.all([
 		one<{ second_review: number; title: string; kind: string }>(db, 'SELECT second_review, title, kind FROM collection WHERE id = ?', [item.collection_id]),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
-		all<{ id: string; name: string; size: number; mime: string; pages: number | null; text_state: string; sha256: string }>(
-			db,
-			`SELECT file.id, file.name, blob.size, blob.mime, file.pages, file.text_state, file.sha256
-			 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort`,
-			[item.id]
-		),
+		loadScans(db, item.id).then((scans) => checkLocations(event.locals.env, scans)),
 		all<{ seq: number; at: number; actor_name: string; action: string }>(
 			db,
-			"SELECT seq, at, actor_name, action FROM event WHERE target_type = 'item' AND target_id = ? ORDER BY seq DESC LIMIT 30",
-			[item.id]
+			`SELECT seq, at, actor_name, action FROM event WHERE (target_type = 'item' AND target_id = ?)
+				OR (target_type = 'import' AND target_id = ? AND action = 'import.started') ORDER BY seq DESC LIMIT 30`,
+			[item.id, item.import_id ?? '']
 		),
 		steward
 			? all<{ id: string; author: string; relation: string; body: string; status: string; access: string; created_by: string | null }>(
@@ -83,7 +83,12 @@ export const load: PageServerLoad = async (event) => {
 		editorFields(db, item.collection_id, item.id, steward),
 		steward
 			? all<{ series: string }>(db, "SELECT DISTINCT series FROM item WHERE collection_id = ? AND series != '' ORDER BY series LIMIT 500", [item.collection_id])
-			: []
+			: [],
+		all<{ file_id: string; pages: number; machine: number }>(
+			db,
+			"SELECT file_id, COUNT(DISTINCT page) AS pages, SUM(source = 'machine') AS machine FROM passage WHERE item_id = ? GROUP BY file_id",
+			[item.id]
+		)
 	]);
 	return {
 		item,
@@ -97,7 +102,10 @@ export const load: PageServerLoad = async (event) => {
 		circles,
 		chosen,
 		subjects: subjects.map((s) => s.subject),
-		files,
+		files: files.map((file) => {
+			const words = wordCounts.find((row) => row.file_id === file.id);
+			return { ...file, wordPages: words?.pages ?? 0, machinePages: words?.machine ?? 0 };
+		}),
 		events,
 		voices,
 		mentions,
@@ -147,13 +155,14 @@ export const actions: Actions = {
 			rights_note: text(form, 'rights_note', 1000),
 			content_note: text(form, 'content_note', 2000),
 			series: form.has('series') ? text(form, 'series', 300) : item.series,
-			local_id: form.has('local_id') ? text(form, 'local_id', 100) : item.local_id
+			local_id: form.has('local_id') ? text(form, 'local_id', 100) : item.local_id,
+			...(form.has('alt_text') ? { alt_text: text(form, 'alt_text', 1000) } : {})
 		};
 		const before = item as unknown as Record<string, unknown>;
 		const changed = Object.entries(fields)
 			.filter(([key, value]) => before[key] !== value)
 			.map(([key]) => key);
-		const subjects = cleanSubjects(text(form, 'subjects', 2000).split(','));
+		const subjects = cleanSubjects(splitSubjects(text(form, 'subjects', 6000)));
 		const had = (await all<{ subject: string }>(event.locals.db, 'SELECT subject FROM item_subject WHERE item_id = ?', [item.id])).map((row) => row.subject);
 		if (subjects.length !== had.length || subjects.some((subject) => !had.includes(subject))) changed.push('subjects');
 		// New words on a published item take a second person, so it goes back to review before any are written.
@@ -192,12 +201,8 @@ export const actions: Actions = {
 		if (item.deposit_id) {
 			const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
 			const terms = JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>;
-			if (!terms.show_public && (recordAccess === 'public' || fileAccess === 'public')) {
-				return fail(400, { problem: 'The person who gave this did not agree to show it publicly.' });
-			}
-			if (!terms.allow_download && fileAccess === 'public') {
-				return fail(400, { problem: 'The person who gave this did not agree to let people download it.' });
-			}
+			const limit = depositLimit(terms, recordAccess, fileAccess);
+			if (limit) return fail(400, { problem: limit });
 		}
 
 		// So is what a narrator agreed to.
@@ -320,22 +325,32 @@ export const actions: Actions = {
 		const fileId = text(form, 'file', 40);
 		const file = await one<{ id: string }>(db, 'SELECT id FROM file WHERE id = ? AND item_id = ?', [fileId, item.id]);
 		if (!file) return fail(404, { problem: 'That file is gone.' });
-		if (item.deposit_id) {
-			const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
-			if (!(JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>).allow_search) {
-				return fail(400, { problem: 'The person who gave this did not agree to make its text searchable.' });
-			}
-		}
 		const page = Math.max(1, Number(text(form, 'page', 6)) || 1);
-		const body = text(form, 'body', 50000);
-		await sendBackForReview(db, item, viewer);
-		await db.batch([
-			stmt(db, 'DELETE FROM passage WHERE file_id = ? AND page = ?', [fileId, page]),
-			...(body ? [stmt(db, 'INSERT INTO passage (id, item_id, file_id, page, body) VALUES (?, ?, ?, ?, ?)', [newId(), item.id, fileId, page, body])] : []),
-			stmt(db, "UPDATE file SET text_state = 'transcribed' WHERE id = ?", [fileId])
-		]);
-		await reindexItem(db, item.id);
-		await record(db, { actor: viewer, action: 'item.transcribed', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, page } });
+		const result = await saveWords(db, viewer, item, fileId, { source: 'typed', pages: [{ page, body: text(form, 'body', 50000) }] });
+		if (!result.ok) return fail(400, { problem: result.reason });
+		return { saved: true, movedToReview: result.movedToReview };
+	},
+
+	/** Whether visitors may have an original that carries the place it was taken. */
+	original: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can decide this.' });
+		const form = await event.request.formData();
+		const file = (await loadScans(event.locals.db, item.id)).find((scan) => scan.id === text(form, 'file', 40));
+		if (!file) return fail(404, { problem: 'That file is gone.' });
+		return { saved: true, movedToReview: await setOriginalOpen(event.locals.db, viewer, item, file, form.get('open') === '1') };
+	},
+
+	move: async (event) => {
+		const { viewer, item } = await loadManaged(event);
+		const form = await event.request.formData();
+		return { saved: true, movedToReview: await moveScan(event.locals.db, viewer, item, text(form, 'file', 40), form.get('step') === '-1' ? -1 : 1) };
+	},
+
+	wordsChecked: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can mark words as checked.' });
+		await markWordsChecked(event.locals.db, viewer, item, text(await event.request.formData(), 'file', 40));
 		return { saved: true };
 	},
 

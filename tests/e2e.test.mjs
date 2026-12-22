@@ -830,11 +830,18 @@ test('history: every entry can be verified, and tampering is caught', async () =
 	assert.equal(check.value.check.ok, true, JSON.stringify(check.value));
 	assert.ok(check.value.check.count > 10);
 
+	const [{ actor_name: before }] = sql('SELECT actor_name FROM event WHERE seq = 3');
+	const [trigger] = sql("SELECT sql FROM sqlite_master WHERE name = 'event_no_update'");
 	sql(`DROP TRIGGER event_no_update`);
 	sql(`UPDATE event SET actor_name = 'Someone Else' WHERE seq = 3`);
 	const broken = await stewardA.form('/desk/history?/verify', { collection: collectionId });
 	assert.equal(broken.value.check.ok, false);
 	assert.equal(broken.value.check.brokenAt, 3);
+
+	// Other files test against the same archive, so its history is put back.
+	sql(`UPDATE event SET actor_name = '${before.replaceAll("'", "''")}' WHERE seq = 3`);
+	sql(trigger.sql);
+	assert.equal((await stewardA.form('/desk/history?/verify', { collection: collectionId })).value.check.ok, true);
 });
 
 test('leaving: a full copy can be exported and verified, and damage is detected', async () => {

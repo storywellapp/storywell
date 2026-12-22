@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { ANONYMOUS, type Viewer } from '../src/lib/server/access.ts';
+import { approveMany } from '../src/lib/server/bulk.ts';
 import { fieldActions } from '../src/lib/server/field-actions.ts';
 import { publicFields, saveField, saveOwnFields, type FieldRow } from '../src/lib/server/fields.ts';
 import * as review from '../src/lib/server/review.ts';
@@ -80,6 +81,7 @@ test('review: every change to something waiting moves the version its approver r
 			"DELETE FROM item_field WHERE item_id = 'item'",
 			"INSERT INTO file (id, item_id, sha256, name, created_at) VALUES ('more', 'item', 'sha', 'b.m4a', 0)",
 			"UPDATE file SET text_checked_at = 1 WHERE id = 'file'",
+			"UPDATE file SET original_open = 1 WHERE id = 'file'",
 			"INSERT INTO passage (id, item_id, file_id, page, body) VALUES ('p', 'item', 'file', 1, 'Typed')",
 			"UPDATE passage SET body = 'Typed again' WHERE id = 'p'",
 			"DELETE FROM passage WHERE id = 'p'",
@@ -193,6 +195,18 @@ test('review: something approved while a change was on its way still goes back f
 	w.sqlite.exec("UPDATE item SET status = 'withdrawn', file_access = 'stewards' WHERE id = 'item'");
 	await stale('published');
 	assert.equal(w.row('item').status, 'withdrawn', 'and never brings back what was withdrawn');
+});
+
+test('review: a group is approved as it was listed, and an item that moved on is left', async () => {
+	const w = world();
+	const listed = w.seen('item');
+	w.sqlite.exec("DELETE FROM interview; UPDATE item SET title = 'Words Ben never saw' WHERE id = 'item'");
+	for (const seen of [{ item: listed }, {}, { item: String(w.seen('item')) }] as Record<string, unknown>[]) {
+		const { done, skipped } = await approveMany(w.db, ben, 'mill', ['item'], seen);
+		assert.deepEqual([done, skipped.map((one) => one.why), w.row('item').status], [0, [CHANGED], 'review']);
+	}
+	assert.equal((await approveMany(w.db, ben, 'mill', ['item'], { item: w.seen('item') })).done, 1);
+	assert.equal(w.row('item').status, 'published');
 });
 
 test('fields: agreeing to show a private one names the words that were read', async () => {

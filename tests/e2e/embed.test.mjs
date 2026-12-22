@@ -127,8 +127,11 @@ test('embed: a draft story stays home, even with its address', async () => {
 });
 
 test('embed: pictures and sound go only to listed websites, a part at a time if asked', async () => {
-	const picture = (await read("SELECT thumb_file_id AS id FROM item WHERE accession = 'HS-0004'"))[0].id;
-	const url = `/embed/v1/file/${picture}?size=web`;
+	// Other files in this suite change what is public, so take something that is.
+	const [open] = await read(`SELECT item.id, item.thumb_file_id AS picture, file.id AS pdf FROM item JOIN file ON file.item_id = item.id JOIN blob ON blob.sha256 = file.sha256
+		WHERE item.collection_id = '${HARBOR}' AND item.status = 'published' AND item.record_access = 'public' AND item.file_access = 'public'
+			AND COALESCE(item.sealed_until, 0) = 0 AND item.thumb_file_id IS NOT NULL AND blob.mime = 'application/pdf' ORDER BY item.accession LIMIT 1`);
+	const url = `/embed/v1/file/${open.picture}?size=web`;
 	const got = await visitor.get(url, from(SITE));
 	assert.equal(got.status, 200);
 	assert.match(got.headers.get('content-type'), /^image\//);
@@ -152,9 +155,8 @@ test('embed: pictures and sound go only to listed websites, a part at a time if 
 	assert.match(words, /^WEBVTT/);
 	assert.doesNotMatch(words, SECRETS);
 
-	const pdf = (await read("SELECT file.id FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE blob.mime = 'application/pdf' AND file.item_id = (SELECT id FROM item WHERE accession = 'HS-0004')"))[0].id;
-	assert.equal((await visitor.get(`/file/${pdf}/x`)).status, 200);
-	assert.deepEqual(await answer(await visitor.get(`/embed/v1/file/${pdf}`, from(SITE))), missing, 'documents are read in the archive');
+	assert.equal((await visitor.get(`/file/${open.pdf}/x`)).status, 200);
+	assert.deepEqual(await answer(await visitor.get(`/embed/v1/file/${open.pdf}`, from(SITE))), missing, 'documents are read in the archive');
 });
 
 test('embed: a browser that asks first is answered', async () => {

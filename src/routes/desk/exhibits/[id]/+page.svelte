@@ -516,7 +516,7 @@
 		margin: 0;
 	}
 	.headline {
-		margin: 0.25rem 0 1.25rem;
+		margin: 0.25rem 0 2rem;
 	}
 	.layout {
 		display: grid;
@@ -833,6 +833,7 @@
 	}
 	.savebar p {
 		flex: 1 1 14rem;
+		max-width: none;
 		margin: 0;
 		font-size: 0.92rem;
 		color: var(--ink-2);

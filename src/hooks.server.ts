@@ -20,7 +20,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	const elsewhere = url.pathname.startsWith('/embed/');
 	if (!(url.pathname === '/embed/frame' && headers.has('Content-Security-Policy'))) headers.set('X-Frame-Options', 'DENY');
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-	if (!(elsewhere && headers.has('Cross-Origin-Resource-Policy'))) headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+	// IIIF is for viewers on other websites. Each route there checks that the stewards allow it.
+	if (!(elsewhere && headers.has('Cross-Origin-Resource-Policy'))) headers.set('Cross-Origin-Resource-Policy', url.pathname.startsWith('/iiif/') ? 'cross-origin' : 'same-origin');
 	headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), browsing-topics=()');
 	if (url.protocol === 'https:') {
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

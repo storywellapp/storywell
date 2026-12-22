@@ -3,6 +3,7 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import OwnerPanel from '#lib/components/OwnerPanel.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -10,6 +11,7 @@
 	let problem = $state('');
 	const report = (message: string) => (problem = message);
 
+	const stewards = $derived(data.team.filter((person) => person.role === 'steward').length);
 	const membersOf = (id: string) => data.circleMembers.filter((member) => member.circle_id === id);
 </script>
 
@@ -26,6 +28,7 @@
 	</div>
 {/if}
 
+{#if data.isSteward}
 <section class="ledger">
 	<div class="margin label">Invite someone</div>
 	<div class="body">
@@ -76,6 +79,12 @@
 								<input type="hidden" name="member" value={person.id} />
 								<button class="link-btn small">Remove</button>
 							</form>
+						{:else if stewards > 1}
+							<form method="POST" action="?/removeRole" use:enhance={({ cancel }) => { if (!confirm(`Leave ${data.active?.title}? You will not be able to see inside it, and only one of its stewards can invite you back.`)) cancel(); }}>
+								<input type="hidden" name="collection" value={data.active?.id} />
+								<input type="hidden" name="member" value={person.id} />
+								<button class="link-btn small">Leave</button>
+							</form>
 						{/if}
 					</span>
 				</li>
@@ -116,6 +125,9 @@
 		</form>
 	</div>
 </section>
+{/if}
+
+{#if data.owner || form?.newOwner}<OwnerPanel owner={data.owner} {form} />{/if}
 
 <style>
 	.lede {

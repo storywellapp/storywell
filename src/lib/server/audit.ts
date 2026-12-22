@@ -89,6 +89,49 @@ export async function record(db: D1Database, input: EventInput): Promise<void> {
 	}
 }
 
+/**
+ * Adds several entries at once, together with the changes they describe. All of
+ * it is saved, or none of it. Used when one decision covers many items, because
+ * writing entries one by one would take two database calls for each.
+ */
+export async function recordMany(db: D1Database, inputs: EventInput[], changes: D1PreparedStatement[] = []): Promise<void> {
+	for (let attempt = 0; attempt < 5; attempt++) {
+		const last = await one<{ seq: number; hash: string }>(db, 'SELECT seq, hash FROM event ORDER BY seq DESC LIMIT 1');
+		let seq = last?.seq ?? 0;
+		let prev = last?.hash ?? GENESIS;
+		const at = Date.now();
+		const rows: EventRow[] = [];
+		for (const input of inputs) {
+			const row = {
+				seq: ++seq,
+				at,
+				actor_id: input.actor?.memberId ?? null,
+				actor_name: input.actor?.name ?? 'System',
+				action: input.action,
+				target_type: input.targetType ?? '',
+				target_id: input.targetId ?? '',
+				collection_id: input.collectionId ?? null,
+				detail: JSON.stringify(input.detail ?? {}),
+				prev_hash: prev
+			};
+			prev = await hashEvent(row);
+			rows.push({ ...row, hash: prev });
+		}
+		const columns = ['seq', 'at', 'actor_id', 'actor_name', 'action', 'target_type', 'target_id', 'collection_id', 'detail', 'prev_hash', 'hash'];
+		try {
+			await db.batch([
+				...changes,
+				db
+					.prepare(`INSERT INTO event (${columns.join(', ')}) SELECT ${columns.map((c) => `value ->> '${c}'`).join(', ')} FROM json_each(?) ORDER BY key`)
+					.bind(JSON.stringify(rows))
+			]);
+			return;
+		} catch (error) {
+			if (attempt === 4 || !String(error).includes('UNIQUE constraint failed: event.seq')) throw error;
+		}
+	}
+}
+
 export interface ChainCheck {
 	ok: boolean;
 	count: number;
