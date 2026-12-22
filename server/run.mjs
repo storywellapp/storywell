@@ -4,7 +4,8 @@
 //
 //   archive.db   the catalog, the history and the settings (a SQLite database)
 //   files/       every photograph, document and recording
-//   snapshots/   a copy of the catalog from each of the last seven nights
+//   snapshots/   a copy of the catalog from each of the last seven nights, and from
+//                before each new version
 //
 //   node storywell-server.mjs                     start it, on this computer only
 //   node storywell-server.mjs --port 80 --host 0.0.0.0 --data /srv/archive
@@ -38,7 +39,9 @@ const trustProxy = (process.env.TRUST_PROXY ?? '') === '1';
 const assets = fileURLToPath(new URL('./public/', import.meta.url));
 
 mkdirSync(join(data, 'files'), { recursive: true });
+const existed = existsSync(join(data, 'archive.db'));
 const database = openDatabase(join(data, 'archive.db'));
+keepBeforeUpdate();
 const address = publicOrigin ?? `http://localhost:${port}`;
 
 if (args[0] === 'recover') {
@@ -54,6 +57,20 @@ if (args[0] === 'recover') {
 		.run();
 	console.log(meta.changes ? `\nOpen this link within a day. It works once:\n\n  ${address}/join/${token}\n` : '\nThis archive has no owner yet. Start it and open /setup.\n');
 	process.exit(meta.changes ? 0 : 1);
+}
+
+/** A new version may change the database on its first visit, so the catalog as it was is kept first. */
+function keepBeforeUpdate() {
+	const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+	const note = join(data, 'version.txt');
+	const last = existsSync(note) ? readFileSync(note, 'utf8').trim() : '';
+	if (last === version) return;
+	if (existed) {
+		mkdirSync(join(data, 'snapshots'), { recursive: true });
+		const to = join(data, 'snapshots', `before-${version.replace(/[^\w.-]/g, '')}.db`);
+		if (!existsSync(to)) database.snapshot(to);
+	}
+	writeFileSync(note, `${version}\n`);
 }
 
 /** The key that claims a new archive. Made here if nobody chose one. */

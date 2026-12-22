@@ -1,0 +1,29 @@
+# Keeps Storywell running on a Linux server without Docker.
+#
+#   sudo useradd --system --home /srv/storywell --create-home storywell
+#   unzip storywell-server.zip -d /srv/storywell/app
+#   sudo cp storywell.service /etc/systemd/system/
+#   sudo systemctl enable --now storywell
+#   sudo journalctl -u storywell          shows the link that claims the archive
+
+[Unit]
+Description=Storywell archive
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=storywell
+WorkingDirectory=/srv/storywell
+Environment=STORYWELL_DATA=/srv/storywell/data
+Environment=PORT=8833
+Environment=PUBLIC_ORIGIN=https://archive.example.org
+Environment=TRUST_PROXY=1
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /srv/storywell/app/storywell-server.mjs
+Restart=always
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/srv/storywell
+
+[Install]
+WantedBy=multi-user.target

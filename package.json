@@ -18,6 +18,7 @@
 		"test:server": "node scripts/build-server.mjs && node scripts/test-e2e.mjs --self-hosted",
 		"setup": "node scripts/setup.mjs",
 		"recover": "node scripts/recover.mjs",
+		"doctor": "node scripts/doctor.mjs",
 		"update": "node scripts/update.mjs"
 	},
 	"devDependencies": {

@@ -5,18 +5,61 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
+  check:
+    name: Types and unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run check
       - run: npm test
+      # bin/storywell.mjs is made from tools/storywell.ts and has to match it.
+      - run: node scripts/build-tool.mjs --check
+      - run: node website/build.mjs
+
+  # The same tests on both ways of running it. "main" is the longest file.
+  end-to-end:
+    name: End to end, ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Cloudflare 1 of 2, args: main }
+          - { name: Cloudflare 2 of 2, args: rest }
+          - { name: own server, args: --self-hosted }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       # The sample archive's page pictures are drawn with pdftoppm.
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-      - run: npm run test:e2e
+      - run: npm run build:server
+      - run: node scripts/test-e2e.mjs ${{ matrix.args }}
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: docker build -t storywell:test .
+      - run: ARCHIVE_ADDRESS=archive.example.org docker compose -f deploy/compose.yaml config -q
+      - name: Set an archive up in it, restart it, and look again
+        run: |
+          mkdir data && sudo chown 1000:1000 data
+          docker run -d --name archive -p 8080:8080 -v "$PWD/data:/data" -e SETUP_KEY=a-key -e PUBLIC_ORIGIN=http://localhost:8080 storywell:test
+          node tests/smoke.mjs claim http://localhost:8080 a-key
+          docker rm -f archive
+          docker run -d --name archive -p 8080:8080 -v "$PWD/data:/data" -e PUBLIC_ORIGIN=http://localhost:8080 storywell:test
+          node tests/smoke.mjs after http://localhost:8080
+      - if: failure()
+        run: docker logs archive

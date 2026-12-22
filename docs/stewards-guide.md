@@ -352,9 +352,23 @@ A finding is a claim, so it needs evidence. State one thing the records show, li
 
 ## Keeping it safe
 
-Open **Safekeeping**. An archive in one place can be lost, so aim for three copies, one of them far away. Press **Get an export key** and follow the steps it shows to make a full copy on a computer. You paste one line into Terminal, and may want someone comfortable with that beside you the first time. Then put the copy on a drive and keep that drive with someone you trust. Record where it is. Do this at least twice a year.
+Open **Safekeeping**. The list at the top says what is safe and what is not yet. When every line is filled in, no one person, company or computer can take the archive with it.
 
-An export includes restricted material, private fields and original recordings. Keep it as carefully as you would the originals. Your exhibits are in it too, each as a page that any browser can open. The files are named by their fingerprints: `catalog/files.csv` opens as a spreadsheet and says which item each one belongs to and what it was called.
+**Make a copy.** Press **Save it to a folder or a drive** and choose a USB drive, or a folder that Google Drive or Dropbox keeps in step. Choose the same folder next time, and only what is new is copied. The copy opens in any browser without the internet: open `START-HERE.html` in it. Do this at least twice a year, and write down where the copy is. It holds private material and original recordings, so keep it as carefully as the originals.
+
+**Check a copy** reads each file again and tells you if one has changed or gone missing.
+
+**The nightly second copy** keeps the same folder at another company, in an account your organization opens. Set it up once, and Safekeeping tells you if it ever stops.
+
+**The safe key** is a code on paper that belongs to the organization. If everyone who could sign in has gone, whoever has the sheet can become a steward after three days. During those days any steward who is still there can say no.
+
+**The accounts sheet** says who holds the account where the archive runs, who pays, and when the web address must be renewed. It holds no passwords. Print it, and keep it with the safe key.
+
+**Only what visitors can see** makes a small website in a folder. Hand it out, or put it on any web host.
+
+**To put a copy back online**, set up a new Storywell and choose **I have a copy of an archive** on its first page. In an archive that already has other collections, the owner finds **Bring in a copy** in Settings.
+
+[Never losing your archive](https://github.com/storywellapp/storywell/blob/main/docs/never-lose-it.md) covers all of this, and what to do when the person who set it up has already gone.
 
 ## How the archive looks
 
