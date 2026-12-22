@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { all } from '#lib/server/db.ts';
 import { isSha256 } from '#lib/server/files.ts';
-import { requireSteward } from '#lib/server/guards.ts';
+import { hasRecentConfirmation, requireSteward } from '#lib/server/guards.ts';
 import {
 	addImportFiles,
 	addRows,
@@ -66,7 +66,10 @@ export const POST: RequestHandler = async (event) => {
 			await finishImport(db, viewer, batch, Math.max(0, Number(body.filled) || 0));
 			return json({ ok: true });
 		}
-		if (body.step === 'undo') return json(await undoSome(env, viewer, batch));
+		if (body.step === 'undo') {
+			if (!hasRecentConfirmation(event)) error(403, 'Please confirm with your passkey.');
+			return json(await undoSome(env, viewer, batch));
+		}
 		if (body.step === 'files') {
 			const files = body.files.slice(0, 10);
 			const shas = files.flatMap(incomingHashes);
@@ -81,6 +84,8 @@ export const POST: RequestHandler = async (event) => {
 		}
 	} catch (problem) {
 		if (problem instanceof ImportProblem) error(409, problem.message);
+		// The page waits a moment and sends the same rows again, which are then read afresh.
+		if (String(problem).includes('malformed JSON')) error(503, 'An item changed while it was being saved, so nothing in this group was. Please try again.');
 		throw problem;
 	}
 	error(400, 'Unknown step.');
