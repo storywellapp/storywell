@@ -139,6 +139,10 @@ This writes every file, including original recordings, public copies and signed 
 - Email alerts. Stewards check the Queue
 - Walking tours on another website. Exhibits, stories, places and single items can be shown there
 
+## Questions
+
+Write to [hello@storywell.app](mailto:hello@storywell.app), or open an issue here. For a security problem, write to [security@storywell.app](mailto:security@storywell.app) and not in public.
+
 ## Credit
 
 Storywell stands on what others worked out. [Mukurtu](https://mukurtu.org/) showed that access should follow a community's own protocols, and that one item can hold many accounts. [Omeka](https://omeka.org/) showed that one pool of items can feed many sites, and how much can be done with Dublin Core. If you need Indigenous cultural protocols and Traditional Knowledge Labels, use Mukurtu: it was built with and for those communities. The interview steps follow the [Oral History Association's principles and best practices](https://oralhistory.org/principles-and-best-practices-revised-2018/). Thanks also to the [Community Archives Toolkit](https://community-archives.gitbook.io/toolkit) from Tacoma Public Library and the University of Washington, and to [Archives for Black Lives in Philadelphia](https://www2.archivists.org/standards/archives-for-black-lives-in-philadelphia-a4blip-anti-racist-description-resources) for their anti-racist description work.

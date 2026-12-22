@@ -1,263 +1,310 @@
 #!/usr/bin/env node
-// Builds the Storywell website: one page that explains what Storywell is by
-// hanging a small exhibition of real records, and labelling the software's own
-// parts the same way. Output goes to website/dist.
+// Builds the Storywell website: one page. Output goes to website/dist.
 //
 //   node website/build.mjs         before the source code is public: no source,
 //                                  license or Deploy links, and kept out of search engines
 //   node website/build.mjs --open  with those links, and open to search engines
 //
-// The page loads one script, Storywell's own embed, which shows the sample exhibit.
+// One line runs down the whole page, as in the chart "City and Rural Population,
+// 1890" that W. E. B. Du Bois and Atlanta University students drew for Paris. It
+// coils into a well at the top, and turns into whatever each part is about.
+// The lettering is drawn by website/lettering/draw.py.
 
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp'; // used only here, to make smaller copies of the pictures
 import { SOURCE_URL } from '../src/lib/shared/product.ts';
-import { qrPath } from '../src/lib/server/qr.ts';
-import { SAMPLES, work } from './records.mjs';
 
-const DEMO_URL = 'https://storywell-demo.erikkwilder.workers.dev';
-const DEMO_EXHIBIT_URL = `${DEMO_URL}/c/atlanta-at-paris-1900/exhibits/made-by-themselves`;
-const EMBED_SCRIPT_URL = `${DEMO_URL}/embed/v1.js`;
+const DEMO_URL = 'https://demo.storywell.app';
+const EXHIBIT_URL = `${DEMO_URL}/c/atlanta-at-paris-1900/exhibits/made-by-themselves`;
 const DEPLOY_URL = `https://deploy.workers.cloudflare.com/?url=${SOURCE_URL}`;
+const EMAIL = 'hello@storywell.app';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const SAMPLES = join(HERE, '..', 'samples', 'atlanta-1900');
 const OUT = join(HERE, 'dist');
 const OPEN = process.argv.includes('--open');
+const RECORDS = new Map(JSON.parse(readFileSync(join(SAMPLES, 'records.json'), 'utf8')).map((record) => [record.slug, record]));
 
-const keep = (value) =>
-	String(value).replace(/(LOT|no\.|Vol\.|page|×) (?=\d)|(\d) (?=×|cm)|\b[A-Z]\. (?=[A-Z])/g, (m) => m.replace(' ', '\u00a0'));
-const esc = (value) =>
-	String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-/* ---------- Objects and their labels ---------- */
+/* ---------- Pictures ---------- */
 
-const WIDTHS = [360, 720, 1100, 1600];
 const copies = new Map();
-
-/** The picture at each width that is made for it. `share` is how much of the window it fills: wide, then on a phone. */
-function picture(it, share, { lazy = true } = {}) {
-	const attrs = `width="${it.px[0]}" height="${it.px[1]}" alt="${esc(it.alt)}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}`;
-	if (it.asset) return `<img src="/assets/${it.asset}" ${attrs} />`;
-	const widths = WIDTHS.filter((w) => w < it.px[0]);
-	copies.set(it.name, widths);
-	const src = (w) => `/records/${it.name}-${w}.webp`;
-	return `<img src="${src(720)}" srcset="${widths.map((w) => `${src(w)} ${w}w`).join(', ')}" sizes="(max-width: 759px) ${share[1]}vw, ${share[0]}vw" ${attrs} />`;
+/** The address of a copy of a sample picture, `width` pixels wide, cut to `crop` (left, top, width, height) first. */
+function picture(name, width, crop) {
+	const file = `${name}${crop ? '-part' : ''}-${width}.webp`;
+	copies.set(file, { name, width, crop });
+	return `/pictures/${file}`;
 }
 
-/** What a museum prints beside an object: who, what, when, of what, how big, and where it is held. */
-function label(it) {
-	const made = [it.medium, it.size].filter(Boolean).join(', ');
-	return [
-		it.maker && `<span>${esc(keep(it.maker))}</span>`,
-		`<cite>${esc(keep(it.title))}</cite>`,
-		it.date && `<span>${esc(it.date)}</span>`,
-		made && `<span>${esc(keep(made))}</span>`,
-		it.held && `<span><a href="${it.link}">${esc(it.held)}, <span class="no">${esc(it.number)}</span></a></span>`,
-		it.note && `<span class="more">${esc(keep(it.note))}</span>`
-	]
-		.filter(Boolean)
-		.join('\n');
+/* ---------- The line ---------- */
+
+const RED = '#d61f3a';
+const YELLOW = '#f6b800';
+const BLUE = '#23409a';
+const GREEN = '#17614b';
+const PINK = '#f0b5ad';
+const INK = '#15120f';
+const PAPER = '#fffdf8';
+
+const WIDE = 760; // every drawing is this wide
+const AT = 730; // and the line crosses from part to part here
+const EDGE = 45;
+const BAND = 41;
+
+/**
+ * The line through some points, with its corners cut off like the corners of the lettering.
+ * `colors` starts a new color at a point: { 0: RED, 2: BLUE }.
+ */
+function band(points, colors, cut = 34) {
+	const parts = [[]];
+	const whole = [];
+	const paint = [colors[0]];
+	points.forEach(([x, y], i) => {
+		const add = (p) => {
+			parts.at(-1).push(p);
+			whole.push(p);
+		};
+		if (i === 0 || i === points.length - 1) return add([x, y]);
+		const toward = ([a, b]) => {
+			const length = Math.hypot(a - x, b - y);
+			return [x + ((a - x) / length) * cut, y + ((b - y) / length) * cut];
+		};
+		add(toward(points[i - 1]));
+		const after = toward(points[i + 1]);
+		add(after);
+		if (colors[i]) {
+			// The color changes a little way along the straight, where the join is square.
+			const [nx, ny] = points[i + 1];
+			const left = Math.hypot(nx - after[0], ny - after[1]);
+			const on = Math.min(26, left / 3) / left;
+			const join = [after[0] + (nx - after[0]) * on, after[1] + (ny - after[1]) * on];
+			parts.at(-1).push(join);
+			parts.push([join]);
+			paint.push(colors[i]);
+		}
+	});
+	const d = (list) => `M${list.map((p) => p.map((n) => +n.toFixed(1)).join(' ')).join('L')}`;
+	// A thin ink edge all round, and a thin ink join where the color changes, as on the chart.
+	// Beyond the drawing the line runs on, up and down, to the edges of its part of the page.
+	const beyond = (cls, x, y1, y2, color) => `<g class="${cls}"><path d="M${x} ${y1}V${y2}" stroke="${INK}" stroke-width="${EDGE}"/><path d="M${x} ${y1}V${y2}" stroke="${color}" stroke-width="${BAND}"/></g>`;
+	const [first, last] = [points[0], points.at(-1)];
+	const up = first[1] === 0 ? beyond('up', first[0], -900, 1, paint[0]) : '';
+	const down = last[0] === AT ? beyond('down', last[0], last[1] - 1, last[1] + 900, paint.at(-1)) : '';
+	const joins = parts.slice(1).map(([[x, y], [nx, ny]]) => {
+		const length = Math.hypot(nx - x, ny - y);
+		const [ox, oy] = [((ny - y) / length) * (EDGE / 2), (-(nx - x) / length) * (EDGE / 2)];
+		return `<path d="${d([[x + ox, y + oy], [x - ox, y - oy]])}" stroke="${INK}" stroke-width="3"/>`;
+	});
+	return `<g fill="none" stroke-linejoin="miter"><path d="${d(whole)}" stroke="${INK}" stroke-width="${EDGE}"/>${parts.map((list, i) => `<path d="${d(list)}" stroke="${paint[i]}" stroke-width="${BAND}"/>`).join('')}${joins.join('')}${up}${down}</g>`;
 }
 
-/** One object on a wall. Its width is its real width in centimeters, times the scale of that wall. */
-function hung(it, scale, { cls = '', lazy = true } = {}) {
-	const share = scale.map((n) => Math.min(100, Math.ceil(it.cm[0] * n)));
-	return `<figure class="ob ${cls}" style="--w:${it.cm[0]}">${picture(it, share, { lazy })}<figcaption class="label">${label(it)}</figcaption></figure>`;
+const drawing = (height, inside, { label = '', cls = '' } = {}) =>
+	`<svg class="${cls}" viewBox="0 0 ${WIDE} ${height}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}>${inside}</svg>`;
+
+/** A picture with an ink edge. Its height follows from the shape it is cut to. */
+const framed = (href, x, y, w, h) => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-width="3"/>`;
+
+/* ---------- The well ---------- */
+
+const KEPT = ['Photographs', 'Letters', 'Interviews', 'Church programs', 'Maps', 'Cassette tapes', 'Yearbooks', 'Recipes', 'Land deeds', 'Family Bibles', 'Newspapers', 'Home movies', 'Postcards', 'Sermons', 'Report cards', 'Songs', 'Funeral programs', 'Diaries', 'Scrapbooks', 'Blueprints'];
+
+function well() {
+	const [cx, cy, start, pitch, turns] = [352, 392, 130, 62, 4];
+	const points = [];
+	for (let angle = 0; angle <= turns * 360; angle += 6) {
+		const r = start + (pitch * angle) / 360;
+		const a = (angle * Math.PI) / 180;
+		points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+	}
+	let d = `M${points[0].map((n) => n.toFixed(1)).join(' ')}`;
+	for (let i = 0; i < points.length - 1; i++) {
+		const [a, b, c, e] = [points[Math.max(i - 1, 0)], points[i], points[i + 1], points[Math.min(i + 2, points.length - 1)]];
+		d += `C${[b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, ...c].map((n) => n.toFixed(1)).join(' ')}`;
+	}
+	// The end of the coil is at AT, heading straight down the page.
+	d += `V1000`;
+	const words = `${KEPT.join(' · ')} · `;
+	const face = 0.335;
+	return drawing(
+		800,
+		`<defs><path id="coil" d="${d}"/><clipPath id="eye"><circle cx="${cx}" cy="${cy}" r="98"/></clipPath></defs>
+<g fill="none"><path d="${d}" stroke="${INK}" stroke-width="${EDGE + 2}"/><path d="${d}" stroke="${RED}" stroke-width="${BAND + 2}"/></g>
+<image href="${picture('askew-daughter', 720, [280, 150, 720, 620])}" x="${cx - 365 * face - 6}" y="${cy - 275 * face}" width="${720 * face}" height="${620 * face}" clip-path="url(#eye)"/>
+<circle cx="${cx}" cy="${cy}" r="98" fill="none" stroke="${INK}" stroke-width="4"/>
+<text class="on-line" dy="9" fill="#fff"><textPath href="#coil" startOffset="14" id="words">${esc(words + words + words)}</textPath></text>`,
+		{ cls: 'well' }
+	);
 }
 
-const scaleOf = ([wide, phone]) => `--wide:${wide};--phone:${phone}`;
+/* ---------- Bringing things in ---------- */
 
-/* ---------- The red room ---------- */
-
-// Where each photograph hangs, in centimeters from the top left of the wall:
-// first on a wide screen, then on a phone.
-const WALL = { wide: [107.2, 67.6], phone: [50, 133.4] };
-const HANG = [
-	['first-congregational-church', 49, 1.4, 0, 0.6],
-	['askew-self-portrait', 76, 0, 3, 23],
-	['bazoline-usher', 93.6, 1, 2, 69],
-	['band-on-steps', 0, 24.6, 0, 46.8],
-	['nine-women-atlanta-university', 26.9, 24, 26.6, 0],
-	['howard-family-carriage', 53.6, 23.8, 26.4, 47.2],
-	['lawyers-home-atlanta', 80.6, 24.2, 19, 69.2],
-	['reverend-proctor', 3.4, 47.1, 18, 112.8],
-	['morris-brown-baseball', 20.9, 46.8, 20, 23.2],
-	['group-on-steps-atlanta-university', 49.7, 47.3, 0, 91.6],
-	['mcdougald-drug-store', 76.1, 46.9, 26.2, 91.8]
-].map(([slug, ...at]) => ({ it: work(slug), at }));
-
-function salon() {
-	const pct = (n, of) => `${((n / of) * 100).toFixed(3)}%`;
-	const [W, H] = WALL.wide;
-	const [PW, PH] = WALL.phone;
-	const pictures = HANG.map(({ it, at: [x, y, px, py] }) => {
-		const w = it.cm[0];
-		const place = `--x:${pct(x, W)};--y:${pct(y, H)};--w:${pct(w, W)};--px:${pct(px, PW)};--py:${pct(py, PH)};--pw:${pct(w, PW)}`;
-		return `<a href="${it.link}" style="${place}">${picture(it, [Math.ceil((w / W) * 93), Math.ceil((w / PW) * 90)])}</a>`;
-	}).join('\n');
-	const outline = (kind, [w, h], from) =>
-		`<svg class="on-${kind}" viewBox="-0.4 -0.4 ${w + 0.8} ${h + 0.8}" aria-hidden="true">${HANG.map(({ it, at }, i) => {
-			const [cw, ch] = it.cm;
-			return `<rect x="${at[from]}" y="${at[from + 1]}" width="${cw}" height="${ch}"/><text x="${at[from] + cw / 2}" y="${at[from + 1] + ch / 2}">${i + 1}</text>`;
-		}).join('')}</svg>`;
-	return {
-		pictures: `<div class="salon" style="--ratio:${W}/${H};--pratio:${PW}/${PH}">${pictures}</div>`,
-		key: `<div class="key">
-${outline('wide', WALL.wide, 0)}${outline('phone', WALL.phone, 2)}
-<ol>${HANG.map(({ it }) => `<li><a href="${it.link}">${esc(it.title)}</a>. ${esc(it.maker)}.</li>`).join('')}</ol>
-<p>All made in 1899 or 1900. Library of Congress, LOT&nbsp;11930. Where the catalog gives no size, a photograph is hung at about the size of the others.</p>
-</div>`
-	};
+function hanging() {
+	const pins = (x, y, w) => [x + 18, x + w - 30].map((at) => `<rect x="${at}" y="${y - 30}" width="12" height="44" fill="${INK}"/>`).join('');
+	const hang = (x, y, w, h, inside) => `${inside}${pins(x, y, w, h)}`;
+	const rows = [['1994.12.3', 'Class of 1931'], ['1994.12.4', 'Sunday school'], ['1994.12.5', 'Church roof'], ['1994.12.6', 'Choir, Easter']];
+	const [sx, sy, sw, rh] = [462, 528, 212, 39];
+	const sheet = `<rect x="${sx}" y="${sy}" width="${sw}" height="${rh * 5}" fill="#fff" stroke="${INK}" stroke-width="3"/><rect x="${sx}" y="${sy}" width="${sw}" height="${rh}" fill="${YELLOW}" stroke="${INK}" stroke-width="3"/>
+${[1, 2, 3, 4].map((i) => `<path d="M${sx} ${sy + rh * i}H${sx + sw}" stroke="${INK}" stroke-width="1.5"/>`).join('')}<path d="M${sx + 86} ${sy}V${sy + rh * 5}" stroke="${INK}" stroke-width="1.5"/>
+<g class="cells">${[['Number', 'Title'], ...rows].map(([a, b], i) => `<text x="${sx + 9}" y="${sy + rh * i + 26}">${a}</text><text x="${sx + 95}" y="${sy + rh * i + 26}">${b}</text>`).join('')}</g>`;
+	const disc = `<circle cx="146" cy="626" r="98" fill="${INK}"/>${[84, 74, 64, 54].map((r) => `<circle cx="146" cy="626" r="${r}" fill="none" stroke="#4a443d" stroke-width="1.5"/>`).join('')}<circle cx="146" cy="626" r="40" fill="${RED}"/><circle cx="146" cy="626" r="5" fill="${PAPER}"/><rect x="140" y="498" width="12" height="44" fill="${INK}"/>`;
+	return drawing(
+		800,
+		`${band([[AT, 0], [AT, 62], [26, 62], [26, 498], [AT, 498], [AT, 800]], { 0: BLUE, 2: YELLOW, 3: GREEN, 4: RED })}
+${hang(72, 92, 190, 0, framed(picture('chart-taxable-property', 520), 72, 92, 190, 238))}
+${hang(296, 92, 210, 0, framed(picture('first-congregational-church', 640), 296, 92, 210, 166))}
+${hang(540, 92, 150, 0, framed(picture('du-bois-article-1900-p577', 520), 540, 92, 150, 214))}
+${disc}${hang(274, 528, 158, 0, framed(picture('reverend-proctor', 520), 274, 528, 158, 212))}${hang(sx, sy, sw, 0, sheet)}`
+	);
 }
 
-/* ---------- The works, and the list of them ---------- */
+/* ---------- Sound ---------- */
 
-const SPIRAL = work('chart-city-and-rural-population');
-const ENSEMBLE = {
-	...work('summit-avenue-ensemble'),
-	note: 'From left: the photographer’s twin sons Clarence and Norman Askew, his son Arthur, their neighbor Jake Sansome, and his sons Robert and Walter.'
-};
-const DAUGHTER = work('askew-daughter');
-const article = (page) => ({ ...work('du-bois-article-1900', page), title: `“The American Negro at Paris,” page ${576 + page}`, number: `page ${576 + page}`, medium: 'Printed in The American Monthly Review of Reviews' });
-const SHOWN = ['chart-acres-of-land', 'chart-household-furniture', 'chart-taxable-property', 'chart-business-men'].map((slug) => work(slug));
-const COUNTIES = work('chart-population-by-county');
-const SONG = { ...work('fisk-swing-low-1909'), medium: 'Sound recording, 3 minutes', note: 'Recorded nine years after the Paris Exposition. It was not part of the exhibit there.' };
+// How loud the 1909 recording is, in 58 equal parts, measured with ffmpeg from the file the page plays.
+const LOUD = [20, 30, 36, 94, 67, 62, 39, 54, 31, 33, 75, 76, 65, 38, 48, 71, 40, 42, 70, 93, 82, 34, 57, 45, 36, 34, 76, 75, 62, 37, 47, 74, 38, 40, 88, 91, 84, 38, 40, 34, 36, 41, 100, 54, 45, 35, 51, 30, 34, 57, 83, 60, 42, 29, 35, 27, 23, 7];
 
-const SCREENS = {
-	interview: { asset: 'interview-phone.webp', px: [390, 844], title: 'An interview, on a phone', date: '2026', medium: 'Screenshot, the sample archive', alt: 'An interview page on a phone. A player sits above the transcript, with the line being spoken marked and one part kept private.' },
-	stop: { asset: 'stop-phone.webp', px: [390, 844], title: 'The second stop of a walking tour', date: '2026', medium: 'Screenshot, the sample archive', alt: 'A walking tour on a phone: a small drawn map with three stops, and the story of the place below it.' }
-};
-
-const ON_VIEW = [SPIRAL, ENSEMBLE, ...HANG.map(({ it }) => it), DAUGHTER, ...SHOWN, COUNTIES, work('du-bois-article-1900'), SONG];
-const csv =
-	[
-		['Number', 'Title', 'Maker', 'Date', 'Medium', 'Size', 'Held by', 'Link'],
-		...ON_VIEW.map((it) => [it.number, it.title, it.maker, it.date, it.medium, it.size || 'Not recorded', it.held, it.link])
-	]
-		.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(','))
-		.join('\r\n') + '\r\n';
-
-const ROWS = 9;
-const sheet = () =>
-	`<table><thead><tr>${['Number', 'Title', 'Size'].map((name) => `<th scope="col">${name}</th>`).join('')}</tr></thead><tbody>${ON_VIEW.slice(0, ROWS)
-		.map((it) => `<tr><td>${esc(it.number)}</td><td>${esc(it.title)}</td><td>${esc(keep(it.size || 'Not recorded'))}</td></tr>`)
-		.join('')}</tbody></table>`;
-
-function qr(url) {
-	const { size, d } = qrPath(url);
-	return `<svg viewBox="-3 -3 ${size + 6} ${size + 6}" role="img" aria-label="A QR code that opens the sample walking tour" shape-rendering="crispEdges"><rect x="-3" y="-3" width="${size + 6}" height="${size + 6}" fill="#fff"/><path d="${d}" fill="#171614"/></svg>`;
+function sound() {
+	const [y, from, step] = [300, 122, 10.1];
+	const bars = LOUD.map((n, i) => {
+		const h = Math.max(BAND, (n / 100) * 330);
+		return `<rect x="${(from + i * step).toFixed(1)}" y="${(y - h / 2).toFixed(1)}" width="7" height="${h.toFixed(1)}"/>`;
+	}).join('');
+	return `${drawing(
+		900,
+		`${band([[AT, 0], [AT, 66], [50, 66], [50, y]], { 0: YELLOW, 2: RED })}
+${band([[AT, y - 21], [AT, 900]], { 0: YELLOW })}
+<g class="wave" id="wave">${bars}</g>
+<circle cx="50" cy="${y}" r="48" fill="${YELLOW}" stroke="${INK}" stroke-width="3"/>
+<g fill="${INK}"><path class="is-play" d="M36 ${y - 24}L74 ${y}L36 ${y + 24}Z"/><path class="is-pause" d="M34 ${y - 21}h11v42h-11zM55 ${y - 21}h11v42h-11z"/></g>
+<svg x="98" y="${y + 200}" width="330" height="400" viewBox="0 0 780 945"><image href="/assets/interview-phone.webp" width="780" height="1688"/></svg>
+<path d="M98 900V${y + 200}H428V900" fill="none" stroke="${INK}" stroke-width="4"/>`
+	)}
+<button class="play" id="play" type="button" hidden aria-label="Play the recording"></button>`;
 }
 
-// What stands in the last room until the exhibit has loaded, or if it can't.
-const EXHIBIT = JSON.parse(readFileSync(join(SAMPLES, 'exhibit.json'), 'utf8'));
+/* ---------- Who can see it ---------- */
+
+function rings() {
+	const [cx, cy] = [AT - 330, 350];
+	const arc = (id, r) => `<path id="${id}" d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none"/>`;
+	const disc = (r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${INK}" stroke-width="3"/>`;
+	return drawing(
+		800,
+		`<defs>${arc('ring-1', 281)}${arc('ring-2', 187)}</defs>
+${band([[AT, 0], [AT, 800]], { 0: BLUE })}
+${disc(350, RED)}${disc(255, YELLOW)}${disc(160, BLUE)}
+<g class="ring" text-anchor="middle"><text fill="#fff" class="big"><textPath href="#ring-1" startOffset="50%">Anyone</textPath></text>
+<text fill="${INK}"><textPath href="#ring-2" startOffset="50%">People you choose</textPath></text>
+<text fill="#fff" x="${cx}" y="${cy - 18}">Only the</text><text fill="#fff" x="${cx}" y="${cy + 18}">people who</text><text fill="#fff" x="${cx}" y="${cy + 54}">run it</text></g>
+${framed(picture('morris-brown-baseball', 420), cx - 74, cy + 258, 148, 112)}${framed(picture('howard-family-carriage', 420), cx - 66, cy + 166, 132, 84)}`,
+		{ label: 'Three rings. The outer ring is anyone. The middle ring is people you choose. The center is only the people who run the archive.' }
+	);
+}
+
+/* ---------- A walk ---------- */
+
+function walk() {
+	const label = (x, y, words, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}">${words}</text>`;
+	return drawing(
+		800,
+		`${band([[AT, 0], [AT, 96], [400, 96], [400, 262], [150, 262], [150, 594], [AT, 594], [AT, 800]], { 0: YELLOW, 2: RED, 4: BLUE, 6: GREEN })}
+${[[530, 96], [270, 262], [150, 428], [430, 594]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="40" fill="${PAPER}" stroke="${INK}" stroke-width="4"/><text class="stop" x="${x}" y="${y + 13}" text-anchor="middle">${i + 1}</text>`).join('')}
+<g class="names">${label(530, 172, 'The mill gate', 'middle')}${label(270, 206, 'Canal Row', 'middle')}${label(208, 440, 'The second kitchen', 'start')}${label(430, 670, 'Bethel Church', 'middle')}</g>
+<circle cx="150" cy="740" r="38" fill="none" stroke="${INK}" stroke-width="4" stroke-dasharray="9 8"/><text class="stop" x="150" y="753" text-anchor="middle">5</text><g class="names"><text x="206" y="751">Kept off the map</text></g>`,
+		{ label: 'A walk with five stops: the mill gate, Canal Row, the second kitchen, Bethel Church, and a fifth stop that is kept off the map.' }
+	);
+}
+
+/** The line's own beginning, as on the chart: a bar, two turns, and away. */
+const beginning = () => drawing(520, band([[AT, 0], [AT, 120], [430, 300], [560, 430], [0, 430]], { 0: YELLOW, 2: BLUE, 3: GREEN }, 1));
 
 /* ---------- Words ---------- */
 
-const WHO = [
-	['A descendants’ group or a neighborhood', 'Storywell was first built for a descendants’ group collecting family papers, research and interviews about a place where their ancestors suffered. They needed one safe place for all of it, easy for families to search, where the group decides what the public can see.'],
-	['A museum with a catalog', 'You bring in the spreadsheet you already have, with your own numbers and your own columns, and add the pictures. Then you make an exhibit from it and show it on the museum’s existing website.'],
-	['An oral history project', 'You record interviews in a web browser, or add recordings you already have. Each person listens back and agrees before anyone else hears them. Then you share the recording with its transcript beside it.'],
-	['A photographer or an artist', 'You keep your original files unchanged, with their titles, dates and editions written beside them. You show one body of work as an exhibit and keep the rest private.']
+const FOR = [
+	['Families and descendants', 'first-congregational-church', null, 'Storywell began with a descendants’ group gathering papers and interviews about a place where their ancestors suffered. The group decides what the public sees.'],
+	['Museums', 'du-bois-article-1900-p576', [120, 130, 1000, 720], 'Bring in the catalog you already have, with your own numbers. Make exhibits from it, and show them on the website you already have.'],
+	['Oral history projects', 'nine-women-atlanta-university', null, 'Record the interview, get the person’s consent, and share it with the words beside it.'],
+	['Artists and photographers', 'askew-self-portrait', null, 'Keep your original files unchanged. Show one body of work, and keep the rest private.']
 ];
-
-// The path everything follows, from docs/how-it-works.md.
-const PATH = [
-	['Someone adds it.', 'A volunteer uploads a file, or a donor sends it through a private link without needing an account.'],
-	['It starts private.', 'Only the people running the archive can see that it exists.'],
-	['Someone describes it.', 'It gets a respectful title, a date, where it came from, and who holds the rights. The original wording is kept for accuracy.'],
-	['You choose who sees it.', 'You decide who can find the description, and who can open the file itself. A file can also stay closed until a date you set.'],
-	['You answer four questions.', 'Do we have the right to show it? Does it expose a living person? Could it lead someone to a grave or a home? Does the description say only what the record shows?'],
-	['A second person approves it.', 'Whoever added it can’t approve it themselves.'],
-	['It is shared.', 'It appears in search, stories, exhibits and tours for the people allowed to see it.'],
-	['It comes down at once, if asked.', 'One person can hide it everywhere immediately. Nothing is lost, and the group can then decide what to do.'],
-	['It is kept safe.', 'Storywell re-checks stored files for damage, and anyone running the archive can download a full copy.']
-];
-
-// The guidance Storywell follows, as PRINCIPLES.md and docs/how-it-works.md cite it.
-const PRACTICE = [
-	['Oral History Association', 'https://oralhistory.org/principles-and-best-practices-revised-2018/', 'how interviews are done. The person interviewed knows how it will be used, agrees to it, and reviews it before it’s shared.'],
-	['Archives for Black Lives in Philadelphia', 'https://www2.archivists.org/standards/archives-for-black-lives-in-philadelphia-a4blip-anti-racist-description-resources', 'how things are described, in respectful words, with the original wording kept and warnings before hard material.'],
-	['CARE Principles for Indigenous Data Governance', 'https://www.gida-global.org/careprinciples', 'the people the records are about decide how they are used.'],
-	['Community Archives Toolkit', 'https://community-archives.gitbook.io/toolkit', 'how material is given, with plain-language agreements the giver can withdraw from.'],
-	['NDSA Levels of Digital Preservation', 'https://ndsa.org/publications/levels-of-digital-preservation/', 'how files are kept safe: several copies, one of them far away, checked for damage.']
-];
-
-// Plain titles for the ten principles. PRINCIPLES.md in the repository explains how the code keeps each one.
 const PROMISES = [
-	['Your community is in charge', 'The people closest to the history decide what is kept and shown. Installing Storywell doesn’t give anyone a view of private material. Whoever holds the Cloudflare account could still reach the stored files, so your organization should hold that account itself.'],
-	['Private until you choose to share', 'Everything you add, including where a place is, stays hidden until you decide to make it public.'],
-	['People who give you material set the terms', 'If someone donates letters or gives an interview, the limits they set are built in, and they can take it back later.'],
-	['Two people to share, one to take down', 'Nothing is shared until a second person has looked it over. Anyone running the archive can take something down at once.'],
-	['Facts show their sources', 'When the archive says something about a person’s life, it links to the documents behind it and says how sure it is.'],
-	['Careful with hurtful words', 'Old records use language that wounds. You can describe things respectfully, keep the original wording for accuracy, and warn readers first.'],
-	['Files are checked for damage', 'Storywell regularly re-checks stored files and keeps everything in standard formats.'],
-	['Take everything with you', 'Download a complete copy of your archive at any time, in the standard format libraries use.'],
-	['No tracking', 'Storywell doesn’t track visitors or keep a record of who looked at what.'],
-	['No AI training without consent', 'Programs that collect text for AI companies are turned away unless your community decides otherwise.']
+	['Private until you say so', 'Everything you add stays hidden until you choose to share it.'],
+	['People set their own terms', 'Someone who gives you letters or an interview can set limits, and can take it back later.'],
+	['Your files are kept as they came', 'The original is never changed. Storywell checks it for damage, over and over.'],
+	['You can leave', 'Download a full copy of everything, at any time, in the format libraries use.'],
+	['Nobody is watched', 'Storywell keeps no record of who looked at what. There are no ads.'],
+	['Not for training AI', 'Programs that collect text for AI companies are told to stay out, unless you decide otherwise.']
 ];
-
-// From the README's list of what Storywell does, in plain words.
-const FEATURES = [
-	[
-		'For visitors',
-		[
-			'Browse the collection as a gallery wall, a list or a timeline.',
-			'Walk through exhibits made of pictures, text, recordings, maps and timelines.',
-			'Search the words inside documents and interview transcripts, and jump to the exact page or moment.',
-			'Search for a person and also find other spellings and names that sound alike.',
-			'Listen to interviews with the transcript following along, and link to any moment.',
-			'Explore places on a map, and follow walking tours, with the distance to the next stop shown on your phone.',
-			'Read findings: statements the archive makes, each linked to its evidence and marked with how sure the archive is.',
-			'See a family’s memories next to a historian’s description of the same document.',
-			'Share what you know, ask for access, suggest a correction, or ask for something to be taken down.'
-		]
-	],
-	[
-		'For the people who run it',
-		[
-			'A checklist that walks a new archive through its first steps, and a how-to guide on every screen.',
-			'Upload documents, photos, audio and video. Text in PDFs and printed words in scans are read in your browser, so they can be searched.',
-			'Bring in a catalog from a spreadsheet, keep your own numbers and your own fields, and undo an import that went wrong.',
-			'Record interviews in the browser. The recording is saved as you go, so closing the tab by accident loses nothing.',
-			'Ask for a first draft of a transcript, written by speech recognition software at Cloudflare. It is off unless you turn it on, the person interviewed has to agree, and nobody else sees it until someone has checked it.',
-			'Send the person you interviewed a private link to review it and set their limits.',
-			'Private donation links, so a family or researcher can send material without an account, and withdraw it later.',
-			'Groups, so certain families can see what the public can’t.',
-			'Printable QR codes for signs and plaques.',
-			'A safekeeping page that checks files for damage and counts your copies.'
-		]
-	],
-	[
-		'How it’s built',
-		[
-			'It runs on Cloudflare (Workers, a D1 database and R2 file storage), so there is no server to install, update or repair.',
-			'Sign-in uses passkeys, which your phone or computer unlocks with a fingerprint, face or PIN. There are no passwords.',
-			'Every file gets a digital fingerprint when it’s uploaded, so any change or damage shows.',
-			'Maps are drawn by Storywell itself, so no map company sees who looks at what.',
-			'Exhibits are shown on other websites by a small script from your own archive. You list which websites may use it.',
-			'It uses library standards: Dublin Core for descriptions, BagIt for full copies, and OAI-PMH so library catalogs can list your public records.',
-			`${OPEN ? 'It’s open source under the AGPL-3.0 license, and depends' : 'It depends'} on very few outside packages, so it’s easier to keep running for years.`
-		]
-	]
-];
-
 const STEPS = [
-	'Make a Cloudflare account, sign up for its $5-a-month Workers Paid plan, and turn on R2, its file storage.',
-	`Press ${OPEN ? 'Deploy to Cloudflare' : 'the button that copies Storywell into that account'}, give your archive a name, and make up a setup key, which is a password you use once.`,
+	'Make an account at Cloudflare, the company that will host your archive. Choose its $5-a-month plan and turn on file storage, which it calls R2.',
+	`Press ${OPEN ? '<b>Deploy to Cloudflare</b>' : 'the button that copies Storywell into that account'}. Give your archive a name, and make up a setup key.`,
 	'Connect the web address you want, such as archive.yourmuseum.org.',
-	'Open your archive at that address, enter the setup key, and follow the checklist it gives you.'
+	'Open that address, enter the setup key, and follow the checklist.'
 ];
 
-/* ---------- Page frame ---------- */
+const part = (id, cls, title, words, figure) => `<section class="part ${cls}" id="${id}" aria-labelledby="h-${id}"><div class="in"><div class="words"><h2 id="h-${id}">${title}</h2>${words}</div>${figure ? `<div class="figure">${figure}</div>` : ''}</div></section>`;
+const go = (...links) => `<p class="go">${links.map(([href, text, cls = '']) => `<a class="button ${cls}" href="${esc(href)}">${text}</a>`).join('')}</p>`;
 
-const NAV = [
-	['#what', 'What it does'],
-	['#how', 'How it works'],
-	['#promises', 'Promises'],
-	['#get', 'How to get it']
-];
+function home() {
+	return [
+		`<section class="part hero"><div class="in"><div class="words"><h1>Build an online archive of your history.</h1>
+<p>Storywell is free software for museums, community groups, families and artists. It keeps your photographs, papers and recordings together, and you decide what the public can see.</p>
+${go([DEMO_URL, 'See a sample archive'], ['#get', 'How to get it', 'plain'])}</div><div class="figure">${well()}</div></div></section>`,
+
+		part('bring', 'paper', 'Bring in what you have', `<p>Photographs, scans, letters, films and recordings can all go in. If you keep a list in a spreadsheet, bring in the whole list at once, with its pictures.</p>
+<p>Storywell reads printed English in your scans, so people can search for the words. It can’t read handwriting.</p>`, hanging()),
+
+		part('record', 'blue', 'Record people telling their own stories', `<p>Interview someone on a laptop or a phone, or add recordings you already have. People can follow the words as they listen.</p>
+<p>The person you interviewed hears it first. They can keep any part private, or take the whole interview back.</p>
+${go([`${DEMO_URL}/i/HS-0011`, 'Hear the sample interview'])}
+<p class="note" id="press">Press play on the line to hear the Fisk University Jubilee Singers in 1909, singing “Swing Low, Sweet Chariot.” The shape of the line is the shape of their voices.</p>
+<audio id="song" src="/pictures/fisk-swing-low-1909.mp3" preload="none" controls></audio>`, sound()),
+
+		part('see', 'pink', 'You choose who sees each thing', `<p>Everything starts private. For each item, you choose who can find it and who can open it.</p>
+<p>A second person looks things over before the public sees them. If you work alone, you can turn that off. Taking something down needs only one person, and happens at once.</p>`, rings()),
+
+		`<section class="part green wide" id="exhibit" aria-labelledby="h-exhibit"><i class="rule" aria-hidden="true"></i><div class="in"><div class="words"><h2 id="h-exhibit">Make an exhibit. Show it on your own website.</h2>
+<p>Put photographs, recordings, words and maps into rooms, in the order you want. Then paste two lines into a page of the website you already have. The exhibit takes on that page’s fonts and colors.</p>
+${go([EXHIBIT_URL, 'Walk through this exhibit'])}</div>
+<figure><img src="/assets/museum-page.webp" width="2400" height="1500" alt="A museum’s web page with an exhibit in the middle of it, in the museum’s own type and colors." loading="lazy" decoding="async" /><figcaption>The museum is made up. The exhibit is real, and comes from the sample archive.</figcaption></figure></div></section>`,
+
+		part('places', 'paper', 'Take people to the places', `<p>Put the places that matter on a map, and join them into a walk. At each stop people can read, look at a picture or hear a recording. Print a QR code for a sign, and a phone opens the right stop.</p>
+<p>Graves and homes can stay off the map, and the story can still be told.</p>
+${go([`${DEMO_URL}/m/millgate`, 'Take the sample walk'])}`, walk()),
+
+		`<section class="part yellow for" id="for" aria-labelledby="h-for"><i class="rule" aria-hidden="true"></i><div class="in"><h2 id="h-for">Who it is for</h2>
+<ul>${FOR.map(([name, image, crop, line]) => `<li><img src="${picture(image, 520, crop ?? undefined)}" alt="" loading="lazy" decoding="async" width="260" height="195" /><h3>${name}</h3><p>${line}</p></li>`).join('')}</ul></div></section>`,
+
+		`<section class="part ink promises" id="promises" aria-labelledby="h-promises"><i class="rule" aria-hidden="true"></i><div class="in"><h2 id="h-promises">What it promises</h2>
+<ul>${PROMISES.map(([name, line]) => `<li><h3>${name}</h3><p>${line}</p></li>`).join('')}</ul></div></section>`,
+
+		part('get', 'red', 'How to get it', `<p class="price"><b>Storywell is free.</b> Hosting is about $5 a month, paid to Cloudflare. Your organization holds the account, so the archive is yours.</p>
+<ol>${STEPS.map((step) => `<li>${step}</li>`).join('')}</ol>
+${OPEN ? go([DEPLOY_URL, 'Deploy to Cloudflare'], [`${SOURCE_URL}/blob/main/docs/for-organizations.md`, 'Read the full guide', 'plain']) : '<p>The button is not public yet.</p>'}
+<p>Stuck, or not sure it fits? Write to <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>`, beginning()),
+
+		`<section class="part tan look" id="look" aria-labelledby="h-look"><div class="in"><div class="words"><h2 id="h-look">Where this look comes from</h2>
+<p>In 1900, W. E. B. Du Bois and students at Atlanta University drew a set of charts by hand and sent them to the Paris Exposition. The colors, the lettering and the line on this page come from those charts.</p>
+<p>The photographs went to Paris too. The girl at the top is the daughter of Thomas E. Askew, who had a photography studio in Atlanta. The album doesn’t give her name.</p>
+${go([`${DEMO_URL}/c/atlanta-at-paris-1900`, 'See them in the sample archive'])}</div>
+<figure><img src="${picture('chart-city-and-rural-population', 1000)}" width="1432" height="1800" alt="${esc(RECORDS.get('chart-city-and-rural-population').alt || 'A hand-drawn chart: a line in four colors that ends in a red spiral.')}" loading="lazy" decoding="async" /><figcaption>City and Rural Population, 1890. <a href="${RECORDS.get('chart-city-and-rural-population').source_url}">Library of Congress</a></figcaption></figure></div></section>`
+	].join('\n');
+}
+
+const NAV = [['#bring', 'What it does'], ['#for', 'Who it is for'], ['#get', 'How to get it']];
+/** The mark: the coil by itself. */
+function coil(cx, cy, start, pitch, degrees) {
+	let d = '';
+	for (let a = 0; a <= degrees; a += 10) {
+		const r = start + (a / 360) * pitch;
+		const t = (a * Math.PI) / 180;
+		d += `${a ? 'L' : 'M'}${(cx + r * Math.cos(t)).toFixed(2)} ${(cy + r * Math.sin(t)).toFixed(2)}`;
+	}
+	return d;
+}
+const MARK = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="${coil(15, 16, 3.2, 4.3, 900)}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="${YELLOW}" d="M0 0h32v32H0z"/><path d="${coil(14.6, 16, 2.6, 4.9, 720)}V32" fill="none" stroke="${RED}" stroke-width="3.1"/></svg>`;
 
 function layout({ title, description, body, script = false }) {
 	return `<!doctype html>
@@ -267,212 +314,73 @@ function layout({ title, description, body, script = false }) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
-${OPEN ? '' : '<meta name="robots" content="noindex" />\n'}<meta property="og:title" content="${esc(title)}" />
+${OPEN ? '' : '<meta name="robots" content="noindex" />\n'}<meta name="theme-color" content="${YELLOW}" />
+<meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
 <meta property="og:type" content="website" />
+<meta property="og:url" content="https://storywell.app/" />
+<meta property="og:image" content="https://storywell.app/assets/share.png" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="preload" href="/fonts/besley-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/storywell-letter-block.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/special-gothic-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/site.css" />
-${script ? `<script src="${EMBED_SCRIPT_URL}" async></script>\n` : ''}</head>
+${script ? '<script src="/line.js" defer></script>\n' : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<header class="top">
-<a class="brand" href="/">Storywell</a>
-<nav aria-label="On this page">${NAV.map(([href, text]) => `<a href="/${href}">${text}</a>`).join('')}</nav>
-</header>
+<header class="top"><a class="brand" href="/">${MARK}<span>Storywell</span></a>
+<nav aria-label="On this page">${NAV.map(([href, text]) => `<a href="/${href}">${text}</a>`).join('')}</nav></header>
 <main id="main">
 ${body}
 </main>
-<footer class="foot">
-<p>The charts and photographs are held by the <a href="https://www.loc.gov/collections/african-american-photographs-1900-paris-exposition/">Library of Congress</a>, and went to the Paris Exposition of 1900. The article was digitized by the <a href="${work('du-bois-article-1900').link}">Internet Archive</a>. Each label links to the full record, with its original title and what is known about its rights. No person or institution shown here is connected with Storywell.</p>
-<p>Storywell builds on <a href="https://mukurtu.org/">Mukurtu</a> and <a href="https://omeka.org/">Omeka</a>, and its interview steps follow the <a href="https://oralhistory.org/principles-and-best-practices-revised-2018/">Oral History Association’s guidelines</a>. If your community needs Indigenous cultural protocols and Traditional Knowledge Labels, use Mukurtu, which was built with and for those communities.</p>
-<p>${OPEN ? `Storywell is free, open-source software under the <a href="${SOURCE_URL}/blob/main/LICENSE">AGPL-3.0</a> license. The <a href="${SOURCE_URL}">source code and technical documents</a> are on GitHub. ` : ''}Neither this site nor Storywell tracks visitors. The type is <a href="https://indestructibletype.com/Besley.html">Besley</a>, after the Clarendon that Robert Besley published in London in 1845, and Special Gothic.</p>
-</footer>
+<footer class="foot"><div class="in">
+<p><b>Storywell</b><a href="mailto:${EMAIL}">${EMAIL}</a>${OPEN ? `<a href="${SOURCE_URL}">Source code</a><a href="${SOURCE_URL}/blob/main/LICENSE">Free under the AGPL</a>` : ''}</p>
+<p>The charts and photographs are held by the <a href="https://www.loc.gov/collections/african-american-photographs-1900-paris-exposition/">Library of Congress</a>. The magazine pages are from the <a href="${RECORDS.get('du-bois-article-1900').source_url}">Internet Archive</a>, and the song is from the <a href="${RECORDS.get('fisk-swing-low-1909')?.source_url ?? 'https://www.loc.gov/jukebox/'}">Library of Congress</a>. No person or organization shown here is connected with Storywell.</p>
+<p>Storywell learned from <a href="https://mukurtu.org/">Mukurtu</a> and <a href="https://omeka.org/">Omeka</a>. If your community needs Indigenous cultural protocols, use Mukurtu, which was built with and for those communities. This website doesn’t track you.</p>
+</div></footer>
 </body>
 </html>
 `;
 }
 
-/* ---------- The rooms ---------- */
-
-function home() {
-	// Each wall has one scale: hundredths of the window's width for each centimeter, wide and on a phone.
-	const S = { title: [0.468, 1.6], alone: [2.95, 4.5], line: [0.385, 0.76], places: [0.48, 1.6] };
-	const red = salon();
-
-	const title = `<section class="title" aria-labelledby="h-title">
-<h1 id="h-title">Build an online archive of the history you look after.</h1>
-<div class="wall" style="${scaleOf(S.title)}">
-<div class="intro">
-<p>Storywell is free software for museums, community groups, families and artists. It keeps photographs, documents, recordings and places together in one archive, and you decide what the public can see. You can turn what you hold into exhibits, and show them on the website you already have.</p>
-<p class="go"><a href="${DEMO_URL}">See a sample archive</a><a href="#get">How to get it</a></p>
-</div>
-${hung(SPIRAL, S.title, { lazy: false, cls: 'solo' })}
-${hung(ENSEMBLE, S.title, { lazy: false, cls: 'small' })}
-</div>
-</section>`;
-
-	const who = `<section class="who" aria-labelledby="h-who">
-<div class="lead">
-<h2 id="h-who">Who it is for</h2>
-<p>The charts and photographs on this page went to the 1900 Paris Exposition from W. E. B. Du Bois and Atlanta University. They stand in for what you might hold. Each wall has one scale, so a photograph is as small beside a chart as it really is. The titles on the charts use the words of their time.</p>
-</div>
-<dl>${WHO.map(([name, line]) => `<div><dt>${esc(name)}</dt><dd>${esc(line)}</dd></div>`).join('')}</dl>
-</section>`;
-
-	const bring = `<section class="bring" id="what" aria-labelledby="h-bring">
-<h2 id="h-bring">Bring in what you have</h2>
-<div class="three">
-<p>Add photographs, scans, documents, sound and video. Storywell reads the printed words in a scan inside your own browser, so people can search for them.</p>
-<p>If your catalog is a spreadsheet, bring in the whole list at once. You say what each column is, check the result, and can undo it.</p>
-<p>To ask others for material, send them a private link. They read the terms, add their files without making an account, and can take them back later.</p>
-</div>
-<div class="table">
-<figure class="page">${picture(article(1), [27, 82])}<figcaption class="label">${label(article(1))}</figcaption></figure>
-<figure class="reading"><blockquote>We have thus, it may be seen, an honest, straightforward exhibit of a small nation of people, picturing their life and development without apology or gloss, and above all <mark>made by themselves</mark>.</blockquote><figcaption class="label"><cite>A sentence from the page</cite><span>Text read from the scan, 2026</span><span class="more">Someone who searches an archive for “made by themselves” is taken to this page.</span></figcaption></figure>
-<figure class="list"><div class="scroll" tabindex="0" role="region" aria-label="List of works, first ${ROWS} rows">${sheet()}</div><figcaption class="label"><cite>List of the works on this page</cite><span>Spreadsheet, 2026. The first ${ROWS} of ${ON_VIEW.length} rows</span><span><a href="/list-of-works.csv" download>Download the whole list</a></span></figcaption></figure>
-</div>
-</section>`;
-
-	const listen = `<section class="listen" aria-labelledby="h-listen">
-<div class="words">
-<h2 id="h-listen">Record people telling their own stories</h2>
-<p>Interview an elder on a laptop or phone, with nothing to install. The recording is saved as you go. Add a written transcript, or have Storywell write a first draft that someone corrects. People can then read along as they listen, and search what was said.</p>
-<p>Before anyone else hears it, the person you interviewed gets a private link to listen back. They can mark any part to keep private, decide who may listen, or take the whole interview back. If a part is private, visitors hear a copy with that part silenced, or can’t play the recording until there is one.</p>
-<p class="go"><a href="${DEMO_URL}/i/HS-0011">Listen to the sample interview</a></p>
-</div>
-<figure class="screen">${picture(SCREENS.interview)}<figcaption class="label">${label(SCREENS.interview)}</figcaption></figure>
-<figure class="sound"><audio controls preload="none" src="/records/fisk-swing-low-1909.mp3" aria-label="${esc(SONG.title)}"></audio><figcaption class="label">${label(SONG)}</figcaption></figure>
-</section>`;
-
-	const look = `<section class="red" aria-labelledby="h-look">
-<h2 id="h-look">Look after it, and choose who sees it</h2>
-${red.pictures}
-<div class="three">
-<p>For each thing, you choose who can find it and who can open it: anyone, certain families or groups, or only the people who run the archive. Everything starts private.</p>
-<p>The file you add is kept exactly as it was. Storywell makes a smaller copy to show on web pages, and re-checks the original for damage.</p>
-<p>You can download a full copy of everything at any time, in the standard format libraries use, and take it somewhere else.</p>
-</div>
-${red.key}
-</section>`;
-
-	const alone = `<section class="alone" id="how" aria-labelledby="h-how">
-<div style="${scaleOf(S.alone)}">${hung({ ...DAUGHTER, note: 'The photograph has no title in the album it comes from. The title and the photographer’s name come from later research by D. Willis. The catalog does not give the girl’s name.' }, S.alone)}</div>
-<h2 id="h-how">What happens to a photograph, from the day it arrives</h2>
-<ol>${PATH.map(([name, line]) => `<li><b>${esc(name)}</b> ${esc(line)}</li>`).join('')}</ol>
-<div class="practice">
-<p>Each step is written to a history that can’t be quietly changed. The steps follow guidance published by archivists, oral historians and the communities they serve.</p>
-<ul>${PRACTICE.map(([name, href, line]) => `<li><a href="${href}">${esc(name)}</a>: ${esc(line)}</li>`).join('')}</ul>
-</div>
-</section>`;
-
-	const exhibits = `<section class="exhibits" aria-labelledby="h-exhibits">
-<div class="wall" style="${scaleOf(S.line)}">
-${SHOWN.map((it) => hung(it, S.line, { cls: 'under' })).join('\n')}
-</div>
-<div class="words">
-<h2 id="h-exhibits">Make an exhibit from it</h2>
-<p>An exhibit in Storywell is a page with rooms, like this one. In each room you can put pictures, your own writing, recordings with their transcripts, places on a map and a timeline, in the order you want people to meet them.</p>
-<p>The things in an exhibit stay in the archive. When you correct a date or a name there, the exhibit is corrected too.</p>
-</div>
-<figure class="ob then">${picture(article(0), [24, 70])}<figcaption class="label">${label({ ...article(0), note: 'The photograph on the page shows how the charts and portraits were hung in Paris.' })}</figcaption></figure>
-</section>`;
-
-	const places = `<section class="places" aria-labelledby="h-places">
-<div class="words">
-<h2 id="h-places">Mark the places where it happened</h2>
-<p>Put a house, a church or a mill on a map, and link it to what you hold about it. Join places into a walking tour that people follow on their phones. Graves and family homes can be left off the map, or shown only roughly.</p>
-<p>Print a code for a sign. Someone standing there points their phone at it, and can read and listen on the spot.</p>
-</div>
-<div class="wall" style="${scaleOf(S.places)}">
-${hung(COUNTIES, S.places, { cls: 'solo' })}
-<figure class="ob sign">${qr(`${DEMO_URL}/m/millgate`)}<figcaption class="label"><cite>Code for a sign</cite><span>Ink on paper, 2026</span><span class="more">Point a phone at it to open the sample walking tour.</span></figcaption></figure>
-<figure class="ob phone">${picture(SCREENS.stop)}<figcaption class="label">${label(SCREENS.stop)}</figcaption></figure>
-</div>
-</section>`;
-
-	const last = `<section class="last" id="show" aria-labelledby="h-last">
-<h2 id="h-last">Show it on the website you already have</h2>
-<div class="words">
-<p>Paste two lines into a page on your own website, and the exhibit appears there. It takes your site’s fonts and colors. If you take something down in the archive, it goes from your website too.</p>
-<figure class="code"><pre tabindex="0"><code>${esc(`<script src="${EMBED_SCRIPT_URL}" async></script>`)}
-${esc(`<storywell-embed src="${DEMO_EXHIBIT_URL}"></storywell-embed>`)}</code></pre><figcaption class="label"><cite>Two lines for a web page</cite><span>HTML, 2026</span><span class="more">They show the exhibit below, which is kept in the sample archive.</span></figcaption></figure>
-</div>
-<div class="opening">
-<input type="checkbox" id="whole" />
-<div class="cut"><storywell-embed src="${DEMO_EXHIBIT_URL}"><p class="name">${esc(EXHIBIT.title)}</p><p>${esc(EXHIBIT.summary)}</p><p class="go"><a href="${DEMO_EXHIBIT_URL}">Open the sample exhibit</a></p></storywell-embed></div>
-<label for="whole"><span class="more-of">Show the whole exhibit</span><span class="less-of">Show only its opening</span></label>
-</div>
-</section>`;
-
-	const promises = `<section class="promises" id="promises" aria-labelledby="h-promises">
-<div class="lead"><h2 id="h-promises">Ten promises built into the software</h2><p>These are part of how Storywell works, so they hold no matter who is running it.</p></div>
-<ol>${PROMISES.map(([name, line]) => `<li><h3>${esc(name)}</h3><p>${esc(line)}</p></li>`).join('')}</ol>
-</section>`;
-
-	const features = `<section class="inside" id="features" aria-labelledby="h-features">
-<h2 id="h-features">What is in it, and how it is built</h2>
-<div class="three">${FEATURES.map(([heading, items]) => `<div><h3>${esc(heading)}</h3><ul>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>`).join('')}</div>
-<p class="not-yet"><b>Not built yet:</b> street maps under the drawn ones, reading handwriting, screens in languages other than English, and email alerts.</p>
-</section>`;
-
-	const get = `<section class="get" id="get" aria-labelledby="h-get">
-<h2 id="h-get">How to get it</h2>
-<dl><div><dt>Storywell</dt><dd>Free</dd></div><div><dt>Hosting, paid to Cloudflare</dt><dd>About $5 a month</dd></div></dl>
-<div class="words">
-<p>Your organization runs its own copy, in its own account at Cloudflare, a web hosting company. You control that account, and you can download everything at any time.</p>
-<ol>${STEPS.map((step) => `<li>${esc(step)}</li>`).join('')}</ol>
-${
-	OPEN
-		? `<p class="go"><a href="${esc(DEPLOY_URL)}">Deploy to Cloudflare</a><a href="${SOURCE_URL}">Read the source code</a><a href="${DEMO_URL}">See a sample archive</a></p>`
-		: `<p>The source code is not public yet, so that button is not here yet either.</p><p class="go"><a href="${DEMO_URL}">See a sample archive</a></p>`
-}
-</div>
-</section>`;
-
-	return layout({
-		title: 'Storywell: build an online archive of the history you look after',
-		description:
-			'Storywell is free software for museums, community groups, families and artists. It keeps photographs, documents, recordings and places in one archive, and you decide what the public can see.',
-		body: [title, who, bring, listen, look, alone, exhibits, places, last, promises, features, get].join('\n\n'),
-		script: true
-	});
-}
-
 const pages = {
-	'index.html': home(),
+	'index.html': layout({
+		title: 'Storywell: build an online archive of your history',
+		description: 'Free software for museums, community groups, families and artists. Keep photographs, papers and recordings together, decide who can see them, and show exhibits on your own website.',
+		body: home(),
+		script: true
+	}),
 	'404.html': layout({
 		title: 'Not found: Storywell',
 		description: 'This page does not exist.',
-		body: `<section class="title"><h1>There is nothing at this address.</h1><p class="go"><a href="/">Go to the Storywell home page</a></p></section>`
+		body: `<section class="part hero lost"><div class="in"><div class="words"><h1>There is nothing at this address.</h1>${go(['/', 'Go to the first page'])}</div></div></section>`
 	})
 };
 
 rmSync(OUT, { recursive: true, force: true });
-for (const dir of ['fonts', 'records', 'assets']) mkdirSync(join(OUT, dir), { recursive: true });
+for (const dir of ['fonts', 'pictures', 'assets']) mkdirSync(join(OUT, dir), { recursive: true });
 for (const [name, content] of Object.entries(pages)) writeFileSync(join(OUT, name), content);
-writeFileSync(join(OUT, 'list-of-works.csv'), `\ufeff${csv}`);
-copyFileSync(join(HERE, 'site.css'), join(OUT, 'site.css'));
-copyFileSync(join(HERE, '..', 'static', 'favicon.svg'), join(OUT, 'favicon.svg'));
-copyFileSync(join(SAMPLES, 'audio', 'fisk-swing-low-1909.mp3'), join(OUT, 'records', 'fisk-swing-low-1909.mp3'));
-for (const name of readdirSync(join(HERE, 'fonts'))) copyFileSync(join(HERE, 'fonts', name), join(OUT, 'fonts', name));
-for (const { asset } of Object.values(SCREENS)) copyFileSync(join(HERE, 'assets', asset), join(OUT, 'assets', asset));
-for (const [name, widths] of copies) {
-	for (const width of widths) await sharp(join(SAMPLES, 'web', `${name}.jpg`)).resize({ width }).webp({ quality: 78, effort: 5 }).toFile(join(OUT, 'records', `${name}-${width}.webp`));
-}
+writeFileSync(join(OUT, 'favicon.svg'), ICON);
+for (const file of ['site.css', 'line.js']) copyFileSync(join(HERE, file), join(OUT, file));
+copyFileSync(join(SAMPLES, 'audio', 'fisk-swing-low-1909.mp3'), join(OUT, 'pictures', 'fisk-swing-low-1909.mp3'));
+for (const dir of ['fonts', 'assets']) for (const name of readdirSync(join(HERE, dir))) copyFileSync(join(HERE, dir, name), join(OUT, dir, name));
+await Promise.all(
+	[...copies].map(([file, { name, width, crop }]) => {
+		const image = sharp(join(SAMPLES, 'web', `${name}.jpg`));
+		if (crop) image.extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[3] });
+		return image.resize({ width }).webp({ quality: 80, effort: 5 }).toFile(join(OUT, 'pictures', file));
+	})
+);
 
-const from = new URL(EMBED_SCRIPT_URL).origin;
 writeFileSync(
 	join(OUT, '_headers'),
 	`/*
-  Content-Security-Policy: default-src 'none'; script-src ${from}; connect-src ${from}; style-src 'self' 'unsafe-inline' ${from}; img-src 'self' ${from}; media-src 'self' ${from}; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), browsing-topics=()
 ${OPEN ? '' : '  X-Robots-Tag: noindex, nofollow\n'}
 /fonts/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 `
 );
 writeFileSync(join(OUT, 'robots.txt'), OPEN ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n');
