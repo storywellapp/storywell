@@ -7,6 +7,15 @@ import { anonymous, ORIGIN } from '../support/client.mjs';
 import { FAMILIES, HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
 import { jpeg, webp, withPlace } from '../support/photos.mjs';
 
+// The database commands between requests are slow on a busy machine, and the
+// server may close an idle connection meanwhile. Those requests are sent again.
+const plainFetch = globalThis.fetch;
+globalThis.fetch = (...request) =>
+	plainFetch(...request).catch((error) => {
+		if (!['ECONNRESET', 'UND_ERR_SOCKET', 'EPIPE'].includes(error.cause?.code)) throw error;
+		return plainFetch(...request);
+	});
+
 const visitor = anonymous();
 const ada = await steward('Ada Scans');
 const ben = await steward('Ben Scans');
@@ -237,7 +246,9 @@ test('describing a picture: the description is used, and stays with the picture'
 	assert.equal((await ada.form(`/desk/items/${item.id}?/save`, fields)).type, 'success');
 	await publish(item.id);
 	assert.match((await visitor.text(`/i/${item.accession}`)).body, /alt="Two women SENTINELALT on a porch"/);
-	await publish(item.id, { record_access: 'public', file_access: 'stewards' });
+	// Closing the picture takes effect at once, without a second steward.
+	await ada.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'stewards' });
+	assert.equal(status(item.id), 'published');
 	for (const path of [`/i/${item.accession}`, `/i/${item.accession}/__data.json`]) {
 		const { body } = await visitor.text(path);
 		assert.match(body, /Porch/);

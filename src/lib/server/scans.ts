@@ -284,6 +284,9 @@ export async function saveWords(db: D1Database, viewer: Viewer, item: ItemRow, f
 		.map(({ page, body }) => ({ page: Math.min(100000, Math.max(1, Math.floor(Number(page)) || 1)), body: String(body ?? '').trim().slice(0, 50000) }))
 		.filter(({ page }) => !kept.has(page));
 
+	// A steward's own correction does not undo a check. Anyone else's asks for a new one.
+	const asksForNewCheck = pages.length > 0 && (machine || !isSteward(viewer, item.collection_id));
+
 	const statements = pages.flatMap(({ page, body }) => [
 		stmt(db, 'DELETE FROM passage WHERE file_id = ? AND page = ?', [fileId, page]),
 		...(body
@@ -294,9 +297,10 @@ export async function saveWords(db: D1Database, viewer: Viewer, item: ItemRow, f
 		stmt(
 			db,
 			`UPDATE file SET
-				text_source = CASE WHEN EXISTS (SELECT 1 FROM passage WHERE passage.file_id = file.id AND passage.source = 'machine') THEN 'machine' ELSE ? END,
+				text_source = CASE WHEN EXISTS (SELECT 1 FROM passage WHERE passage.file_id = file.id AND passage.source = 'machine') THEN 'machine'
+					WHEN EXISTS (SELECT 1 FROM passage WHERE passage.file_id = file.id AND passage.source = 'typed') THEN 'typed' ELSE ? END,
 				text_state = CASE
-					WHEN ? = 1 THEN 'extracted'
+					WHEN ? = 1 AND text_state != 'transcribed' THEN 'extracted'
 					WHEN text_state = 'needs_ocr' AND (SELECT COUNT(DISTINCT page) FROM passage WHERE passage.file_id = file.id) < COALESCE(pages, 1) THEN 'needs_ocr'
 					WHEN ? = 'typed' THEN 'transcribed'
 					WHEN text_state = 'needs_ocr' THEN 'extracted'
@@ -308,9 +312,8 @@ export async function saveWords(db: D1Database, viewer: Viewer, item: ItemRow, f
 				input.source,
 				machine && input.finished ? 1 : 0,
 				input.source,
-				// A steward's own correction does not undo a check. Anyone else's asks for a new one.
-				machine || !isSteward(viewer, item.collection_id) ? 1 : 0,
-				machine || !isSteward(viewer, item.collection_id) ? 1 : 0,
+				asksForNewCheck ? 1 : 0,
+				asksForNewCheck ? 1 : 0,
 				fileId
 			]
 		)
@@ -318,7 +321,7 @@ export async function saveWords(db: D1Database, viewer: Viewer, item: ItemRow, f
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
 	if (pages.length) await reindexItem(db, item.id);
 
-	const movedToReview = pages.some((page) => page.body) || !machine ? await sendBackForReview(db, item, viewer) : false;
+	const movedToReview = pages.some((page) => page.body) || (pages.length && !machine) ? await sendBackForReview(db, item, viewer) : false;
 	const action = machine ? 'item.words_read' : 'item.transcribed';
 	const detail = { accession: item.accession, page: pages[0]?.page ?? 1, ...(pages.length > 1 ? { pages: pages.length } : {}) };
 	// Saving as you type would fill the history with the same line.
