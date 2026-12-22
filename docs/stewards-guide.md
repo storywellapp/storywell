@@ -253,7 +253,7 @@ No other website can show your collection until you allow it.
 3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**.
 4. Press **Copy the lines** and paste them into your page. The Desk says where they go in WordPress, Squarespace, Wix, Shopify and Google Sites.
 
-Other websites only get what any visitor can see. Drafts, private lines and anything kept to a circle are never sent. To show a single item or a place, or if something does not appear, read [Showing your archive on your website](https://github.com/storywell-archive/storywell/blob/main/docs/embedding.md).
+Other websites only get what any visitor can see. Drafts, private lines and anything kept to a circle are never sent. To show a single item or a place, or if something does not appear, read [Showing your archive on your website](https://github.com/storywellapp/storywell/blob/main/docs/embedding.md).
 
 ### Museums and libraries
 

@@ -9,10 +9,10 @@ It always shows what is in the archive now. Change a caption in the archive and 
 A steward of the collection does this once.
 
 1. In the Desk, open **Settings** and find **Showing this on other websites**.
-2. Choose **Only the websites listed here** and write your website's address, such as `apexmuseum.org`.
+2. Choose **Only the websites listed here** and write your website's address, such as `yourmuseum.org`.
 3. Save. The change is written in the collection's history.
 
-`apexmuseum.org` also covers `www.apexmuseum.org`. Any other address, such as `visit.apexmuseum.org`, goes on a line of its own. This is because on many services each such address belongs to someone different.
+`yourmuseum.org` also covers `www.yourmuseum.org`. Any other address, such as `visit.yourmuseum.org`, goes on a line of its own. This is because on many services each such address belongs to someone different.
 
 Until a website is on the list, nothing from the archive appears there.
 
@@ -85,7 +85,7 @@ Visitors see a plain link when something is wrong. The reason is written for you
 ## What is sent about your visitors
 
 - Your page asks the archive for the exhibit, its pictures and its recordings. As with any website, the archive's host receives the visitor's network address in order to answer.
-- The archive is told which website is asking, such as `https://apexmuseum.org`. It is not told which page.
+- The archive is told which website is asking, such as `https://yourmuseum.org`. It is not told which page.
 - No cookie is set or read, and nothing is stored in the browser beyond the ordinary copies browsers keep of pictures.
 - There are no analytics, no fonts from elsewhere, and no requests to anyone but the archive. Storywell keeps no log of requests unless whoever runs the archive turns that on.
 - Someone signed in to the archive sees the same thing on your website as everyone else.
@@ -156,7 +156,7 @@ GET https://archive.example.org/embed/v1/show?format=json&path=/c/our-town/exhib
 
 The answer has the exhibit's title, summary, credits and blocks in order, with a full address for every item, picture, recording and caption file. The fields are described in [`src/lib/exhibit/types.ts`](../src/lib/exhibit/types.ts).
 
-- The website has to be on the collection's list, which is checked from the `Origin` header a browser sends. From a server, send that header yourself: `Origin: https://apexmuseum.org`.
+- The website has to be on the collection's list, which is checked from the `Origin` header a browser sends. From a server, send that header yourself: `Origin: https://yourmuseum.org`.
 - Pictures and recordings are checked the same way, so they need `crossorigin="anonymous"`: `<img src="…" crossorigin="anonymous" alt="…">`.
 - Show each item's `credit`, and its `content_note` before the picture.
 - Please ask again on each visit, or often. An `ETag` makes that cheap. If you keep copies, something that was withdrawn stays on your page, and removing it becomes your responsibility.

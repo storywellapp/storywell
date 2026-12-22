@@ -6,9 +6,9 @@ import { addressFor, forElsewhere } from '../src/lib/server/embed-html.ts';
 import { cleanSite, embedSnippet, frameAddress, frameAncestors, parseSites, readEmbedSites, siteAllowed } from '../src/lib/shared/embed.ts';
 
 test('a pasted address becomes the host it names', () => {
-	assert.equal(cleanSite('https://www.ApexMuseum.org/visit?x=1'), 'apexmuseum.org');
-	assert.equal(cleanSite('apexmuseum.org'), 'apexmuseum.org');
-	assert.equal(cleanSite('visit.apexmuseum.org.'), 'visit.apexmuseum.org');
+	assert.equal(cleanSite('https://www.ApexMuseum.org/visit?x=1'), 'yourmuseum.org');
+	assert.equal(cleanSite('yourmuseum.org'), 'yourmuseum.org');
+	assert.equal(cleanSite('visit.yourmuseum.org.'), 'visit.yourmuseum.org');
 	assert.equal(cleanSite('http://localhost:8080/'), 'localhost:8080');
 	assert.equal(cleanSite('localhost'), 'localhost');
 	assert.equal(cleanSite('müseum.example'), 'xn--mseum-kva.example');
@@ -18,35 +18,35 @@ test('a pasted address becomes the host it names', () => {
 });
 
 test('the list is read as people type it, and a bad line is named', () => {
-	assert.deepEqual(parseSites(' apexmuseum.org\nhttps://www.apexmuseum.org/\n\nhammondshouse.org, b.example '), { sites: ['apexmuseum.org', 'hammondshouse.org', 'b.example'] });
-	assert.match((parseSites('apexmuseum.org\nour website') as { problem: string }).problem, /“our” is not a website address/);
+	assert.deepEqual(parseSites(' yourmuseum.org\nhttps://www.yourmuseum.org/\n\nhammondshouse.org, b.example '), { sites: ['yourmuseum.org', 'hammondshouse.org', 'b.example'] });
+	assert.match((parseSites('yourmuseum.org\nour website') as { problem: string }).problem, /“our” is not a website address/);
 	assert.ok('problem' in parseSites(Array.from({ length: 51 }, (_, i) => `a${i}.example`).join('\n')));
 	assert.deepEqual(readEmbedSites('not json'), []);
 	assert.deepEqual(readEmbedSites('{"a":1}'), []);
 });
 
 test('only the listed website may ask', () => {
-	const sites = ['apexmuseum.org'];
-	for (const yes of ['https://apexmuseum.org', 'https://www.apexmuseum.org', 'http://apexmuseum.org']) assert.ok(siteAllowed(sites, yes), yes);
+	const sites = ['yourmuseum.org'];
+	for (const yes of ['https://yourmuseum.org', 'https://www.yourmuseum.org', 'http://yourmuseum.org']) assert.ok(siteAllowed(sites, yes), yes);
 	for (const no of [
 		'https://evil.example',
-		'https://apexmuseum.org.evil.example',
-		'https://evilapexmuseum.org',
-		'https://visit.apexmuseum.org',
-		'https://www.www.apexmuseum.org',
-		'https://apexmuseum.org:8443',
-		'https://apexmuseum.org/',
-		'https://evil.example/apexmuseum.org',
+		'https://yourmuseum.org.evil.example',
+		'https://evilyourmuseum.org',
+		'https://visit.yourmuseum.org',
+		'https://www.www.yourmuseum.org',
+		'https://yourmuseum.org:8443',
+		'https://yourmuseum.org/',
+		'https://evil.example/yourmuseum.org',
 		'null',
 		'',
 		null,
 		undefined,
 		'file://',
-		'ftp://apexmuseum.org'
+		'ftp://yourmuseum.org'
 	]) {
 		assert.ok(!siteAllowed(sites, no), String(no));
 	}
-	assert.ok(!siteAllowed([], 'https://apexmuseum.org'));
+	assert.ok(!siteAllowed([], 'https://yourmuseum.org'));
 	assert.ok(siteAllowed(['a.example:8443'], 'https://a.example:8443'));
 	assert.ok(!siteAllowed(['a.example:8443'], 'https://a.example'));
 });

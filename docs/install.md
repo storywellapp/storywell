@@ -20,7 +20,7 @@ If you run a museum, a community group or a project, read [Setting up Storywell 
 You need [Node.js](https://nodejs.org/) 22.18 or newer, and R2 turned on as in step 2 above.
 
 ```bash
-git clone https://github.com/storywell-archive/storywell
+git clone https://github.com/storywellapp/storywell
 cd storywell
 npm install
 npm run setup
@@ -109,7 +109,7 @@ concurrency: storywell-update
 jobs:
   update:
     # Does nothing in Storywell's own repository.
-    if: github.repository != 'storywell-archive/storywell' && github.repository != 'erikkwilder/storywell'
+    if: github.repository != 'storywellapp/storywell'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

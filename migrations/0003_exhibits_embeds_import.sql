@@ -4,7 +4,7 @@
 -- What a collection is mainly for. It sets the starting advice, not what is possible.
 ALTER TABLE collection ADD COLUMN kind TEXT NOT NULL DEFAULT 'community';
 -- Websites that may show this collection's public material, as a JSON list of
--- hosts such as ["apexmuseum.org"]. ["*"] means any website. Empty means none.
+-- hosts such as ["yourmuseum.org"]. ["*"] means any website. Empty means none.
 ALTER TABLE collection ADD COLUMN embed_sites TEXT NOT NULL DEFAULT '[]';
 -- Drafting transcripts with speech recognition. Off until a steward turns it on.
 ALTER TABLE collection ADD COLUMN machine_transcripts INTEGER NOT NULL DEFAULT 0;

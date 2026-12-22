@@ -62,7 +62,7 @@ before(async () => {
 	write(at('upstream'), {
 		'package.json': { name: 'storywell', private: true, version: '0.2.0', scripts: { build: 'vite build' } },
 		'wrangler.jsonc': `// Settings\n${JSON.stringify(config())}`,
-		'src/lib/shared/product.ts': `export const SOURCE_URL = 'https://github.com/storywell-archive/storywell';\n`,
+		'src/lib/shared/product.ts': `export const SOURCE_URL = 'https://github.com/storywellapp/storywell';\n`,
 		'CHANGELOG.md': '# Changes\n\n## 0.2.0\n\n- Old news.\n',
 		'.github/workflows/ci.yml': 'name: CI\n',
 		'app.txt': lines(),
@@ -94,8 +94,8 @@ before(async () => {
 	rmSync(at('copy', '.github'), { recursive: true });
 	git(at('copy'), 'init', '-qb', 'main');
 	write(at('copy'), {
-		'package.json': { name: 'apex-archive', private: true, version: '0.2.0', scripts: { build: 'vite build' } },
-		'wrangler.jsonc': { ...config(), name: 'apex-archive', d1_databases: [{ binding: 'DB', migrations_dir: 'migrations', database_name: 'apex', database_id: 'abc-123' }] }
+		'package.json': { name: 'museum-archive', private: true, version: '0.2.0', scripts: { build: 'vite build' } },
+		'wrangler.jsonc': { ...config(), name: 'museum-archive', d1_databases: [{ binding: 'DB', migrations_dir: 'migrations', database_name: 'museum', database_id: 'abc-123' }] }
 	});
 	commit(at('copy'), 'source repo import');
 	write(at('copy'), {
@@ -124,7 +124,7 @@ function runAction(env = {}) {
 		execFile(process.execPath, ['scripts/update.mjs'], {
 			cwd: at(dir),
 			env: {
-				...process.env, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'apex/apex-archive', GITHUB_REF_NAME: 'main', GITHUB_EVENT_NAME: 'schedule',
+				...process.env, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'museum/museum-archive', GITHUB_REF_NAME: 'main', GITHUB_EVENT_NAME: 'schedule',
 				GITHUB_API_URL: api, GITHUB_STEP_SUMMARY: summary, GH_TOKEN: 'none', STORYWELL_SOURCE: `file://${at('upstream')}`, ...env
 			}
 		}, (error, stdout, stderr) => resolve({ code: error?.code ?? 0, stdout, stderr, summary: readFileSync(summary, 'utf8') }));
@@ -153,7 +153,7 @@ test('the install guide shows the same workflow file that is in the repository',
 });
 
 test('Storywell’s own repository is left alone', async () => {
-	const run = await runAction({ STORYWELL_SOURCE: '', GITHUB_REPOSITORY: 'storywell-archive/storywell' });
+	const run = await runAction({ STORYWELL_SOURCE: '', GITHUB_REPOSITORY: 'storywellapp/storywell' });
 	assert.equal(run.code, 0, run.stderr);
 	assert.match(run.stdout, /nothing to update from/);
 	assert.equal(pulls.length, 0);
@@ -193,10 +193,10 @@ test('a new release becomes one pull request, with the museum’s own settings k
 	assert.equal(git(at('origin.git'), 'rev-parse', 'storywell-update-0.3.0^'), main, 'one commit on top of their own');
 	assert.deepEqual(JSON.parse(show('wrangler.jsonc')), {
 		...config({ compatibility_date: '2026-12-01', keep_vars: true, ratelimits: [{ name: 'RL', namespace_id: '1001' }] }),
-		name: 'apex-archive',
-		d1_databases: [{ binding: 'DB', migrations_dir: 'migrations', database_name: 'apex', database_id: 'abc-123' }]
+		name: 'museum-archive',
+		d1_databases: [{ binding: 'DB', migrations_dir: 'migrations', database_name: 'museum', database_id: 'abc-123' }]
 	});
-	assert.deepEqual(JSON.parse(show('package.json')), { name: 'apex-archive', private: true, version: '0.3.0', scripts: { build: 'vite build', extra: 'x' } });
+	assert.deepEqual(JSON.parse(show('package.json')), { name: 'museum-archive', private: true, version: '0.3.0', scripts: { build: 'vite build', extra: 'x' } });
 	assert.equal(show('app.txt'), lines({ 1: 'our own line', 10: 'new ten' }).trim(), 'both changes, and nothing unreleased');
 	assert.equal(show('theme.txt'), lines({ 5: 'new five' }).trim());
 	assert.equal(show('ours.txt'), 'ours');

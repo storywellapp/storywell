@@ -391,10 +391,10 @@ test('look: a museum shows its own logo and a way back to its website', async ()
 	assert.equal(svg.type, 'failure', 'a drawing is refused, whatever it is called');
 	assert.equal((await look(owner, { home_url: 'javascript:alert(1)' })).type, 'failure');
 
-	const saved = await look(owner, { home_url: 'www.apexmuseum.example', front: 'wall', logo_width: '120', logo_height: '40' }, { bytes: PNG, name: 'logo.png', type: 'image/png' });
+	const saved = await look(owner, { home_url: 'www.yourmuseum.example', front: 'wall', logo_width: '120', logo_height: '40' }, { bytes: PNG, name: 'logo.png', type: 'image/png' });
 	assert.equal(saved.type, 'success', JSON.stringify(saved));
 	const { body } = await visitor.text('/');
-	assert.match(body, /href="https:\/\/www\.apexmuseum\.example\/"[^>]*>apexmuseum\.example</);
+	assert.match(body, /href="https:\/\/www\.yourmuseum\.example\/"[^>]*>yourmuseum\.example</);
 	const address = body.match(/\/logo\/[0-9a-f]{64}/)[0];
 	const picture = await fetch(ORIGIN + address);
 	assert.equal(picture.status, 200);
@@ -405,7 +405,7 @@ test('look: a museum shows its own logo and a way back to its website', async ()
 
 	await look(owner, { home_url: '', front: 'wall', remove_logo: 'on' });
 	assert.equal((await fetch(ORIGIN + address)).status, 404);
-	assert.doesNotMatch((await visitor.text('/')).body, /\/logo\/|apexmuseum/);
+	assert.doesNotMatch((await visitor.text('/')).body, /\/logo\/|yourmuseum/);
 });
 
 test('look: the home page opens with the wall, the list, or an exhibit anyone may see', async () => {
