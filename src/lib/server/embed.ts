@@ -13,6 +13,7 @@ import { toVtt } from '../shared/transcript.ts';
 import { ANONYMOUS, canSeeEntity, canSeeRecord, loadItemCircles } from './access.ts';
 import { record } from './audit.ts';
 import { readFeatures, type CollectionRow } from './collections.ts';
+import { shownCue } from './cues.ts';
 import { all, one, placeholders, randomToken, run, sha256Hex } from './db.ts';
 import { addressFor, forElsewhere } from './embed-html.ts';
 import { exhibitItems, showExhibit } from './exhibits.ts';
@@ -294,7 +295,7 @@ export async function publicFile(env: Env, request: Request, fileId: string, nam
 		if (!(await chooseFile(env.DB, ANONYMOUS, fileId, { original: false }))) return null;
 		const cues = await all<{ start_ms: number; end_ms: number; speaker: string; body: string }>(
 			env.DB,
-			'SELECT start_ms, end_ms, speaker, body FROM cue WHERE file_id = ? AND restricted = 0 ORDER BY start_ms',
+			`SELECT start_ms, end_ms, speaker, body FROM cue WHERE file_id = ? AND ${shownCue()} ORDER BY start_ms`,
 			[fileId]
 		);
 		return revalidated(request, toVtt(cues), new Headers({ 'Content-Type': 'text/vtt; charset=utf-8' }));

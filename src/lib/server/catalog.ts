@@ -64,7 +64,7 @@ export const xml = (value: string) =>
 		.replaceAll('>', '&gt;')
 		.replaceAll('"', '&quot;');
 
-const csvCell = (value: string) => {
+export const csvCell = (value: string) => {
 	// A leading =, + , - or @ runs as a formula when a spreadsheet opens the file.
 	const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 	return `"${safe.replaceAll('"', '""')}"`;

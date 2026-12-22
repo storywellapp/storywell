@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { ANONYMOUS, canSeeEntity, recordClause, type EntityAccess } from './access.ts';
 import { all, one } from './db.ts';
+import { shownCue } from './interviews.ts';
 import type { ItemRow } from './items.ts';
 import { pictureSize, recordingLength, type Length, type Size } from './measure.ts';
 import { publicFields } from './fields.ts';
@@ -248,7 +249,7 @@ export async function itemManifest(env: Env, accession: string, place: Place): P
 		publicFiles(db, [item.id]).then((found) => Promise.all((found.get(item.id) ?? []).map((file) => measure(env, file)))),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
 		publicFields(db, item.id),
-		all<{ file_id: string }>(db, 'SELECT DISTINCT file_id FROM cue WHERE item_id = ? AND restricted = 0', [item.id])
+		all<{ file_id: string }>(db, `SELECT DISTINCT file_id FROM cue WHERE item_id = ? AND ${shownCue()}`, [item.id])
 	]);
 	const manifest = buildManifest(
 		{
