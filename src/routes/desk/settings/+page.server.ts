@@ -7,6 +7,7 @@ import { all, newId, one, run, sha256Hex } from '#lib/server/db.ts';
 import { showElsewhere } from '#lib/server/embed.ts';
 import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
 import { saveSetting, validAccent } from '#lib/server/site.ts';
+import { knownTimeZone } from '#lib/shared/dates.ts';
 import { fieldActions } from '#lib/server/field-actions.ts';
 import { fieldsForSettings } from '#lib/server/fields.ts';
 import { frontExhibits, saveLook } from '#lib/server/look.ts';
@@ -49,7 +50,8 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		agreement,
 		orphans,
 		fields: collection ? await fieldsForSettings(locals.db, locals.viewer, collection.id) : [],
-		frontExhibits: locals.viewer.isOwner ? await frontExhibits(locals.db) : []
+		frontExhibits: locals.viewer.isOwner ? await frontExhibits(locals.db) : [],
+		timeZones: locals.viewer.isOwner ? [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone'), locals.site.timeZone])].filter(Boolean).map((name) => [name, name.replaceAll('_', ' ')]) : []
 	};
 };
 
@@ -207,6 +209,8 @@ export const actions: Actions = {
 		await saveSetting(db, 'ai_crawlers', form.get('ai_crawlers') === 'on' ? '1' : '0');
 		const accent = validAccent(text(form, 'accent', 7));
 		if (accent) await saveSetting(db, 'accent', accent);
+		const timeZone = knownTimeZone(text(form, 'time_zone', 60));
+		if (timeZone) await saveSetting(db, 'time_zone', timeZone);
 		await record(db, { actor: viewer, action: 'archive.settings_changed' });
 		return { saved: true };
 	},

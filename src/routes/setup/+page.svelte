@@ -39,7 +39,9 @@
 				collection,
 				kind,
 				review,
-				forOthers
+				forOthers,
+				// So that dates in the Desk are the dates where you are.
+				timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 			});
 			invitation = result.invitation ?? '';
 			recoveryCode = result.recoveryCode;
@@ -86,7 +88,7 @@
 			<div class="field">
 				<label for="key">Setup key</label>
 				<input id="key" type="password" bind:value={key} required autocomplete="off" />
-				<span class="hint">The one you chose when you installed Storywell.</span>
+				<span class="hint">The one you chose, or were given, when Storywell was installed.</span>
 			</div>
 			<div class="field">
 				<label for="name">Your name</label>

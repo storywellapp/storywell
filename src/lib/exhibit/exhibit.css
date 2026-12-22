@@ -10,6 +10,8 @@
  *
  *   --sw-font           the reading face
  *   --sw-heading-font   titles and quotations
+ *   --sw-title-size     the exhibit's title grows no larger than this
+ *   --sw-heading-weight how heavy titles are
  *   --sw-label-font     wall labels, buttons and times
  *   --sw-size           the size of the reading text
  *   --sw-ink            text
@@ -91,6 +93,7 @@
 	--_rule: var(--sw-rule, color-mix(in srgb, var(--_ink) 22%, transparent));
 	--_soft: color-mix(in srgb, var(--_ink) 80%, transparent);
 	--_wash: color-mix(in srgb, var(--_ink) 6%, transparent);
+	--_most: var(--sw-title-size, 100rem);
 	--_measure: var(--sw-measure, 36em);
 	--_gap: var(--sw-gap, clamp(3em, 8.5cqi, 6.5em));
 	/* The exhibit may be wider than it wants to be. Pictures that fill the width still reach the edges. */
@@ -170,6 +173,9 @@
 .sw-slip-title {
 	font-family: var(--sw-heading-font, var(--_font));
 }
+.sw-exhibit :is(.sw-title, .sw-room-title) {
+	font-weight: var(--sw-heading-weight, 400);
+}
 
 .sw-opening {
 	padding: clamp(1.75em, 5cqi, 4em) var(--_edge) 0;
@@ -177,7 +183,7 @@
 	gap: clamp(1.5em, 3.5cqi, 2.75em) var(--_between);
 }
 .sw-exhibit .sw-title {
-	font-size: clamp(2.2em, 8cqi, 5.4em);
+	font-size: min(clamp(2.2em, 8cqi, 5.4em), max(1.5em, var(--_most)));
 	line-height: 0.98;
 	letter-spacing: -0.022em;
 	text-wrap: balance;
@@ -190,7 +196,7 @@
 	color: var(--_soft);
 }
 .sw-exhibit .sw-summary {
-	font-size: clamp(1.2em, 2.1cqi, 1.5em);
+	font-size: min(clamp(1.2em, 2.1cqi, 1.5em), max(1.1em, 0.6 * var(--_most)));
 	line-height: 1.34;
 	text-wrap: pretty;
 }
@@ -224,7 +230,7 @@
 .sw-exhibit .sw-room-title {
 	border-top: 1px solid var(--_ink);
 	padding-top: 0.3em;
-	font-size: clamp(1.75em, 5.2cqi, 3.5em);
+	font-size: min(clamp(1.75em, 5.2cqi, 3.5em), max(1.3em, 0.78 * var(--_most)));
 	line-height: 1.04;
 	letter-spacing: -0.016em;
 	text-wrap: balance;
@@ -302,7 +308,7 @@
 	text-wrap: balance;
 }
 .sw-text-large .sw-words {
-	font-size: clamp(1.2em, 2.7cqi, 1.75em);
+	font-size: min(clamp(1.2em, 2.7cqi, 1.75em), max(1.1em, 0.66 * var(--_most)));
 	line-height: 1.34;
 	letter-spacing: -0.006em;
 	--_measure: 31em;

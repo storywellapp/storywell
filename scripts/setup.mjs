@@ -87,6 +87,16 @@ const current = settings.match(/"name":\s*"([^"]+)"/)[1];
 const name = flag('name') ?? (await ask('Name for your archive’s web address', current));
 if (!/^[a-z0-9][a-z0-9-]{0,60}$/.test(name)) stop('Use lowercase letters, numbers and hyphens.');
 
+// Publishing under a name that is taken would replace whatever is there, which
+// could be somebody's website. A second run of this command is fine.
+const ours = current === name && settings.includes(`"account_id": "${account.id}"`);
+if (!ours && run(['wrangler', 'deployments', 'list', '--name', name]).status === 0) {
+	stop(`This Cloudflare account already has something called “${name}”, and setting up
+here would replace it. Nothing was changed. Run this again and choose another
+name. If it is your archive and you want a newer version, use the folder you
+set it up from.`);
+}
+
 // Remember both, so that later updates and the recover command find this archive.
 settings = settings.replace(/"name":\s*"[^"]+"/, `"name": "${name}"`);
 if (!settings.includes('"account_id"')) settings = settings.replace(/("name":[^\n]*\n)/, `$1\t"account_id": "${account.id}",\n`);

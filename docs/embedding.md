@@ -140,6 +140,7 @@ storywell-embed {
 | --- | --- |
 | `--sw-font`, `--sw-heading-font`, `--sw-label-font` | Typefaces |
 | `--sw-size` | Size of the reading text |
+| `--sw-title-size`, `--sw-heading-weight` | Largest size of the exhibit's title, and how heavy titles are |
 | `--sw-ink`, `--sw-ground`, `--sw-accent`, `--sw-rule` | Text, background, marks, hairlines |
 | `--sw-measure`, `--sw-width`, `--sw-gap`, `--sw-gutter` | Line length, widest size, space between things, space at the edges |
 | `--sw-top` | Height of a header that stays at the top of your page |

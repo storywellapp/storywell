@@ -54,11 +54,12 @@
 		}
 		return `?${query}`;
 	}
-	async function pickAll() {
+	/** Chooses everything listed, or, given some ids, reads those items again as they are now. */
+	async function pickAll(only?: Set<string>) {
 		gathering = true;
 		const here = page.url.search;
 		await goto(`${here ? `${here}&` : '?'}every=1`, { replace: true, reset: false });
-		chosen = Object.fromEntries((data.every ?? []).map((item) => [item.id, item]));
+		chosen = Object.fromEntries((data.every ?? []).filter((item) => !only || only.has(item.id)).map((item) => [item.id, item]));
 		await goto(here || '?', { replace: true, reset: false });
 		gathering = false;
 	}
@@ -100,7 +101,7 @@
 			{data.total.toLocaleString('en-US')} {data.total === 1 ? 'item' : 'items'}{#if data.pages > 1}, page {data.page} of {data.pages}{/if}
 		</p>
 		{#if data.isSteward && data.total > data.items.length && list.length < data.total}
-			<button class="link-btn all" onclick={pickAll} disabled={gathering}>{gathering ? 'Choosing' : `Choose all ${data.total.toLocaleString('en-US')}`}</button>
+			<button class="link-btn all" onclick={() => pickAll()} disabled={gathering}>{gathering ? 'Choosing' : `Choose all ${data.total.toLocaleString('en-US')}`}</button>
 		{/if}
 	</div>
 	<div class="scroll-x">
@@ -144,7 +145,7 @@
 {/if}
 
 {#if data.isSteward && data.active && list.length}
-	<GroupActions chosen={list} collectionId={data.active.id} secondReview={data.active.second_review === 1} circles={data.circles} seriesList={data.seriesList} clear={() => (chosen = {})} />
+	<GroupActions chosen={list} collectionId={data.active.id} secondReview={data.active.second_review === 1} circles={data.circles} seriesList={data.seriesList} clear={() => (chosen = {})} keep={() => pickAll(new Set(list.map((item) => item.id)))} />
 {/if}
 
 {#if data.isSteward && data.active && data.total > 0}

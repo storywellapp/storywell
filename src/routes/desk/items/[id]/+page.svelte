@@ -4,7 +4,7 @@
 	import FileCare from '#lib/components/FileCare.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
-	import { formatDay, formatMoment } from '#lib/shared/dates.ts';
+	import { formatChosenDay, formatMoment } from '#lib/shared/dates.ts';
 	import Approve from '#lib/components/Approve.svelte';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
@@ -269,7 +269,7 @@
 					</span>
 				</div>
 				{#if data.interview?.narratorListen === 'stewards'}<p class="muted small">The narrator asked that only stewards can listen.</p>{/if}
-				<p class="notice plainly">{explain}{#if item.sealed_until && item.sealed_until > Date.now()} The files are closed until {formatDay(item.sealed_until)}.{/if}</p>
+				<p class="notice plainly">{explain}{#if item.sealed_until && item.sealed_until > Date.now()} The files are closed until {formatChosenDay(item.sealed_until)}.{/if}</p>
 				<button class="btn quiet">Save who can see this</button>
 			</form>
 		</div>

@@ -23,7 +23,8 @@
 		secondReview,
 		circles,
 		seriesList,
-		clear
+		clear,
+		keep
 	}: {
 		chosen: Chosen[];
 		collectionId: string;
@@ -31,6 +32,7 @@
 		circles: { id: string; name: string }[];
 		seriesList: string[];
 		clear: () => void;
+		keep: () => void;
 	} = $props();
 
 	let dialog: HTMLDialogElement;
@@ -114,9 +116,11 @@
 		await invalidateAll();
 	}
 
-	function close() {
-		dialog.close();
-		if (result) clear();
+	/** Choosing who can see things usually comes just before sending them for review, so the group stays chosen. */
+	function finish() {
+		if (!result) return;
+		if (action === 'access' || action === 'series') keep();
+		else clear();
 	}
 </script>
 
@@ -131,7 +135,7 @@
 	</div>
 </div>
 
-<dialog bind:this={dialog} aria-labelledby="group-title" oncancel={(event) => working && event.preventDefault()} onclose={() => result && clear()}>
+<dialog bind:this={dialog} aria-labelledby="group-title" oncancel={(event) => working && event.preventDefault()} onclose={finish}>
 	<h2 id="group-title">{TITLES[action]}</h2>
 	{#if result}
 		<div role="status">
@@ -151,7 +155,7 @@
 				{#if result.skipped.length > 100}<p class="muted">And {things(result.skipped.length - 100)} more.</p>{/if}
 			{/if}
 		</div>
-		<button class="btn" onclick={close}>Close</button>
+		<button class="btn" onclick={() => dialog.close()}>Close</button>
 	{:else}
 		{#if action === 'submit'}
 			<p>Your answers are saved with every one of these items. If an answer is not true for one of them, take that one out of the group first.</p>
@@ -201,7 +205,7 @@
 		{#if working}<p aria-live="polite" class="label">{sent.toLocaleString('en-US')} of {target.toLocaleString('en-US')}</p><progress value={sent} max={target}></progress>{/if}
 		<div class="row foot">
 			<button class="btn" disabled={!ready || working} onclick={go}>{working ? 'Working' : action === 'submit' ? (secondReview ? 'Send for review' : 'Publish') : action === 'approve' ? 'Approve and publish' : action === 'return' ? 'Send back' : 'Save'}</button>
-			<button class="btn quiet" disabled={working} onclick={close}>Cancel</button>
+			<button class="btn quiet" disabled={working} onclick={() => dialog.close()}>Cancel</button>
 		</div>
 	{/if}
 </dialog>

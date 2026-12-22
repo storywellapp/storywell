@@ -39,13 +39,33 @@ export function decade(sort: number | null): string | null {
 	return `${Math.floor(sort / 100000) * 10}s`;
 }
 
+// One installation is one archive, so its time zone can be kept here for every page.
+let zone = 'UTC';
+
+/** A time zone's name, such as America/New_York, if this computer knows it. */
+export function knownTimeZone(name: unknown): string {
+	try {
+		return typeof name === 'string' && name ? new Intl.DateTimeFormat('en-US', { timeZone: name }).resolvedOptions().timeZone : '';
+	} catch {
+		return '';
+	}
+}
+
+/** The root layout calls this before anything on the page is drawn. */
+export function useTimeZone(name: string) {
+	zone = knownTimeZone(name) || 'UTC';
+}
+
+const day = (ms: number, timeZone: string) => new Date(ms).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone });
+
+/** The day something happened, where the archive is. */
 export function formatDay(ms: number): string {
-	return new Date(ms).toLocaleDateString('en-US', {
-		year: 'numeric',
-		month: 'long',
-		day: 'numeric',
-		timeZone: 'UTC'
-	});
+	return day(ms, zone);
+}
+
+/** A day that someone chose from a calendar. It is kept as midnight UTC and is the same day everywhere. */
+export function formatChosenDay(ms: number): string {
+	return day(ms, 'UTC');
 }
 
 export function formatMoment(ms: number): string {
@@ -55,7 +75,7 @@ export function formatMoment(ms: number): string {
 		day: 'numeric',
 		hour: 'numeric',
 		minute: '2-digit',
-		timeZone: 'UTC',
+		timeZone: zone,
 		timeZoneName: 'short'
 	});
 }
