@@ -433,6 +433,27 @@ async function endsLocation(read: ReadBytes, size: number, depth: number): Promi
 	return foundOnly(await insideLocation(read, Math.min(size, MOST_TEXT), depth));
 }
 
+/** A scanned object: a list of what is in it, then its points and pictures. */
+async function glbLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
+	const start = await read(0, 20);
+	const u32 = (at: number) => (start[at] | (start[at + 1] << 8) | (start[at + 2] << 16) | (start[at + 3] << 24)) >>> 0;
+	const length = u32(12);
+	if (u32(8) > size || length > 8 * 1024 * 1024) return LOCATION.unsure;
+	const text = new TextDecoder().decode(await read(20, length));
+	if (/latitude|longitude|geolocation|"gps|"(lat|lng|lon)"/i.test(text)) return LOCATION.found;
+	const { images = [], bufferViews = [] } = JSON.parse(text) as { images?: { bufferView?: number }[]; bufferViews?: { byteOffset?: number; byteLength: number }[] };
+	let answer: Location = LOCATION.none;
+	for (const image of images.slice(0, 64)) {
+		const view = bufferViews[image.bufferView ?? -1];
+		if (!view) return LOCATION.unsure;
+		const from = 28 + length + (view.byteOffset ?? 0);
+		const found = await findLocation((offset, count) => read(from + offset, Math.min(count, view.byteLength - offset)), view.byteLength, depth + 1);
+		if (found === LOCATION.found) return found;
+		answer = answer || found;
+	}
+	return answer;
+}
+
 /** For kinds that are safe unless they plainly say otherwise. */
 const foundOnly = (found: Location): Location => (found === LOCATION.found ? found : LOCATION.none);
 
@@ -463,6 +484,7 @@ export async function findLocation(source: ReadBytes, size: number, depth = 0): 
 		if (/^(ftyp|moov|mdat|wide|free|skip|pnot)$/.test(kind)) return await movieLocation(read(WINDOW), 0, size);
 		if (indexOf(head.subarray(0, 1024), '%PDF-') !== -1) return await insideLocation(read(SPAN), size, depth);
 		if (start.startsWith('PK\x03\x04') || start.startsWith('PK\x05\x06')) return await zipLocation(read(WINDOW), size, depth);
+		if (start.startsWith('glTF')) return await glbLocation(source, size, depth);
 		// Word, Excel and PowerPoint before 2007.
 		if (start.startsWith('\xd0\xcf\x11\xe0')) return foundOnly(await insideLocation(read(SPAN), size, depth));
 		if (/^RIFF[^]{4}(WAVE|AVI )/.test(start) || NOTES_AT_ENDS.some((mark) => start.startsWith(mark))) return await endsLocation(read(MOST_TEXT), size, depth);
