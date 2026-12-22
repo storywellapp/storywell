@@ -93,7 +93,7 @@
 		</div>
 	</section>
 
-	<section class="ledger">
+	<section class="ledger" id="new-collection">
 		<div class="margin label">New collection</div>
 		<div class="body fields">
 			<form method="POST" action="?/newCollection" use:enhance>
