@@ -98,6 +98,9 @@
 		padding-top: 0.75rem;
 		font-size: 0.95rem;
 	}
+	.pages button {
+		min-height: 2.75rem;
+	}
 	.pages button:disabled {
 		color: var(--ink-3);
 		text-decoration: none;
