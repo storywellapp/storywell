@@ -165,7 +165,8 @@ test('import: visitors and people without the role see nothing of it', async () 
 	const helper = await member('Cass Contributor', { roles: [{ collectionId: HARBOR, role: 'contributor' }] });
 	const family = await member('Fay Family', { circles: [FAMILIES] });
 	for (const person of [helper, family]) {
-		assert.equal((await person.text(`/desk/import/${first.importId}`)).status, 404);
+		// Someone with no role is sent from the Desk to their own account.
+		assert.equal((await person.text(`/desk/import/${first.importId}`)).status, person === family ? 303 : 404);
 		assert.equal((await person.text(`${API}?id=${first.importId}`)).status, 404);
 		assert.equal((await person.text(`/desk/import/download?c=${HARBOR}`)).status, 404);
 		for (const body of [
