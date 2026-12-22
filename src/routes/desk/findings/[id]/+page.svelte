@@ -57,7 +57,7 @@
 				<li class="spread">
 					<span>
 						<a href="/i/{source.accession}">{source.title}</a>
-						<span class="label">{source.accession}{#if source.page} · page {source.page}{/if} · {SUPPORT_LABEL[source.support]}</span>
+						<span class="label">{source.accession}{#if source.page}&#32;· page {source.page}{/if} · {SUPPORT_LABEL[source.support]}</span>
 						{#if source.quote}<br /><span class="muted">“{source.quote}”</span>{/if}
 					</span>
 					<form method="POST" action="?/removeEvidence" use:enhance><input type="hidden" name="id" value={source.id} /><button class="link-btn">Remove</button></form>
