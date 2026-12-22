@@ -101,6 +101,8 @@
 
 	onMount(() => {
 		if (startAt) time = startMs / 1000;
+		// The recording may have arrived before this page was ready to hear about it.
+		if (media && media.readyState >= 1) ready();
 		if (startAt && list) {
 			const index = lines.findLastIndex((line) => line.start_ms <= startMs);
 			const row = list.children[Math.max(0, index)] as HTMLElement | undefined;
