@@ -1,6 +1,8 @@
 import { canOpenFiles, canSeeEntity, canSeeRecord, entityClause, loadCirclesFor, type Access, type ItemCircles, type Viewer } from './access.ts';
 import type { CollectionRow } from './collections.ts';
+import { checkedCue, shownCue } from './cues.ts';
 import { all, newId, one, stmt } from './db.ts';
+import { featureOn } from './features.ts';
 import { chooseFiles } from './files.ts';
 import { lockedByNarrator, readTerms, type NarratorTerms } from './interviews.ts';
 import type { ItemRow } from './items.ts';
@@ -256,7 +258,7 @@ async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], line
 		? await all<ItemFileRow>(
 				db,
 				`SELECT file.id, file.item_id, file.role, blob.mime, file.width, file.height, rendition.file_id IS NOT NULL AS web,
-					EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 0) AS words
+					EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND ${shownCue()}) AS words
 				 FROM file JOIN blob ON blob.sha256 = file.sha256 LEFT JOIN rendition ON rendition.file_id = file.id
 				 WHERE file.item_id IN (SELECT value FROM json_each(?)) ORDER BY file.item_id, file.sort, file.created_at, file.id`,
 				[JSON.stringify([...open])]
@@ -323,7 +325,7 @@ function creditFor(row: ItemRow, own: string | undefined): string {
 	return clean.length ? `${[...new Set(clean)].join('. ')}.` : '';
 }
 
-/** Transcript lines anyone may read: never one marked private, nor one inside a stretch the narrator kept back. */
+/** Transcript lines anyone may read: never one marked private, one in a draft nobody has checked, nor one inside a stretch the narrator kept back. */
 async function openLines(db: D1Database, files: { itemId: string; fileId: string }[]): Promise<Map<string, Line[]>> {
 	const out = new Map<string, Line[]>(files.map((file) => [file.itemId, []]));
 	if (!files.length) return out;
@@ -331,7 +333,7 @@ async function openLines(db: D1Database, files: { itemId: string; fileId: string
 		all<{ item_id: string; start_ms: number; end_ms: number; speaker: string; body: string }>(
 			db,
 			`SELECT item_id, start_ms, end_ms, speaker, body FROM cue
-			 WHERE restricted = 0 AND file_id IN (SELECT value FROM json_each(?)) ORDER BY start_ms, id`,
+			 WHERE ${shownCue()} AND file_id IN (SELECT value FROM json_each(?)) ORDER BY start_ms, id`,
 			[JSON.stringify(files.map((file) => file.fileId))]
 		),
 		narratorTerms(db, files.map((file) => file.itemId))
@@ -383,7 +385,7 @@ export async function exhibitPlaces(db: D1Database, viewer: Viewer, placeIds: st
 		access: Access;
 		circle_id: string | null;
 		status: string;
-	}>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify([...new Set(placeIds)])]);
+	}>(db, `SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?)) AND ${featureOn('place', 'places')}`, [JSON.stringify([...new Set(placeIds)])]);
 	return new Map(
 		rows
 			.filter((row) => canSeeEntity(viewer, row))
@@ -394,17 +396,18 @@ export async function exhibitPlaces(db: D1Database, viewer: Viewer, placeIds: st
 const plainWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
- * Which quotes repeat something kept private: they begin at a private moment,
- * or they carry the words of a private line. A line can become private long
+ * Which quotes repeat something kept back: they begin at a private moment or in
+ * a draft transcript nobody has checked, or they carry the words of a private line. A line can become private long
  * after somebody quoted it, so this is asked every time.
  */
 async function privateQuotes(db: D1Database, quotes: { blockId: string; itemId: string; body: string; start: number | null }[]): Promise<Set<string>> {
 	if (!quotes.length) return new Set();
 	const ids = [...new Set(quotes.map((quote) => quote.itemId))];
 	const [cues, terms] = await Promise.all([
-		all<{ item_id: string; start_ms: number; end_ms: number; body: string }>(
+		all<{ item_id: string; start_ms: number; end_ms: number; body: string; restricted: number }>(
 			db,
-			'SELECT item_id, start_ms, end_ms, body FROM cue WHERE restricted = 1 AND item_id IN (SELECT value FROM json_each(?))',
+			`SELECT item_id, start_ms, end_ms, body, restricted FROM cue
+			 WHERE (restricted = 1 OR NOT ${checkedCue()}) AND item_id IN (SELECT value FROM json_each(?))`,
 			[JSON.stringify(ids)]
 		),
 		narratorTerms(db, ids)
@@ -415,7 +418,7 @@ async function privateQuotes(db: D1Database, quotes: { blockId: string; itemId: 
 		const words = plainWords(quote.body);
 		const repeats = (line: string) => line.length >= 12 && words.length >= 12 && (words.includes(line) || line.includes(words));
 		const kept = cues.some(
-			(cue) => cue.item_id === quote.itemId && ((moment && cue.start_ms < moment.end_ms && cue.end_ms > moment.start_ms) || repeats(plainWords(cue.body)))
+			(cue) => cue.item_id === quote.itemId && ((moment && cue.start_ms < moment.end_ms && cue.end_ms > moment.start_ms) || (cue.restricted === 1 && repeats(plainWords(cue.body))))
 		);
 		if (kept || (moment && lockedByNarrator(terms.get(quote.itemId) ?? {}, moment))) out.add(quote.blockId);
 	}
@@ -610,7 +613,9 @@ type PickRow = ItemRow & { picture: string | null; media_id: string | null; medi
 
 const FIRST_FILE = (types: string) => `(SELECT file.id FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
 	AND file.role = 'original' AND (${types}) ORDER BY file.sort, file.created_at, file.id LIMIT 1)`;
-const PICK_COLUMNS = `item.*, COALESCE(item.thumb_file_id, ${FIRST_FILE(SHOWN_IMAGES.map((mime) => `blob.mime = '${mime}'`).join(' OR '))}) AS picture,
+/** What stands for an item in the picker. A scanned PDF has no image file of its own, only the picture made of its first page. */
+const PICTURE = `COALESCE(item.thumb_file_id, ${FIRST_FILE(SHOWN_IMAGES.map((mime) => `blob.mime = '${mime}'`).join(' OR '))})`;
+const PICK_COLUMNS = `item.*, ${PICTURE} AS picture,
 	${FIRST_FILE("blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%'")} AS media_id,
 	(SELECT blob.mime FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id AND file.role = 'original'
 		AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%') ORDER BY file.sort, file.created_at, file.id LIMIT 1) AS media_mime,
@@ -665,7 +670,7 @@ export const PICK_PAGE = 48;
 export async function searchToPick(db: D1Database, exhibit: ExhibitRow, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
 	const words = options.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 	const record = "lower(item.accession || ' ' || item.local_id || ' ' || item.title || ' ' || item.creator || ' ' || item.date_text || ' ' || item.place || ' ' || item.series || ' ' || item.summary)";
-	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${FIRST_FILE("blob.mime LIKE 'image/%'")} IS NOT NULL` }[options.only];
+	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${PICTURE} IS NOT NULL` }[options.only];
 	const rows = await all<PickRow>(
 		db,
 		`SELECT ${PICK_COLUMNS} FROM item WHERE item.collection_id = ? AND item.status != 'withdrawn' ${kinds}

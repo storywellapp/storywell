@@ -372,6 +372,7 @@
 	.pair {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		align-items: start;
 		gap: 0 0.75rem;
 	}
 	fieldset {

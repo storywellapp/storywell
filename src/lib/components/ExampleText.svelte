@@ -28,7 +28,7 @@
 	summary {
 		display: inline-flex;
 		align-items: center;
-		min-height: 2.25rem;
+		min-height: 2.75rem;
 		cursor: pointer;
 		color: var(--ink-2);
 		text-decoration: underline;

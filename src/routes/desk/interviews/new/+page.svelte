@@ -2,11 +2,14 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import type { PageProps } from './$types';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import Recorder from '#lib/components/Recorder.svelte';
 	import { hashBlob, uploadBlob } from '#lib/client/intake.ts';
 	import { forget, recover, unfinished, type Unfinished } from '#lib/client/recorder.ts';
 	import { formatBytes, formatMoment } from '#lib/shared/dates.ts';
+
+	let { data }: PageProps = $props();
 
 	const STEPS = ['Before you record', 'Consent', 'The recording', 'Save'];
 	const TALK = [
@@ -26,6 +29,7 @@
 	let told = $state<Record<string, boolean>>({});
 	let consent = $state<'recorded' | 'signed' | 'link' | ''>('');
 	let consentNote = $state('');
+	let machine = $state<'yes' | 'no' | ''>('');
 	let consentFile = $state<File | null>(null);
 	let mode = $state<'record' | 'upload'>('record');
 	let recording = $state<{ blob: Blob; mime: string; name: string; session: string | null } | null>(null);
@@ -83,6 +87,20 @@
 		recording = { blob: file, mime: file.type, name: file.name, session: null };
 	}
 
+	/** How long it is, for the list of interviews. Not every format says. */
+	function lengthOf(blob: Blob): Promise<number | null> {
+		return new Promise((resolve) => {
+			const probe = document.createElement('audio');
+			const url = URL.createObjectURL(blob);
+			const end = (value: number | null) => (clearTimeout(timer), URL.revokeObjectURL(url), resolve(value));
+			const timer = setTimeout(() => end(null), 4000);
+			probe.preload = 'metadata';
+			probe.onloadedmetadata = () => end(Number.isFinite(probe.duration) ? Math.round(probe.duration * 1000) : null);
+			probe.onerror = () => end(null);
+			probe.src = url;
+		});
+	}
+
 	async function save() {
 		if (!recording || !page.data.active) return;
 		saving = true;
@@ -112,6 +130,8 @@
 					consent_note: consentNote,
 					consent_sha256: consentSha,
 					summary,
+					machine_transcript: data.asksMachine ? machine : '',
+					duration_ms: await lengthOf(recording.blob),
 					file: { sha256, name: recording.name }
 				})
 			});
@@ -189,6 +209,16 @@
 		{#if consent === 'signed'}
 			<div class="field"><label for="form">The signed form <span class="muted">(optional)</span></label><input id="form" type="file" accept="image/*,application/pdf" onchange={(event) => (consentFile = event.currentTarget.files?.[0] ?? null)} /></div>
 		{/if}
+		{#if data.asksMachine}
+			<fieldset class="software">
+				<legend class="field-label">A separate question to ask {narrator.trim() || 'the narrator'}</legend>
+				<blockquote>“May a computer program write down a first draft of what you said? The sound goes to Cloudflare, the company whose computers hold this archive. Cloudflare says it does not keep the sound or train AI with it. A person then corrects every line.”</blockquote>
+				<label class="check"><input type="radio" name="machine" value="yes" bind:group={machine} /> <span>They said yes</span></label>
+				<label class="check"><input type="radio" name="machine" value="no" bind:group={machine} /> <span>They said no</span></label>
+				<label class="check"><input type="radio" name="machine" value="" bind:group={machine} /> <span>I have not asked. This counts as no until they answer.</span></label>
+				<p class="muted small">Agreeing to be recorded is not a yes to this. They can change their answer on their review page.</p>
+			</fieldset>
+		{/if}
 		<div class="field"><label for="note">Anything to note about consent <span class="muted">(optional)</span></label><textarea id="note" rows="2" bind:value={consentNote}></textarea></div>
 	{:else if step === 2}
 		<h2>The recording</h2>
@@ -212,6 +242,7 @@
 		<h2>Save the interview</h2>
 		<dl class="facts">
 			<dt class="label">Narrator</dt><dd>{narrator}</dd>
+			{#if data.asksMachine}<dt class="label">Software draft</dt><dd>{machine === 'yes' ? 'They said yes' : machine === 'no' ? 'They said no' : 'Not asked, so no'}</dd>{/if}
 			{#if interviewer}<dt class="label">Interviewer</dt><dd>{interviewer}</dd>{/if}
 			<dt class="label">Recorded</dt><dd>{recordedOn}{recordedWhere ? `, ${recordedWhere}` : ''}</dd>
 			<dt class="label">Consent</dt><dd>{CONSENT[consent]}</dd>
@@ -288,6 +319,18 @@
 		margin: 0.75rem 0 1rem;
 		padding: 0;
 		border: 0;
+	}
+	.software {
+		margin: 0 0 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--rule);
+	}
+	.software blockquote {
+		margin: 0.5rem 0 0.75rem;
+		padding-left: 1rem;
+		border-left: 2px solid var(--rule-2);
+		font-family: var(--serif);
+		font-size: 1.08rem;
 	}
 	.choices {
 		display: grid;
