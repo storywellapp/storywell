@@ -13,6 +13,7 @@ import {
 import { hasRecentConfirmation, requireSteward, text } from './guards.ts';
 import { seenRevision } from './review.ts';
 import type { CollectionRow } from './collections.ts';
+import { STANDARD_FIELDS } from '../shared/standard-fields.ts';
 import { startingPoint } from '../shared/starting-points.ts';
 
 /** The form actions in Settings for an organization's own fields. Every one needs a steward of that collection. */
@@ -42,10 +43,20 @@ export const fieldActions = {
 		const db = event.locals.db;
 		const collection = await one<CollectionRow>(db, 'SELECT kind FROM collection WHERE id = ?', [id]);
 		const chosen = form.getAll('suggest').map(String);
-		const taken = (await fieldsOf(db, id)).map((field) => field.key);
+		const taken = (await fieldsOf(db, id)).flatMap((field) => [field.key, field.standard]);
 		const wanted = startingPoint(collection?.kind).fields.filter((field) => chosen.includes(field.key) && !taken.includes(field.key));
 		if (wanted.length === 0) return fail(400, { problem: 'Tick at least one field to add.', at: 'fields' });
 		return answer(await addFields(db, viewer, id, wanted));
+	},
+	standardFields: async (event: RequestEvent) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const chosen = form.getAll('standard').map(String);
+		// Each one starts as private or as open as the library says. Showing a private one later follows the usual rule.
+		const wanted = STANDARD_FIELDS.filter((field) => chosen.includes(field.key)).map(({ key, label, help, shown }) => ({ key, label, help, shown, standard: key }));
+		if (wanted.length === 0) return fail(400, { problem: 'Tick at least one field to add.', at: 'fields' });
+		return answer(await addFields(event.locals.db, viewer, id, wanted));
 	},
 	saveField: async (event: RequestEvent) => {
 		const form = await event.request.formData();

@@ -24,14 +24,19 @@ export interface FieldRow {
 	asked_at: number | null;
 	/** Goes up when the field or, while it waits for a second steward, anything written in it changes. */
 	revision: number;
+	/** Which field of the standard library it is, or empty. See shared/standard-fields.ts. */
+	standard: string;
 }
 
 export interface OwnFact {
 	key: string;
+	/** The standard field it is, which decides its name in feeds. */
+	standard?: string;
 	label: string;
 	value: string;
 }
 
+/** How many a collection may make up itself. Standard fields are extra. */
 export const MOST_FIELDS = 40;
 export const LONGEST_VALUE = 2000;
 
@@ -42,7 +47,7 @@ export const fieldsOf = (db: D1Database, collectionId: string) =>
 export const publicFields = (db: D1Database, itemId: string) =>
 	all<OwnFact>(
 		db,
-		`SELECT field.key, field.label, item_field.value FROM item_field
+		`SELECT field.key, field.standard, field.label, item_field.value FROM item_field
 		 JOIN field ON field.id = item_field.field_id JOIN item ON item.id = item_field.item_id
 		 WHERE item_field.item_id = ? AND field.shown = 1 AND field.collection_id = item.collection_id
 		 ORDER BY field.sort, field.label`,
@@ -54,7 +59,7 @@ export async function publicFieldsFor(db: D1Database, itemIds: string[]) {
 	const byItem = new Map<string, OwnFact[]>();
 	const rows = await all<OwnFact & { item_id: string }>(
 		db,
-		`SELECT item_field.item_id, field.key, field.label, item_field.value FROM item_field
+		`SELECT item_field.item_id, field.key, field.standard, field.label, item_field.value FROM item_field
 		 JOIN field ON field.id = item_field.field_id JOIN item ON item.id = item_field.item_id
 		 WHERE item_field.item_id IN (SELECT value FROM json_each(?)) AND field.shown = 1 AND field.collection_id = item.collection_id
 			AND item.status = 'published' AND item.record_access = 'public' ORDER BY field.sort, field.label`,
@@ -68,7 +73,7 @@ export async function publicFieldsFor(db: D1Database, itemIds: string[]) {
 export async function publicFieldsOf(db: D1Database, collectionId: string) {
 	const rows = await all<OwnFact & { item_id: string }>(
 		db,
-		`SELECT item_field.item_id, field.key, field.label, item_field.value FROM item_field
+		`SELECT item_field.item_id, field.key, field.standard, field.label, item_field.value FROM item_field
 		 JOIN field ON field.id = item_field.field_id JOIN item ON item.id = item_field.item_id
 		 WHERE item.collection_id = ? AND field.collection_id = item.collection_id AND field.shown = 1
 			AND item.status = 'published' AND item.record_access = 'public'`,
@@ -76,7 +81,7 @@ export async function publicFieldsOf(db: D1Database, collectionId: string) {
 	);
 	const byItem = new Map<string, OwnFact[]>();
 	for (const { item_id, ...fact } of rows) byItem.set(item_id, [...(byItem.get(item_id) ?? []), fact]);
-	const columns = (await fieldsOf(db, collectionId)).filter((field) => field.shown === 1).map(({ key, label }) => ({ key, label }));
+	const columns = (await fieldsOf(db, collectionId)).filter((field) => field.shown === 1).map(({ key, label, standard }) => ({ key, label, standard }));
 	return { columns, byItem };
 }
 
@@ -85,9 +90,9 @@ export async function publicFieldsOf(db: D1Database, collectionId: string) {
  * public ones, because the private ones are for the people who run the archive.
  */
 export function editorFields(db: D1Database, collectionId: string, itemId: string, steward: boolean) {
-	return all<{ id: string; key: string; label: string; help: string; shown: number; value: string }>(
+	return all<{ id: string; key: string; standard: string; label: string; help: string; shown: number; value: string }>(
 		db,
-		`SELECT field.id, field.key, field.label, field.help, field.shown, COALESCE(item_field.value, '') AS value
+		`SELECT field.id, field.key, field.standard, field.label, field.help, field.shown, COALESCE(item_field.value, '') AS value
 		 FROM field LEFT JOIN item_field ON item_field.field_id = field.id AND item_field.item_id = ?
 		 WHERE field.collection_id = ? AND (field.shown = 1 OR ? = 1) ORDER BY field.sort, field.label`,
 		[itemId, collectionId, steward ? 1 : 0]
@@ -163,26 +168,37 @@ export async function addFields(
 ): Promise<FieldResult> {
 	const existing = await fieldsOf(db, collectionId);
 	const keys = new Set(existing.map((field) => field.key));
-	const fresh = wanted.filter((field) => !existing.some((other) => sameLabel(other.label, field.label)));
-	if (fresh.length === 0) return { ok: false, reason: 'There is already a field with that name.' };
-	if (existing.length + fresh.length > MOST_FIELDS) return { ok: false, reason: `A collection can have up to ${MOST_FIELDS} fields of its own.` };
+	const already = (field: { label: string; standard?: string }) =>
+		existing.find((other) => sameLabel(other.label, field.label) || (field.standard && other.standard === field.standard));
+	const fresh = wanted.filter((field) => !already(field));
+	// A field made by hand with the same name is the same thing, so it becomes the standard one and keeps its words and its privacy.
+	const adopted = wanted.flatMap((field) => {
+		const same = already(field);
+		return field.standard && same && !same.standard && !existing.some((other) => other.standard === field.standard) ? [{ id: same.id, standard: field.standard }] : [];
+	});
+	if (fresh.length === 0 && adopted.length === 0) return { ok: false, reason: 'There is already a field with that name.' };
+	const ownCount = [...existing, ...fresh].filter((field) => !field.standard).length;
+	if (fresh.some((field) => !field.standard) && ownCount > MOST_FIELDS) return { ok: false, reason: `A collection can have up to ${MOST_FIELDS} fields of its own.` };
 	let sort = Math.max(0, ...existing.map((field) => field.sort));
 	const statements = fresh.map((field) => {
 		const base = field.key ?? fieldKey(field.label);
 		let key = base;
 		for (let n = 2; keys.has(key); n++) key = `${base}_${n}`;
 		keys.add(key);
-		return stmt(db, 'INSERT INTO field (id, collection_id, key, label, help, shown, sort) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+		return stmt(db, 'INSERT INTO field (id, collection_id, key, label, help, shown, standard, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
 			newId(),
 			collectionId,
 			key,
 			field.label,
 			field.help,
 			field.shown ? 1 : 0,
+			field.standard ?? '',
 			++sort
 		]);
 	});
+	statements.push(...adopted.map(({ id, standard }) => stmt(db, 'UPDATE field SET standard = ? WHERE id = ?', [standard, id])));
 	await db.batch(statements);
+	if (fresh.length === 0) return { ok: true };
 	await record(db, {
 		actor: viewer,
 		action: 'field.added',

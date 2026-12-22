@@ -222,6 +222,11 @@ export async function createItem(
 	const entries = Object.entries(options.fields).filter(([key]) =>
 		(EDITABLE_FIELDS as readonly string[]).includes(key)
 	);
+	// The collection's usual language, or none at all. A guess would go out to libraries as a fact.
+	if (options.fields.language === undefined) {
+		const usual = await one<{ usual_language: string }>(db, 'SELECT usual_language FROM collection WHERE id = ?', [options.collectionId]);
+		entries.push(['language', usual?.usual_language ?? '']);
+	}
 	await run(
 		db,
 		`INSERT INTO item (id, collection_id, accession, created_by, deposit_id, created_at, updated_at

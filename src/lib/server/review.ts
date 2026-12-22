@@ -3,10 +3,10 @@ import { record } from './audit.ts';
 import type { Viewer } from './access.ts';
 
 /**
- * Exhibits, stories, places, tours, people and findings go live the way items do: one
+ * Exhibits, stories, places, tours, people, findings and the guide to a collection go live the way items do: one
  * steward sends, a second approves, and changing something published sends it back.
  */
-const TABLES = ['exhibit', 'story', 'place', 'tour', 'person', 'finding'] as const;
+const TABLES = ['exhibit', 'story', 'place', 'tour', 'person', 'finding', 'finding_aid'] as const;
 export type Reviewed = (typeof TABLES)[number];
 /** These also keep the day they were published. */
 const dated = (table: Reviewed) => table === 'story' || table === 'exhibit';

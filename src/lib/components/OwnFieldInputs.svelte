@@ -1,36 +1,73 @@
 <script lang="ts">
-	/** The organization's own fields in the item editor, with the private ones marked. */
-	let { fields }: { fields: { id: string; label: string; help: string; shown: number; value: string }[] } = $props();
+	import { inGroups } from '#lib/shared/standard-fields.ts';
 
-	const groups = $derived(
-		(
-			[
-				['Your own details', 'Visitors can see these when they can see the item.', fields.filter((field) => field.shown)],
-				['Private details', 'Only stewards can see these. They are never on a public page, in search or in a feed.', fields.filter((field) => !field.shown)]
-			] as const
-		).filter(([, , list]) => list.length)
-	);
+	/**
+	 * The fields a collection has switched on, in the item editor. They sit under
+	 * a few headings, and a long group starts folded, so that a museum with thirty
+	 * fields and a family with two both get a form they can take in.
+	 */
+	let { fields }: { fields: { id: string; standard: string; label: string; help: string; shown: number; value: string }[] } = $props();
+
+	const LONG = 4;
+	const groups = $derived(inGroups(fields));
+	const filled = (list: { value: string }[]) => list.filter((field) => field.value).length;
 </script>
 
-{#each groups as [title, note, list] (title)}
+{#if fields.length}
 	<section class="ledger">
-		<div class="margin label">{title}</div>
+		<div class="margin label">More details</div>
 		<div class="body fields">
-			<p class="muted">{note}</p>
-			{#each list as field (field.id)}
-				<div class="field">
-					<label for="own-{field.id}">{field.label}</label>
-					<textarea id="own-{field.id}" name="own_{field.id}" rows="1" maxlength="2000">{field.value}</textarea>
-					{#if field.help}<span class="hint">{field.help}</span>{/if}
-				</div>
+			<p class="muted">All optional. Visitors can see these when they can see the item, except the ones marked for stewards only, which are never on a public page, in search or in a feed.</p>
+			{#each groups as group (group.label)}
+				<details open={groups.length === 1 || group.fields.length < LONG}>
+					<summary><span class="name">{group.label}</span> <span class="muted">{filled(group.fields)} of {group.fields.length} filled in</span></summary>
+					{#each group.fields as field (field.id)}
+						<div class="field">
+							<label for="own-{field.id}">{field.label}{#if !field.shown} <span class="only">Stewards only</span>{/if}</label>
+							<textarea id="own-{field.id}" name="own_{field.id}" rows="1" maxlength="2000">{field.value}</textarea>
+							{#if field.help}<span class="hint">{field.help}</span>{/if}
+						</div>
+					{/each}
+				</details>
 			{/each}
 		</div>
 	</section>
-{/each}
+{/if}
 
 <style>
 	.fields {
 		max-width: 44rem;
+	}
+	details {
+		border-top: 1px solid var(--rule);
+	}
+	details[open] {
+		padding-bottom: 0.75rem;
+	}
+	summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.75rem;
+		padding-block: 0.7rem;
+		cursor: pointer;
+		font-size: 0.93rem;
+	}
+	.name {
+		font-family: var(--serif);
+		font-size: 1.2rem;
+		text-decoration: underline;
+		text-decoration-color: var(--rule-2);
+		text-underline-offset: 0.18em;
+	}
+	.only {
+		margin-left: 0.35rem;
+		padding: 0.1rem 0.5rem;
+		border-radius: 999px;
+		background: var(--wash);
+		color: var(--ink-2);
+		font-size: 0.8rem;
+		font-weight: 400;
 	}
 	textarea {
 		min-height: 2.75rem;
