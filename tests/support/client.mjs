@@ -26,7 +26,8 @@ export class Person {
 
 	headers(extra = {}) {
 		const cookie = [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; ');
-		return { ...(cookie ? { cookie } : {}), ...extra };
+		// sql() stops this process for a while, and a connection kept open over that is reset by the server.
+		return { connection: 'close', ...(cookie ? { cookie } : {}), ...extra };
 	}
 
 	keep(response) {
