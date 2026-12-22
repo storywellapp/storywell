@@ -4,6 +4,16 @@ import { Passkey } from './authenticator.mjs';
 
 export const ORIGIN = process.env.STORYWELL_URL ?? 'http://localhost:8833';
 
+/** Reading the database stops this process long enough, on a busy computer, for the server to hang up. Then ask again. */
+export async function fetch(...request) {
+	try {
+		return await globalThis.fetch(...request);
+	} catch (error) {
+		if (!['ECONNRESET', 'UND_ERR_SOCKET', 'EPIPE'].includes(error.cause?.code)) throw error;
+		return globalThis.fetch(...request);
+	}
+}
+
 export class Person {
 	constructor(name) {
 		this.name = name;
