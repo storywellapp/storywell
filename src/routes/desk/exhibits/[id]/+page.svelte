@@ -82,7 +82,7 @@
 				if (place?.note) out.set(place.id, place);
 			}
 		}
-		return [...out.values()];
+		return [...out.values(), ...data.quoteNotes];
 	});
 	const wrong = $derived(form && 'block' in form && typeof form.block === 'number' ? locate(rooms, form.block) : null);
 
@@ -410,7 +410,7 @@
 					<h3>What visitors will not see in full</h3>
 					<p class="muted">This is not a problem to fix. It is here so that nothing surprises you.</p>
 					<ul class="rows">
-						{#each hidden as thing (thing.name)}<li>{thing.name}<br /><span class="muted">{thing.note}</span></li>{/each}
+						{#each hidden as thing, at (at)}<li>{thing.name}<br /><span class="muted">{thing.note}</span></li>{/each}
 					</ul>
 				</section>
 			{/if}

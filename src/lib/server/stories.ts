@@ -1,8 +1,8 @@
 import { canOpenFiles, canSeeEntity, canSeeRecord, loadItemCircles, type Access, type Viewer } from './access.ts';
-import { checkedCue } from './cues.ts';
 import { all, newId, one, placeholders, stmt } from './db.ts';
 import { featureOn } from './features.ts';
 import type { ItemRow } from './items.ts';
+import { keptQuotes, type AskedQuote } from './quotes.ts';
 import { shownPoint } from '../shared/geo.ts';
 
 export const BLOCK_KINDS = ['heading', 'text', 'item', 'quote', 'place'] as const;
@@ -174,9 +174,14 @@ export type ShownBlock =
 	| { kind: 'quote'; body: string; attribution: string; item: ShownItem | null; at: number | null }
 	| { kind: 'place'; place: ShownPlace; caption: string };
 
+/** The quotes in a story that say which item they are from. */
+export const quotesIn = (blocks: BlockRow[]): AskedQuote[] =>
+	blocks.flatMap((row) => (row.kind === 'quote' && row.item_id ? [{ id: row.id, itemId: row.item_id, body: row.body, start: row.at }] : []));
+
 /** Each block as this reader may see it. Anything they may not see simply drops out. */
 export async function blocksFor(db: D1Database, viewer: Viewer, storyId: string): Promise<ShownBlock[]> {
 	const rows = await all<BlockRow>(db, 'SELECT * FROM story_block WHERE story_id = ? ORDER BY sort', [storyId]);
+	const hushed = await keptQuotes(db, quotesIn(rows));
 	const cache = new Map<string, ShownItem | null>();
 	const out: ShownBlock[] = [];
 	for (const row of rows) {
@@ -189,7 +194,7 @@ export async function blocksFor(db: D1Database, viewer: Viewer, storyId: string)
 			// A quote drawn from an item is the item's words, so it follows the item's files.
 			const item = row.item_id ? await itemFor(db, viewer, row.item_id, cache) : null;
 			if (row.item_id && !item?.open) continue;
-			if (row.item_id && row.at !== null && (await privateAt(db, row.item_id, row.at))) continue;
+			if (hushed.has(row.id)) continue;
 			if (row.body) out.push({ kind: 'quote', body: row.body, attribution: row.attribution, item, at: item?.canListen ? row.at : null });
 		} else {
 			const place = await placeFor(db, viewer, row.place_id);
@@ -197,21 +202,6 @@ export async function blocksFor(db: D1Database, viewer: Viewer, storyId: string)
 		}
 	}
 	return out;
-}
-
-/**
- * Whether a moment in a recording falls in a line or stretch kept private, or in
- * a transcript written by software that nobody has checked yet.
- */
-async function privateAt(db: D1Database, itemId: string, second: number): Promise<boolean> {
-	const ms = second * 1000;
-	const line = await one(db, 'SELECT 1 FROM cue WHERE item_id = ? AND restricted = 1 AND start_ms <= ? AND end_ms > ? LIMIT 1', [itemId, ms + 999, ms]);
-	if (line) return true;
-	const unchecked = await one(db, `SELECT 1 FROM cue WHERE item_id = ? AND start_ms <= ? AND end_ms > ? AND NOT ${checkedCue()} LIMIT 1`, [itemId, ms + 999, ms]);
-	if (unchecked) return true;
-	const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
-	const ranges: [number, number][] = JSON.parse(interview?.terms || '{}').private_ranges ?? [];
-	return ranges.some(([from, to]) => ms + 999 >= from && ms < to);
 }
 
 export function storySlug(title: string): string {

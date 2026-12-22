@@ -221,6 +221,12 @@
 <section class="ledger step">
 	<div class="margin label">Next step</div>
 	<div class="body">
+		{#if data.quoteNotes.length}
+			<h2>What visitors will not see</h2>
+			<ul class="plain">
+				{#each data.quoteNotes as quote, at (at)}<li>{quote.name}<br /><span class="muted">{quote.note}</span></li>{/each}
+			</ul>
+		{/if}
 		{#if story.status === 'draft'}
 			<form method="POST" action="?/submit" use:enhance>
 				<h2>Before this is published</h2>
