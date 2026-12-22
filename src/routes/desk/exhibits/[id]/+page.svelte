@@ -46,7 +46,8 @@
 	const items = $derived(new Map([...picked, ...data.items].map((item) => [item.accession, item])));
 	const places = $derived(new Map(data.places.map((place) => [place.id, place])));
 
-	let panel = $state<number | 'opening' | 'credits' | 'publish'>('opening');
+	// Someone who opens an exhibit that is waiting for approval came to approve it.
+	let panel = $state<number | 'opening' | 'credits' | 'publish'>(untrack(() => data.exhibit.status) === 'review' ? 'publish' : 'opening');
 	let outlineOpen = $state(false);
 	let spoken = $state('');
 	let picker: ItemPicker;
@@ -444,7 +445,7 @@
 			{:else}
 				<h3>This exhibit is published</h3>
 				<p><a href={publicUrl}>{publicUrl}</a></p>
-				<p><a href="/desk/places?tab=markers&target=exhibit:{exhibit.id}">Make a QR code for it</a>, for a sign, a label or a card.</p>
+				{#if data.features.places}<p><a href="/desk/places?tab=markers&target=exhibit:{exhibit.id}">Make a QR code for it</a>, for a sign, a label or a card.</p>{/if}
 				<form method="POST" action="?/unpublish" use:enhance={keep}>
 					<p class="muted">Taking it down is immediate, and one steward can do it. It becomes a draft again, with everything still in it.</p>
 					<button class="btn danger">Take it down</button>

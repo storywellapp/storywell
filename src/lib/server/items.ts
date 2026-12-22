@@ -67,6 +67,8 @@ export interface ListedItem {
 	date_sort: number | null;
 	status: string;
 	thumb: string | null;
+	/** 1 when there is a note to read before looking, so lists leave the picture out. */
+	noted: number;
 	collection_id: string;
 	collection_slug: string;
 	collection_title: string;
@@ -121,7 +123,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		`SELECT item.id, item.accession, item.local_id, item.title, item.kind, item.summary, item.creator,
 			item.date_text, item.date_sort, item.status, item.collection_id,
 			collection.slug AS collection_slug, collection.title AS collection_title,
-			CASE WHEN ${file.sql} THEN item.thumb_file_id END AS thumb
+			CASE WHEN ${file.sql} AND item.content_note = '' THEN item.thumb_file_id END AS thumb, item.content_note <> '' AS noted
 		 FROM item JOIN collection ON collection.id = item.collection_id
 		 WHERE ${where.join(' AND ')}
 		 ORDER BY ${order} LIMIT ? OFFSET ?`,

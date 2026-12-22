@@ -9,7 +9,7 @@
 	{#each items as item, index (item.id)}
 		<li style="--i: {Math.min(index, 24)}">
 			<a href="/i/{item.accession}">
-				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} />
+				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} noted={Boolean(item.noted)} />
 				<span class="number">{item.local_id || item.accession}</span>
 				<span class="title">{item.title}</span>
 			</a>

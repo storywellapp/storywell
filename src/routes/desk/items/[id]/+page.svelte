@@ -315,7 +315,7 @@
 			{:else}
 				<p class="muted">No names linked yet.</p>
 			{/each}
-			<p><a href="/desk/names">Manage names</a></p>
+			{#if data.features.names}<p><a href="/desk/names">Manage names</a></p>{/if}
 		</div>
 	</section>
 {/if}
