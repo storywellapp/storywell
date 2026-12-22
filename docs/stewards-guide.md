@@ -97,6 +97,8 @@ This usually happens when you add a picture. If some pictures still need a copy,
 
 Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
 
+Videos, recordings, PDFs, Word files and ZIPs are searched too. One that says where it was made stays with the stewards until one of you opens the file to visitors, and so does any file Storywell cannot read. The **Queue** and **Scans** pages list published files that are held back this way.
+
 If the place is no secret, a steward can open the original to visitors. On the item's page, under **Files**, choose **Let visitors have the original**. If the item is published, it goes back for review.
 
 Storywell does not look for a place inside videos or PDF files. Check those yourself before you publish them.

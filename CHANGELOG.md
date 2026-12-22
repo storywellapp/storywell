@@ -18,7 +18,7 @@ These notes are shown to the people who look after an archive when a new version
 - Several scans can be the pages of one item, in an order you can change.
 - Large pictures get a smaller copy that opens quickly. The original is kept as it is.
 - Software can read the printed words in scans, inside your own browser. A steward checks them.
-- If a photograph carries the place where it was taken, visitors get a copy without it.
+- If a photograph carries the place where it was taken, visitors get a copy without it. Other files that carry a place stay with the stewards until one opens them.
 
 **Describing and reviewing**
 
@@ -44,4 +44,4 @@ These notes are shown to the people who look after an archive when a new version
 **Before you update**
 
 - The database changes. It updates itself on the first visit.
-- This version closes a gap in privacy. Before it, a visitor who could download an original photograph could also find the place where it was taken, if the file carried it. Photographs already in your archive are covered too. Some may not show to visitors until you make web copies on the **Scans** page.
+- This version closes a gap in privacy. Before it, a visitor who could download an original photograph could also find the place where it was taken, if the file carried it. The same was true of videos, recordings and PDFs. Files already in your archive are covered too. Some may not show to visitors until you make web copies or open the file. The **Queue** and **Scans** pages list them.
