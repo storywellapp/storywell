@@ -8,12 +8,14 @@ import { resolve } from 'node:path';
 export const selfHosted = process.env.STORYWELL_TEST_HOST === 'node';
 
 export async function startServer({ port, state, speech = false }) {
+	// Where the test copy asks for streets, so that no test asks the real service. tours.test.mjs answers there.
+	const maps = `http://127.0.0.1:${Number(port) + 1000}/api/interpreter`;
 	const args = ['--config', 'tests/wrangler.test.jsonc', '--persist-to', state];
 	// How the sample data and the tests find the same archive.
 	const where = selfHosted ? { STORYWELL_DATA: resolve(state) } : { WRANGLER_ARGS: args.join(' ') };
 	const [command, ...parameters] = selfHosted
 		? ['node', '--no-warnings', 'build/server/storywell-server.mjs', '--port', String(port)]
-		: ['npx', 'wrangler', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', ...args, ...(speech ? ['--config', 'tests/support/speech/wrangler.jsonc'] : [])];
+		: ['npx', 'wrangler', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', '--var', `OVERPASS_URL:${maps}`, ...args, ...(speech ? ['--config', 'tests/support/speech/wrangler.jsonc'] : [])];
 	// The server's own log, for when a test fails with "fetch failed".
 	mkdirSync('.wrangler', { recursive: true });
 	const log = openSync(`.wrangler/test-server-${port}.log`, 'w');
@@ -22,6 +24,7 @@ export async function startServer({ port, state, speech = false }) {
 		detached: true,
 		env: {
 			...process.env,
+			OVERPASS_URL: maps,
 			...(selfHosted ? { ...where, SETUP_KEY: 'local-setup-key', RATE_LIMITS: 'off', ...(speech ? { STORYWELL_AI: resolve('tests/support/speech/answer.mjs') } : {}) } : {})
 		}
 	});
