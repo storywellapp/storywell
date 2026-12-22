@@ -3,9 +3,12 @@
 	import '../app.css';
 	import { page } from '$app/state';
 	import Mark from '#lib/components/Mark.svelte';
+	import { useTimeZone } from '#lib/shared/dates.ts';
 	import { PRODUCT_URL, SOURCE_URL } from '#lib/shared/product.ts';
 
 	let { data, children }: LayoutProps = $props();
+	// svelte-ignore state_referenced_locally
+	useTimeZone(data.site.timeZone);
 	const single = $derived(data.collections.length === 1 ? data.collections[0] : null);
 	const homeHost = $derived(data.site.homeUrl ? new URL(data.site.homeUrl).host.replace(/^www\./, '') : '');
 	const inDesk = $derived(page.url.pathname.startsWith('/desk'));

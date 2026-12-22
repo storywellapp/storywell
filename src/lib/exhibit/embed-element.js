@@ -267,6 +267,12 @@
 			const type = heading ? getComputedStyle(heading) : null;
 			set('--sw-heading-font', this.getAttribute('heading-font') || theirs('--sw-heading-font') || (this.getAttribute('font') ? '' : type?.fontFamily));
 
+			// On the page's own ground the exhibit is one part of the page, so its title is no larger than the page's.
+			const alone = LOOKS.includes(this.getAttribute('look')) || this.getAttribute('width') === 'full';
+			const above = heading && heading.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING;
+			set('--sw-title-size', theirs('--sw-title-size') || (above && !alone ? type.fontSize : ''));
+			set('--sw-heading-weight', theirs('--sw-heading-weight') || (alone ? '' : type?.fontWeight));
+
 			let link = '';
 			const sample = this.querySelector('a') ?? document.querySelector('main a, article a, p a');
 			if (sample) link = getComputedStyle(sample).color;

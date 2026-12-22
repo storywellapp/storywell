@@ -12,6 +12,8 @@ export interface Site {
 	homeUrl: string;
 	/** What the home page opens with: 'wall', 'collections', or 'exhibit:' and an id. */
 	front: string;
+	/** Where the archive keeps its time, such as America/New_York. Empty means UTC. */
+	timeZone: string;
 }
 
 export interface Logo {
@@ -42,7 +44,8 @@ const DEFAULTS: Site = {
 	ready: false,
 	logo: null,
 	homeUrl: '',
-	front: 'wall'
+	front: 'wall',
+	timeZone: ''
 };
 
 export async function loadSite(db: D1Database): Promise<Site> {
@@ -57,7 +60,8 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		ready: map.get('ready') === '1',
 		logo: readLogo(map.get('logo')),
 		homeUrl: map.get('home_url') ?? DEFAULTS.homeUrl,
-		front: map.get('front') ?? DEFAULTS.front
+		front: map.get('front') ?? DEFAULTS.front,
+		timeZone: map.get('time_zone') ?? DEFAULTS.timeZone
 	};
 }
 

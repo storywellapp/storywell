@@ -13,6 +13,7 @@ import { createCollectionStatements } from '#lib/server/collections.ts';
 import { newId, stmt } from '#lib/server/db.ts';
 import { limitStrict } from '#lib/server/guards.ts';
 import { memberCount } from '#lib/server/site.ts';
+import { knownTimeZone } from '#lib/shared/dates.ts';
 import { startingPoint } from '#lib/shared/starting-points.ts';
 import type { RequestHandler } from './$types';
 
@@ -65,6 +66,7 @@ export const POST: RequestHandler = async (event) => {
 			]),
 			passkey.insert,
 			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('name', ?)", [archive]),
+			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('time_zone', ?)", [knownTimeZone(body.timeZone)]),
 			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('ready', '1')"),
 			...statements
 		]);

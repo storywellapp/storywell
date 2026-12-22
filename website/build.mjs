@@ -247,7 +247,7 @@ function home() {
 		`<section class="part hero"><div class="in"><div class="words"><h1>Build an online archive of your history.</h1>
 <p>Storywell is free software for museums, community groups, families and artists. It keeps your photographs, papers and recordings together, and you decide what the public can see. Hosting costs about $5 a month.</p>
 ${go([DEMO_URL, 'See a sample archive'], ['#get', 'How to get it', 'plain'])}
-<p class="small">The girl in the well is from an album made in 1900. The lettering is from charts of the same year. <a href="#look">See where they come from</a>.</p></div><div class="figure">${well()}</div></div></section>`,
+<p class="small">The girl in the middle is from an album made in 1900. The lettering is from charts of the same year. <a href="#look">See where they come from</a>.</p></div><div class="figure">${well()}</div></div></section>`,
 
 		`<section class="part tan for" id="for" aria-labelledby="h-for"><i class="rule" aria-hidden="true"></i><div class="in"><h2 id="h-for">Who it is for</h2>
 <ul>${FOR.map(([name, image, crop, line]) => `<li><img src="${picture(image, 520, crop ?? undefined)}" alt="" loading="lazy" decoding="async" width="260" height="195" /><h3>${name}</h3><p>${line}</p></li>`).join('')}</ul></div></section>`,
@@ -263,7 +263,8 @@ ${go([`${DEMO_URL}/i/HS-0011`, 'Hear the sample interview'])}
 <audio id="song" src="/pictures/fisk-swing-low-1909.mp3" preload="none" controls></audio>`, sound()),
 
 		part('see', 'pink', 'You choose who sees each thing', `<p>Everything starts private. For each item, you choose who can find it and who can open it.</p>
-<p>A second person looks things over before the public sees them. If you work alone, you can turn that off. Taking something down needs only one person, and happens at once.</p>`, rings()),
+<p>A second person looks things over before the public sees them. If you work alone, you can turn that off. Taking something down needs only one person, and happens at once.</p>`, `${rings()}
+<img class="shot" src="/assets/choose.webp" width="1280" height="1230" alt="The screen where you choose. Who can find these records: anyone, chosen circles, or stewards only. Who can open the files: the same choices, or not online." loading="lazy" decoding="async" />`),
 
 		`<section class="part green wide" id="exhibit" aria-labelledby="h-exhibit"><i class="rule" aria-hidden="true"></i><div class="in"><div class="words"><h2 id="h-exhibit">Make an exhibit. Show it on your own website.</h2>
 <p>Put photographs, recordings, words and maps into rooms, in the order you want. Then paste two lines of code into a page of the website you already have. The exhibit takes on that page’s fonts and colors.</p>

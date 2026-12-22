@@ -14,7 +14,7 @@ import {
 	type ItemAccess,
 	type Viewer
 } from '../src/lib/server/access.ts';
-import { dateSort, decade } from '../src/lib/shared/dates.ts';
+import { dateSort, decade, formatChosenDay, formatDay, formatMoment, knownTimeZone, useTimeZone } from '../src/lib/shared/dates.ts';
 import { editDistance, matchName, normalizeName, soundex } from '../src/lib/shared/names.ts';
 import { hashEvent, GENESIS } from '../src/lib/server/audit.ts';
 import { xml } from '../src/lib/server/catalog.ts';
@@ -347,4 +347,21 @@ test('search table: tokenizes without accents and stems words', () => {
 	assert.equal(hit('leon'), 1);
 	assert.equal(hit('spin'), 1);
 	assert.equal(hit('worker'), 1);
+});
+
+test('dates are the dates where the archive is, and chosen days never move', () => {
+	const evening = Date.UTC(2026, 11, 22, 3, 30); // 10:30 pm on December 21 in Atlanta
+	try {
+		useTimeZone('America/New_York');
+		assert.equal(formatDay(evening), 'December 21, 2026');
+		assert.match(formatMoment(evening), /Dec 21, 2026, 10:30.PM EST/);
+		assert.equal(formatChosenDay(Date.UTC(2050, 0, 1)), 'January 1, 2050');
+		useTimeZone('Not/A_Zone');
+		assert.equal(formatDay(evening), 'December 22, 2026');
+	} finally {
+		useTimeZone('');
+	}
+	assert.equal(knownTimeZone('America/New_York'), 'America/New_York');
+	assert.equal(knownTimeZone('<b>'), '');
+	assert.equal(knownTimeZone(undefined), '');
 });

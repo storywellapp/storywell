@@ -166,6 +166,13 @@
 				<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" value={data.site.name} required /></div>
 				<div class="field"><label for="tagline">One line about it</label><input id="tagline" name="tagline" type="text" value={data.site.tagline} /></div>
 				<div class="field"><label for="contact">Public contact <span class="muted">(optional)</span></label><input id="contact" name="contact" type="text" value={data.site.contact} /></div>
+				<div class="field">
+					<label for="time-zone">Time zone</label>
+					<select id="time-zone" name="time_zone" value={data.site.timeZone || 'UTC'}>
+						{#each data.timeZones as [value, label] (value)}<option {value}>{label}</option>{/each}
+					</select>
+					<span class="hint">Dates and times in the Desk are shown as they are there.</span>
+				</div>
 				<div class="field"><label for="accent">Accent color</label><input id="accent" name="accent" type="text" value={data.site.accent} pattern="#[0-9a-fA-F]{'{6}'}" /><span class="hint">A hex color, such as #a63d2f.</span></div>
 				<label class="check"><input type="checkbox" name="ai_crawlers" checked={data.site.aiCrawlers} /> <span>Let AI companies’ crawlers read public pages. Off by default. Respectful crawlers honor this; others can ignore it.</span></label>
 				<p><button class="btn quiet">Save</button></p>

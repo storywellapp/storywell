@@ -47,7 +47,7 @@
 			<ul class="rows waiting">
 				{#each data.pending as invite (invite.id)}
 					<li class="spread">
-						<span>{invite.label || 'Invitation'} <span class="label">until {formatDay(invite.expires_at)}</span></span>
+						<span>{invite.label.replace(/^You are invited to/, 'Invitation to') || 'Invitation'} <span class="label">until {formatDay(invite.expires_at)}</span></span>
 						<form method="POST" action="?/cancelInvite" use:enhance>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="id" value={invite.id} />
