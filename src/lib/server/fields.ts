@@ -47,6 +47,21 @@ export const publicFields = (db: D1Database, itemId: string) =>
 		[itemId]
 	);
 
+/** The same for many fully public records at once, by item, for library systems. */
+export async function publicFieldsFor(db: D1Database, itemIds: string[]) {
+	const byItem = new Map<string, OwnFact[]>();
+	const rows = await all<OwnFact & { item_id: string }>(
+		db,
+		`SELECT item_field.item_id, field.key, field.label, item_field.value FROM item_field
+		 JOIN field ON field.id = item_field.field_id JOIN item ON item.id = item_field.item_id
+		 WHERE item_field.item_id IN (SELECT value FROM json_each(?)) AND field.shown = 1 AND field.collection_id = item.collection_id
+			AND item.status = 'published' AND item.record_access = 'public' ORDER BY field.sort, field.label`,
+		[JSON.stringify(itemIds)]
+	);
+	for (const { item_id, ...fact } of rows) byItem.set(item_id, [...(byItem.get(item_id) ?? []), fact]);
+	return byItem;
+}
+
 /** The public facts of every fully public record in a collection, by item, for the spreadsheet. */
 export async function publicFieldsOf(db: D1Database, collectionId: string) {
 	const rows = await all<OwnFact & { item_id: string }>(

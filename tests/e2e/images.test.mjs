@@ -181,10 +181,10 @@ test('pages: several scans become one item, in order, and can be moved', async (
 	await publish(made.data.id);
 
 	const { body } = await visitor.text(`/i/${made.data.accession}?page=3`);
-	assert.match(body, /Page 3 of 3/);
-	assert.match(body, /letter-3\.jpg\?size=web/);
-	assert.doesNotMatch(body, /letter-1\.jpg\?size=web/, 'one page at a time');
-	assert.match(body, /href="\?page=2"/, 'the links work without JavaScript');
+	assert.match(body, /Picture 3 of 3/);
+	assert.match(body, /<a href="\/file\/[^"]+\/letter-3\.jpg"/);
+	assert.doesNotMatch(body, /<a href="\/file\/[^"]+\/letter-1\.jpg"/, 'one page at a time');
+	assert.match(body, new RegExp(`href="/i/${made.data.accession}\\?page=2"`), 'the links work without JavaScript');
 	const text = await visitor.text(`/i/${made.data.accession}/text`);
 	assert.match(text.body, /id="p3"[\s\S]*Zephyrine/);
 	assert.match(text.body, /typed out by a person/);

@@ -6,6 +6,7 @@ import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
+import { publicFacts } from '#lib/server/item-page.ts';
 import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
 import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
@@ -21,6 +22,8 @@ export interface ItemFile {
 	pages: number | null;
 	width: number | null;
 	height: number | null;
+	/** The web-size copy, if there is one. */
+	web: { width: number; height: number } | null;
 	/** What a visitor sees of a picture: the original, its web copy, or nothing. */
 	view: 'original' | 'web' | 'none';
 	/** The original is kept by the stewards, and what downloads is the web copy. */
@@ -40,8 +43,9 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 			mime: scan.mime,
 			size: held && web ? scan.web_size! : scan.size,
 			pages: scan.pages,
-			width: scan.web_width ?? scan.width,
-			height: scan.web_height ?? scan.height,
+			width: held ? scan.web_width : scan.width,
+			height: held ? scan.web_height : scan.height,
+			web: web ? { width: scan.web_width!, height: scan.web_height! } : null,
 			view: web ? 'web' : browsersShow(scan.mime) && !held ? 'original' : 'none',
 			held
 		};
@@ -143,15 +147,19 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	// A description of the picture tells as much as the picture does.
 	if (!canOpen) shown.alt_text = '';
 
+	const subjectNames = subjects.map((s) => s.subject);
+
 	return {
 		item: shown,
 		collection: collection && { slug: collection.slug, title: collection.title },
+		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name)),
+		address: `${url.origin}/i/${item.accession}`,
 		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
 		words: { pages: words?.pages ?? 0, unchecked: (words?.unchecked ?? 0) > 0 },
 		canOpen,
 		steward,
-		subjects: subjects.map((s) => s.subject),
+		subjects: subjectNames,
 		own,
 		voices,
 		mentions,
