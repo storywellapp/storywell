@@ -29,7 +29,8 @@
 	a {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
+		min-height: 2.75rem;
 		justify-content: space-between;
 		gap: 0.25rem 1.5rem;
 		text-decoration: none;

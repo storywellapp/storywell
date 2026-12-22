@@ -116,7 +116,8 @@
 	}
 	input[type='file'] {
 		min-height: 2.75rem;
-		max-width: 100%;
+		width: 100%;
+		min-width: 0;
 		font: inherit;
 	}
 	.web {
