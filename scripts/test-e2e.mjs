@@ -21,12 +21,13 @@ execFileSync('node', ['--no-warnings', 'scripts/seed-demo.mjs', '--test'], {
 try {
 	// The first file sets the archive up. The rest run after it, one at a time,
 	// against the same archive. Name some to run only those: npm run test:e2e -- exhibits
+	// "main" is the long first file without the rest, for running parts side by side.
 	const named = process.argv.slice(2).filter((word) => !word.startsWith('--'));
 	const more = readdirSync('tests/e2e')
 		.filter((name) => name.endsWith('.test.mjs') && (named.length === 0 || named.some((word) => name.startsWith(word))))
 		.sort()
 		.map((name) => `tests/e2e/${name}`);
-	const first = named.length ? 'tests/e2e/00-setup.mjs' : 'tests/e2e.test.mjs';
+	const first = named.length && !named.includes('main') ? 'tests/e2e/00-setup.mjs' : 'tests/e2e.test.mjs';
 	for (const file of [first, ...more]) {
 		try {
 			execFileSync('node', ['--no-warnings', '--test', '--test-concurrency=1', file], {

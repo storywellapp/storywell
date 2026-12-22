@@ -45,7 +45,7 @@
 	<section class="ledger">
 		<div class="margin"><h2 class="label">How it works</h2></div>
 		<div class="body">
-			<p>Whoever has the code opens this archive, types it in and makes a passkey of their own. {data.waitDays} days later they are a steward.</p>
+			<p>Whoever has the code opens this archive, types it in and makes a passkey of their own. They become a steward {data.waitDays} days later.</p>
 			<p>During those days every steward sees a notice on the Desk, and any of them can stop it. So a stolen sheet opens nothing while someone is still here.</p>
 			<p>It speaks for the steward who made it. If that person stops being a steward, the key ends, and this page asks for a new one.</p>
 		</div>
