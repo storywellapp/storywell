@@ -2,7 +2,9 @@ import type { Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { all, newId, one, randomToken, run, sha256Hex, stmt } from './db.ts';
 import { attachFiles, createItem, reindexItem, withdrawItem, type IncomingFile, type ItemRow } from './items.ts';
+import { reopenItem } from './review.ts';
 import { dateSort } from '../shared/dates.ts';
+import { overlaps, type Range } from '../shared/draft.ts';
 import type { Cue } from '../shared/transcript.ts';
 
 // Anything that shows transcript lines to a visitor uses one of these.
@@ -121,6 +123,69 @@ export const narratorAllows = (status: ReviewStatus) => status === 'approved' ||
 export function lockedByNarrator(terms: NarratorTerms, cue: { start_ms: number; end_ms: number }): boolean {
 	return (terms.private_ranges ?? []).some(([from, to]) => cue.start_ms < to && cue.end_ms > from);
 }
+
+type Said = Pick<CueRow, 'id' | 'start_ms' | 'end_ms' | 'body'>;
+
+const wordsOf = (body: string): string[] => body.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Every run of so many words in a row. */
+const runs = (words: string[], length: number) => words.slice(length - 1).map((_, i) => words.slice(i, i + length).join(' '));
+
+/**
+ * A line the narrator kept private stays private when someone works on the
+ * transcript. This says which more stretches have to be kept, so that every line
+ * holding what they closed still lies in one: the line itself where it now is, any
+ * other line this change puts where it was, and any line this change gives its words.
+ */
+export function stretchesToKeep(terms: NarratorTerms, before: (Said & { restricted: number })[], after: Said[]): Range[] {
+	const held = before.filter((line) => lockedByNarrator(terms, line));
+	const ranges: Range[] = [...(terms.private_ranges ?? [])];
+	const already = ranges.length;
+	const isKept = (line: Said) => overlaps(ranges, line.start_ms, line.end_ms);
+	const keep = (line: Said) => void (isKept(line) || ranges.push([line.start_ms, line.end_ms]));
+
+	const was = new Map(before.map((line) => [line.id, line]));
+	const is = new Map(after.map((line) => [line.id, line]));
+	const touched = after.filter((line) => {
+		const old = was.get(line.id);
+		return !old || old.start_ms !== line.start_ms || old.end_ms !== line.end_ms || old.body !== line.body;
+	});
+	for (const line of held) {
+		const now = is.get(line.id);
+		if (now) keep(now);
+		if (now && now.start_ms <= line.start_ms && now.end_ms >= line.end_ms) continue;
+		for (const other of touched) if (overlaps([[line.start_ms, line.end_ms]], other.start_ms, other.end_ms)) keep(other);
+	}
+
+	// Words that are no longer in any private line may have gone into another one.
+	const reworded = held.filter((line) => is.get(line.id)?.body !== line.body);
+	if (reworded.length === 0) return ranges.slice(already);
+	const kept = ` ${after.filter(isKept).map((line) => wordsOf(line.body).join(' ')).join(' ')} `;
+	const gone = reworded.map((line) => wordsOf(line.body)).filter((words) => words.length >= 3 && !kept.includes(` ${words.join(' ')} `));
+	for (const length of [3, 4]) {
+		const secret = new Set(gone.filter((words) => Math.min(4, words.length) === length).flatMap((words) => runs(words, length)));
+		if (secret.size === 0) continue;
+		// What was already said in the open is not a secret.
+		for (const line of before) if (!line.restricted && !lockedByNarrator(terms, line)) for (const run of runs(wordsOf(line.body), length)) secret.delete(run);
+		for (const line of touched) if (runs(wordsOf(line.body), length).some((run) => secret.has(run))) keep(line);
+	}
+	return ranges.slice(already);
+}
+
+/** Closes every open line that lies in a private stretch as the narrator's terms stand now, and returns them. */
+export const closeKept = (db: D1Database, fileId: string) =>
+	stmt(
+		db,
+		`UPDATE cue SET restricted = 1 WHERE file_id = ? AND restricted = 0 AND EXISTS (
+			SELECT 1 FROM interview, json_each(interview.terms, '$.private_ranges') AS kept
+			WHERE interview.item_id = cue.item_id AND cue.start_ms < kept.value ->> 1 AND cue.end_ms > kept.value ->> 0) RETURNING id`,
+		[fileId]
+	);
+
+/** Adds to the stretches the narrator keeps private. Run these before the lines are written. */
+export const keepStretches = (db: D1Database, itemId: string, more: Range[]) =>
+	more.map((range) => stmt(db, "UPDATE interview SET terms = json_insert(terms, '$.private_ranges[#]', json(?)) WHERE item_id = ?", [JSON.stringify(range), itemId]));
+
+export const withStretches = (terms: NarratorTerms, more: Range[]): NarratorTerms => (more.length ? { ...terms, private_ranges: [...(terms.private_ranges ?? []), ...more] } : terms);
 
 export async function loadInterview(db: D1Database, itemId: string) {
 	return one<InterviewRow>(db, 'SELECT * FROM interview WHERE item_id = ?', [itemId]);
@@ -372,20 +437,22 @@ export async function dropMachineDraft(db: D1Database, itemId: string, fileId: s
 }
 
 /**
- * Replaces a recording's transcript. Lines inside a stretch the narrator kept
- * private stay private, however the new transcript divides them. Text put in
+ * Replaces a recording's transcript. What the narrator kept private stays private,
+ * however the new transcript divides or times it. Text put in
  * place of an unchecked software draft still counts as unchecked, so pasting a
  * draft back in is not a way around checking it.
  */
 export async function replaceTranscript(db: D1Database, itemId: string, fileId: string, cues: Cue[], privateIndexes: Set<number>, bySoftware = false) {
-	const interview = await loadInterview(db, itemId);
-	const terms = readTerms(interview?.terms);
-	const statements = [stmt(db, 'DELETE FROM cue WHERE file_id = ?', [fileId])];
-	cues.forEach((cue, index) => {
+	const [interview, before] = await Promise.all([loadInterview(db, itemId), loadCues(db, itemId)]);
+	const lines = cues.map((cue) => ({ ...cue, id: newId() }));
+	const more = stretchesToKeep(readTerms(interview?.terms), before.filter((cue) => cue.file_id === fileId), lines);
+	const terms = withStretches(readTerms(interview?.terms), more);
+	const statements = [...keepStretches(db, itemId, more), stmt(db, 'DELETE FROM cue WHERE file_id = ?', [fileId])];
+	lines.forEach((cue, index) => {
 		const restricted = privateIndexes.has(index) || lockedByNarrator(terms, cue) ? 1 : 0;
 		statements.push(
 			stmt(db, 'INSERT INTO cue (id, item_id, file_id, start_ms, end_ms, speaker, body, restricted) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
-				newId(),
+				cue.id,
 				itemId,
 				fileId,
 				cue.start_ms,
@@ -406,17 +473,19 @@ export async function replaceTranscript(db: D1Database, itemId: string, fileId: 
 	await reindexItem(db, itemId);
 }
 
-export async function setPrivateCues(db: D1Database, itemId: string, privateIds: Set<string>) {
-	const interview = await loadInterview(db, itemId);
+/** Chooses which lines are private. Opening one shows visitors more, so the interview goes back for review first. Closing one never waits. */
+export async function setPrivateCues(db: D1Database, item: Pick<ItemRow, 'id' | 'status'>, privateIds: Set<string>, memberId: string | null) {
+	const [interview, cues] = await Promise.all([loadInterview(db, item.id), loadCues(db, item.id)]);
 	const terms = readTerms(interview?.terms);
-	const cues = await loadCues(db, itemId);
 	const changes = cues
 		.map((cue) => ({ cue, restricted: privateIds.has(cue.id) || lockedByNarrator(terms, cue) ? 1 : 0 }))
 		.filter(({ cue, restricted }) => cue.restricted !== restricted);
+	const opened = changes.some(({ restricted }) => restricted === 0);
+	const movedToReview = opened || (changes.length > 0 && item.status === 'review') ? await reopenItem(db, item, memberId) : false;
 	const statements = changes.map(({ cue, restricted }) => stmt(db, 'UPDATE cue SET restricted = ? WHERE id = ?', [restricted, cue.id]));
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
 	const closed = changes.some(({ restricted }) => restricted === 1);
-	const copyRemoved = closed ? await dropCopies(db, itemId) : false;
-	await reindexItem(db, itemId);
-	return { changed: changes.length, opened: changes.some(({ restricted }) => restricted === 0), copyRemoved };
+	const copyRemoved = closed ? await dropCopies(db, item.id) : false;
+	await reindexItem(db, item.id);
+	return { changed: changes.length, movedToReview, copyRemoved };
 }
