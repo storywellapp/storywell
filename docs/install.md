@@ -50,10 +50,15 @@ A passkey belongs to one address. If you move later, everyone needs a new sign-i
 This is for someone setting up Storywell for a client or a friend.
 
 1. **Work in their accounts.** Have them open both accounts with their own address and card, and [invite you to Cloudflare](https://developers.cloudflare.com/fundamentals/manage-members/manage/) as a member. The button puts the copy in whichever GitHub account is signed in, so use theirs, together with them.
-2. **Do steps 2 to 5 and step 8 above, and stop before claiming it.** Whoever claims an archive becomes its owner and the first steward of its first collection, and the app cannot yet pass ownership on.
-3. **Send them the address and the setup key by two different routes**, and stay with them while they claim it and print the recovery code. The key stops working once the archive is claimed.
-4. **Have them invite the second steward**, and make a first [safekeeping copy](stewards-guide.md#keeping-it-safe).
-5. **Have them remove you** from Cloudflare under Members and from GitHub, and change any password you have seen.
+2. **Do steps 2 to 5 and step 8 above.** Settle the web address now, because every passkey belongs to it.
+3. **Claim it, in one of two ways.**
+   - **They claim it.** Send them the address and the setup key by two different routes, and stay with them while they do step 6. The key stops working once the archive is claimed. They are the owner from the start.
+   - **You claim it, and hand it over.** At `/setup`, tick **I am setting this up for someone else**. You become the owner with no view inside the first collection, and you get an invitation to send to its first steward. When they have joined, open **People** in the Desk, choose them under **Make someone else the owner**, and confirm with your passkey. You stop being the owner at once, and any unused invitations you made for collections you are not a steward of stop working.
+4. **Have them print their recovery code**, and look at the passkeys listed on their account page. Each one should be a device they know.
+5. **Have them invite the second steward**, and make a first [safekeeping copy](stewards-guide.md#keeping-it-safe). An archive set up for someone else starts with two people needed to publish. Someone who works alone can change that in Settings.
+6. **Have them remove you** from Cloudflare under Members and from GitHub, and change any password you have seen. Until they do, you could still make a sign-in link for the owner's place from the Cloudflare account.
+
+If you claimed it without ticking the box, you are a steward too. Once another steward has joined, press **Leave** next to your own name under People.
 
 **If you host one Storywell for several groups,** you claim it and are its owner. Under Settings, make a collection for each group and leave the steward box empty. You get a link to send to its first steward, and you have no view inside. If the link expires, make a new one in the same place.
 
@@ -129,7 +134,7 @@ In Cloudflare, open your Worker, then Deployments, and [roll back](https://devel
 
 - **Lost a device, have your recovery code:** use the link on the sign-in page.
 - **A steward lost their device:** another steward can make them a new sign-in link in People.
-- **Everyone is locked out, or the owner has left:** someone who can sign in to the Cloudflare account can make a one-day link for the owner's place. They need Node.js and a download of your own copy from GitHub. This is one reason that account matters so much.
+- **Everyone is locked out, or the owner has left:** someone who can sign in to the Cloudflare account can make a one-day link for the owner's place. They need Node.js and a download of your own copy from GitHub. This is one reason that account matters so much. An owner who knows they are leaving can choose the next one under People first.
 
 ```bash
 npm install

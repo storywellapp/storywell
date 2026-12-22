@@ -13,6 +13,7 @@
 			['/desk/exhibits', 'Exhibits', data.isSteward && data.features.exhibits],
 			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
 			['/desk/places', 'Places', data.isSteward && data.features.places],
+			['/desk/interviews', 'Interviews', data.isSteward && data.features.interviews],
 			['/desk/names', 'Names', data.isSteward && data.features.names],
 			['/desk/findings', 'Findings', data.isSteward && data.features.findings],
 			['/desk/deposits', 'Deposits', data.isSteward]
@@ -20,7 +21,7 @@
 	);
 	const care = $derived(
 		[
-			['/desk/people', 'People', data.isSteward],
+			['/desk/people', 'People', data.isSteward || data.isOwner],
 			['/desk/safekeeping', 'Safekeeping', data.isSteward],
 			['/desk/history', 'History', data.isSteward],
 			['/desk/settings', 'Settings', data.isSteward || data.isOwner],
@@ -58,7 +59,7 @@
 		</nav>
 	</div>
 	<div class="page work">
-		{#if data.active || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
+		{#if data.active || page.url.pathname.startsWith('/desk/people') || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
 			{@render children()}
 		{:else}
 			<h1>Your desk</h1>

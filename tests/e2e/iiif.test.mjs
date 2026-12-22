@@ -101,6 +101,13 @@ test('interviews: a viewer gets the public recording and only the open lines', a
 	const plain = captions.body.replaceAll('&amp;', '&');
 	assert.ok(lines.some((line) => line.restricted));
 	for (const line of lines) assert.equal(plain.includes(line.body.slice(0, 40)), !line.restricted, line.body);
+
+	// Words written by software that nobody has checked are not handed out.
+	const [was] = await sql(`SELECT text_source, text_checked_at, text_checked_ms FROM file WHERE id = 'demofileinterview001'`);
+	await sql(`UPDATE file SET text_source = 'machine', text_checked_at = NULL, text_checked_ms = NULL WHERE id = 'demofileinterview001'`);
+	assert.equal((await visitor.get('/iiif/HS-0011/captions/demofileinterview001')).status, 404);
+	assert.equal((await json('/iiif/HS-0011/manifest.json')).data.items[0].annotations, undefined);
+	await sql(`UPDATE file SET text_source = '${was.text_source}', text_checked_at = ${was.text_checked_at}, text_checked_ms = ${was.text_checked_ms} WHERE id = 'demofileinterview001'`);
 });
 
 test('collections and exhibits: many items come a hundred at a time, and none is missed', async () => {

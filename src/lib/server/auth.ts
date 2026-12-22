@@ -191,7 +191,6 @@ export async function finishPasskeySignin(
 export interface InviteGrants {
 	roles?: { collectionId: string; role: 'steward' | 'contributor' }[];
 	circles?: string[];
-	owner?: boolean;
 }
 
 export interface InviteRow {
@@ -280,7 +279,6 @@ export function acceptInviteStatements(db: D1Database, invite: InviteRow, member
 			])
 		);
 	}
-	if (grants.owner) statements.push(stmt(db, 'UPDATE member SET is_owner = 1 WHERE id = ?', [memberId]));
 	return statements;
 }
 

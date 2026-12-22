@@ -133,6 +133,11 @@ ALTER TABLE file ADD COLUMN height INTEGER;
 ALTER TABLE file ADD COLUMN text_source TEXT NOT NULL DEFAULT '';
 ALTER TABLE file ADD COLUMN text_checked_at INTEGER;
 ALTER TABLE file ADD COLUMN text_checked_by TEXT REFERENCES member(id) ON DELETE SET NULL;
+-- How long a recording is, how far software has drafted its transcript, and how
+-- far a person has listened while checking it. All in milliseconds.
+ALTER TABLE file ADD COLUMN duration_ms INTEGER;
+ALTER TABLE file ADD COLUMN text_drafted_ms INTEGER;
+ALTER TABLE file ADD COLUMN text_checked_ms INTEGER;
 
 -- A web-size copy of a large picture. It is shown under the same rules as the
 -- file it was made from.

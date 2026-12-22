@@ -31,7 +31,7 @@
 
 <div class="page-head"><h1>Settings</h1><HelpLink topic="before-you-start" /></div>
 
-{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{:else if form?.asked}<p class="notice" role="status">This field stays private until a second steward reads what is in it and agrees. They will find it in the Queue.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.problem}<p class="notice says" role="alert">{form.problem}</p>{:else if form?.asked}<p class="notice says" role="status">This field stays private until a second steward reads what is in it and agrees. They will find it in the Queue.</p>{:else if form?.saved}<p class="notice good says" role="status">Saved.</p>{/if}
 {#if form?.link}
 	<div class="made">
 		<p class="muted">Send this to the collection’s first steward.</p>
@@ -85,6 +85,25 @@
 					{/each}
 				</fieldset>
 				<p><button class="btn quiet">Save collection</button></p>
+			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="transcripts">
+		<div class="margin label">Transcripts</div>
+		<div class="body fields">
+			<form method="POST" action="?/transcripts" use:enhance={keep}>
+				<input type="hidden" name="collection" value={data.collection.id} />
+				<label class="check"><input type="checkbox" name="machine_transcripts" checked={data.collection.machine_transcripts === 1} /> <span><strong>Let software write first drafts of interview transcripts.</strong> This is off unless you turn it on, and the change is recorded.</span></label>
+				<div class="muted small explain">
+					<p>When a steward asks for a draft, the sound of that interview is sent to speech recognition run by Cloudflare, in the same Cloudflare account that stores this archive. It comes back as text for a person to correct.</p>
+					<p>
+						Cloudflare says it does not keep the sound or the words after the answer is sent, and does not train AI with them. You can read this for yourself in
+						<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" rel="noreferrer">what Cloudflare says about data</a>.
+					</p>
+					<p>Even when this is on, nothing is sent unless that narrator has said yes and a steward presses the button. Parts a narrator has marked private are never sent. Visitors cannot read or search a draft until a steward has checked it.</p>
+				</div>
+				<p><button class="btn quiet">Save</button></p>
 			</form>
 		</div>
 	</section>
@@ -154,7 +173,7 @@
 		</div>
 	</section>
 
-	<section class="ledger">
+	<section class="ledger" id="new-collection">
 		<div class="margin label">New collection</div>
 		<div class="body fields">
 			<form method="POST" action="?/newCollection" use:enhance>
@@ -178,6 +197,12 @@
 <style>
 	.first {
 		margin-top: 1rem;
+	}
+	/* The page is long, so what happened stays in view wherever the button was. */
+	.says {
+		position: sticky;
+		top: 0.5rem;
+		z-index: 2;
 	}
 	.jump {
 		display: flex;
@@ -214,6 +239,12 @@
 	}
 	.parts legend {
 		margin-bottom: 0.35rem;
+	}
+	.explain {
+		margin: 0.25rem 0 0.75rem 1.9rem;
+	}
+	.explain p {
+		margin: 0 0 0.5rem;
 	}
 	.fields {
 		max-width: 44rem;

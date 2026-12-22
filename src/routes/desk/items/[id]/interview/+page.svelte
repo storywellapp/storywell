@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import DraftTranscript from '#lib/components/DraftTranscript.svelte';
+	import TranscriptEditor from '#lib/components/TranscriptEditor.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { hashBlob, uploadBlob } from '#lib/client/intake.ts';
@@ -13,32 +15,11 @@
 	const iv = $derived(data.interview);
 	const keep = () => ({ update }: { update: (options: { reset: boolean }) => Promise<void> }) => update({ reset: false });
 
-	let players = $state<Record<string, HTMLAudioElement | HTMLVideoElement | undefined>>({});
-	let marks = $state<Record<string, Set<string>>>({});
+	let editors = $state<Record<string, ReturnType<typeof TranscriptEditor> | undefined>>({});
 	let copyState = $state<Record<string, string>>({});
 	let copyForm = $state<Record<string, HTMLFormElement | undefined>>({});
 	let copyFields = $state<Record<string, { sha256: string; name: string }>>({});
 	let problem = $state('');
-
-	$effect.pre(() => {
-		for (const file of data.media) {
-			marks[file.id] = new Set(file.cues.filter((cue) => cue.restricted).map((cue) => cue.id));
-		}
-	});
-
-	function toggle(fileId: string, cueId: string, on: boolean) {
-		const next = new Set(marks[fileId]);
-		if (on) next.add(cueId);
-		else next.delete(cueId);
-		marks[fileId] = next;
-	}
-
-	function seek(fileId: string, ms: number) {
-		const player = players[fileId];
-		if (!player) return;
-		player.currentTime = ms / 1000;
-		player.play().catch(() => {});
-	}
 
 	function duration(src: string): Promise<number> {
 		return new Promise((resolve) => {
@@ -82,6 +63,9 @@
 			URL.revokeObjectURL(local);
 		}
 	}
+
+	// A new draft or a new file is a different transcript, so the editor starts afresh with it.
+	const opened = (file: (typeof data.media)[number]) => `${file.id} ${file.text_checked_at} ${file.text_source} ${file.cues[0]?.id} ${data.item.status}`;
 
 	const listenLabel = { public: 'Anyone may listen once it is published', stewards: 'Only the stewards may listen' };
 </script>
@@ -163,54 +147,37 @@
 </section>
 
 {#each data.media as file (file.id)}
-	<section class="ledger">
-		<div class="margin label">Recording</div>
-		<div class="body">
-			{#if file.mime.startsWith('video/')}
-				<!-- svelte-ignore a11y_media_has_caption -->
-				<video bind:this={players[file.id]} src="/file/{file.id}/{encodeURIComponent(file.name)}" controls preload="metadata"></video>
-			{:else}
-				<audio bind:this={players[file.id]} src="/file/{file.id}/{encodeURIComponent(file.name)}" controls preload="metadata"></audio>
-			{/if}
+	<section class="ledger" id="transcript">
+		<div class="margin label">Recording and transcript</div>
+		<div class="body wide">
 			<p class="label">{file.name} · {formatBytes(file.size)} · the original, heard only in the Desk</p>
-		</div>
-	</section>
-
-	<section class="ledger">
-		<div class="margin label">Transcript</div>
-		<div class="body">
-			{#if file.cues.length}
-				<form method="POST" action="?/privacy" use:enhance={keep}>
-					<div class="spread cue-head">
-						<p class="muted small">{file.cues.length} lines · {marks[file.id]?.size ?? 0} private. Tick a line to keep it in the Desk.</p>
-						<button class="btn quiet">Save private lines</button>
-					</div>
-					<ol class="cues">
-						{#each file.cues as cue (cue.id)}
-							<li class:private={marks[file.id]?.has(cue.id)}>
-								<button type="button" class="time number" onclick={() => seek(file.id, cue.start_ms)} aria-label="Play from {formatTime(cue.start_ms)}">{formatTime(cue.start_ms)}</button>
-								<div class="words">{#if cue.speaker}<span class="speaker">{cue.speaker}</span>{/if}<p>{cue.body}</p></div>
-								<label class="private-box" title={cue.locked ? 'The narrator asked for this to be private' : undefined}>
-									<input
-										type="checkbox"
-										name="private"
-										value={cue.id}
-										checked={marks[file.id]?.has(cue.id) || cue.locked}
-										disabled={cue.locked}
-										onchange={(event) => toggle(file.id, cue.id, event.currentTarget.checked)}
-									/>
-									<span>{cue.locked ? 'Narrator' : 'Private'}</span>
-								</label>
-							</li>
-						{/each}
-					</ol>
-				</form>
-			{:else}
-				<p class="muted">No transcript yet. Add one so people can search the interview and follow along.</p>
+			{#key opened(file)}
+				<TranscriptEditor
+					bind:this={editors[file.id]}
+					{file}
+					narrator={iv.narrator}
+					interviewer={iv.interviewer}
+					steward={data.steward}
+					published={data.item.status === 'published' && data.secondReview}
+					privateRanges={data.terms.private_ranges ?? []}
+				/>
+			{/key}
+			{#if iv.status !== 'withdrawn'}
+				<DraftTranscript
+					fileId={file.id}
+					url="/file/{file.id}/{encodeURIComponent(file.name)}"
+					narrator={iv.narrator}
+					state={data.drafting}
+					steward={data.steward}
+					drafted_ms={file.text_source === 'machine' && !file.text_checked_at ? file.text_drafted_ms : null}
+					duration_ms={file.duration_ms}
+					empty={!file.cues.some((cue) => cue.body)}
+					onlines={(lines) => editors[file.id]?.append(lines)}
+				/>
 			{/if}
 
-			<details open={!file.cues.length}>
-				<summary>{file.cues.length ? 'Replace or edit the transcript' : 'Add a transcript'}</summary>
+			<details open={!file.cues.length && data.drafting !== 'ready'}>
+				<summary>{file.cues.length ? 'Replace it with a transcript made elsewhere' : 'Bring in a transcript made elsewhere'}</summary>
 				<form method="POST" action="?/transcript" enctype="multipart/form-data" use:enhance={keep} class="stack">
 					<input type="hidden" name="file" value={file.id} />
 					<div class="field">
@@ -218,10 +185,11 @@
 						<input id="t-file-{file.id}" name="transcript" type="file" accept=".vtt,.srt,.txt,text/vtt,text/plain" />
 					</div>
 					<div class="field">
-						<label for="t-text-{file.id}">Or paste or edit it here</label>
-						<textarea id="t-text-{file.id}" name="text" rows="10" spellcheck="true" placeholder="[0:00] Interviewer: Tell me about Canal Row.&#10;[0:08] Ruth Allen: We lived at number 14.">{file.asText}</textarea>
-						<span class="hint">One line per stretch of speech, each starting with a time. Private lines stay private when you save.</span>
+						<label for="t-text-{file.id}">Or paste it here</label>
+						<textarea id="t-text-{file.id}" name="text" rows="6" spellcheck="true" placeholder="[0:00] Interviewer: Tell me about Canal Row.&#10;[0:08] Ruth Allen: We lived at number 14."></textarea>
+						<span class="hint">One line per stretch of speech, each starting with a time.{#if file.cues.length} This takes the place of every line above. Parts that are private stay private.{/if}</span>
 					</div>
+					<label class="check"><input type="checkbox" name="software" /> <span>Software wrote this and nobody has checked it. Visitors will not see it until a steward has.</span></label>
 					<button class="btn quiet">Save the transcript</button>
 				</form>
 			</details>
@@ -325,82 +293,6 @@
 	}
 	details {
 		margin-top: 1rem;
-	}
-	audio,
-	video {
-		width: 100%;
-		max-width: 40rem;
-	}
-	video {
-		background: #000;
-		border-radius: 4px;
-	}
-	.cue-head {
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.5rem 1rem;
-		margin-bottom: 0.5rem;
-	}
-	.cue-head p {
-		margin: 0;
-	}
-	.cues {
-		max-height: 32rem;
-		overflow-y: auto;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border-top: 1px solid var(--rule);
-		border-bottom: 1px solid var(--rule);
-	}
-	.cues li {
-		display: grid;
-		grid-template-columns: 3.6rem 1fr auto;
-		gap: 0.75rem;
-		align-items: start;
-		padding: 0.5rem 0.25rem 0.5rem 0;
-		border-bottom: 1px solid var(--rule);
-	}
-	.cues li:last-child {
-		border-bottom: 0;
-	}
-	.cues li.private {
-		background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink-3) 7%, transparent) 6px 7px);
-	}
-	.cues li.private p {
-		color: var(--ink-2);
-	}
-	.time {
-		justify-self: end;
-		padding: 0.1rem 0.3rem;
-		border: 0;
-		background: none;
-		color: var(--ink-3);
-		font-size: 0.78rem;
-		cursor: pointer;
-		border-radius: 3px;
-	}
-	.time:hover {
-		color: var(--accent-text);
-		background: var(--wash);
-	}
-	.words p {
-		margin: 0;
-		line-height: 1.5;
-	}
-	.speaker {
-		display: block;
-		font-size: 0.78rem;
-		font-weight: 600;
-		color: var(--ink-2);
-	}
-	.private-box {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		font-size: 0.82rem;
-		color: var(--ink-3);
-		cursor: pointer;
 	}
 	.upload {
 		cursor: pointer;
