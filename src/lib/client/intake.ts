@@ -58,9 +58,10 @@ export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'we
 
 /**
  * Draws the small copies of a picture. `always` makes the web copy even when the
- * original would do, for a copy that stands in for something else.
+ * original would do, for a copy that stands in for something else. `longSide` is
+ * for a picture to look around in, where only part of it is on screen at once.
  */
-export async function preparePicture(file: Blob, mime = file.type, always = false): Promise<PreparedPicture> {
+export async function preparePicture(file: Blob, mime = file.type, always = false, longSide = WEB_SIZE): Promise<PreparedPicture> {
 	const location = await findLocation(readerFor(file), file.size);
 	const inside = await tiffPages(readerFor(file));
 	const picture = await openPicture(file);
@@ -68,8 +69,8 @@ export async function preparePicture(file: Blob, mime = file.type, always = fals
 	const { width, height } = picture;
 	let web: WebCopy | null = null;
 	const moving = mime === 'image/gif' && !location;
-	if (always || !browsersShow(mime) || location || (!moving && (Math.max(width, height) > WEB_SIZE || file.size > HEAVY))) {
-		const canvas = picture.draw(WEB_SIZE);
+	if (always || !browsersShow(mime) || location || (!moving && (Math.max(width, height) > longSide || file.size > HEAVY))) {
+		const canvas = picture.draw(longSide);
 		const blob = await canvasBlob(canvas);
 		if (blob) web = { blob, sha256: await hashBlob(blob), width: canvas.width, height: canvas.height };
 	}
@@ -182,7 +183,7 @@ export interface StoredPicture {
  * Makes the web copy of a picture that is already in the archive. With `chosen`,
  * the steward's own JPEG stands in for an original that browsers cannot show.
  */
-export async function makeWebCopy(file: StoredPicture, chosen?: File): Promise<{ made: boolean; movedToReview: boolean }> {
+export async function makeWebCopy(file: StoredPicture, chosen?: File, longSide?: number): Promise<{ made: boolean; movedToReview: boolean }> {
 	let source: Blob;
 	if (chosen) source = chosen;
 	else {
@@ -190,7 +191,7 @@ export async function makeWebCopy(file: StoredPicture, chosen?: File): Promise<{
 		if (!response.ok) throw new Error('The original could not be opened. Please try again.');
 		source = await response.blob();
 	}
-	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen));
+	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen || longSide), longSide);
 	if (!picture.width) return { made: false, movedToReview: false };
 	const thumbSha256 = picture.thumb ? await hashBlob(picture.thumb) : null;
 	if (picture.web) await uploadBlob('/desk/api/blob', picture.web.blob, picture.web.sha256, picture.web.blob.type);
