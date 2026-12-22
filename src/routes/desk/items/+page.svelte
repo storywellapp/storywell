@@ -4,6 +4,7 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { usePasskey } from '#lib/client/passkey.ts';
 	import { ACCESS_LABEL } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
@@ -20,6 +21,19 @@
 	// Kept by id, so a choice survives moving between pages of the list.
 	let chosen = $state<Record<string, Chosen>>({});
 	let gathering = $state(false);
+	let problem = $state('');
+	/** The sheet holds everything the stewards keep to themselves, so it takes a fresh passkey. */
+	async function download(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
+		event.preventDefault();
+		const { href } = event.currentTarget;
+		problem = '';
+		try {
+			await usePasskey('confirm');
+			location.href = href;
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+	}
 	const list = $derived(Object.values(chosen));
 	const numbered = $derived(data.items.some((item) => item.local_id));
 	const wholePage = $derived(data.items.length > 0 && data.items.every((item) => chosen[item.id]));
@@ -134,7 +148,8 @@
 {/if}
 
 {#if data.isSteward && data.active && data.total > 0}
-	<p class="download muted"><a href="/desk/import/download?c={data.active.id}" download>Download this collection as a spreadsheet</a>. It holds drafts and private fields, so keep it among the stewards. You can fill in empty boxes there and bring it back in.</p>
+	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+	<p class="download muted"><a href="/desk/import/download?c={data.active.id}" onclick={download}>Download this collection as a spreadsheet</a>. It holds drafts and private fields, so it asks for your passkey. Keep it among the stewards. You can fill in empty boxes there and bring it back in.</p>
 {/if}
 
 <style>

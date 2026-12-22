@@ -276,6 +276,7 @@ test('groups: what a depositor or a narrator agreed to holds in a group too', as
 });
 
 test('out and back: the stewards’ spreadsheet fills empty boxes and nothing else', async () => {
+	assert.equal((await ada.signIn('confirm')).status, 200);
 	const response = await ada.get(`/desk/import/download?c=${HARBOR}`);
 	assert.equal(response.status, 200);
 	const bytes = new Uint8Array(await response.arrayBuffer());
@@ -318,6 +319,7 @@ test('undo: removes untouched drafts and their bytes, and leaves the rest', asyn
 	const page = await ada.text(`/desk/import/${first.importId}`);
 	assert.match(page.body, /Undo this import/);
 	assert.match(page.body, /because someone has worked on/);
+	assert.equal((await ada.signIn('confirm')).status, 200);
 	const at = performance.now();
 	let removed = 0;
 	for (let left = 1, rounds = 0; left > 0; rounds++) {
