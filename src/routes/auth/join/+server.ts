@@ -3,6 +3,7 @@ import {
 	acceptInviteStatements,
 	findInvite,
 	finishPasskeyRegistration,
+	hasOutgrown,
 	issueRecoveryCode,
 	passkeyRegistrationOptions,
 	relyingParty,
@@ -21,6 +22,7 @@ export const POST: RequestHandler = async (event) => {
 	const body = (await event.request.json()) as Record<string, never>;
 	const invite = await findInvite(db, String(body.token ?? ''));
 	if (!invite) error(410, 'This link has expired or has already been used.');
+	if (await hasOutgrown(db, invite)) error(403, 'This person has been given access to more since this link was made, so it no longer works. They can use their recovery code, or a steward can make a new link.');
 	const rp = relyingParty(env, event.url);
 
 	const logged = (actor: { memberId: string | null; name: string | null }, action: string, memberId: string) =>

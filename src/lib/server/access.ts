@@ -12,7 +12,7 @@
  * restricted material must be made a steward, and that leaves a record.
  *
  * Each rule exists twice: as a function for one item, and as SQL for lists and
- * search. tests/access.test.ts checks that the two always agree.
+ * search. tests/unit.test.ts checks that the two always agree.
  */
 
 import { one, placeholders } from './db.ts';

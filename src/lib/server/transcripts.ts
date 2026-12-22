@@ -3,7 +3,7 @@ import { canContribute, isSteward, type Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { requireMember } from './guards.ts';
-import { answerMachine, dropCopies, dropMachineDraft, loadInterview, lockedByNarrator, readTerms, type CueRow, type InterviewRow, type NarratorTerms } from './interviews.ts';
+import { answerMachine, closeKept, dropCopies, dropMachineDraft, keepStretches, loadInterview, lockedByNarrator, readTerms, stretchesToKeep, withStretches, type CueRow, type InterviewRow, type NarratorTerms } from './interviews.ts';
 import { reindexItem, type ItemRow } from './items.ts';
 import { reopenItem } from './review.ts';
 import { hear, SPEECH_MODEL, SpeechError } from './speech.ts';
@@ -146,12 +146,13 @@ export async function draftPiece(db: D1Database, env: Env, work: Work, start_ms:
 	}
 
 	// A narrator or steward may have said no while the sound was being heard, so
-	// every switch is read again in the same step that writes the words down.
+	// every switch is read again in the same step that writes the words down. So are
+	// the narrator's private stretches, by cue_kept_when_added in migrations/0005.
 	const still = `EXISTS (SELECT 1 FROM file JOIN item ON item.id = file.item_id JOIN collection ON collection.id = item.collection_id
 			JOIN interview ON interview.item_id = item.id
 		WHERE file.id = ? AND file.text_source = 'machine' AND file.text_checked_at IS NULL AND file.text_drafted_ms = ?
 			AND collection.machine_transcripts = 1 AND item.status <> 'withdrawn' AND json_extract(interview.terms, '$.machine_transcript') = 1)`;
-	const added = lines.map((line) => ({ id: newId(), file_id: file.id, ...line, restricted: 0 }));
+	const added = lines.map((line) => ({ id: newId(), ...line }));
 	const results = await db.batch([
 		...added.map((line) =>
 			stmt(
@@ -167,7 +168,12 @@ export async function draftPiece(db: D1Database, env: Env, work: Work, start_ms:
 		await mustBeReady(db, env, { ...work, item: (await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [item.id])) ?? item, interview: (await loadInterview(db, item.id)) ?? interview });
 		error(409, 'Someone else is working on this draft.');
 	}
-	return { drafted_ms: end_ms, lines: added };
+	const saved = await all<CueRow>(
+		db,
+		'SELECT id, file_id, start_ms, end_ms, speaker, body, restricted FROM cue WHERE id IN (SELECT value FROM json_each(?)) ORDER BY start_ms, end_ms',
+		[JSON.stringify(added.map((line) => line.id))]
+	);
+	return { drafted_ms: end_ms, lines: saved };
 }
 
 export async function finishDraft(db: D1Database, work: Work, duration_ms: number) {
@@ -256,12 +262,17 @@ export function readChanges(body: unknown): Changes {
  * send it back for review.
  */
 export async function saveLines(db: D1Database, work: Work, changes: Changes) {
-	const { file, item, interview, viewer } = work;
+	const { file, item, viewer } = work;
 	if (changes.source !== file.text_source) error(409, 'This transcript was replaced or deleted since you opened it. Load the page again to see it as it is now.');
+	const allowed = readTerms((await loadInterview(db, item.id))?.terms);
 	const before = await all<CueRow>(db, 'SELECT id, file_id, start_ms, end_ms, speaker, body, restricted FROM cue WHERE file_id = ?', [file.id]);
 	const now = new Map(before.map((line) => [line.id, line]));
-	const terms = readTerms(interview.terms);
-	const statements = [];
+	const planned = new Map<string, Pick<CueRow, 'id' | 'start_ms' | 'end_ms' | 'body'>>(now);
+	for (const id of changes.removed) planned.delete(id);
+	for (const line of changes.lines) planned.set(line.id, line);
+	const more = stretchesToKeep(allowed, before, [...planned.values()]);
+	const terms = withStretches(allowed, more);
+	const statements = keepStretches(db, item.id, more);
 	let words = false;
 	let marks = 0;
 
@@ -306,6 +317,13 @@ export async function saveLines(db: D1Database, work: Work, changes: Changes) {
 			);
 		}
 		now.set(line.id, next);
+	}
+	// A line nobody touched can lie in a stretch that is private only now.
+	for (const line of now.values()) {
+		if (line.restricted || !lockedByNarrator(terms, line)) continue;
+		marks++;
+		now.set(line.id, { ...line, restricted: 1 });
+		statements.push(stmt(db, 'UPDATE cue SET restricted = 1 WHERE id = ? AND file_id = ?', [line.id, file.id]));
 	}
 
 	const closedRanges = (lines: Iterable<CueRow>): Range[] => [...lines].filter((line) => line.restricted).map((line) => [line.start_ms, line.end_ms]);
@@ -374,9 +392,13 @@ export async function checkTranscript(db: D1Database, work: Work, checked: boole
 	const lines = await one<{ n: number; last: number }>(db, "SELECT COUNT(*) AS n, COALESCE(MAX(end_ms), 0) AS last FROM cue WHERE file_id = ? AND body <> ''", [file.id]);
 	if (checked && !lines?.n) error(400, 'There are no words to check yet.');
 	const listened = file.text_checked_ms ?? 0;
-	await run(db, 'UPDATE file SET text_checked_at = ?, text_checked_by = ? WHERE id = ?', [checked ? Date.now() : null, checked ? viewer.memberId : null, file.id]);
-	// Words that were waiting for this are new to visitors, so a published interview goes back for review.
+	// Words that were waiting for this are new to visitors, so a published interview goes back for review before they show.
 	const movedToReview = checked && isDraft(file) ? await reopen(db, item, viewer.memberId) : false;
+	const [closed] = await db.batch([
+		closeKept(db, file.id),
+		stmt(db, 'UPDATE file SET text_checked_at = ?, text_checked_by = ? WHERE id = ?', [checked ? Date.now() : null, checked ? viewer.memberId : null, file.id])
+	]);
+	if (closed.results.length) await dropCopies(db, item.id);
 	await reindexItem(db, item.id);
 	await record(db, {
 		actor: viewer,

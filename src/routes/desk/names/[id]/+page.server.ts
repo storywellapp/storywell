@@ -4,6 +4,7 @@ import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { normalizeName, phonetic } from '#lib/shared/names.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 interface PersonRow {
@@ -18,6 +19,7 @@ interface PersonRow {
 	circle_id: string | null;
 	status: string;
 	submitted_by: string | null;
+	revision: number;
 }
 
 async function loadPerson(event: RequestEvent) {
@@ -25,17 +27,6 @@ async function loadPerson(event: RequestEvent) {
 	if (!person) error(404, 'We could not find that.');
 	await requireFeature(event.locals.db, person.collection_id, 'names');
 	return { person, viewer: requireSteward(event, person.collection_id) };
-}
-
-async function secondReview(db: D1Database, person: PersonRow) {
-	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [person.collection_id]);
-	return collection?.second_review === 1;
-}
-
-/** New words on a published person take a second steward, like publishing them did. */
-async function reopen(db: D1Database, person: PersonRow, memberId: string | null) {
-	if (person.status !== 'published' || !(await secondReview(db, person))) return;
-	await run(db, "UPDATE person SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [memberId, Date.now(), person.id]);
 }
 
 export const load: PageServerLoad = async (event) => {
@@ -51,7 +42,7 @@ export const load: PageServerLoad = async (event) => {
 		),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [person.collection_id])
 	]);
-	return { person, spellings, mentions, circles, secondReview: await secondReview(db, person), isSubmitter: person.submitted_by === viewer.memberId };
+	return { person, spellings, mentions, circles, secondReview: await secondReviewOn(db, person.collection_id), isSubmitter: person.submitted_by === viewer.memberId };
 };
 
 export const actions: Actions = {
@@ -66,7 +57,8 @@ export const actions: Actions = {
 		if (circle && !(await one(event.locals.db, 'SELECT 1 FROM circle WHERE id = ? AND collection_id = ?', [circle, person.collection_id]))) {
 			return fail(400, { problem: 'Choose a circle from this collection.' });
 		}
-		// Marking someone as living closes their page right away.
+		// Marking someone as living closes their page right away. Anything else goes back for review before it is written.
+		if (!living) await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(
 			event.locals.db,
 			`UPDATE person SET name = ?, born = ?, died = ?, summary = ?, living = ?, access = ?, circle_id = ?,
@@ -84,7 +76,6 @@ export const actions: Actions = {
 				person.id
 			]
 		);
-		if (!living) await reopen(event.locals.db, person, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'person.edited', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
 		return { saved: true };
 	},
@@ -93,23 +84,18 @@ export const actions: Actions = {
 		const db = event.locals.db;
 		if (person.living) return fail(400, { problem: 'Living people are not published.' });
 		if (person.status === 'published' || person.status === 'review') {
-			await run(db, "UPDATE person SET status = 'draft', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
-			await record(db, { actor: viewer, action: 'person.unpublished', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+			await unpublishFor(db, viewer, 'person', person);
 			return { saved: true };
 		}
 		if (person.access === 'stewards') return fail(400, { problem: 'Choose who can see this person first.' });
-		const status = (await secondReview(db, person)) ? 'review' : 'published';
-		await run(db, 'UPDATE person SET status = ?, submitted_by = ?, updated_at = ? WHERE id = ?', [status, viewer.memberId, Date.now(), person.id]);
-		await record(db, { actor: viewer, action: `person.${status === 'review' ? 'submitted' : 'published'}`, targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+		await submitFor(db, viewer, 'person', person);
 		return { saved: true };
 	},
 	approve: async (event) => {
 		const { person, viewer } = await loadPerson(event);
-		if (person.status !== 'review') return fail(400, { problem: 'This person is not waiting for review.' });
 		if (person.living) return fail(400, { problem: 'Living people are not published.' });
-		if (person.submitted_by === viewer.memberId) return fail(403, { problem: 'A second steward needs to approve this.' });
-		await run(event.locals.db, "UPDATE person SET status = 'published', updated_at = ? WHERE id = ?", [Date.now(), person.id]);
-		await record(event.locals.db, { actor: viewer, action: 'person.published', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
+		const result = await approveFor(event.locals.db, viewer, 'person', person, seenRevision(await event.request.formData()));
+		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},
 	addSpelling: async (event) => {
@@ -117,6 +103,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const name = text(form, 'spelling', 200);
 		if (!name) return fail(400, { problem: 'Enter a spelling.' });
+		await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(event.locals.db, 'INSERT INTO person_name (id, person_id, name, normalized, phonetic) VALUES (?, ?, ?, ?, ?)', [
 			newId(),
 			person.id,
@@ -124,12 +111,12 @@ export const actions: Actions = {
 			normalizeName(name),
 			phonetic(name)
 		]);
-		await reopen(event.locals.db, person, viewer.memberId);
 		return { saved: true };
 	},
 	removeSpelling: async (event) => {
-		const { person } = await loadPerson(event);
+		const { person, viewer } = await loadPerson(event);
 		const form = await event.request.formData();
+		await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(event.locals.db, 'DELETE FROM person_name WHERE id = ? AND person_id = ?', [text(form, 'id', 40), person.id]);
 		return { saved: true };
 	},
@@ -142,6 +129,7 @@ export const actions: Actions = {
 		]);
 		if (!item) return fail(400, { problem: 'No item in this collection has that number.' });
 		const page = Number(text(form, 'page', 8));
+		await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(
 			event.locals.db,
 			'INSERT INTO mention (id, person_id, item_id, page, as_written, reading, note) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -155,13 +143,13 @@ export const actions: Actions = {
 				text(form, 'note', 500)
 			]
 		);
-		await reopen(event.locals.db, person, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'person.mention_added', targetType: 'person', targetId: person.id, collectionId: person.collection_id });
 		return { saved: true };
 	},
 	removeMention: async (event) => {
-		const { person } = await loadPerson(event);
+		const { person, viewer } = await loadPerson(event);
 		const form = await event.request.formData();
+		await reopenFor(event.locals.db, viewer, 'person', person);
 		await run(event.locals.db, 'DELETE FROM mention WHERE id = ? AND person_id = ?', [text(form, 'id', 40), person.id]);
 		return { saved: true };
 	},

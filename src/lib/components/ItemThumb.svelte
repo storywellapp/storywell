@@ -5,8 +5,9 @@
 		thumb,
 		title,
 		kind,
-		date = ''
-	}: { thumb: string | null; title: string; kind: string; date?: string } = $props();
+		date = '',
+		noted = false
+	}: { thumb: string | null; title: string; kind: string; date?: string; noted?: boolean } = $props();
 </script>
 
 {#if thumb}
@@ -14,7 +15,7 @@
 {:else}
 	<!-- With no image to show, the item stands as a catalog slip. -->
 	<div class="slip" aria-hidden="true">
-		<span class="label">{kindLabel(kind)}</span>
+		<span class="label">{noted ? 'Has a note to read first' : kindLabel(kind)}</span>
 		<span class="slip-title">{title}</span>
 		{#if date}<span class="label">{date}</span>{/if}
 	</div>
@@ -22,11 +23,12 @@
 
 <style>
 	img {
-		width: 100%;
+		/* The edge follows the picture's own shape, so there is no empty frame beside a narrow one. */
+		justify-self: start;
+		width: auto;
+		max-width: 100%;
 		height: auto;
 		max-height: 15rem;
-		object-fit: contain;
-		object-position: bottom left;
 		/* Pale pages need an edge to stand off the wall. */
 		box-shadow: 0 0 0 1px var(--rule), 0 2px 6px rgb(0 0 0 / 6%);
 	}

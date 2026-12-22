@@ -47,7 +47,7 @@
 		</form>
 		<div class="row publish">
 			{#if person.status === 'review' && !data.isSubmitter}
-				<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+				<form method="POST" action="?/approve" use:enhance><input type="hidden" name="seen" value={person.revision} /><button class="btn">Approve and publish</button></form>
 			{:else if person.status === 'review'}
 				<p class="muted">Waiting for a second steward.</p>
 			{/if}

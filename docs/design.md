@@ -16,7 +16,11 @@ Storywell should feel like a good reading room: quiet, well lit, and serious abo
 
 **The story.** A single reading column in the serif, with items set as figures with mono labels, quotes hung on an accent rule, and places as small cards.
 
-**The mark.** Rings seen from above a well. The same shape as a circle of people. It doubles as the pin for a place.
+**The exhibit.** Rooms on one page, in a light, paper or dark setting that the steward picks. Pictures hang whole, never cropped, each with its label: title, maker and date, caption, credit, and a link to the full record. Only the small covers in lists of exhibits and stories are cropped. On another website the exhibit takes the typeface, text size and color of the page around it.
+
+**The covered picture.** Where there is a note before viewing, the note stands in the picture's place, with a button to show it and another to cover it again. It works without JavaScript.
+
+**The mark.** Rings seen from above a well. The same shape as a circle of people. It doubles as the pin for a place. An owner can put their own logo in its place at the top of the site.
 
 ## Type
 
@@ -40,9 +44,10 @@ Many stewards will be older, and many will be on a phone.
 
 - Controls are at least 44 pixels tall
 - Body text is large, and nothing depends on hover
-- Reading and searching work without JavaScript, apart from the page-image viewer, and every document has a text version
+- Reading and searching work without JavaScript, apart from the page-image viewer. So do exhibits. JavaScript adds zooming, and a transcript that follows the voice
 - Focus is always visible, and motion stops if the device asks for less
-- There is a text version of every document, for screen readers and slow connections
+- A document whose words have been read or typed has a text version, for screen readers and slow connections. Words that software read from a scan say so until a steward has checked them
+- Stewards are asked to say what each picture shows, for people who cannot see it
 
 ## What we learned from other products
 

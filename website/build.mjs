@@ -179,14 +179,14 @@ const PATH = [
 const PRACTICE = [
 	['Oral History Association', 'https://oralhistory.org/principles-and-best-practices-revised-2018/', 'how interviews are done. The person interviewed knows how it will be used, agrees to it, and reviews it before it’s shared.'],
 	['Archives for Black Lives in Philadelphia', 'https://www2.archivists.org/standards/archives-for-black-lives-in-philadelphia-a4blip-anti-racist-description-resources', 'how things are described, in respectful words, with the original wording kept and warnings before hard material.'],
-	['CARE Principles for Indigenous Data Governance', 'https://www.gida-global.org/care', 'the people the records are about decide how they are used.'],
+	['CARE Principles for Indigenous Data Governance', 'https://www.gida-global.org/careprinciples', 'the people the records are about decide how they are used.'],
 	['Community Archives Toolkit', 'https://community-archives.gitbook.io/toolkit', 'how material is given, with plain-language agreements the giver can withdraw from.'],
 	['NDSA Levels of Digital Preservation', 'https://ndsa.org/publications/levels-of-digital-preservation/', 'how files are kept safe: several copies, one of them far away, checked for damage.']
 ];
 
 // Plain titles for the ten principles. PRINCIPLES.md in the repository explains how the code keeps each one.
 const PROMISES = [
-	['Your community is in charge', 'The people closest to the history decide what is kept and shown. Whoever installs the software can’t see private material unless the community allows it.'],
+	['Your community is in charge', 'The people closest to the history decide what is kept and shown. Installing Storywell doesn’t give anyone a view of private material. Whoever holds the Cloudflare account could still reach the stored files, so your organization should hold that account itself.'],
 	['Private until you choose to share', 'Everything you add, including where a place is, stays hidden until you decide to make it public.'],
 	['People who give you material set the terms', 'If someone donates letters or gives an interview, the limits they set are built in, and they can take it back later.'],
 	['Two people to share, one to take down', 'Nothing is shared until a second person has looked it over. Anyone running the archive can take something down at once.'],
@@ -221,6 +221,7 @@ const FEATURES = [
 			'Upload documents, photos, audio and video. Text in PDFs and printed words in scans are read in your browser, so they can be searched.',
 			'Bring in a catalog from a spreadsheet, keep your own numbers and your own fields, and undo an import that went wrong.',
 			'Record interviews in the browser. The recording is saved as you go, so closing the tab by accident loses nothing.',
+			'Ask for a first draft of a transcript, written by speech recognition software at Cloudflare. It is off unless you turn it on, the person interviewed has to agree, and nobody else sees it until someone has checked it.',
 			'Send the person you interviewed a private link to review it and set their limits.',
 			'Private donation links, so a family or researcher can send material without an account, and withdraw it later.',
 			'Groups, so certain families can see what the public can’t.',
@@ -243,9 +244,10 @@ const FEATURES = [
 ];
 
 const STEPS = [
-	'Make a Cloudflare account, and sign up for its $5-a-month Workers Paid plan.',
-	`Press ${OPEN ? 'Deploy to Cloudflare' : 'the button that copies Storywell into that account'}, give your archive a name, and make up a setup password.`,
-	'Open your new archive, enter that password, and follow the checklist it gives you.'
+	'Make a Cloudflare account, sign up for its $5-a-month Workers Paid plan, and turn on R2, its file storage.',
+	`Press ${OPEN ? 'Deploy to Cloudflare' : 'the button that copies Storywell into that account'}, give your archive a name, and make up a setup key, which is a password you use once.`,
+	'Connect the web address you want, such as archive.yourmuseum.org.',
+	'Open your archive at that address, enter the setup key, and follow the checklist it gives you.'
 ];
 
 /* ---------- Page frame ---------- */
@@ -314,7 +316,7 @@ ${hung(ENSEMBLE, S.title, { lazy: false, cls: 'small' })}
 	const who = `<section class="who" aria-labelledby="h-who">
 <div class="lead">
 <h2 id="h-who">Who it is for</h2>
-<p>The charts and photographs on this page went to the 1900 Paris Exposition from W. E. B. Du Bois and Atlanta University. They stand in for what you might hold. Each wall has one scale, so a photograph is as small beside a chart as it really is.</p>
+<p>The charts and photographs on this page went to the 1900 Paris Exposition from W. E. B. Du Bois and Atlanta University. They stand in for what you might hold. Each wall has one scale, so a photograph is as small beside a chart as it really is. The titles on the charts use the words of their time.</p>
 </div>
 <dl>${WHO.map(([name, line]) => `<div><dt>${esc(name)}</dt><dd>${esc(line)}</dd></div>`).join('')}</dl>
 </section>`;
@@ -336,8 +338,8 @@ ${hung(ENSEMBLE, S.title, { lazy: false, cls: 'small' })}
 	const listen = `<section class="listen" aria-labelledby="h-listen">
 <div class="words">
 <h2 id="h-listen">Record people telling their own stories</h2>
-<p>Interview an elder on a laptop or phone, with nothing to install. The recording is saved as you go. Add a written transcript, and people can read along as they listen and search what was said.</p>
-<p>Before anyone else hears it, the person you interviewed gets a private link to listen back. They can mark any part to keep private, decide who may listen, or take the whole interview back. Where a part is private, visitors hear silence.</p>
+<p>Interview an elder on a laptop or phone, with nothing to install. The recording is saved as you go. Add a written transcript, or have Storywell write a first draft that someone corrects. People can then read along as they listen, and search what was said.</p>
+<p>Before anyone else hears it, the person you interviewed gets a private link to listen back. They can mark any part to keep private, decide who may listen, or take the whole interview back. If a part is private, visitors hear a copy with that part silenced, or can’t play the recording until there is one.</p>
 <p class="go"><a href="${DEMO_URL}/i/HS-0011">Listen to the sample interview</a></p>
 </div>
 <figure class="screen">${picture(SCREENS.interview)}<figcaption class="label">${label(SCREENS.interview)}</figcaption></figure>
@@ -397,7 +399,11 @@ ${hung(COUNTIES, S.places, { cls: 'solo' })}
 <figure class="code"><pre tabindex="0"><code>${esc(`<script src="${EMBED_SCRIPT_URL}" async></script>`)}
 ${esc(`<storywell-embed src="${DEMO_EXHIBIT_URL}"></storywell-embed>`)}</code></pre><figcaption class="label"><cite>Two lines for a web page</cite><span>HTML, 2026</span><span class="more">They show the exhibit below, which is kept in the sample archive.</span></figcaption></figure>
 </div>
-<storywell-embed src="${DEMO_EXHIBIT_URL}"><p class="name">${esc(EXHIBIT.title)}</p><p>${esc(EXHIBIT.summary)}</p><p class="go"><a href="${DEMO_EXHIBIT_URL}">Open the sample exhibit</a></p></storywell-embed>
+<div class="opening">
+<input type="checkbox" id="whole" />
+<div class="cut"><storywell-embed src="${DEMO_EXHIBIT_URL}"><p class="name">${esc(EXHIBIT.title)}</p><p>${esc(EXHIBIT.summary)}</p><p class="go"><a href="${DEMO_EXHIBIT_URL}">Open the sample exhibit</a></p></storywell-embed></div>
+<label for="whole"><span class="more-of">Show the whole exhibit</span><span class="less-of">Show only its opening</span></label>
+</div>
 </section>`;
 
 	const promises = `<section class="promises" id="promises" aria-labelledby="h-promises">
@@ -408,7 +414,7 @@ ${esc(`<storywell-embed src="${DEMO_EXHIBIT_URL}"></storywell-embed>`)}</code></
 	const features = `<section class="inside" id="features" aria-labelledby="h-features">
 <h2 id="h-features">What is in it, and how it is built</h2>
 <div class="three">${FEATURES.map(([heading, items]) => `<div><h3>${esc(heading)}</h3><ul>${items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul></div>`).join('')}</div>
-<p class="not-yet"><b>Not built yet:</b> writing transcripts from recordings automatically, and street maps under the drawn ones.</p>
+<p class="not-yet"><b>Not built yet:</b> street maps under the drawn ones, reading handwriting, screens in languages other than English, and email alerts.</p>
 </section>`;
 
 	const get = `<section class="get" id="get" aria-labelledby="h-get">

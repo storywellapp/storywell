@@ -4,6 +4,7 @@ import { all, newId, one, run, stmt } from './db.ts';
 import { blobKey } from './files.ts';
 import { attachFiles, type IncomingFile, type ItemRow } from './items.ts';
 import { recordRows } from './record-search.ts';
+import { unchanged } from './review.ts';
 import { dateSort } from '../shared/dates.ts';
 import { KINDS, RIGHTS } from '../shared/vocab.ts';
 import { FIELD_LIMIT, fieldKey, LIMITS, MOST_FIELDS, MOST_PER_REQUEST, MOST_ROWS, MOST_SUBJECTS, type Existing, type ItemColumn, type SentRow } from '../shared/import.ts';
@@ -253,6 +254,7 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 	const hasField = new Set((own.results as { item_id: string; field_id: string }[]).map((row) => `${row.item_id} ${row.field_id}`));
 	const shown = new Map((fields.results as { id: string; shown: number }[]).map((field) => [field.id, field.shown === 1]));
 
+	const read: ItemRow[] = [];
 	const changes: { id: string; accession: string; set: Record<string, string | number | null>; subjects: string[]; fields: Record<string, string>; back: boolean; resent: boolean }[] = [];
 	let leftPublished = 0;
 	for (const item of items.results as unknown as ItemRow[]) {
@@ -274,6 +276,7 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 			leftPublished++;
 		}
 		if (Object.keys(set).length === 0 && addSubjects.length === 0 && addFields.length === 0) continue;
+		read.push(item);
 		changes.push({
 			id: item.id,
 			accession: item.accession,
@@ -302,6 +305,8 @@ export async function fillRows(db: D1Database, viewer: Viewer, batch: ImportRow,
 			}
 		],
 		[
+			// Someone may have withdrawn or changed one of them since they were read.
+			unchanged(db, read),
 			stmt(
 				db,
 				`UPDATE item SET ${columns.map((column) => `${column} = COALESCE(sent.value ->> '$.set.${column}', item.${column})`).join(', ')}, updated_at = ?,
@@ -355,11 +360,17 @@ export async function finishImport(db: D1Database, viewer: Viewer, batch: Import
 /**
  * Why a draft from this import cannot be undone, or null if it can. Every change
  * to an item writes to the history, so an item with a line of its own has been
- * worked on. The rest catches a draft that something else already points to.
+ * worked on, and so has one with a scan that someone other than the person undoing
+ * it added. Scans from before that was written down count as another's if anyone
+ * else added scans to this import. The rest catches a draft that something else
+ * already points to, or a printed marker opens. ?1 is the person undoing it.
  */
 const KEPT = `CASE
 	WHEN item.status != 'draft' THEN 'moved'
 	WHEN item.updated_at != item.created_at OR EXISTS (SELECT 1 FROM event WHERE event.target_type = 'item' AND event.target_id = item.id) THEN 'edited'
+	WHEN EXISTS (SELECT 1 FROM file WHERE file.item_id = item.id AND COALESCE(file.added_by, (SELECT actor_id FROM event
+		WHERE event.target_type = 'import' AND event.target_id = item.import_id AND event.action = 'import.files_added' AND actor_id IS NOT ?1 LIMIT 1), ?1) IS NOT ?1) THEN 'edited'
+	WHEN EXISTS (SELECT 1 FROM marker WHERE marker.target_type = 'item' AND marker.target_id = item.id) THEN 'used'
 	WHEN ${[
 		...['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview'].map((table) => [table, 'item_id']),
 		...['exhibit', 'story'].map((table) => [table, 'cover_item_id'])
@@ -371,11 +382,11 @@ const KEPT = `CASE
 
 export type KeptWhy = 'moved' | 'edited' | 'used';
 
-export async function undoOutlook(db: D1Database, batch: ImportRow) {
+export async function undoOutlook(db: D1Database, batch: ImportRow, viewer: Viewer) {
 	const rows = await all<{ why: KeptWhy | null; n: number }>(
 		db,
-		`SELECT ${KEPT} AS why, COUNT(*) AS n FROM item WHERE item.collection_id = ? AND item.import_id = ? GROUP BY why`,
-		[batch.collection_id, batch.id]
+		`SELECT ${KEPT} AS why, COUNT(*) AS n FROM item WHERE item.collection_id = ?2 AND item.import_id = ?3 GROUP BY why`,
+		[viewer.memberId, batch.collection_id, batch.id]
 	);
 	const count = (why: KeptWhy | null) => rows.find((row) => row.why === why)?.n ?? 0;
 	return { canUndo: count(null), moved: count('moved'), edited: count('edited'), used: count('used') };
@@ -386,8 +397,8 @@ export async function undoSome(env: Env, viewer: Viewer, batch: ImportRow): Prom
 	const db = env.DB;
 	const items = await all<{ id: string; accession: string }>(
 		db,
-		`SELECT item.id, item.accession FROM item WHERE item.collection_id = ? AND item.import_id = ? AND ${KEPT} IS NULL ORDER BY item.accession LIMIT 200`,
-		[batch.collection_id, batch.id]
+		`SELECT item.id, item.accession FROM item WHERE item.collection_id = ?2 AND item.import_id = ?3 AND ${KEPT} IS NULL ORDER BY item.accession LIMIT 200`,
+		[viewer.memberId, batch.collection_id, batch.id]
 	);
 	if (items.length > 0) {
 		const ids = JSON.stringify(items.map((item) => item.id));
@@ -431,7 +442,7 @@ export async function undoSome(env: Env, viewer: Viewer, batch: ImportRow): Prom
 			for (let i = 0; i < unused.length; i += 1000) await env.FILES.delete(unused.slice(i, i + 1000).map((row) => blobKey(row.sha256)));
 		}
 	}
-	const { canUndo } = await undoOutlook(db, batch);
+	const { canUndo } = await undoOutlook(db, batch, viewer);
 	if (canUndo === 0) await run(db, 'UPDATE import_batch SET undone_at = ? WHERE id = ? AND undone_at IS NULL', [Date.now(), batch.id]);
 	return { removed: items.length, left: canUndo };
 }
@@ -462,7 +473,7 @@ export async function addImportFiles(db: D1Database, viewer: Viewer, batch: Impo
 			detail: { name: batch.name }
 		});
 	}
-	await attachFiles(db, itemId, fresh, have.length);
+	await attachFiles(db, itemId, fresh, have.length, viewer.memberId);
 	return { added: fresh.length };
 }
 

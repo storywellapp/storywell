@@ -47,6 +47,8 @@ export interface SearchHit {
 	scope: 'record' | 'file' | 'cue';
 	segments: Segment[];
 	thumb: string | null;
+	/** 1 when there is a note to read before looking, so lists leave the picture out. */
+	noted: number;
 }
 
 interface HitRow extends Omit<SearchHit, 'segments'> {
@@ -80,7 +82,7 @@ export async function searchArchive(
 		`SELECT item.accession, item.title, item.kind, item.date_text,
 			collection.slug AS collection_slug, collection.title AS collection_title,
 			search.page AS page, search.scope AS scope,
-			CASE WHEN ${thumb.sql} THEN item.thumb_file_id END AS thumb,
+			CASE WHEN ${thumb.sql} AND item.content_note = '' THEN item.thumb_file_id END AS thumb, item.content_note <> '' AS noted,
 			snippet(search, 4, char(1), char(2), ' … ', 32) AS snippet
 		 FROM search
 		 JOIN item ON item.id = search.item_id

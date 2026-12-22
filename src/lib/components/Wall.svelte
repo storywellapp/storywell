@@ -9,7 +9,7 @@
 	{#each items as item, index (item.id)}
 		<li style="--i: {Math.min(index, 24)}">
 			<a href="/i/{item.accession}">
-				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} />
+				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} noted={Boolean(item.noted)} />
 				<span class="number">{item.local_id || item.accession}</span>
 				<span class="title">{item.title}</span>
 			</a>
@@ -21,7 +21,7 @@
 	/* Objects hang from a shared baseline, as they would on a gallery wall. */
 	.wall {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 42vw), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 38vw), 1fr));
 		gap: 2.5rem 1.75rem;
 		align-items: end;
 	}
@@ -31,6 +31,8 @@
 	}
 	a {
 		display: grid;
+		/* A long catalog number wraps instead of pushing its picture over the next one. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.2rem;
 		text-decoration: none;
 	}
@@ -42,6 +44,10 @@
 	a:hover :global(img),
 	a:hover :global(.slip) {
 		transform: translateY(-3px);
+	}
+	.number {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.title {
 		font-family: var(--serif);

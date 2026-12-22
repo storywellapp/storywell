@@ -3,6 +3,7 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { approveFor, reopenFor, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 interface FindingRow {
@@ -14,6 +15,7 @@ interface FindingRow {
 	status: string;
 	created_by: string | null;
 	submitted_by: string | null;
+	revision: number;
 }
 
 async function loadFinding(event: RequestEvent) {
@@ -21,14 +23,6 @@ async function loadFinding(event: RequestEvent) {
 	if (!finding) error(404, 'We could not find that.');
 	await requireFeature(event.locals.db, finding.collection_id, 'findings');
 	return { finding, viewer: requireSteward(event, finding.collection_id) };
-}
-
-/** Changing what a published finding says takes a second person, like publishing it did. */
-async function reopen(db: D1Database, finding: FindingRow, memberId: string | null) {
-	if (finding.status !== 'published') return;
-	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [finding.collection_id]);
-	if (collection?.second_review !== 1) return;
-	await run(db, "UPDATE finding SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [memberId, Date.now(), finding.id]);
 }
 
 export const load: PageServerLoad = async (event) => {
@@ -48,6 +42,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const certainty = text(form, 'certainty', 20);
 		if (!['established', 'likely', 'uncertain', 'disputed'].includes(certainty)) return fail(400, { problem: 'Choose how sure you are.' });
+		await reopenFor(event.locals.db, viewer, 'finding', finding);
 		await run(event.locals.db, 'UPDATE finding SET statement = ?, certainty = ?, note = ?, updated_at = ? WHERE id = ?', [
 			text(form, 'statement', 1000),
 			certainty,
@@ -55,7 +50,6 @@ export const actions: Actions = {
 			Date.now(),
 			finding.id
 		]);
-		await reopen(event.locals.db, finding, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'finding.edited', targetType: 'finding', targetId: finding.id, collectionId: finding.collection_id });
 		return { saved: true };
 	},
@@ -69,6 +63,7 @@ export const actions: Actions = {
 		if (!item) return fail(400, { problem: 'No item in this collection has that number.' });
 		const page = Number(text(form, 'page', 8));
 		const support = text(form, 'support', 20);
+		await reopenFor(event.locals.db, viewer, 'finding', finding);
 		await run(event.locals.db, 'INSERT INTO evidence (id, finding_id, item_id, page, quote, support) VALUES (?, ?, ?, ?, ?, ?)', [
 			newId(),
 			finding.id,
@@ -77,13 +72,13 @@ export const actions: Actions = {
 			text(form, 'quote', 2000),
 			['supports', 'contradicts', 'context'].includes(support) ? support : 'supports'
 		]);
-		await reopen(event.locals.db, finding, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'finding.evidence_added', targetType: 'finding', targetId: finding.id, collectionId: finding.collection_id });
 		return { saved: true };
 	},
 	removeEvidence: async (event) => {
-		const { finding } = await loadFinding(event);
+		const { finding, viewer } = await loadFinding(event);
 		const form = await event.request.formData();
+		await reopenFor(event.locals.db, viewer, 'finding', finding);
 		await run(event.locals.db, 'DELETE FROM evidence WHERE id = ? AND finding_id = ?', [text(form, 'id', 40), finding.id]);
 		return { saved: true };
 	},
@@ -92,24 +87,18 @@ export const actions: Actions = {
 		const db = event.locals.db;
 		const sources = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM evidence WHERE finding_id = ?', [finding.id]);
 		if (!sources?.n) return fail(400, { problem: 'A finding needs at least one source.' });
-		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [finding.collection_id]);
-		const status = collection?.second_review === 1 ? 'review' : 'published';
-		await run(db, 'UPDATE finding SET status = ?, submitted_by = ?, updated_at = ? WHERE id = ?', [status, viewer.memberId, Date.now(), finding.id]);
-		await record(db, { actor: viewer, action: `finding.${status === 'review' ? 'submitted' : 'published'}`, targetType: 'finding', targetId: finding.id, collectionId: finding.collection_id });
+		await submitFor(db, viewer, 'finding', finding);
 		return { saved: true };
 	},
 	approve: async (event) => {
 		const { finding, viewer } = await loadFinding(event);
-		if (finding.status !== 'review') return fail(400, { problem: 'This finding is not waiting for review.' });
-		if (finding.submitted_by === viewer.memberId) return fail(403, { problem: 'A second steward needs to approve this.' });
-		await run(event.locals.db, "UPDATE finding SET status = 'published', reviewed_by = ?, updated_at = ? WHERE id = ?", [viewer.memberId, Date.now(), finding.id]);
-		await record(event.locals.db, { actor: viewer, action: 'finding.published', targetType: 'finding', targetId: finding.id, collectionId: finding.collection_id });
+		const result = await approveFor(event.locals.db, viewer, 'finding', finding, seenRevision(await event.request.formData()));
+		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},
 	unpublish: async (event) => {
 		const { finding, viewer } = await loadFinding(event);
-		await run(event.locals.db, "UPDATE finding SET status = 'draft', updated_at = ? WHERE id = ?", [Date.now(), finding.id]);
-		await record(event.locals.db, { actor: viewer, action: 'finding.unpublished', targetType: 'finding', targetId: finding.id, collectionId: finding.collection_id });
+		await unpublishFor(event.locals.db, viewer, 'finding', finding);
 		return { saved: true };
 	},
 	remove: async (event) => {
