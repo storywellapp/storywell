@@ -1,10 +1,12 @@
 import { recordClause } from '#lib/server/access.ts';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import { all } from '#lib/server/db.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const collection = await collectionBySlug(locals.db, params.slug);
+	await requireFeature(locals.db, collection.id, 'findings');
 	const visible = recordClause(locals.viewer, 'item');
 	const findings = await all<{ id: string; statement: string; certainty: string; sources: number }>(
 		locals.db,

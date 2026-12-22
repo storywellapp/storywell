@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
@@ -14,6 +15,7 @@
 	{#if place.summary}<meta name="description" content={place.summary.slice(0, 200)} />{/if}
 	{#if place.status !== 'published' || place.access !== 'public'}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+<EmbedDiscovery on={data.shareable} />
 
 <div class="page">
 	{#if place.status !== 'published'}<p class="notice banner">Not public yet.{#if data.steward} <a href="/desk/places/{place.id}">Edit</a>{/if}</p>{/if}

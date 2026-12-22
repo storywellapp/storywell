@@ -3,6 +3,7 @@ import { ANONYMOUS, canSeeEntity, recordClause, type EntityAccess } from './acce
 import { all, one } from './db.ts';
 import type { ItemRow } from './items.ts';
 import { pictureSize, recordingLength, type Length, type Size } from './measure.ts';
+import { publicFields } from './fields.ts';
 import { allowsAnySite, openFileClause, publicFiles, readerFor, type PublicFile } from './public-files.ts';
 import { creditLine } from '../shared/cite.ts';
 import { exactDate } from '../shared/describe.ts';
@@ -64,7 +65,7 @@ export type Measured = PublicFile & { picture: Size | null; recording: Length | 
 export interface ManifestFacts {
 	item: Pick<
 		ItemRow,
-		'accession' | 'title' | 'title_as_found' | 'kind' | 'summary' | 'description' | 'creator' | 'publisher' | 'date_text' | 'place' | 'source' | 'series' | 'rights' | 'rights_holder' | 'rights_note' | 'content_note' | 'alt_text'
+		'accession' | 'local_id' | 'title' | 'title_as_found' | 'kind' | 'summary' | 'description' | 'creator' | 'publisher' | 'date_text' | 'place' | 'source' | 'series' | 'rights' | 'rights_holder' | 'rights_note' | 'content_note' | 'alt_text'
 	>;
 	collection: { slug: string; title: string; listed: number };
 	subjects: string[];
@@ -167,7 +168,8 @@ export function buildManifest(facts: ManifestFacts, place: Place): object | null
 		...(item.summary || item.content_note ? { summary: asWritten(...[item.content_note, item.summary].filter(Boolean)) } : {}),
 		metadata: [
 			...facet('Before you look', item.content_note),
-			...facet('Number', item.accession),
+			...facet('Object number', item.local_id),
+			...facet(item.local_id ? 'Permanent number' : 'Number', item.accession),
 			...facet('Kind', kindLabel(item.kind)),
 			...facet('By', item.creator),
 			...facet('Date', item.date_text),
@@ -245,11 +247,7 @@ export async function itemManifest(env: Env, accession: string, place: Place): P
 	const [files, subjects, fields, captioned] = await Promise.all([
 		publicFiles(db, [item.id]).then((found) => Promise.all((found.get(item.id) ?? []).map((file) => measure(env, file)))),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
-		all<{ label: string; value: string }>(
-			db,
-			'SELECT field.label, item_field.value FROM item_field JOIN field ON field.id = item_field.field_id WHERE item_field.item_id = ? AND field.shown = 1 ORDER BY field.sort, field.label',
-			[item.id]
-		),
+		publicFields(db, item.id),
 		all<{ file_id: string }>(db, 'SELECT DISTINCT file_id FROM cue WHERE item_id = ? AND restricted = 0', [item.id])
 	]);
 	const manifest = buildManifest(

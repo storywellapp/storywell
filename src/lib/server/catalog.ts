@@ -1,6 +1,7 @@
 import { all } from './db.ts';
 import { publicFiles } from './public-files.ts';
 import { kindLabel, rightsLabel, rightsUri } from '../shared/vocab.ts';
+import type { OwnFact } from './fields.ts';
 
 /** Only fully public, published records ever appear in machine-readable feeds. */
 export const PUBLIC_RECORD = `item.status = 'published' AND item.record_access = 'public'`;
@@ -18,6 +19,8 @@ export interface CatalogRow {
 	place: string;
 	source: string;
 	rights: string;
+	local_id: string;
+	series: string;
 	updated_at: number;
 	status: string;
 	slug: string;
@@ -30,7 +33,7 @@ export interface CatalogRow {
 }
 
 const COLUMNS = `item.id, item.accession, item.title, item.summary, item.creator, item.publisher, item.date_text,
-	item.kind, item.language, item.place, item.source, item.rights, item.updated_at, item.status,
+	item.kind, item.language, item.place, item.source, item.rights, item.local_id, item.series, item.updated_at, item.status,
 	collection.slug, collection.title AS collection_title`;
 
 export async function publicRecords(db: D1Database, collectionId: string) {
@@ -67,8 +70,13 @@ const csvCell = (value: string) => {
 	return `"${safe.replaceAll('"', '""')}"`;
 };
 
-export function toCsv(rows: CatalogRow[], origin: string): string {
-	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url', 'subject', 'format', 'rights_uri', 'thumbnail'];
+/** `own` holds an organization's own fields. It must come from `publicFieldsOf`. */
+export function toCsv(
+	rows: CatalogRow[],
+	origin: string,
+	own: { columns: { key: string; label: string }[]; byItem: Map<string, OwnFact[]> } = { columns: [], byItem: new Map() }
+): string {
+	const head = ['identifier', 'title', 'description', 'creator', 'publisher', 'date', 'type', 'language', 'coverage', 'source', 'rights', 'url', 'subject', 'format', 'rights_uri', 'thumbnail', 'object_number', 'series', ...own.columns.map((column) => column.label)];
 	const lines = rows.map((row) =>
 		[
 			row.accession,
@@ -86,10 +94,13 @@ export function toCsv(rows: CatalogRow[], origin: string): string {
 			row.subjects ?? '',
 			row.formats ?? '',
 			rightsUri(row.rights),
-			row.thumb ? origin + row.thumb : ''
+			row.thumb ? origin + row.thumb : '',
+			row.local_id,
+			row.series,
+			...own.columns.map((column) => own.byItem.get(row.id)?.find((fact) => fact.key === column.key)?.value ?? '')
 		]
 			.map(csvCell)
 			.join(',')
 	);
-	return [head.join(','), ...lines].join('\n') + '\n';
+	return [head.map((name) => (/^[a-z_]+$/.test(name) ? name : csvCell(name))).join(','), ...lines].join('\n') + '\n';
 }

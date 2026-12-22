@@ -219,7 +219,7 @@ test('harvesting: a collection taken off the list is announced as gone', async (
 test('catalog.csv: kind of file, web address of the rights statement and a small picture', async () => {
 	const { body } = await visitor.text('/c/harbor-street-mill/catalog.csv');
 	const [head, first] = body.replace(/^\uFEFF/, '').split(/\r?\n/);
-	has(head, /^identifier,.*,url,subject,format,rights_uri,thumbnail$/);
+	has(head, /^identifier,.*,url,subject,format,rights_uri,thumbnail,object_number,series/);
 	has(first, /"application\/pdf","http:\/\/rightsstatements\.org\/vocab\/[^"]+","http[^"]+\/file\//);
 	lacks(body, SENTINELS);
 });
@@ -244,12 +244,12 @@ test('item page: it describes itself to search engines and link previews only wh
 });
 
 test('item page: pictures can be seen, turned to and opened without JavaScript', async () => {
-	await sql(`INSERT INTO file (id, item_id, sha256, name, sort, created_at) SELECT 'iiiffilesecond000001', 'iiifitem000000000010', sha256, 'b.png', 1, 1 FROM file WHERE id = 'iiiffile000000000010'`);
+	await sql(`INSERT INTO file (id, item_id, sha256, name, sort, created_at) SELECT 'iiiffilesecond000001', 'iiifitem000000000010', sha256, 'b.png', 1, 1 FROM file WHERE id = 'iiiffile000000000010'; INSERT INTO file (id, item_id, sha256, name, role, created_at) SELECT 'iiiffilethumb0000001', 'iiifitem000000000010', sha256, 'small.png', 'thumb', 1 FROM file WHERE id = 'iiiffile000000000010'; UPDATE item SET thumb_file_id = 'iiiffilethumb0000001' WHERE id = 'iiifitem000000000010'`);
 	const first = (await visitor.text('/i/MP-0010')).body;
 	has(first, /<a href="\/file\/iiiffile000000000010\/a\.png"/);
 	has(first, /href="\/i\/MP-0010\?page=2"/);
 	has((await visitor.text('/i/MP-0010?page=2')).body, /<a href="\/file\/iiiffilesecond000001\/b\.png"/);
-	has(first, /<meta property="og:image" content="[^"]+iiiffile000000000010/);
+	has(first, /<meta property="og:image" content="[^"]+iiiffilethumb0000001/);
 	await sql(`UPDATE item SET content_note = 'Shows an injury.' WHERE accession = 'MP-0010'`);
 	const noted = (await visitor.text('/i/MP-0010')).body;
 	lacks(noted, /og:image/, 'a picture with a warning is not sent ahead of the warning');

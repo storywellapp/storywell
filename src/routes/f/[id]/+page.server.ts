@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { fileClause, isSteward, recordClause } from '#lib/server/access.ts';
 import { all, one } from '#lib/server/db.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -24,6 +25,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!finding || (finding.status !== 'published' && !isSteward(viewer, finding.collection_id))) {
 		error(404, 'We could not find that.');
 	}
+	await requireFeature(db, finding.collection_id, 'findings');
 	const record = recordClause(viewer, 'item');
 	const file = fileClause(viewer, 'item');
 	// A quote comes from the file itself, so it follows file access.

@@ -1,5 +1,6 @@
 import { all, one, run } from './db.ts';
 import { xml, type CatalogRow } from './catalog.ts';
+import { publicFieldsFor, type OwnFact } from './fields.ts';
 import { publicFiles, type PublicFile } from './public-files.ts';
 import { showsInViewer } from './iiif.ts';
 import type { Site } from './site.ts';
@@ -294,14 +295,14 @@ function wrap(prefix: string, fields: string): string {
 		: `<oai_qdc:qualifieddc xmlns:oai_qdc="${namespace}" xmlns:dcterms="http://purl.org/dc/terms/" ${dc} xsi:schemaLocation="${namespace} ${schema}">${fields}</oai_qdc:qualifieddc>`;
 }
 
-type Described = CatalogRow & { description: string; rights_holder: string; rights_note: string; embed_sites: string };
+export type Described = CatalogRow & { description: string; rights_holder: string; rights_note: string; embed_sites: string };
 
 /** The metadata of many public records at once, with as few questions to the database as possible. */
 async function describe(db: D1Database, ids: string[], prefix: string, origin: string, archive: string): Promise<Map<string, string>> {
 	const out = new Map<string, string>();
 	if (ids.length === 0) return out;
 	const list = JSON.stringify(ids);
-	const [rows, subjects, files] = await Promise.all([
+	const [rows, subjects, files, own] = await Promise.all([
 		all<Described>(
 			db,
 			`SELECT item.*, collection.slug, collection.title AS collection_title, collection.embed_sites ${OF_COLLECTION}
@@ -309,15 +310,17 @@ async function describe(db: D1Database, ids: string[], prefix: string, origin: s
 			[list]
 		),
 		all<{ item_id: string; subject: string }>(db, 'SELECT item_id, subject FROM item_subject WHERE item_id IN (SELECT value FROM json_each(?)) ORDER BY subject', [list]),
-		publicFiles(db, ids)
+		publicFiles(db, ids),
+		publicFieldsFor(db, ids)
 	]);
 	const words = new Map<string, string[]>();
 	for (const { item_id, subject } of subjects) words.set(item_id, [...(words.get(item_id) ?? []), subject]);
-	for (const row of rows) out.set(row.id, wrap(prefix, fieldsFor(row, words.get(row.id) ?? [], files.get(row.id) ?? [], prefix, origin, archive)));
+	for (const row of rows) out.set(row.id, wrap(prefix, dublinCore(row, words.get(row.id) ?? [], files.get(row.id) ?? [], own.get(row.id) ?? [], prefix, origin, archive)));
 	return out;
 }
 
-function fieldsFor(row: Described, subjects: string[], files: PublicFile[], prefix: string, origin: string, archive: string): string {
+/** One public record in Dublin Core. `own` must come from `publicFieldsFor`, which never returns a private field. */
+export function dublinCore(row: Described, subjects: string[], files: PublicFile[], own: OwnFact[], prefix: string, origin: string, archive: string): string {
 	const url = `${origin}/i/${row.accession}`;
 	const originals = files.filter((file) => !file.thumb);
 	const thumb = files.find((file) => file.thumb);
@@ -331,18 +334,26 @@ function fieldsFor(row: Described, subjects: string[], files: PublicFile[], pref
 		...subjects.map((subject) => field('dc:subject', subject)),
 		field('dc:description', row.summary),
 		row.description !== row.summary ? field('dc:description', row.description) : '',
+		// Dublin Core has a place for medium and dimensions. The rest keep their own names.
+		...own.filter((fact) => !['medium', 'dimensions'].includes(fact.key)).map((fact) => field('dc:description', `${fact.label}: ${fact.value}`)),
 		field('dc:publisher', row.publisher)
 	];
+	const medium = own.find((fact) => fact.key === 'medium')?.value;
+	const dimensions = own.find((fact) => fact.key === 'dimensions')?.value;
 	if (prefix === 'oai_dc') {
 		return [
 			...shared,
 			field('dc:date', date),
 			field('dc:type', type),
 			...formats.map((mime) => field('dc:format', mime)),
+			field('dc:format', medium),
+			field('dc:format', dimensions),
 			field('dc:identifier', url),
+			field('dc:identifier', row.local_id),
 			field('dc:source', row.source),
 			field('dc:language', row.language),
 			field('dc:relation', row.collection_title),
+			field('dc:relation', row.series),
 			field('dc:relation', thumbUrl),
 			field('dc:coverage', row.place),
 			field('dc:rights', rightsUri(row.rights)),
@@ -354,15 +365,18 @@ function fieldsFor(row: Described, subjects: string[], files: PublicFile[], pref
 		...shared,
 		field('dcterms:created', date),
 		field('dc:type', type),
-		field('dcterms:medium', kindLabel(row.kind).toLowerCase()),
+		field('dcterms:medium', medium ?? kindLabel(row.kind).toLowerCase()),
+		field('dcterms:extent', dimensions),
 		...formats.map((mime) => field('dc:format', mime)),
 		field('dc:identifier', url),
 		field('dcterms:identifier', row.accession),
+		field('dcterms:identifier', row.local_id),
 		field('dcterms:bibliographicCitation', plainText(chicago.runs)),
 		field('dc:source', row.source),
 		field('dc:language', row.language),
 		field('dcterms:spatial', row.place),
 		field('dcterms:isPartOf', row.collection_title),
+		field('dcterms:isPartOf', row.series),
 		field('dcterms:provenance', archive),
 		field('dcterms:hasFormat', thumbUrl),
 		showsInViewer(row.embed_sites, files) ? field('dcterms:isReferencedBy', `${origin}/iiif/${row.accession}/manifest.json`) : '',

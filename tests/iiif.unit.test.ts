@@ -81,7 +81,7 @@ const file = (more: Partial<Measured>): Measured =>
 	({ id: 'f1', name: 'front page.jpg', mime: 'image/jpeg', size: 1000, sha256: 'a'.repeat(64), thumb: false, web: null, width: null, height: null, picture: null, recording: null, ...more }) as Measured;
 const facts = (files: Measured[], more: Partial<ManifestFacts['item']> = {}): ManifestFacts => ({
 	item: {
-		accession: 'HS-0001', title: 'Wage book', title_as_found: '', kind: 'photograph', summary: '', description: '', creator: '', publisher: '', date_text: 'about 1890',
+		accession: 'HS-0001', local_id: '', title: 'Wage book', title_as_found: '', kind: 'photograph', summary: '', description: '', creator: '', publisher: '', date_text: 'about 1890',
 		place: '', source: '', series: '', rights: 'NKC', rights_holder: '', rights_note: '', content_note: '', alt_text: '', ...more
 	},
 	collection: { slug: 'harbor', title: 'Harbor Street Mill', listed: 1 },

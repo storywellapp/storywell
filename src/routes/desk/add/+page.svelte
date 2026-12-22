@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { guessKind, prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
-	import { KINDS } from '#lib/shared/vocab.ts';
+	import KindSelect from '#lib/components/KindSelect.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -26,6 +26,8 @@
 	let dragging = $state(false);
 	let saving = $state(false);
 	let nextKey = 0;
+	// Said once for the whole batch, because one box or one body of work usually shares them.
+	let shared = $state({ creator: '', series: '', rights_holder: '' });
 
 	const ready = $derived(entries.filter((entry) => entry.prepared && !entry.saved));
 	const allSaved = $derived(entries.length > 0 && entries.every((entry) => entry.saved));
@@ -85,6 +87,7 @@
 						title: entry.title,
 						kind: entry.kind,
 						date_text: entry.date_text,
+						...shared,
 						file: {
 							sha256: prepared.sha256,
 							name: prepared.name,
@@ -119,11 +122,13 @@
 <div class="page-head"><h1>Add to the archive</h1><HelpLink topic="adding-something" /></div>
 <p class="lede">Everything you add starts as a private draft.</p>
 
+{#if data.features.interviews}
 <a class="interview-card" href="/desk/interviews/new">
 	<span class="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11z" /></svg></span>
 	<span><strong>Record an interview</strong><span class="muted">Consent, the recording, and the narrator’s review, in four steps.</span></span>
 	<span class="go" aria-hidden="true">→</span>
 </a>
+{/if}
 
 <label
 	class="drop"
@@ -141,6 +146,14 @@
 </label>
 
 {#if entries.length}
+	{#if !allSaved}
+		<fieldset class="shared">
+			<legend>The same for all of these <span class="muted">(optional)</span></legend>
+			<div class="field"><label for="shared-creator">By</label><input id="shared-creator" type="text" bind:value={shared.creator} maxlength="300" /></div>
+			<div class="field"><label for="shared-series">Part of</label><input id="shared-series" type="text" bind:value={shared.series} maxlength="300" placeholder="Auburn Avenue, 1978-1984" /></div>
+			<div class="field"><label for="shared-rights">Who to credit for the rights</label><input id="shared-rights" type="text" bind:value={shared.rights_holder} maxlength="300" /></div>
+		</fieldset>
+	{/if}
 	<ul class="rows entries">
 		{#each entries as entry (entry.key)}
 			<li>
@@ -166,9 +179,7 @@
 						</div>
 						<div class="field">
 							<label for="k{entry.key}">Kind</label>
-							<select id="k{entry.key}" bind:value={entry.kind}>
-								{#each KINDS as [value, label]}<option {value}>{label}</option>{/each}
-							</select>
+							<KindSelect id="k{entry.key}" bind:value={entry.kind} collectionKind={data.active?.kind} />
 						</div>
 						<div class="field">
 							<label for="d{entry.key}">Date</label>
@@ -277,8 +288,21 @@
 		font-family: var(--serif);
 		font-size: clamp(1.4rem, 3vw, 1.85rem);
 	}
+	.shared {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 0 0.75rem;
+		margin: 2rem 0 0;
+		padding: 0;
+		border: 0;
+	}
+	.shared legend {
+		margin-bottom: 0.6rem;
+		padding: 0;
+		font-weight: 500;
+	}
 	.entries {
-		margin-top: 2rem;
+		margin-top: 1rem;
 	}
 	.meta {
 		display: flex;

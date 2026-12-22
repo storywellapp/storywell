@@ -3,6 +3,8 @@ import { kindLabel } from './vocab.ts';
 /** What a citation can be made from. Empty means not known, and is left out. */
 export interface Citable {
 	accession: string;
+	/** The number the organization itself uses, when it has one. */
+	local_id?: string;
 	title: string;
 	kind: string;
 	creator: string;
@@ -34,6 +36,7 @@ const quoted = (title: string) => `“${stop(title.replaceAll('“', '‘').repl
  * around would mean guessing which word is a family name.
  */
 export function citations(item: Citable): Citation[] {
+	const number = [item.local_id, item.accession].filter(Boolean).join(', ');
 	const creator = item.creator.trim();
 	const date = item.date_text.trim();
 	const kind = kindLabel(item.kind);
@@ -41,20 +44,20 @@ export function citations(item: Citable): Citation[] {
 	const held = item.collection && item.collection !== item.archive ? [item.collection] : [];
 
 	const chicago: Run[] = [
-		{ text: [creator && stop(creator), quoted(item.title), date && stop(date), stop(kind), stop([item.accession, ...held, item.archive].join(', ')), `${item.url}.`].filter(Boolean).join(' ') }
+		{ text: [creator && stop(creator), quoted(item.title), date && stop(date), stop(kind), stop([number, ...held, item.archive].join(', ')), `${item.url}.`].filter(Boolean).join(' ') }
 	];
 
 	const mla: Run[] = [
 		{ text: `${creator ? `${stop(creator)} ` : ''}${quoted(item.title)} ` },
 		{ text: item.archive, italic: true },
-		{ text: `, ${[...(date ? [date] : []), ...held, item.accession, item.url].join(', ')}.` }
+		{ text: `, ${[...(date ? [date] : []), ...held, number, item.url].join(', ')}.` }
 	];
 
 	const written = date ? `(${date}).` : '(n.d.).';
 	const place = ` ${stop([...held, item.archive].join(', '))} ${item.url}`;
 	const work: Run[] = [
 		{ text: item.title, italic: true },
-		{ text: ` (${item.accession}) [${kind}].` }
+		{ text: ` (${number}) [${kind}].` }
 	];
 	const apa: Run[] = creator
 		? [{ text: `${stop(creator)} ${written} ` }, ...work, { text: place }]

@@ -6,7 +6,10 @@ import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { publicFacts } from '#lib/server/item-page.ts';
 import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
+import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
+import { featureOn } from '#lib/server/features.ts';
+import { publicFields } from '#lib/server/fields.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -49,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own] = await Promise.all([
 		canOpen
 			? all<Omit<ItemFile, 'web'> & { web_width: number | null; web_height: number | null }>(
 					db,
@@ -88,9 +91,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			db,
 			`SELECT finding.id, finding.statement, finding.certainty, evidence.page, evidence.support
 			 FROM evidence JOIN finding ON finding.id = evidence.finding_id
-			 WHERE evidence.item_id = ? AND finding.status = 'published'`,
+			 WHERE evidence.item_id = ? AND finding.status = 'published' AND ${featureOn('finding', 'findings')}`,
 			[item.id]
-		)
+		),
+		publicFields(db, item.id)
 	]);
 
 	// An oral history plays with its transcript. Private lines show only as a gap.
@@ -113,7 +117,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
-	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, ...shown } = item;
+	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, ...shown } = item;
 
 	const subjectNames = subjects.map((s) => s.subject);
 
@@ -122,10 +126,12 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		collection: collection && { slug: collection.slug, title: collection.title },
 		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name)),
 		address: `${url.origin}/i/${item.accession}`,
+		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
 		canOpen,
 		steward,
 		subjects: subjectNames,
+		own,
 		voices,
 		mentions,
 		findings,
