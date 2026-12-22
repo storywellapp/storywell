@@ -87,7 +87,7 @@ If you already number your things, write that number in **Your own number**, suc
 
 ### Bringing in a spreadsheet
 
-If you have a list already, you can bring in the whole catalogue at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
+If you have a list already, you can bring in the whole catalog at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
 
 Everything arrives as a private draft. If it went wrong, open the import and choose **Undo this import**. That removes the drafts nobody has worked on since, and their files. Items that someone has changed, sent for review or used somewhere else stay.
 

@@ -300,7 +300,7 @@ const items = {
 };
 
 const roundTwo = sql.length;
-// A fictional oral history, spoken by the voices built into macOS. One line is
+// A fictional oral history, spoken by computer-made voices. One line is
 // private, and the public copy has that part silenced.
 const sample = JSON.parse(readFileSync(new URL('./fixtures/sample-interview.json', import.meta.url), 'utf8'));
 items.interview = item(11, {

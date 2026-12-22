@@ -6,10 +6,10 @@
 	const blocks = renderMarkdown(guide).slice(1);
 </script>
 
-<svelte:head><title>Bringing in a catalogue · Desk</title></svelte:head>
+<svelte:head><title>Bringing in a catalog · Desk</title></svelte:head>
 
 <p class="label"><a href="/desk/import">Bring in a spreadsheet</a></p>
-<h1>Bringing in a catalogue</h1>
+<h1>Bringing in a catalog</h1>
 <div class="prose text"><Markdown {blocks} /></div>
 
 <style>

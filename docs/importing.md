@@ -1,4 +1,4 @@
-# Bringing in a catalogue
+# Bringing in a catalog
 
 This is for a registrar or a volunteer who already has a list of what the museum holds, in PastPerfect, CatalogIt, Airtable, Excel or Google Sheets, and perhaps a folder of scans. Storywell reads the list, turns each row into a private draft, and matches the scans to the right items by their file names.
 
@@ -6,7 +6,7 @@ You need to be a steward of the collection. Nothing you bring in can be seen by 
 
 ## Prepare the sheet
 
-Save or export your catalogue as **CSV**, or as an Excel workbook (.xlsx). In Excel, choose Save As and pick “CSV UTF-8”, which keeps accents. In Google Sheets, choose File, Download, Comma-separated values. If you have an older Excel file ending in .xls, save it as one of these first.
+Save or export your catalog as **CSV**, or as an Excel workbook (.xlsx). In Excel, choose Save As and pick “CSV UTF-8”, which keeps accents. In Google Sheets, choose File, Download, Comma-separated values. If you have an older Excel file ending in .xls, save it as one of these first.
 
 - **One row for each item**, with the headings in the first row. A title above the headings and blank rows are fine. Storywell skips them and says so.
 - **One sheet.** From a workbook with several sheets, only the first visible one is read.
@@ -94,6 +94,6 @@ If an item is published, new words that visitors would see send it back for revi
 
 ## Limits and costs
 
-Cloudflare’s free plan lets a database write 100,000 rows a day, and one item takes about thirty of them once its subjects, its own fields and its place in search are counted. In our test a catalogue of 2,344 items, each with three subjects and four fields, used about 73,000. So the free plan can take in around three thousand items a day, and fewer if you add scans on the same day. If the limit is reached, the import stops, and you can carry on the next day with the same file. The paid plan has room for far more.
+Cloudflare’s free plan lets a database write 100,000 rows a day, and one item takes about thirty of them once its subjects, its own fields and its place in search are counted. In our test a catalog of 2,344 items, each with three subjects and four fields, used about 73,000. So the free plan can take in around three thousand items a day, and fewer if you add scans on the same day. If the limit is reached, the import stops, and you can carry on the next day with the same file. The paid plan has room for far more.
 
 A collection can have 40 fields of its own (standard fields do not count), and each value can be 2,000 letters long. Send longer columns to **Description**, which holds 20,000.

@@ -42,7 +42,7 @@ This signs you in to Cloudflare, asks which account to use if you have several, 
 
 **Decide about draft transcripts.** They are off until a steward turns them on in Settings, and nothing is sent to speech recognition before that. If you never want them, you can delete the `ai` line from `wrangler.jsonc`.
 
-**Read the [stewards' guide](stewards-guide.md).** To bring in a catalogue, read [Bringing in a catalogue](importing.md). To show exhibits on your website, read [Showing your archive on your website](embedding.md).
+**Read the [stewards' guide](stewards-guide.md).** To bring in a catalog, read [Bringing in a catalog](importing.md). To show exhibits on your website, read [Showing your archive on your website](embedding.md).
 
 ## Your own web address
 

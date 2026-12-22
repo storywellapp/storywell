@@ -48,13 +48,11 @@ if (stage && pin && !still) {
 			const s = f.slot.getBoundingClientRect();
 			f.sx = s.left - edge.left + s.width / 2;
 			f.sy = s.top - edge.top + s.height / 2;
-			// A thing lies whole inside its place; a flat picture fills it.
-			f.ss = (f.el.dataset.flat ? s.width * 1.04 : Math.min(s.width * 0.84, s.height * 0.84 * Number(f.el.dataset.shape))) / f.w;
+			f.ss = Math.min(s.width * 0.86, s.height * 0.86 * Number(f.el.dataset.shape)) / f.w;
 		}
 	};
 
 	const spring = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -9 * t) * Math.cos(t * 8.2));
-	let wasLanded = false;
 	const draw = (now) => {
 		const top = stage.getBoundingClientRect().top;
 		const run = stage.offsetHeight - pin.clientHeight;
@@ -91,12 +89,9 @@ if (stage && pin && !still) {
 			const a = mix(mix(f.turn * 5 + 20, f.turn, out) + Math.sin(now / 1900 + f.i) * 1.3, 0, go);
 			f.el.style.transform = `translate3d(${x - f.w / 2}px, ${y - f.h / 2}px, 0) rotate(${a}deg) scale(${s})`;
 			// Things too many for a small screen stay in the box until the archive is on screen.
-			f.el.style.opacity = f.off ? '0' : String(clamp((t - 0.62 - f.i * 0.055) * 9) * (1 - part(p, 0.72, 0.77)));
-		}
-		const now_landed = p > 0.72;
-		if (now_landed !== wasLanded) {
-			wasLanded = now_landed;
-			win.classList.toggle('full', now_landed);
+			f.el.style.opacity = f.off ? '0' : String(clamp((t - 0.62 - f.i * 0.055) * 9));
+			// It casts a long shadow in the air and a short one when it lies down.
+			f.el.style.setProperty('--up', (1 - go).toFixed(3));
 		}
 	};
 
@@ -200,6 +195,7 @@ if (sound && deck) {
 	const bar = $('.tape-bar b');
 	const clock = $('.clock');
 	const press = $$('[data-press]');
+	const lasts = Number(sound.dataset.lasts);
 	sound.controls = false;
 	deck.classList.add('ready');
 	let frame = 0;
@@ -208,7 +204,7 @@ if (sound && deck) {
 	const follow = () => {
 		const at = sound.currentTime;
 		const ms = at * 1000;
-		if (bar) bar.style.width = `${(at / (sound.duration || 61.5)) * 100}%`;
+		if (bar) bar.style.width = `${(at / (sound.duration || lasts)) * 100}%`;
 		if (clock) clock.textContent = time(at);
 		const n = lines.findIndex((line) => ms < line.to + 350);
 		lines.forEach((line, i) => {
@@ -241,7 +237,7 @@ if (sound && deck) {
 			last = -1;
 		},
 		back: () => (sound.currentTime = Math.max(0, sound.currentTime - 10)),
-		ahead: () => (sound.currentTime = Math.min((sound.duration || 61.5) - 0.1, sound.currentTime + 10))
+		ahead: () => (sound.currentTime = Math.min((sound.duration || lasts) - 0.1, sound.currentTime + 10))
 	};
 	for (const button of press) button.addEventListener('click', () => does[button.dataset.press]());
 	for (const line of lines) line.el.addEventListener('click', () => {
@@ -263,6 +259,55 @@ for (const group of $$('[data-choose]')) {
 		if (said) said.textContent = button.dataset.says;
 	};
 	for (const button of buttons) button.addEventListener('click', () => pick(button));
+}
+
+/* ---------- A damaged file, and the number that gives it away ---------- */
+
+const proof = $('.proof');
+if (proof && crypto.subtle) {
+	const picture = $('img', proof);
+	const number = $('.number', proof);
+	const says = $('.says', proof);
+	const button = $('button', proof);
+	const address = picture.src;
+	const first = number.innerHTML;
+	const mine = number.textContent.replace(/\s/g, '');
+	button.hidden = false;
+	button.addEventListener('click', async () => {
+		if (proof.dataset.state === 'damaged') {
+			proof.dataset.state = 'sound';
+			picture.src = address;
+			number.innerHTML = first;
+			says.textContent = 'The good copy is back, and the numbers match again:';
+			button.textContent = 'Damage the file';
+			return;
+		}
+		const bytes = new Uint8Array(await (await fetch(address)).arrayBuffer());
+		// One character of the file, about two thirds of the way in.
+		const at = Math.floor(bytes.length * 0.62);
+		bytes[at] = bytes[at] ^ 0x5a;
+		const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((n) => n.toString(16).padStart(2, '0')).join('');
+		const old = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+		picture.addEventListener('load', () => URL.revokeObjectURL(old), { once: true });
+		picture.src = old;
+		number.innerHTML = [...sum].map((digit, i) => (i % 8 ? '' : `${i ? '</span> ' : ''}<span>`) + (digit === mine[i] ? digit : `<b>${digit}</b>`)).join('') + '</span>';
+		proof.dataset.state = 'damaged';
+		says.textContent = `We changed 1 of its ${bytes.length.toLocaleString('en-US')} bytes. The picture looks the same, but the number doesn’t match, so Storywell tells your team:`;
+		button.textContent = 'Put the good copy back';
+	});
+}
+
+/* ---------- Copying the message for an AI helper ---------- */
+
+for (const button of $$('[data-copy]')) {
+	if (!navigator.clipboard) continue;
+	button.hidden = false;
+	const label = button.textContent;
+	button.addEventListener('click', async () => {
+		await navigator.clipboard.writeText($(button.dataset.copy).textContent.trim());
+		button.textContent = 'Copied';
+		setTimeout(() => (button.textContent = label), 2000);
+	});
 }
 
 /* ---------- Things arrive as they come into view ---------- */
