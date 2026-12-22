@@ -318,6 +318,9 @@ async function streamLocation(read: ReadBytes, at: number, about: string, depth:
 
 const FURTHEST_BACK = 4096;
 
+/** The parts a JPEG may hold before its picture: tables, sizes, notes and what software adds. */
+const isPart = (mark: number) => (mark >= 0xc0 && mark <= 0xcf) || (mark >= 0xda && mark <= 0xef) || mark === 0xfe;
+
 /** The next byte from `i` on that may begin a photograph, a stream, or the word latitude in either case. */
 function nextMark(part: Uint8Array, i: number, stop: number): number {
 	for (; i < stop; i++) {
@@ -346,9 +349,11 @@ async function insideLocation(read: ReadBytes, size: number, depth: number): Pro
 			const at = from - back + i;
 			let found: Location = LOCATION.none;
 			if (part[i] === 0xff) {
-				// These bytes turn up by chance. A photograph has a second part where the first one ends.
-				const first = await read(at + 4, 2);
-				if ((await read(at + 4 + ((first[0] << 8) | first[1]), 1))[0] === 0xff) found = await jpegLocation(read, size, at);
+				// These bytes turn up by chance in packed pages. A photograph goes on with a named part, and another where that ends.
+				const first = await read(at + 2, 4);
+				const length = (first[2] << 8) | first[3];
+				const next = await read(at + 4 + length, 2);
+				if (isPart(first[1]) && length > 1 && next[0] === 0xff && (isPart(next[1]) || next[1] === 0xff)) found = await jpegLocation(read, size, at);
 			} else if (part[i] === 0x73) {
 				const line = ascii(part, i, 8).match(/^stream(\r\n|\r|\n)/)?.[0].length;
 				if (!line) continue;

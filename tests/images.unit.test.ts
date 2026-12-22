@@ -153,6 +153,8 @@ test('location: ordinary papers and recordings are not held back', async () => {
 	assert.equal(await find(pdf(['/Filter /FlateDecode', deflateSync(letters('BT (Hello) Tj ET'))])), LOCATION.none, 'PDF');
 	assert.equal(await find(pdf(['/Subtype /Image /Filter /DCTDecode', nowhere()], ['/Type /Metadata /Subtype /XML', letters('<x:xmpmeta><rdf:RDF/></x:xmpmeta>')])), LOCATION.none, 'PDF of a scan');
 	assert.equal(await find(pdf(['/Type /EmbeddedFile /Filter /FlateDecode', deflateSync(letters('<invoice/>'))])), LOCATION.none, 'PDF with a table attached');
+	const chance = Buffer.concat([Buffer.alloc(40, 0xff), Buffer.from([0xff, 0xd8]), Buffer.alloc(70000, 0xff), Buffer.from([0xff, 0xd8, 0xff, 0x61, 0, 4, 1, 1, 0xff, 0x33])]);
+	assert.equal(await find(pdf(['/Filter /JBIG2Decode', chance])), LOCATION.none, 'the bytes that start a photograph, by chance');
 	const files = { 'notes.txt': letters('Hello'), 'data.bin': letters(more), '__MACOSX/._a.jpg': letters(`\0\x05\x16\x07${more}`), 'a.zip': zipSync({}) };
 	assert.equal(await find(zipSync(files)), LOCATION.none, 'ZIP');
 	assert.equal(await find(zipSync({})), LOCATION.none, 'empty ZIP');
