@@ -165,7 +165,7 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 		website: {
 			title: 'Let your website show your exhibits',
 			why: 'Give the address of your own website, and an exhibit can appear on its pages. No other website can show it.',
-			href: '/desk/settings#websites',
+			href: '/desk/settings#other-websites',
 			done: row.embed_sites !== '[]',
 			skip: !features.exhibits
 		},
