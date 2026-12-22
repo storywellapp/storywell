@@ -50,7 +50,7 @@
 							<img src="/file/{block.item.thumb}/thumb" alt={block.item.alt} loading="lazy" />
 						{:else}
 							<span class="card">
-								<span class="label">{kindLabel(block.item.kind)}</span>
+								<span class="label">{block.item.noted ? 'Has a note to read first' : kindLabel(block.item.kind)}</span>
 								<span class="card-title">{block.item.title}</span>
 								{#if block.item.date_text}<span class="label">{block.item.date_text}</span>{/if}
 							</span>

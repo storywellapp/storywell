@@ -53,7 +53,7 @@
 					{#each data.items as item (item.accession)}
 						<li>
 							<a href="/i/{item.accession}">
-								<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} />
+								<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} date={item.date_text} noted={item.noted} />
 								<span class="item-title">{item.title}</span>
 								{#if item.note}<span class="muted small">{item.note}</span>{/if}
 							</a>

@@ -5,8 +5,9 @@
 		thumb,
 		title,
 		kind,
-		date = ''
-	}: { thumb: string | null; title: string; kind: string; date?: string } = $props();
+		date = '',
+		noted = false
+	}: { thumb: string | null; title: string; kind: string; date?: string; noted?: boolean } = $props();
 </script>
 
 {#if thumb}
@@ -14,7 +15,7 @@
 {:else}
 	<!-- With no image to show, the item stands as a catalog slip. -->
 	<div class="slip" aria-hidden="true">
-		<span class="label">{kindLabel(kind)}</span>
+		<span class="label">{noted ? 'Has a note to read first' : kindLabel(kind)}</span>
 		<span class="slip-title">{title}</span>
 		{#if date}<span class="label">{date}</span>{/if}
 	</div>

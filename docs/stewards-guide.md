@@ -306,7 +306,7 @@ Old records often use language that wounds. Three tools help:
 
 - **Title:** describe the item in your own respectful words.
 - **Title as found:** keep the original wording here. Accuracy matters too.
-- **Note before viewing:** warn people before they see violence, racist language or images of the dead. On the item's own page and in exhibits, the picture or recording stays covered until they choose to see it. The small pictures on the collection's page and in stories are not covered. If even those would do harm, keep the files closed.
+- **Note before viewing:** warn people before they see violence, racist language or images of the dead. On the item's own page and in exhibits, the picture or recording stays covered until they choose to see it. Everywhere else, such as the collection's page, search and stories, a card with the title stands in place of the picture.
 
 Write a **note on language** for your whole collection under **Settings**.
 
