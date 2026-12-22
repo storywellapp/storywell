@@ -3,20 +3,22 @@ import { record } from './audit.ts';
 import type { Viewer } from './access.ts';
 
 /**
- * Exhibits, stories, places and tours go live the way items do: one steward sends, a
- * second approves, and changing something published sends it back.
+ * Exhibits, stories, places, tours, people and findings go live the way items do: one
+ * steward sends, a second approves, and changing something published sends it back.
  */
-const TABLES = ['exhibit', 'story', 'place', 'tour'] as const;
+const TABLES = ['exhibit', 'story', 'place', 'tour', 'person', 'finding'] as const;
 export type Reviewed = (typeof TABLES)[number];
 /** These also keep the day they were published. */
 const dated = (table: Reviewed) => table === 'story' || table === 'exhibit';
+/** And these keep who approved them. */
+const signed = (table: Reviewed) => table === 'finding';
 
 export interface ReviewedRow {
 	id: string;
 	collection_id: string;
 	status: string;
 	submitted_by: string | null;
-	/** Goes up with every change while it waits. See migrations/0004. */
+	/** Goes up with every change while it waits. See migrations/0004 and 0005. */
 	revision: number;
 }
 
@@ -27,6 +29,19 @@ export function seenRevision(form: FormData): number | null {
 	const seen = form.get('seen');
 	return typeof seen === 'string' && /^\d{1,15}$/.test(seen) ? Number(seen) : null;
 }
+
+/**
+ * Stops a whole batch if any item in it changed between reading it and saving it.
+ * json('') is an error in SQLite, and an error in a batch undoes the batch.
+ */
+export const unchanged = (db: D1Database, items: { id: string; status: string; updated_at: number; submitted_by: string | null; revision: number }[]) =>
+	stmt(
+		db,
+		`SELECT CASE WHEN COUNT(*) = ? THEN 1 ELSE json('') END FROM json_each(?) AS seen
+		 JOIN item ON item.id = seen.value ->> 'id' AND item.status = seen.value ->> 'status' AND item.updated_at = seen.value ->> 'updated_at'
+			AND item.submitted_by IS seen.value ->> 'submitted_by' AND item.revision = seen.value ->> 'revision'`,
+		[items.length, JSON.stringify(items.map(({ id, status, updated_at, submitted_by, revision }) => ({ id, status, updated_at, submitted_by, revision })))]
+	);
 
 export async function secondReviewOn(db: D1Database, collectionId: string): Promise<boolean> {
 	const row = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [collectionId]);
@@ -69,9 +84,9 @@ export async function approveFor(
 	const now = Date.now();
 	const approved = await one(
 		db,
-		`UPDATE ${table} SET status = 'published', updated_at = ?${dated(table) ? ', published_at = ?' : ''}
+		`UPDATE ${table} SET status = 'published', updated_at = ?${dated(table) ? ', published_at = ?' : ''}${signed(table) ? ', reviewed_by = ?' : ''}
 		 WHERE id = ? AND status = 'review' AND revision = ? RETURNING id`,
-		dated(table) ? [now, now, row.id, seen] : [now, row.id, seen]
+		[now, ...(dated(table) ? [now] : []), ...(signed(table) ? [viewer.memberId] : []), row.id, seen]
 	);
 	if (!approved) return { ok: false, reason: CHANGED_SINCE };
 	await record(db, { actor: viewer, action: `${table}.published`, targetType: table, targetId: row.id, collectionId: row.collection_id });

@@ -10,7 +10,7 @@ export const load: PageServerLoad = async (event) => {
 	const batch = await loadImport(db, viewer, event.params.id);
 	if (!batch) error(404, 'We could not find that.');
 	const [outlook, statuses, who, files] = await Promise.all([
-		undoOutlook(db, batch),
+		undoOutlook(db, batch, viewer),
 		all<{ status: string; n: number }>(db, 'SELECT status, COUNT(*) AS n FROM item WHERE collection_id = ? AND import_id = ? GROUP BY status', [batch.collection_id, batch.id]),
 		one<{ name: string }>(db, 'SELECT name FROM member WHERE id = ?', [batch.created_by]),
 		one<{ files: number; items: number }>(
