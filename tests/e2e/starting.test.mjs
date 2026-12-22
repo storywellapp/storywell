@@ -2,27 +2,9 @@
 // that can be turned off, and how the archive presents itself.
 
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { anonymous, ORIGIN, Person } from '../support/client.mjs';
-import { HARBOR, sha256, sql as slowSql } from '../support/helpers.mjs';
-
-/** The test server's own database file. Starting wrangler for each question takes seconds, and this file asks many. */
-const database = (() => {
-	const args = process.env.WRANGLER_ARGS?.split(' ') ?? [];
-	const state = args[args.indexOf('--persist-to') + 1];
-	const folder = `${state}/v3/d1/miniflare-D1DatabaseObject`;
-	try {
-		const name = readdirSync(folder).find((file) => file.endsWith('.sqlite') && file !== 'metadata.sqlite');
-		const db = new DatabaseSync(`${folder}/${name}`);
-		db.exec('PRAGMA busy_timeout = 10000');
-		return db;
-	} catch {
-		return null;
-	}
-})();
-const sql = (command) => (database ? database.prepare(command).all() : slowSql(command));
+import { HARBOR, sha256, sql } from '../support/helpers.mjs';
 
 async function member(name, grants) {
 	const token = `starting-${name.replace(/\W/g, '')}`;
@@ -74,15 +56,15 @@ async function editAndApprove(id, changes) {
 }
 
 test('fields: a museum’s usual ones are offered, and each is private unless it says otherwise', async () => {
-	// Other test files add fields to the same sample collection.
-	const before = sql(`SELECT id FROM field WHERE collection_id = '${HARBOR}'`).map((row) => row.id);
+	// Other test files add fields to the same sample collection, some with the same names.
+	sql(`DELETE FROM field WHERE collection_id = '${HARBOR}'`);
 	await ana.form('/desk/settings?/starting', { collection: HARBOR, kind: 'museum' });
 	const added = await ana.form('/desk/settings?/suggestedFields', { collection: HARBOR, suggest: ['medium', 'credit_line', 'location', 'insurance_value'] });
 	assert.equal(added.type, 'success', JSON.stringify(added.result));
 	const own = await ana.form('/desk/settings?/addField', { collection: HARBOR, label: 'Curator’s note' });
 	assert.equal(own.type, 'success');
 	assert.deepEqual(
-		sql(`SELECT id, label, shown FROM field WHERE collection_id = '${HARBOR}' ORDER BY sort`).filter((row) => !before.includes(row.id)).map((row) => [row.label, row.shown]),
+		sql(`SELECT label, shown FROM field WHERE collection_id = '${HARBOR}' ORDER BY sort`).map((row) => [row.label, row.shown]),
 		[['Medium', 1], ['Credit line', 1], ['Location in the building', 0], ['Insurance value', 0], ['Curator’s note', 0]]
 	);
 	const again = await ana.form('/desk/settings?/addField', { collection: HARBOR, label: 'medium' });
