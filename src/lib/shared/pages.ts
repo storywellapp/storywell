@@ -1,3 +1,5 @@
+import type { ReadBytes } from './photo.ts';
+
 /**
  * One item can be made of several scans: twelve photographs of one letter, or a
  * PDF and its envelope. Pages are numbered straight through all of its files, so
@@ -47,4 +49,36 @@ export function wordsNote(source: string, checked: boolean): string {
 	if (source === 'machine') return 'These words were read by software, and a steward has checked them against the original.';
 	if (source === 'typed') return 'These words were typed out by a person looking at the original.';
 	return 'These words were taken from the original file, so they can contain errors. The original is the record.';
+}
+
+/**
+ * How many pages a TIFF holds. Some scanners put a whole ledger into one file.
+ * Small copies and masks that software keeps beside a page are not counted.
+ * Anything that is not a TIFF holds one.
+ */
+export async function tiffPages(read: ReadBytes): Promise<number> {
+	const view = async (offset: number, length: number) => {
+		const bytes = await read(offset, length);
+		return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	};
+	let pages = 0;
+	try {
+		const head = await view(0, 8);
+		const little = head.getUint16(0) === 0x4949;
+		if ((!little && head.getUint16(0) !== 0x4d4d) || head.getUint16(2, little) !== 42) return 1;
+		let offset = head.getUint32(4, little);
+		for (let turn = 0; offset && turn < 2000; turn++) {
+			const count = (await view(offset, 2)).getUint16(0, little);
+			const entries = await view(offset + 2, count * 12 + 4);
+			let beside = false;
+			for (let i = 0; i < count; i++) {
+				if (entries.getUint16(i * 12, little) === 254) beside = (entries.getUint32(i * 12 + 8, little) & 5) !== 0;
+			}
+			if (!beside) pages++;
+			offset = entries.getUint32(count * 12, little);
+		}
+	} catch {
+		// The file breaks off. What was counted so far stands.
+	}
+	return Math.max(1, pages);
 }

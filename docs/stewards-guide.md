@@ -93,6 +93,8 @@ Large scans are slow to open, and browsers cannot show some kinds at all, such a
 
 This usually happens when you add a picture. If some pictures still need a copy, open **Scans** and press **Make the copies**. Your browser does the work, so keep the page open. If your browser cannot open a picture, save it as a JPEG with other software, and add that copy on the item's page.
 
+One TIFF can hold several pages. Visitors see only the first, and **Add** tells you when a file is like this. Save each page as its own picture and add them together, as [pages of one thing](#pages-of-one-thing).
+
 ### Where a file was made
 
 Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
