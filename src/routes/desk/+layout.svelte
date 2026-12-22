@@ -10,6 +10,7 @@
 			['/desk', 'Queue', data.isSteward],
 			['/desk/add', 'Add', data.canAdd],
 			['/desk/items', 'Items', data.canAdd],
+			['/desk/scans', 'Scans', data.isSteward],
 			['/desk/exhibits', 'Exhibits', data.isSteward && data.features.exhibits],
 			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
 			['/desk/places', 'Places', data.isSteward && data.features.places],

@@ -2,6 +2,8 @@
 	import type { PageProps } from './$types';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
+	import PageTurner from '#lib/components/PageTurner.svelte';
+	import { pagesBefore } from '#lib/shared/pages.ts';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { seriesSlug } from '#lib/shared/series.ts';
@@ -10,7 +12,11 @@
 	let { data }: PageProps = $props();
 
 	const item = $derived(data.item);
-	const hasText = $derived(data.files?.some((file) => file.text_state !== 'none' && file.text_state !== 'needs_ocr'));
+	const shownFiles = $derived((data.files ?? []).filter((file) => file.id !== data.recording?.fileId));
+	// Several pictures of one thing are its pages, shown one at a time.
+	const asPages = $derived(shownFiles.length > 1 && shownFiles.every((file) => file.mime.startsWith('image/')));
+	const before = $derived(pagesBefore(shownFiles));
+	const pictureText = $derived(item?.alt_text || item?.title || '');
 	const certaintyLabel = (key: string) => CERTAINTY.find(([value]) => value === key)?.[1] ?? key;
 
 	const citation = $derived.by(() => {
@@ -89,11 +95,18 @@
 						{#if data.recording}
 							<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
 						{/if}
-						{#each data.files.filter((file) => file.id !== data.recording?.fileId) as file (file.id)}
-							<FileViewer {file} startPage={data.startPage} alt={item.title} />
-						{/each}
-						{#if hasText && !data.recording}
-							<p class="label"><a href="/i/{item.accession}/text">Read as text</a></p>
+						{#if asPages}
+							<PageTurner files={shownFiles} current={data.startPage} alt={pictureText} />
+						{:else}
+							{#each shownFiles as file (file.id)}
+								<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={pictureText} />
+							{/each}
+						{/if}
+						{#if data.words.pages && !data.recording}
+							<p class="as-text">
+								<a href="/i/{item.accession}/text{asPages ? `#p${data.startPage}` : ''}">Read as text</a>
+								{#if data.words.unchecked}<span class="muted">These words were read by software and may contain mistakes.</span>{/if}
+							</p>
 						{/if}
 					{:else if !data.canOpen}
 						<div class="closed">
@@ -287,6 +300,14 @@
 		gap: clamp(1.5rem, 4vw, 3.5rem);
 		margin-bottom: 3rem;
 		align-items: start;
+	}
+	.as-text {
+		font-size: 0.95rem;
+	}
+	.as-text a {
+		display: inline-block;
+		padding-block: 0.6rem;
+		margin-right: 0.6rem;
 	}
 	.closed {
 		padding: 2.5rem 2rem;

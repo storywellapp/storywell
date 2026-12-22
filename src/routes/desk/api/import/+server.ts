@@ -16,7 +16,8 @@ import {
 	undoSome,
 	type NewField
 } from '#lib/server/imports.ts';
-import type { IncomingFile } from '#lib/server/items.ts';
+import { incomingHashes, type IncomingFile } from '#lib/server/items.ts';
+import { requireCleanWebCopy } from '#lib/server/scans.ts';
 import { MOST_ROWS, type SentRow } from '#lib/shared/import.ts';
 import type { RequestHandler } from './$types';
 
@@ -68,13 +69,14 @@ export const POST: RequestHandler = async (event) => {
 		if (body.step === 'undo') return json(await undoSome(env, viewer, batch));
 		if (body.step === 'files') {
 			const files = body.files.slice(0, 10);
-			const shas = files.flatMap((file) => [file.sha256, file.thumbSha256]).filter((sha): sha is string => Boolean(sha));
+			const shas = files.flatMap(incomingHashes);
 			const proven = await all<{ sha256: string }>(db, 'SELECT sha256 FROM upload_proof WHERE owner = ? AND sha256 IN (SELECT value FROM json_each(?))', [
 				`member:${viewer.memberId}`,
 				JSON.stringify(shas)
 			]);
 			const arrived = new Set(proven.map((row) => row.sha256));
 			if (!shas.every((sha) => isSha256(sha) && arrived.has(sha))) error(400, 'That file has not arrived yet.');
+			for (const file of files) if (file.web) await requireCleanWebCopy(env, file.web.sha256);
 			return json(await addImportFiles(db, viewer, batch, String(body.itemId), files));
 		}
 	} catch (problem) {

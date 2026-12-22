@@ -32,7 +32,7 @@
 
 	{#if data.cover?.thumb}
 		<figure class="cover">
-			<a href="/i/{data.cover.accession}"><img src="/file/{data.cover.thumb}/thumb" alt="" /></a>
+			<a href="/i/{data.cover.accession}" aria-label="Open {data.cover.title}{data.cover.alt ? `. ${data.cover.alt}` : ''}"><img src="/file/{data.cover.thumb}/thumb" alt={data.cover.alt} /></a>
 			<figcaption class="label">{data.cover.accession} · {data.cover.title}</figcaption>
 		</figure>
 	{/if}
@@ -45,9 +45,9 @@
 				<div class="text"><Markdown blocks={renderMarkdown(block.body)} /></div>
 			{:else if block.kind === 'item'}
 				<figure class="item" class:slip={!block.item.thumb}>
-					<a class="object" href="/i/{block.item.accession}" aria-label="Open {block.item.title}">
+					<a class="object" href="/i/{block.item.accession}" aria-label="Open {block.item.title}{block.item.alt ? `. ${block.item.alt}` : ''}">
 						{#if block.item.thumb}
-							<img src="/file/{block.item.thumb}/thumb" alt="" loading="lazy" />
+							<img src="/file/{block.item.thumb}/thumb" alt={block.item.alt} loading="lazy" />
 						{:else}
 							<span class="card">
 								<span class="label">{kindLabel(block.item.kind)}</span>

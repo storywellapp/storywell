@@ -2,6 +2,7 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
+import { pagesBefore } from '../shared/pages.ts';
 import { recordRows } from './record-search.ts';
 import { groupSeries } from '../shared/series.ts';
 import { shownCue } from './cues.ts';
@@ -190,6 +191,7 @@ export const EDITABLE_FIELDS = [
 	'rights_note',
 	'content_note',
 	'ai_allowed',
+	'alt_text',
 	'local_id',
 	'series'
 ] as const;
@@ -261,16 +263,25 @@ export async function reindexItem(db: D1Database, itemId: string) {
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
 		statements.push(...recordRows(db, 'item.id = ?', [itemId]));
-		const passages = await all<{ page: number; body: string }>(
-			db,
-			'SELECT page, body FROM passage WHERE item_id = ? ORDER BY page',
-			[itemId]
-		);
+		const [passages, files] = await Promise.all([
+			all<{ file_id: string; page: number; body: string }>(
+				db,
+				'SELECT file_id, page, body FROM passage WHERE item_id = ? ORDER BY page',
+				[itemId]
+			),
+			all<{ id: string; pages: number | null }>(
+				db,
+				"SELECT id, pages FROM file WHERE item_id = ? AND role = 'original' ORDER BY sort, created_at",
+				[itemId]
+			)
+		]);
+		// A hit on the third scan of a letter opens page 3 of the letter.
+		const before = pagesBefore(files);
 		for (const passage of passages) {
 			statements.push(
 				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'file', ?, ?)", [
 					itemId,
-					passage.page,
+					(before.get(passage.file_id) ?? 0) + passage.page,
 					item.title,
 					passage.body
 				])
@@ -330,6 +341,20 @@ async function narratorBlocks(db: D1Database, itemId: string): Promise<string | 
 	if (!interview || interview.review_status === 'approved' || interview.review_status === 'waived') return null;
 	if (interview.review_status === 'withdrawn') return 'The narrator withdrew this interview.';
 	return 'The narrator has not approved this interview yet. Send them a review link from the interview page.';
+}
+
+/** New words on a published item take a second person, like the first ones did. */
+export async function sendBackForReview(db: D1Database, item: ItemRow, viewer: Viewer): Promise<boolean> {
+	// Changing something that waits for review makes you the one who sent it.
+	if (item.status === 'review') {
+		await run(db, 'UPDATE item SET submitted_by = ? WHERE id = ?', [viewer.memberId, item.id]);
+		return false;
+	}
+	if (item.status !== 'published') return false;
+	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
+	if (collection?.second_review !== 1) return false;
+	await run(db, "UPDATE item SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [viewer.memberId, Date.now(), item.id]);
+	return true;
 }
 
 export type PublishResult = { ok: true; status: 'published' | 'review' } | { ok: false; reason: string };
@@ -454,8 +479,9 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 		db,
 		`SELECT sha256 FROM file WHERE item_id = ?
 		 UNION SELECT access_copy.sha256 FROM access_copy JOIN file ON file.id = access_copy.file_id WHERE file.item_id = ?
+		 UNION SELECT rendition.sha256 FROM rendition JOIN file ON file.id = rendition.file_id WHERE file.item_id = ?
 		 UNION SELECT consent_sha256 FROM interview WHERE item_id = ? AND consent_sha256 IS NOT NULL`,
-		[item.id, item.id, item.id]
+		[item.id, item.id, item.id, item.id]
 	);
 	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
 	// Quotes from it would otherwise outlive it, shown with no source.
@@ -466,8 +492,9 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 		const used = await one(
 			db,
 			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM rendition WHERE sha256 = ?
 			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? LIMIT 1`,
-			[sha256, sha256, sha256]
+			[sha256, sha256, sha256, sha256]
 		);
 		if (used) continue;
 		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
@@ -490,7 +517,18 @@ export interface IncomingFile {
 	textState?: 'none' | 'extracted' | 'transcribed' | 'needs_ocr';
 	passages?: { page: number; body: string }[];
 	thumbSha256?: string | null;
+	/** Size of a picture as it is seen, after any rotation the camera noted. */
+	width?: number | null;
+	height?: number | null;
+	/** A web-size copy of a picture, already uploaded. */
+	web?: { sha256: string; width: number; height: number } | null;
 }
+
+/** Every fingerprint in an incoming file, each of which the sender must have uploaded. */
+export const incomingHashes = (file: IncomingFile | undefined) =>
+	[file?.sha256, file?.thumbSha256, file?.web?.sha256].filter((sha): sha is string => Boolean(sha));
+
+const pixels = (value: unknown) => (Number.isInteger(value) && (value as number) > 0 && (value as number) < 1000000 ? (value as number) : null);
 
 /** Links stored bytes to an item, keeps their text, and picks the thumbnail. `after` is how many files it already has. */
 export async function attachFiles(db: D1Database, itemId: string, files: IncomingFile[], after = 0) {
@@ -500,9 +538,33 @@ export async function attachFiles(db: D1Database, itemId: string, files: Incomin
 		const statements = [
 			stmt(
 				db,
-				'INSERT INTO file (id, item_id, sha256, name, pages, text_state, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-				[fileId, itemId, file.sha256, cleanFileName(file.name), file.pages ?? null, file.textState ?? 'none', after + index, Date.now()]
+				`INSERT INTO file (id, item_id, sha256, name, pages, text_state, text_source, width, height, sort, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				[
+					fileId,
+					itemId,
+					file.sha256,
+					cleanFileName(file.name),
+					file.pages ?? null,
+					file.textState ?? 'none',
+					file.textState === 'extracted' ? 'document' : '',
+					pixels(file.width),
+					pixels(file.height),
+					after + index,
+					Date.now()
+				]
 			),
+			...(file.web && pixels(file.web.width) && pixels(file.web.height)
+				? [
+						stmt(db, 'INSERT INTO rendition (file_id, sha256, width, height, created_at) VALUES (?, ?, ?, ?, ?)', [
+							fileId,
+							file.web.sha256,
+							file.web.width,
+							file.web.height,
+							Date.now()
+						])
+					]
+				: []),
 			...(file.passages ?? [])
 				.filter((passage) => passage.body.trim())
 				.slice(0, 5000)
