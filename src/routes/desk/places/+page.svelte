@@ -111,7 +111,7 @@
 							{#if marker.label}<p class="muted">{marker.label}</p>{/if}
 							<p class="label">
 								/m/{marker.code} · made {formatDay(marker.created_at)}
-								{#if marker.retired_at} · retired{:else if !marker.opensForPublic} · <span class="warn">visitors will see that it is not available</span>{/if}
+								{#if marker.retired_at}&#32;· retired{:else if !marker.opensForPublic}&#32;· <span class="warn">visitors will see that it is not available</span>{/if}
 							</p>
 						</div>
 						<form method="POST" action="?/retire" use:enhance>

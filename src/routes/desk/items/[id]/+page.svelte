@@ -284,7 +284,7 @@
 			{#each data.voices as voice (voice.id)}
 				<div class="voice">
 					<p>{voice.body}</p>
-					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'} · waiting for a second steward{/if}</p>
+					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'}&#32;· waiting for a second steward{/if}</p>
 					<div class="row">
 						{#if voice.status === 'review' && voice.created_by !== data.me}
 							<form method="POST" action="?/approveVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Approve</button></form>

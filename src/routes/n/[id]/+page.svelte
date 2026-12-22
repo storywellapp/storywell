@@ -35,7 +35,7 @@
 						<li>
 							<a class="title" href="/i/{record.accession}{record.page ? `?page=${record.page}` : ''}">{record.title}</a>
 							<p class="label">
-								{record.accession}{#if record.date_text} · {record.date_text}{/if}{#if record.page} · page {record.page}{/if}
+								{record.accession}{#if record.date_text}&#32;· {record.date_text}{/if}{#if record.page}&#32;· page {record.page}{/if}
 							</p>
 							{#if record.as_written}<p class="muted">Written as “{record.as_written}”</p>{/if}
 							{#if record.reading === 'uncertain'}<span class="tag">Uncertain reading</span>{/if}
