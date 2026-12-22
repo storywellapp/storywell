@@ -501,8 +501,10 @@
 				<p>{item?.title ?? accession}</p>
 				{#if item?.note}<p class="flag">{item.note}</p>{/if}
 			{/if}
-			<button type="button" class="btn quiet" onclick={async () => { const found = await choosePicture(ask); if (found) set(found); }}>{accession ? 'Choose another' : ask}</button>
-			{#if accession}<button type="button" class="btn quiet" onclick={() => set('')}>No picture</button>{/if}
+			<div class="row">
+				<button type="button" class="btn quiet" onclick={async () => { const found = await choosePicture(ask); if (found) set(found); }}>{accession ? 'Choose another' : ask}</button>
+				{#if accession}<button type="button" class="btn quiet" onclick={() => set('')}>No picture</button>{/if}
+			</div>
 		</div>
 	</div>
 {/snippet}
@@ -514,8 +516,8 @@
 	.top p {
 		margin: 0;
 	}
-	.headline {
-		margin: 0.25rem 0 2rem;
+	.headline.headline {
+		margin: 0.5rem 0 1.75rem;
 	}
 	.layout {
 		display: grid;

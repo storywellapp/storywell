@@ -192,7 +192,7 @@
 			<div class="field"><label for="rights_holder">Rights holder</label><input id="rights_holder" name="rights_holder" type="text" value={item.rights_holder} /></div>
 			<div class="field"><label for="rights_note">Notes on rights</label><input id="rights_note" name="rights_note" type="text" value={item.rights_note} /></div>
 			<button class="btn">Save changes</button>
-			{#if item.status === 'published' && data.secondReview}<p class="muted hint">Changes to a published item go back for review, and it is hidden until a second steward approves them.</p>{/if}
+			{#if item.status === 'published' && data.secondReview}<p class="muted hint after">Changes to a published item go back for review, and it is hidden until a second steward approves them.</p>{/if}
 		</div>
 	</section>
 </form>
@@ -331,6 +331,9 @@
 </section>
 
 <style>
+	.after {
+		margin-top: 0.75rem;
+	}
 	.interview .narrator {
 		font-family: var(--serif);
 		font-size: 1.35rem;

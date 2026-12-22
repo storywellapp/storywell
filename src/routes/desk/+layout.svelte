@@ -79,6 +79,8 @@
 		padding-block: 0.75rem 0;
 		border-bottom: 1px solid var(--rule);
 		max-width: none;
+		/* The rule runs the full width, and the words line up with the page below. */
+		padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
 	}
 	.current {
 		font-family: var(--serif);
