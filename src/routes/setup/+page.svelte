@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import Mark from '#lib/components/Mark.svelte';
@@ -23,6 +24,13 @@
 	};
 	const example = $derived(examples[kind] ?? examples.community);
 	let busy = $state(false);
+	// A new address can take a minute to reach all of Cloudflare's network. Until
+	// then the page may arrive without its scripts, and the button would only
+	// empty the form.
+	let ready = $state(false);
+	onMount(() => {
+		ready = true;
+	});
 	let problem = $state('');
 	let recoveryCode = $state('');
 	let invitation = $state('');
@@ -109,7 +117,13 @@
 				<span class="hint">One archive can hold many collections, each with its own stewards. You can add more later.</span>
 			</div>
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			<button class="btn" disabled={busy || !ready}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			{#if !ready}
+				<p class="notice late">
+					This page has not finished loading. A new archive can take a minute to be ready everywhere. Wait a
+					minute, then reload the page.
+				</p>
+			{/if}
 		</form>
 	{/if}
 </div>
@@ -143,5 +157,19 @@
 	}
 	.own {
 		margin-top: 2.5rem;
+	}
+	/* Shown only if the scripts are still missing after five seconds. */
+	.late {
+		margin-top: 1.25rem;
+		/* A delay, not a movement, so it also holds when motion is turned down. */
+		animation: late 0s 5s both !important;
+	}
+	@keyframes late {
+		from {
+			visibility: hidden;
+		}
+		to {
+			visibility: visible;
+		}
 	}
 </style>

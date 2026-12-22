@@ -130,6 +130,9 @@ What to do next:
 
    ${url}/setup?key=${key}
 
+   If it says "Page not found", wait a minute and reload. A new address takes a
+   little while to be ready everywhere.
+
 3. Print the recovery code it gives you, and keep it away from your devices.
 
 4. In the Desk, open People and invite a second steward.

@@ -33,6 +33,12 @@ const owner = new Person('Olive Owner');
 const harbor = 'democollection000001';
 const families = 'democircle0000000001';
 
+test('setup: until its scripts arrive, the page keeps the button off and says what to do', async () => {
+	const page = await (await fetch(`${ORIGIN}/setup`)).text();
+	assert.match(page, /<button class="btn[^"]*" disabled/);
+	assert.match(page, /has not finished loading/);
+});
+
 test('setup: the wrong key is refused', async () => {
 	const stranger = new Person('Stranger');
 	const result = await stranger.json('/auth/setup', { key: 'wrong', name: 'a', archive: 'b', collection: 'c', step: 'options' });
