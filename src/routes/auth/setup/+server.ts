@@ -31,14 +31,16 @@ export const POST: RequestHandler = async (event) => {
 	const name = String(body.name ?? '').trim().slice(0, 120);
 	const archive = String(body.archive ?? '').trim().slice(0, 120);
 	const collection = String(body.collection ?? '').trim().slice(0, 160);
-	if (!name || !archive || !collection) error(400, 'Please fill in every field.');
+	// Someone who has a copy brings their collection with them, so none is made here.
+	const bringing = body.bringing === true;
+	if (!name || !archive || (!collection && !bringing)) error(400, 'Please fill in every field.');
 	// Someone who sets this up for others owns it, and is not made a steward, so
 	// they get no view inside. The first steward comes in by invitation, and is
 	// the one who may decide to publish alone.
 	const forOthers = body.forOthers === true;
 	const start = startingPoint(String(body.kind ?? ''));
 	const review = String(body.review ?? '');
-	if (body.kind && !forOthers && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
+	if (body.kind && !forOthers && !bringing && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
 
 	const rp = relyingParty(env, event.url);
 	if (body.step === 'options') {
@@ -68,7 +70,7 @@ export const POST: RequestHandler = async (event) => {
 			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('name', ?)", [archive]),
 			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('time_zone', ?)", [knownTimeZone(body.timeZone)]),
 			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('ready', '1')"),
-			...statements
+			...(bringing ? [] : statements)
 		]);
 	} catch (problem) {
 		if ((await memberCount(db)) > 0) error(409, 'This archive has already been set up.');
@@ -77,6 +79,7 @@ export const POST: RequestHandler = async (event) => {
 	await startSession(db, event.cookies, event.url, passkey.memberId);
 	const actor = { memberId: passkey.memberId, name };
 	await record(db, { actor, action: 'archive.created', detail: { archive, collection, for_others: forOthers } });
+	if (bringing) return json({ recoveryCode: await issueRecoveryCode(db, passkey.memberId) });
 	await record(db, {
 		actor,
 		action: 'collection.created',

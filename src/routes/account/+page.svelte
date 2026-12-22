@@ -28,6 +28,11 @@
 
 <div class="page wrap">
 	<h1>{data.viewer.name}</h1>
+	{#each data.waiting as use (use.id)}
+		<p class="notice">
+			You used the safe key of {use.title}. On {formatDay(use.opens_at)} you will be a steward of it{use.whole ? ', and the owner of this archive' : ''}. Come back to this page on that day. Until then, its stewards can say no.
+		</p>
+	{/each}
 
 	<section class="ledger">
 		<div class="margin label">Your name</div>

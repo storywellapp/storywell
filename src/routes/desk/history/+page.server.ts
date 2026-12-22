@@ -7,6 +7,13 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
+	// What happened in the archive this collection was brought in from.
+	const origins = await all<{ origin: string; n: number; unsound: number }>(
+		locals.db,
+		'SELECT origin, COUNT(*) AS n, SUM(sound = 0) AS unsound FROM earlier_event WHERE collection_id = ? GROUP BY origin ORDER BY MIN(at)',
+		[active.id]
+	);
+	const earlier = url.searchParams.has('earlier');
 	const before = Number(url.searchParams.get('before')) || Number.MAX_SAFE_INTEGER;
 	const events = await all<{
 		seq: number;
@@ -19,10 +26,12 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		hash: string;
 	}>(
 		locals.db,
-		'SELECT seq, at, actor_name, action, target_type, target_id, detail, hash FROM event WHERE collection_id = ? AND seq < ? ORDER BY seq DESC LIMIT 100',
+		earlier
+			? 'SELECT id AS seq, at, actor_name, action, target_type, target_id, detail, hash FROM earlier_event WHERE collection_id = ? AND id < ? ORDER BY id DESC LIMIT 100'
+			: 'SELECT seq, at, actor_name, action, target_type, target_id, detail, hash FROM event WHERE collection_id = ? AND seq < ? ORDER BY seq DESC LIMIT 100',
 		[active.id, before]
 	);
-	return { events };
+	return { events, origins, earlier };
 };
 
 export const actions: Actions = {
