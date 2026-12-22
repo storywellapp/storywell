@@ -108,7 +108,7 @@
 	<div class="margin"><h2 class="label">The files here</h2></div>
 	<div class="body">
 		<p>
-			{files.files} {files.files === 1 ? 'file' : 'files'}, {formatBytes(files.bytes)}. {files.sound} read again and sound{files.failed ? `, ${files.failed} damaged` : ''}.
+			{files.files} {files.files === 1 ? 'file' : 'files'}, {formatBytes(files.bytes)}. {files.sound ? `${files.sound} read again and sound` : 'None has been read again yet'}{files.failed ? `, ${files.failed} damaged` : ''}.
 		</p>
 		<p class="muted">When a file arrives, Storywell takes its fingerprint, a number that changes if even one letter of the file does. Every day it reads some of the files again, from beginning to end, and compares.</p>
 		{#if files.unread > 0}<p class="notice">{files.unread} {files.unread === 1 ? 'file is' : 'files are'} so large that the server did not get to the end of {files.unread === 1 ? 'it' : 'them'}. Make a copy: that reads every file to the end.</p>{/if}

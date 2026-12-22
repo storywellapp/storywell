@@ -383,13 +383,15 @@ test('safe key: it lets somebody in after three days, unless a steward says no',
 	assert.notEqual((await thief.text(`/desk/items?c=${HARBOR}`)).status, 200);
 	assert.equal((await use('Theo Again', code)).refused, true, 'a key that was used by a stranger is over');
 
+	const owners = () => sql('SELECT COUNT(*) AS n FROM member WHERE is_owner = 1')[0].n;
+	const before = owners();
 	const next = await make();
 	const { person: heiress } = await use('Ivy Heiress', next.code);
 	sql(`UPDATE safe_key_use SET opens_at = 1 WHERE stopped_at IS NULL`);
 	await heiress.text('/account');
 	assert.equal((await heiress.text(`/desk/items?c=${HARBOR}`)).status, 200, 'after the wait they look after the archive');
 	assert.equal((await use('Late Lou', next.code)).refused, true, 'a key works once');
-	assert.equal(sql('SELECT COUNT(*) AS n FROM member WHERE is_owner = 1')[0].n, 1);
+	assert.equal(owners(), before, 'the installation did not change hands');
 });
 
 test('safe key: it ends when the steward who made it leaves', async () => {
