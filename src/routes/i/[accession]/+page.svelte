@@ -8,8 +8,9 @@
 	import ZoomView from '#lib/components/ZoomView.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { rightsPage, rightsUse } from '#lib/shared/rights.ts';
+	import { inGroups } from '#lib/shared/standard-fields.ts';
 	import { seriesSlug } from '#lib/shared/series.ts';
-	import { ACCESS_LABEL, CERTAINTY, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
+	import { ACCESS_LABEL, CERTAINTY, isLicense, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
 
@@ -30,6 +31,13 @@
 	const others = $derived((data.files ?? []).filter((file) => file.id !== data.recording?.fileId && !pictures.some((picture) => picture.id === file.id)));
 	/** A picture leads the page. A recording or document is introduced by its title. */
 	const pictureFirst = $derived(pictures.length > 0 && !data.recording);
+
+	/** A few facts sit beside the title. A long list goes further down, under its headings, so the page does not open with a wall of them. */
+	const FEW = 6;
+	const about = $derived((data.own ?? []).filter((fact) => fact.standard === 'description_note'));
+	const ownFacts = $derived((data.own ?? []).filter((fact) => fact.standard !== 'description_note'));
+	const beside = $derived(ownFacts.slice(0, ownFacts.length > FEW + 2 ? FEW : undefined));
+	const further = $derived(inGroups(ownFacts.slice(beside.length), 'More'));
 
 	const unpublished = $derived(item && item.status !== 'published');
 	const restricted = $derived(item && item.record_access !== 'public');
@@ -141,7 +149,7 @@
 				{:else if item.creator}<div><dt class="label">By</dt><dd>{item.creator}</dd></div>{/if}
 				{#if item.date_text}<div><dt class="label">Date</dt><dd>{item.date_text}</dd></div>{/if}
 				{#if item.series}<div><dt class="label">Part of</dt><dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd></div>{/if}
-				{#each data.own ?? [] as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}
+				{#each beside as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}
 				{#if item.publisher}<div><dt class="label">Publisher</dt><dd>{item.publisher}</dd></div>{/if}
 				{#if item.place}<div><dt class="label">Place</dt><dd>{item.place}</dd></div>{/if}
 				{#if item.title_as_found}<div><dt class="label">Title as found</dt><dd>{item.title_as_found}</dd></div>{/if}
@@ -222,6 +230,31 @@
 				</section>
 			{/if}
 
+			{#if further.length}
+				<section class="ledger">
+					<div class="margin label">More details</div>
+					<div class="body">
+						{#each further as group (group.label)}
+							{#if further.length > 1}<h2 class="group">{group.label}</h2>{/if}
+							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}</dl>
+						{/each}
+					</div>
+				</section>
+			{/if}
+
+			{#if data.links.length}
+				<section class="ledger">
+					<div class="margin label">Belongs with</div>
+					<div class="body">
+						<ul class="rows">
+							{#each data.links as link (link.link)}
+								<li><span class="label">{link.label}</span><br /><a class="statement" href="/i/{link.accession}">{link.title}</a></li>
+							{/each}
+						</ul>
+					</div>
+				</section>
+			{/if}
+
 			{#if data.findings.length}
 				<section class="ledger">
 					<div class="margin label">Findings this supports</div>
@@ -281,7 +314,7 @@
 					<p>{rightsUse(item.rights)}</p>
 					{#if item.rights_note}<p>{item.rights_note}</p>{/if}
 					<p class="muted">Other rights, such as the privacy of the people shown, can still apply.</p>
-					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full statement: {rightsLabel(item.rights)}</a></p>
+					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full {isLicense(item.rights) ? 'license' : 'statement'}: {rightsLabel(item.rights)}</a></p>
 				</div>
 			</section>
 
@@ -302,6 +335,13 @@
 					/>
 				</div>
 			</section>
+
+			{#if about.length}
+				<section class="ledger">
+					<div class="margin label">About this description</div>
+					<div class="body prose">{#each about as fact (fact.key)}<p class="own">{fact.value}</p>{/each}</div>
+				</section>
+			{/if}
 
 			{#if data.facts?.manifest}
 				<section class="ledger">
@@ -326,6 +366,16 @@
 </div>
 
 <style>
+	.group {
+		margin: 0 0 0.5rem;
+		font-size: 1.2rem;
+	}
+	.further {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 0 2rem;
+		margin-bottom: 1.25rem;
+	}
 	.own {
 		white-space: pre-line;
 		overflow-wrap: anywhere;

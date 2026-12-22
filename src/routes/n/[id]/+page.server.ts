@@ -13,12 +13,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		born: string;
 		died: string;
 		summary: string;
+		uri: string;
 		collection_id: string;
 		slug: string;
 		title: string;
 	}>(
 		db,
-		`SELECT person.id, person.name, person.born, person.died, person.summary, person.collection_id,
+		`SELECT person.id, person.name, person.born, person.died, person.summary, person.uri, person.collection_id,
 			collection.slug, collection.title
 		 FROM person JOIN collection ON collection.id = person.collection_id
 		 WHERE person.id = ? AND ${access.sql}`,

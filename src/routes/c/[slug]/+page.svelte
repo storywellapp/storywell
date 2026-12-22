@@ -40,6 +40,7 @@
 		{#if data.collection.summary}<p class="lede">{data.collection.summary}</p>{/if}
 		<p class="links">
 			<a href="/c/{data.collection.slug}/about">About this collection</a>
+			{#if data.guide}<a href="/c/{data.collection.slug}/guide">Guide to this collection</a>{/if}
 			{#if data.exhibits.length}<a href="/c/{data.collection.slug}/exhibits">Exhibits</a>{/if}
 			{#if data.stories.length}<a href="/c/{data.collection.slug}/stories">Stories</a>{/if}
 			{#if data.places}<a href="/c/{data.collection.slug}/places">{data.tours ? 'Places and walks' : 'Places'}</a>{/if}

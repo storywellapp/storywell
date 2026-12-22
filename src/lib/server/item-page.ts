@@ -4,7 +4,7 @@ import { showsInViewer } from './iiif.ts';
 import { publicFiles } from './public-files.ts';
 import { creditLine } from '../shared/cite.ts';
 import { exactDate } from '../shared/describe.ts';
-import { rightsUri } from '../shared/vocab.ts';
+import { isLicense, rightsUri } from '../shared/vocab.ts';
 
 /** schema.org words for each kind. Anything else is an item in an archive, which is always true. */
 const SCHEMA: Record<string, string> = {
@@ -38,7 +38,9 @@ export async function publicFacts(
 	collection: Pick<CollectionRow, 'slug' | 'title' | 'embed_sites'>,
 	subjects: string[],
 	origin: string,
-	archive: string
+	archive: string,
+	/** Subjects with an address at the Library of Congress. */
+	terms: { subject: string; uri: string }[] = []
 ): Promise<PublicFacts | null> {
 	if (item.status !== 'published' || item.record_access !== 'public') return null;
 	const files = (await publicFiles(db, [item.id])).get(item.id) ?? [];
@@ -66,7 +68,9 @@ export async function publicFacts(
 		dateCreated: date ?? undefined,
 		locationCreated: item.place ? { '@type': 'Place', name: item.place } : undefined,
 		keywords: subjects.length ? subjects : undefined,
+		about: terms.length ? terms.map((term) => ({ '@type': 'DefinedTerm', name: term.subject, sameAs: term.uri })) : undefined,
 		usageInfo: rightsUri(item.rights),
+		license: isLicense(item.rights) ? rightsUri(item.rights) : undefined,
 		copyrightHolder: item.rights_holder || undefined,
 		creditText: creditLine({ creator: item.creator, rights_holder: item.rights_holder, collection: collection.title, archive }),
 		image: picture?.url,

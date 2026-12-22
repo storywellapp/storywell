@@ -111,14 +111,8 @@ BEGIN
   UPDATE finding_aid SET revision = revision + 1 WHERE collection_id = OLD.collection_id AND status = 'review';
 END;
 
--- The Library of Congress address of a subject, when a steward chose one. Kept by
--- its words, so every item that uses them has it.
-CREATE TABLE standard_term (
-  collection_id TEXT NOT NULL REFERENCES collection(id) ON DELETE CASCADE,
-  words         TEXT NOT NULL,
-  uri           TEXT NOT NULL,
-  created_at    INTEGER NOT NULL,
-  PRIMARY KEY (collection_id, words)
-);
+-- The Library of Congress address of a subject, when a steward chose one. Kept
+-- on the item, so that it is read and approved with the rest of the item.
+ALTER TABLE item_subject ADD COLUMN uri TEXT NOT NULL DEFAULT '';
 -- The same for a person in the names.
 ALTER TABLE person ADD COLUMN uri TEXT NOT NULL DEFAULT '';
