@@ -1,12 +1,9 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import ItemThumb from '#lib/components/ItemThumb.svelte';
-	import Markdown from '#lib/components/Markdown.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
 	import { bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
-	import { renderMarkdown } from '#lib/shared/markdown.ts';
-	import { formatTime } from '#lib/shared/transcript.ts';
-	import { kindLabel } from '#lib/shared/vocab.ts';
+	import { soundUrl } from '#lib/tour/files.ts';
+	import StopParts from '#lib/tour/StopParts.svelte';
 
 	let { data }: PageProps = $props();
 	const stop = $derived(data.stop);
@@ -85,6 +82,7 @@
 				<PlaceMap
 					points={(stop.place.point.approximate ? [stop] : data.stops.filter((s) => s.place.point && !s.place.point.approximate)).map((s) => ({ id: `${s.place.id}-${s.n}`, name: s.n === stop.n ? s.title : '', lat: s.place.point!.lat, lng: s.place.point!.lng, approximate: s.place.point!.approximate, n: s.n, href: `${base}/${s.n}` }))}
 					current="{stop.place.id}-{stop.n}"
+					streets={data.streets}
 					route
 					you={you && stop.place.point && distance(you, stop.place.point) < 3000 ? you : null}
 					height={260}
@@ -101,21 +99,26 @@
 		</div>
 	{/if}
 
-	{#if stop.body}<div class="text"><Markdown blocks={renderMarkdown(stop.body)} /></div>{/if}
+	{#if stop.landmark}<p class="find"><span class="label">Look for</span>{stop.landmark}</p>{/if}
 
-	{#if stop.item}
-		<a class="item" href="/i/{stop.item.accession}{stop.at !== null ? `?t=${stop.at}` : ''}">
-			<span class="thumb">
-				{#if stop.item.thumb}<ItemThumb thumb={stop.item.thumb} title={stop.item.title} kind={stop.item.kind} />
-				{:else}<span class="tile" aria-hidden="true">{#if stop.at !== null}<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>{:else}<span class="label">{kindLabel(stop.item.kind)}</span>{/if}</span>{/if}
-			</span>
-			<span class="words">
-				<span class="label">{stop.at !== null ? 'Listen' : 'From the archive'} · {stop.item.accession}</span>
-				<span class="item-title">{stop.item.title}</span>
-				{#if stop.at !== null}<span class="listen">▶ Play from {formatTime(stop.at * 1000)}</span>{/if}
-			</span>
-		</a>
+	{#if stop.voice}
+		<section class="voice" aria-label="The recording at this stop">
+			<p class="label">Listen · {stop.voice.title}</p>
+			{#if stop.voice.note}<p><strong>Before you listen:</strong> {stop.voice.note}</p>{/if}
+			<!-- The part to play is in the address, which browsers understand without any help. -->
+			<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
+			{#if stop.voice.lines.length}
+				<details>
+					<summary>Read the words</summary>
+					{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+				</details>
+			{/if}
+			<p class="muted small">From <a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">the whole recording</a>, {stop.voice.accession}</p>
+		</section>
 	{/if}
+
+	<StopParts {stop} />
+	{#if stop.onward && next}<p class="find"><span class="label">On to {next.title}</span>{stop.onward}</p>{/if}
 
 	<nav class="steps" aria-label="Stops">
 		{#if previous}<a class="btn quiet" href="{base}/{previous.n}" rel="prev">← {previous.n}. {previous.title}</a>{:else}<a class="btn quiet" href={base}>The route</a>{/if}
@@ -191,52 +194,37 @@
 	.tiny {
 		font-size: 0.8rem;
 	}
-	.text :global(p) {
-		font-family: var(--serif);
-		font-size: 1.22rem;
-		line-height: 1.68;
-	}
-	.item {
-		display: grid;
-		grid-template-columns: 4.5rem 1fr;
-		gap: 1.1rem;
-		align-items: center;
-		margin: 2rem 0;
-		padding: 1rem;
-		border: 1px solid var(--rule);
-		border-radius: 6px;
-		background: var(--raised);
-		color: inherit;
-		text-decoration: none;
-	}
-	.item:hover {
-		border-color: var(--accent-text);
-	}
-	.tile {
-		display: grid;
-		place-items: center;
-		aspect-ratio: 1;
-		border-radius: 50%;
-		background: color-mix(in srgb, var(--accent-text) 10%, transparent);
-		color: var(--accent-text);
-		text-align: center;
-	}
-	.tile svg {
-		width: 40%;
-		fill: currentColor;
-	}
-	.words {
-		display: grid;
-		gap: 0.25rem;
-	}
-	.item-title {
+	.find {
+		margin: 0 0 1.5rem;
 		font-family: var(--serif);
 		font-size: 1.2rem;
-		line-height: 1.25;
+		line-height: 1.5;
 	}
-	.listen {
+	.find .label,
+	.voice details .label {
+		display: block;
+	}
+	.voice {
+		margin: 0 0 2rem;
+		padding: 1rem 1.2rem;
+		border: 1px solid var(--rule);
+		border-radius: 10px;
+		background: var(--raised);
+	}
+	.voice audio {
+		width: 100%;
+	}
+	.voice p {
+		margin: 0 0 0.6rem;
+	}
+	.voice summary {
+		padding: 0.5rem 0;
+		cursor: pointer;
 		color: var(--accent-text);
-		font-weight: 500;
+	}
+	.voice details p {
+		font-family: var(--serif);
+		font-size: 1.1rem;
 	}
 	.steps {
 		display: flex;

@@ -372,7 +372,8 @@ const KEPT = `CASE
 		WHERE event.target_type = 'import' AND event.target_id = item.import_id AND event.action = 'import.files_added' AND actor_id IS NOT ?1 LIMIT 1), ?1) IS NOT ?1) THEN 'edited'
 	WHEN EXISTS (SELECT 1 FROM marker WHERE marker.target_type = 'item' AND marker.target_id = item.id) THEN 'used'
 	WHEN ${[
-		...['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview'].map((table) => [table, 'item_id']),
+		...['story_block', 'exhibit_entry', 'tour_stop', 'evidence', 'mention', 'voice', 'item_place', 'request', 'interview', 'tour_picture'].map((table) => [table, 'item_id']),
+		['tour_stop', 'voice_item_id'],
 		...['exhibit', 'story'].map((table) => [table, 'cover_item_id'])
 	]
 		// One question for each table. D1 refuses a single SELECT joined from this many.

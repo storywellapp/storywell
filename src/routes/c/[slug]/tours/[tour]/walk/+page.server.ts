@@ -1,0 +1,10 @@
+import { redirect } from '@sveltejs/kit';
+import { loadTour } from '#lib/server/tours.ts';
+import type { PageServerLoad } from './$types';
+
+/** The whole walk on one page, so that it goes on working where the signal does not. */
+export const load: PageServerLoad = async ({ locals, params }) => {
+	const data = await loadTour(locals.db, locals.viewer, params.slug, params.tour);
+	if (!data.stops.length) redirect(302, `/c/${params.slug}/tours/${params.tour}`);
+	return data;
+};

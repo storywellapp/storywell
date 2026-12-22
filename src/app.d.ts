@@ -23,6 +23,8 @@ declare global {
 		SETUP_KEY?: string;
 		PUBLIC_ORIGIN?: string;
 		DEMO_MODE?: string;
+		/** Another Overpass server to ask for streets, for an installation that runs its own. */
+		OVERPASS_URL?: string;
 		RL_STRICT?: RateLimit;
 		RL_GENERAL?: RateLimit;
 	}

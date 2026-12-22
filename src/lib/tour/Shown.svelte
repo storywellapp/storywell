@@ -1,0 +1,82 @@
+<script lang="ts">
+	/** One picture at a stop, with its words, and with anything to read first in front of it. */
+	import type { StopPicture } from '#lib/server/tours.ts';
+	import { failed } from './failed.ts';
+	import { pictureUrl } from './files.ts';
+
+	let { picture, src = (url) => url, small = false }: { picture: StopPicture; src?: (url: string) => string; small?: boolean } = $props();
+	let missing = $state(false);
+</script>
+
+{#snippet itself()}
+	{#if missing}
+		<p class="missing">This picture could not be loaded. {picture.image.alt}</p>
+	{:else}
+		<img src={src(pictureUrl(picture.image.id))} alt={picture.image.alt} width={picture.image.width} height={picture.image.height} decoding={small ? 'sync' : 'async'} {@attach failed(() => (missing = true))} />
+	{/if}
+{/snippet}
+
+<figure class:small>
+	{#if picture.note}
+		<details>
+			<summary><strong>Before you look:</strong> {picture.note} <span class="show">Show the picture</span></summary>
+			{@render itself()}
+		</details>
+	{:else}{@render itself()}{/if}
+	<figcaption>
+		{#if picture.caption}<span>{picture.caption}</span>{/if}
+		<a href="/i/{picture.accession}">{picture.title}</a>{picture.date ? `, ${picture.date}` : ''}. {picture.credit}
+	</figcaption>
+</figure>
+
+<style>
+	figure {
+		margin: 0 0 1.75rem;
+	}
+	img {
+		display: block;
+		width: auto;
+		max-width: 100%;
+		height: auto;
+		max-height: 80vh;
+		border-radius: 4px;
+	}
+	.small img {
+		max-height: 3in;
+	}
+	figcaption {
+		margin-top: 0.5rem;
+		font-size: 0.86rem;
+		line-height: 1.45;
+		color: var(--ink-2);
+	}
+	figcaption span {
+		display: block;
+		font-family: var(--serif);
+		font-size: 1.05rem;
+		color: var(--ink);
+	}
+	details,
+	.missing {
+		margin: 0;
+		padding: 1rem;
+		border: 1px solid var(--rule);
+		border-radius: 4px;
+		background: var(--raised);
+	}
+	summary {
+		cursor: pointer;
+	}
+	.show {
+		display: block;
+		margin-top: 0.4rem;
+		color: var(--accent-text);
+		text-decoration: underline;
+	}
+	details[open] .show {
+		display: none;
+	}
+	details img {
+		margin-top: 1rem;
+	}
+</style>
