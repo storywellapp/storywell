@@ -186,7 +186,7 @@ const PRACTICE = [
 
 // Plain titles for the ten principles. PRINCIPLES.md in the repository explains how the code keeps each one.
 const PROMISES = [
-	['Your community is in charge', 'The people closest to the history decide what is kept and shown. Whoever installs the software can’t see private material unless the community allows it.'],
+	['Your community is in charge', 'The people closest to the history decide what is kept and shown. Installing Storywell doesn’t give anyone a view of private material. Whoever holds the Cloudflare account could still reach the stored files, so your organization should hold that account itself.'],
 	['Private until you choose to share', 'Everything you add, including where a place is, stays hidden until you decide to make it public.'],
 	['People who give you material set the terms', 'If someone donates letters or gives an interview, the limits they set are built in, and they can take it back later.'],
 	['Two people to share, one to take down', 'Nothing is shared until a second person has looked it over. Anyone running the archive can take something down at once.'],
