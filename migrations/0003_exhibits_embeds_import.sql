@@ -87,6 +87,10 @@ CREATE TABLE field (
   -- 1 shows on the public item page. 0 is for stewards only, such as Shelf or Value.
   shown         INTEGER NOT NULL DEFAULT 0,
   sort          INTEGER NOT NULL DEFAULT 0,
+  -- The steward who asked for a private field to be shown. It stays private
+  -- until a second steward agrees.
+  asked_by      TEXT REFERENCES member(id) ON DELETE SET NULL,
+  asked_at      INTEGER,
   UNIQUE (collection_id, key)
 );
 
@@ -139,6 +143,12 @@ UPDATE passage SET source = 'typed' WHERE file_id IN (SELECT id FROM file WHERE 
 -- Visitors never get an original marked 1 or 2 unless a steward opened it.
 ALTER TABLE file ADD COLUMN location INTEGER;
 ALTER TABLE file ADD COLUMN original_open INTEGER NOT NULL DEFAULT 0;
+
+-- How long a recording is, how far software has drafted its transcript, and how
+-- far a person has listened while checking it. All in milliseconds.
+ALTER TABLE file ADD COLUMN duration_ms INTEGER;
+ALTER TABLE file ADD COLUMN text_drafted_ms INTEGER;
+ALTER TABLE file ADD COLUMN text_checked_ms INTEGER;
 
 -- A web-size copy of a large picture. It is shown under the same rules as the
 -- file it was made from.

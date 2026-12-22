@@ -14,6 +14,7 @@
 			['/desk/exhibits', 'Exhibits', data.isSteward && data.features.exhibits],
 			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
 			['/desk/places', 'Places', data.isSteward && data.features.places],
+			['/desk/interviews', 'Interviews', data.isSteward && data.features.interviews],
 			['/desk/names', 'Names', data.isSteward && data.features.names],
 			['/desk/findings', 'Findings', data.isSteward && data.features.findings],
 			['/desk/deposits', 'Deposits', data.isSteward]

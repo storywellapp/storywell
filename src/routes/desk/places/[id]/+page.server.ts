@@ -5,12 +5,14 @@ import { all, one, run } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
 import { parseCoordinates, type PlaceRow, type Precision } from '#lib/server/places.ts';
 import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 async function loadPlace(event: RequestEvent) {
 	const viewer = requireMember(event);
 	const place = await one<PlaceRow>(event.locals.db, 'SELECT * FROM place WHERE id = ?', [event.params.id!]);
 	if (!place || !isSteward(viewer, place.collection_id)) error(404, 'We could not find that.');
+	await requireFeature(event.locals.db, place.collection_id, 'places');
 	return { viewer, place };
 }
 

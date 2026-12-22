@@ -2,6 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
 import { requireContributor } from '#lib/server/guards.ts';
 import { createInterview, type ConsentMethod } from '#lib/server/interviews.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { RequestHandler } from './$types';
 
 const clip = (value: unknown, max: number) => String(value ?? '').trim().slice(0, max);
@@ -12,6 +13,7 @@ export const POST: RequestHandler = async (event) => {
 	const collectionId = clip(body.collectionId, 40);
 	const viewer = requireContributor(event, collectionId);
 	const db = event.locals.db;
+	await requireFeature(db, collectionId, 'interviews');
 	const owner = `member:${viewer.memberId}`;
 
 	const sha256 = clip(body.file?.sha256, 64);
@@ -34,6 +36,9 @@ export const POST: RequestHandler = async (event) => {
 		consent_note: clip(body.consent_note, 2000),
 		consent_sha256: consentSha,
 		summary: clip(body.summary, 500),
+		// Anything but a clear yes or no means they were not asked.
+		machine_transcript: body.machine_transcript === 'yes' ? true : body.machine_transcript === 'no' ? false : undefined,
+		duration_ms: Number(body.duration_ms) > 0 ? Math.min(360000000, Math.round(Number(body.duration_ms))) : null,
 		file: { sha256, name: clip(body.file?.name, 200) || 'interview' }
 	});
 	return json({ id, accession });

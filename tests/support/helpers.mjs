@@ -3,6 +3,8 @@
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { Person } from './client.mjs';
 
 const extra = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
@@ -12,7 +14,24 @@ export const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 export const HARBOR = 'democollection000001';
 export const FAMILIES = 'democircle0000000001';
 
+/** The test server's own database file. Opening it directly is far quicker than starting wrangler for each question. */
+function databaseFile() {
+	const folder = `${extra[extra.indexOf('--persist-to') + 1]}/v3/d1/miniflare-D1DatabaseObject`;
+	if (!extra.includes('--persist-to') || !existsSync(folder)) return null;
+	const found = readdirSync(folder).filter((name) => /^[0-9a-f]{64}\.sqlite$/.test(name));
+	return found.length === 1 ? `${folder}/${found[0]}` : null;
+}
+
 export function sql(command) {
+	const file = databaseFile();
+	if (file) {
+		const db = new DatabaseSync(file, { timeout: 10000 });
+		try {
+			return db.prepare(command).all().map((row) => ({ ...row }));
+		} finally {
+			db.close();
+		}
+	}
 	const output = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', command, ...extra], {
 		encoding: 'utf8',
 		stdio: ['ignore', 'pipe', 'ignore']

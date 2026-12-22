@@ -24,12 +24,15 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	}
 	const match = q ? toMatch(q) : null;
 	if (match) {
-		where.push('item.id IN (SELECT item_id FROM search WHERE search MATCH ?)');
+		// Private fields are searched only for stewards. A contributor would otherwise learn what they say.
+		const scope = isSteward(viewer, active.id) ? '' : " AND scope != 'desk'";
+		where.push(`item.id IN (SELECT item_id FROM search WHERE search MATCH ?${scope})`);
 		params.push(match);
 	}
 	const items = await all<{
 		id: string;
 		accession: string;
+		local_id: string;
 		title: string;
 		status: string;
 		record_access: string;
@@ -38,7 +41,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		updated_at: number;
 	}>(
 		db,
-		`SELECT item.id, item.accession, item.title, item.status, item.record_access, item.file_access,
+		`SELECT item.id, item.accession, item.local_id, item.title, item.status, item.record_access, item.file_access,
 			item.date_text, item.updated_at
 		 FROM item WHERE ${where.join(' AND ')} ORDER BY item.updated_at DESC LIMIT 200`,
 		params

@@ -1,5 +1,7 @@
 import { canOpenFiles, canSeeEntity, canSeeRecord, loadItemCircles, type Access, type Viewer } from './access.ts';
+import { checkedCue } from './cues.ts';
 import { all, newId, one, placeholders, stmt } from './db.ts';
+import { featureOn } from './features.ts';
 import type { ItemRow } from './items.ts';
 import { shownPoint } from '../shared/geo.ts';
 
@@ -163,7 +165,7 @@ export async function placeFor(db: D1Database, viewer: Viewer, placeId: string |
 		access: Access;
 		circle_id: string | null;
 		status: string;
-	}>(db, 'SELECT * FROM place WHERE id = ?', [placeId]);
+	}>(db, `SELECT * FROM place WHERE id = ? AND ${featureOn('place', 'places')}`, [placeId]);
 	if (!place || !canSeeEntity(viewer, place)) return null;
 	return { id: place.id, name: place.name, summary: place.summary, point: shownPoint(place.precision, place.lat, place.lng) };
 }
@@ -200,11 +202,16 @@ export async function blocksFor(db: D1Database, viewer: Viewer, storyId: string)
 	return out;
 }
 
-/** Whether a moment in a recording falls in a line or stretch kept private. */
+/**
+ * Whether a moment in a recording falls in a line or stretch kept private, or in
+ * a transcript written by software that nobody has checked yet.
+ */
 async function privateAt(db: D1Database, itemId: string, second: number): Promise<boolean> {
 	const ms = second * 1000;
 	const line = await one(db, 'SELECT 1 FROM cue WHERE item_id = ? AND restricted = 1 AND start_ms <= ? AND end_ms > ? LIMIT 1', [itemId, ms + 999, ms]);
 	if (line) return true;
+	const unchecked = await one(db, `SELECT 1 FROM cue WHERE item_id = ? AND start_ms <= ? AND end_ms > ? AND NOT ${checkedCue()} LIMIT 1`, [itemId, ms + 999, ms]);
+	if (unchecked) return true;
 	const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
 	const ranges: [number, number][] = JSON.parse(interview?.terms || '{}').private_ranges ?? [];
 	return ranges.some(([from, to]) => ms + 999 >= from && ms < to);

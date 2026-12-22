@@ -4,6 +4,19 @@ import { Passkey } from './authenticator.mjs';
 
 export const ORIGIN = process.env.STORYWELL_URL ?? 'http://localhost:8833';
 
+/**
+ * A test that runs a database command holds everything up while it waits, and on
+ * a busy computer the server closes the idle connection meanwhile. Try once more.
+ */
+export async function fetch(...args) {
+	try {
+		return await globalThis.fetch(...args);
+	} catch (error) {
+		if (!['ECONNRESET', 'EPIPE', 'UND_ERR_SOCKET'].includes(error.cause?.code)) throw error;
+		return globalThis.fetch(...args);
+	}
+}
+
 export class Person {
 	constructor(name) {
 		this.name = name;
@@ -13,7 +26,8 @@ export class Person {
 
 	headers(extra = {}) {
 		const cookie = [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; ');
-		return { ...(cookie ? { cookie } : {}), ...extra };
+		// sql() stops this process for a while, and a connection kept open over that is reset by the server.
+		return { connection: 'close', ...(cookie ? { cookie } : {}), ...extra };
 	}
 
 	keep(response) {

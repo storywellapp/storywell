@@ -3,11 +3,13 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { normalizeName, phonetic } from '#lib/shared/names.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
+	await requireFeature(locals.db, active.id, 'names');
 	const people = await all<{ id: string; name: string; status: string; living: number; access: string; mentions: number }>(
 		locals.db,
 		`SELECT person.id, person.name, person.status, person.living, person.access,
@@ -23,6 +25,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'names');
 		const name = text(form, 'name', 200);
 		if (!name) return fail(400, { problem: 'Enter a name.' });
 		const id = newId();

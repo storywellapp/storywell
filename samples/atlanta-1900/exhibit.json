@@ -1,0 +1,196 @@
+{
+	"slug": "made-by-themselves",
+	"title": "Made by themselves",
+	"subtitle": "What Atlanta University sent to Paris in 1900",
+	"summary": "In 1900, visitors to the Paris Exposition could walk up to a corner of the Palace of Social Economy and see charts, photographs and books about Black life in America, gathered and made by Black Americans. Many of them came from Atlanta.",
+	"look": "light",
+	"cover": "summit-avenue-ensemble",
+	"credits": "This is a sample exhibit made with Storywell. Every record in it is real. The charts and photographs are held by the Prints and Photographs Division of the Library of Congress, the recording is in its National Jukebox, and the article was digitized by the Internet Archive. Each label links to a full record here, with its rights and a link to the original. None of these institutions has any part in Storywell.",
+	"blocks": [
+		{
+			"kind": "text",
+			"layout": "large",
+			"body": "W. E. B. Du Bois taught at Atlanta University. For the exposition he and his students drew charts by hand, in ink and watercolor, about population, land, work and property. With the charts went albums of photographs."
+		},
+		{
+			"kind": "item",
+			"layout": "beside-right",
+			"title": "The corner in Paris",
+			"body": "This page is from an article Du Bois wrote about the exhibit in November 1900. The photograph shows the display itself: framed charts and portraits on the wall, more charts on hinged panels, and shelves of books below.\n\nHe counted “thirty-two charts, 500 photographs, and numerous maps and plans.”",
+			"entries": [
+				{
+					"record": "du-bois-article-1900"
+				}
+			]
+		},
+		{
+			"kind": "quote",
+			"layout": "large",
+			"body": "We have thus, it may be seen, an honest, straightforward exhibit of a small nation of people, picturing their life and development without apology or gloss, and above all made by themselves.",
+			"attribution": "W. E. B. Du Bois, The American Monthly Review of Reviews, November 1900",
+			"entries": [
+				{
+					"record": "du-bois-article-1900"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Drawn by hand",
+			"body": "The charts turn census and tax records into shapes that can be read from across a room."
+		},
+		{
+			"kind": "item",
+			"layout": "wide",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "chart-city-and-rural-population",
+					"caption": "In 1890, 734,952 Black Georgians lived in the country and in villages, and 78,139 lived in cities of more than 10,000 people. The red line for the countryside is so long that it had to be wound into a spiral."
+				}
+			]
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "chart-taxable-property"
+				},
+				{
+					"record": "chart-household-furniture"
+				},
+				{
+					"record": "chart-occupations"
+				},
+				{
+					"record": "chart-population-by-county"
+				},
+				{
+					"record": "chart-business-men"
+				},
+				{
+					"record": "chart-the-georgia-negro"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "beside-left",
+			"title": "Land",
+			"body": "Each bar is a year. The first, for 1874, stands for 338,769 acres of land owned by Black Georgians. The last, for 1899, stands for 1,062,223 acres.",
+			"entries": [
+				{
+					"record": "chart-acres-of-land"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Thomas Askew’s Atlanta",
+			"body": "Photographs traveled with the charts, bound into albums. Many of the pictures were not signed. Later research by the historian Deborah Willis and others has credited some of them to Thomas E. Askew, who worked in Atlanta."
+		},
+		{
+			"kind": "item",
+			"layout": "full",
+			"entries": [
+				{
+					"record": "summit-avenue-ensemble",
+					"caption": "The photographer’s home studio on Summit Avenue. From left: his twin sons Clarence and Norman Askew, his son Arthur Askew, a neighbor, Jake Sansome, and his sons Robert and Walter Askew."
+				}
+			]
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "The photographer and his daughter",
+			"body": "",
+			"entries": [
+				{
+					"record": "askew-self-portrait"
+				},
+				{
+					"record": "askew-daughter"
+				}
+			]
+		},
+		{
+			"kind": "recording",
+			"layout": "player",
+			"title": "A voice from the same years",
+			"body": "Fisk University’s work was part of the display in Paris. Nine years later, four of its Jubilee Singers made this recording.",
+			"entries": [
+				{
+					"record": "fisk-swing-low-1909"
+				}
+			]
+		},
+		{
+			"kind": "map",
+			"layout": "wide",
+			"title": "Four places in Atlanta",
+			"body": "Each place is drawn from its own coordinates. A shaded area marks a place whose exact spot is not known.",
+			"entries": [
+				{
+					"place": "Stone Hall, Atlanta University (now Fountain Hall)"
+				},
+				{
+					"place": "First Congregational Church, Atlanta"
+				},
+				{
+					"place": "Summit Avenue (Thomas E. Askew's home studio)"
+				},
+				{
+					"place": "Morris Brown College, original campus"
+				}
+			]
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "At school, at work, at church, at home",
+			"body": "Some of the people here are named in the records, and many are not. Where nobody has been able to say who someone is, the label says so.",
+			"entries": [
+				{
+					"record": "nine-women-atlanta-university"
+				},
+				{
+					"record": "four-women-atlanta-university"
+				},
+				{
+					"record": "group-on-steps-atlanta-university"
+				},
+				{
+					"record": "bazoline-usher"
+				},
+				{
+					"record": "mcdougald-drug-store"
+				},
+				{
+					"record": "howard-family-carriage"
+				},
+				{
+					"record": "lawyers-home-atlanta"
+				},
+				{
+					"record": "first-congregational-church",
+					"caption": "The Library of Congress notes that the pastor, the Reverend Henry Hugh Proctor, stands seventh from left, and Askew himself third from right."
+				},
+				{
+					"record": "reverend-proctor"
+				},
+				{
+					"record": "band-on-steps"
+				},
+				{
+					"record": "morris-brown-baseball"
+				}
+			]
+		}
+	]
+}

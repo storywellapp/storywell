@@ -3,11 +3,13 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { storySlug } from '#lib/server/stories.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) redirect(303, '/desk');
+	await requireFeature(locals.db, active.id, 'stories');
 	const stories = await all<{ id: string; slug: string; title: string; summary: string; status: string; updated_at: number; blocks: number }>(
 		locals.db,
 		`SELECT story.id, story.slug, story.title, story.summary, story.status, story.updated_at,
@@ -23,6 +25,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'stories');
 		const title = text(form, 'title', 200);
 		if (!title) return fail(400, { problem: 'A story needs a title.' });
 		const db = event.locals.db;

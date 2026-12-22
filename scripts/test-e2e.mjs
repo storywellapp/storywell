@@ -13,7 +13,7 @@ rmSync(STATE, { recursive: true, force: true });
 // The server's own log, for when a test fails with "fetch failed".
 mkdirSync('.wrangler', { recursive: true });
 const log = openSync('.wrangler/test-server.log', 'w');
-const server = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', ...args], {
+const server = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--ip', '127.0.0.1', '--inspector-port', '0', '--var', 'SETUP_KEY:local-setup-key', ...args, '--config', 'tests/support/speech/wrangler.jsonc'], {
 	stdio: ['ignore', log, log],
 	detached: true
 });

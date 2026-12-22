@@ -3,6 +3,7 @@ import { canSeeEntity, isSteward } from '#lib/server/access.ts';
 import { collectionBySlug, readFeatures } from '#lib/server/collections.ts';
 import { one } from '#lib/server/db.ts';
 import { blocksFor, itemFor, type StoryRow } from '#lib/server/stories.ts';
+import { readEmbedSites } from '#lib/shared/embed.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -19,6 +20,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		story: { id: story.id, title: story.title, summary: story.summary, status: story.status, access: story.access, published_at: story.published_at },
 		cover,
 		blocks,
+		shareable: story.status === 'published' && story.access === 'public' && readEmbedSites(collection.embed_sites).length > 0,
 		steward: isSteward(locals.viewer, collection.id)
 	};
 };
