@@ -8,7 +8,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!active || !isSteward) error(404, 'We could not find that.');
 	const resume = url.searchParams.get('resume');
 	const [fields, imports, unfinished] = await Promise.all([
-		all<{ id: string; label: string; shown: number }>(locals.db, 'SELECT id, label, shown FROM field WHERE collection_id = ? ORDER BY sort, label', [active.id]),
+		all<{ id: string; label: string; shown: number; standard: string }>(locals.db, 'SELECT id, label, shown, standard FROM field WHERE collection_id = ? ORDER BY sort, label', [active.id]),
 		all<{ id: string; name: string; items: number; created_at: number; undone_at: number | null; who: string | null; finished: number | null; total: number }>(
 			locals.db,
 			`SELECT import_batch.id, import_batch.name, import_batch.items, import_batch.created_at, import_batch.undone_at, member.name AS who,
