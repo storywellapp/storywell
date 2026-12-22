@@ -115,7 +115,7 @@ const steward = REMOTE
 	: ((await proxy.env.DB.prepare(firstMember).first())?.id ?? null);
 
 const collection = 'democollection000001';
-sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', 'A sample archive. The mill, the town and everyone in these records are invented.');`);
+sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', 'A sample archive. Harbor Street Mill, its town and its people are invented.');`);
 sql.push(`INSERT INTO collection (id, slug, prefix, title, summary, statement, language_note, created_at, next_number) VALUES (
 	${q(collection)}, 'harbor-street-mill', 'HS', 'Harbor Street Mill',
 	'Records of the workers and families of a cotton mill in Alder Falls, 1889 to 1931. This collection is fictional.',
