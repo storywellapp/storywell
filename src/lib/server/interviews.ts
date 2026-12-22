@@ -357,7 +357,7 @@ export async function dropMachineDraft(db: D1Database, itemId: string, fileId: s
 	const drafts = `(SELECT id FROM file WHERE item_id = ? AND text_source = 'machine' AND text_checked_at IS NULL AND (? IS NULL OR id = ?))`;
 	const which = [itemId, fileId, fileId];
 	const [gone] = await db.batch([
-		stmt(db, `DELETE FROM cue WHERE restricted = 0 AND file_id IN ${drafts}`, which),
+		stmt(db, `DELETE FROM cue WHERE restricted = 0 AND file_id IN ${drafts} RETURNING id`, which),
 		stmt(db, `UPDATE cue SET body = '', speaker = '' WHERE file_id IN ${drafts}`, which),
 		stmt(
 			db,
@@ -368,7 +368,7 @@ export async function dropMachineDraft(db: D1Database, itemId: string, fileId: s
 		)
 	]);
 	await reindexItem(db, itemId);
-	return gone.meta?.changes ?? 0;
+	return gone.results.length;
 }
 
 /**

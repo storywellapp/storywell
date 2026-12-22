@@ -3,6 +3,7 @@ import { recordMany, type EventInput } from './audit.ts';
 import { all, one, stmt } from './db.ts';
 import { reindexItems } from './imports.ts';
 import type { ChecklistAnswers, ItemRow } from './items.ts';
+import { CHANGED_SINCE } from './review.ts';
 
 /**
  * One decision about many items. Each item still goes through the same rules as
@@ -56,8 +57,8 @@ const unchanged = (db: D1Database, items: Loaded[]) =>
 		db,
 		`SELECT CASE WHEN COUNT(*) = ? THEN 1 ELSE json('') END FROM json_each(?) AS seen
 		 JOIN item ON item.id = seen.value ->> 'id' AND item.status = seen.value ->> 'status' AND item.updated_at = seen.value ->> 'updated_at'
-			AND item.submitted_by IS seen.value ->> 'submitted_by'`,
-		[items.length, JSON.stringify(items.map(({ id, status, updated_at, submitted_by }) => ({ id, status, updated_at, submitted_by })))]
+			AND item.submitted_by IS seen.value ->> 'submitted_by' AND item.revision = seen.value ->> 'revision'`,
+		[items.length, JSON.stringify(items.map(({ id, status, updated_at, submitted_by, revision }) => ({ id, status, updated_at, submitted_by, revision })))]
 	);
 
 function sort(items: Loaded[], reason: (item: Loaded) => string | null) {
@@ -108,13 +109,17 @@ export async function submitMany(db: D1Database, viewer: Viewer, collectionId: s
 	return { done: go.length, movedToReview: 0, skipped };
 }
 
-/** Publishing takes two people, for a group as for one item. */
-export async function approveMany(db: D1Database, viewer: Viewer, collectionId: string, ids: string[]): Promise<BulkResult> {
+/**
+ * Publishing takes two people, for a group as for one item. `seen` holds the
+ * revision of each item as the page listed it, and an item that moved on is left.
+ */
+export async function approveMany(db: D1Database, viewer: Viewer, collectionId: string, ids: string[], seen: Record<string, unknown>): Promise<BulkResult> {
 	const second = await needsSecond(db, collectionId);
 	const { go, skipped } = sort(await load(db, collectionId, ids), (item) => {
 		if (item.status !== 'review') return 'This is not waiting for review.';
 		if (isInterview(item)) return INTERVIEW;
-		return second && item.submitted_by === viewer.memberId ? 'You sent or changed this one, so another steward needs to approve it.' : null;
+		if (second && item.submitted_by === viewer.memberId) return 'You sent or changed this one, so another steward needs to approve it.';
+		return seen[item.id] === item.revision ? null : CHANGED_SINCE;
 	});
 	const now = Date.now();
 	await save(

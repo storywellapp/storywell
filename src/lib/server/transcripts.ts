@@ -5,6 +5,7 @@ import { all, newId, one, run, stmt } from './db.ts';
 import { requireMember } from './guards.ts';
 import { answerMachine, dropCopies, dropMachineDraft, loadInterview, lockedByNarrator, readTerms, type CueRow, type InterviewRow, type NarratorTerms } from './interviews.ts';
 import { reindexItem, type ItemRow } from './items.ts';
+import { reopenItem } from './review.ts';
 import { hear, SPEECH_MODEL, SpeechError } from './speech.ts';
 import { covers, linesFrom, mergeRanges, overlaps, wavLength, type Range } from '../shared/draft.ts';
 
@@ -47,17 +48,7 @@ export async function loadWork(event: RequestEvent, fileId: string): Promise<Wor
 const isDraft = (file: RecordingRow) => file.text_source === 'machine' && file.text_checked_at === null;
 
 /** A published interview with new words goes back for review, like any item. */
-export async function reopen(db: D1Database, item: ItemRow, memberId: string | null) {
-	if (item.status === 'review') {
-		await run(db, 'UPDATE item SET submitted_by = ? WHERE id = ?', [memberId, item.id]);
-		return false;
-	}
-	if (item.status !== 'published') return false;
-	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
-	if (collection?.second_review !== 1) return false;
-	await run(db, "UPDATE item SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [memberId, Date.now(), item.id]);
-	return true;
-}
+export const reopen = reopenItem;
 
 // ---------------------------------------------------------------- drafting
 
@@ -331,11 +322,11 @@ export async function saveLines(db: D1Database, work: Work, changes: Changes) {
 			stmt(db, "UPDATE file SET text_state = 'transcribed', text_source = CASE WHEN text_source = '' THEN 'typed' ELSE text_source END WHERE id = ?", [file.id])
 		);
 	}
+	// A draft nobody has checked is not on show, so changing it changes nothing public.
+	const movedToReview = (words && !isDraft(file)) || opened ? await reopen(db, item, viewer.memberId) : false;
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
 
 	const copyRemoved = closed ? await dropCopies(db, item.id) : false;
-	// A draft nobody has checked is not on show, so changing it changes nothing public.
-	const movedToReview = (words && !isDraft(file)) || opened ? await reopen(db, item, viewer.memberId) : false;
 	if (closed || opened || (words && item.status === 'published')) await reindexItem(db, item.id);
 
 	if (marks || opened || closed) {

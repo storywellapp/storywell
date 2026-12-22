@@ -8,6 +8,7 @@
 		id: string;
 		status: string;
 		record_access: string;
+		revision: number;
 	}
 	interface Result {
 		done: number;
@@ -81,7 +82,9 @@
 	async function go() {
 		working = true;
 		problem = '';
-		const ids = picked.map((item) => item.id);
+		// Kept as they were chosen, because the page may refresh while this runs.
+		const going = picked.map(({ id, revision }) => ({ id, revision }));
+		const ids = going.map((item) => item.id);
 		const total: Result = { done: 0, movedToReview: 0, skipped: [] };
 		try {
 			for (let i = 0; i < ids.length; i += 100) {
@@ -89,6 +92,7 @@
 					collectionId,
 					ids: ids.slice(i, i + 100),
 					action,
+					seen: Object.fromEntries(going.slice(i, i + 100).map((item) => [item.id, item.revision])),
 					answers: $state.snapshot(answers),
 					series: series.trim(),
 					note,

@@ -69,7 +69,7 @@ async function editAndApprove(id, changes) {
 	const saved = await ana.form(`/desk/items/${id}?/save`, editorForm(id, changes));
 	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
 	assert.equal(status(id), 'review', 'new public words wait for a second steward');
-	const approved = await ben.form(`/desk/items/${id}?/approve`);
+	const approved = await ben.approve(`/desk/items/${id}`);
 	assert.equal(approved.type, 'success', JSON.stringify(approved.result));
 }
 
@@ -228,13 +228,19 @@ test('fields: showing a private one takes a second steward, and hides nothing me
 	assert.match((await ben.text('/desk')).body, /Curator’s note/, 'it waits in the queue');
 	assert.match((await ben.text('/desk/settings')).body, /SENTINELNOTE ask the cousin/, 'the second steward can read what would be shown');
 
-	const alone = await ana.form('/desk/settings?/agreeField', { field: note.id });
+	/** Reads what is waiting and answers yes to that version of it. */
+	const agree = async (person) => {
+		const { body } = await person.text('/desk/settings');
+		const seen = body.match(new RegExp(`name="field" value="${note.id}"[^>]*>\\s*(?:<!--[^>]*-->\\s*)*<input[^>]*name="seen" value="(\\d+)"`))?.[1] ?? '';
+		return person.form('/desk/settings?/agreeField', { field: note.id, seen });
+	};
+	const alone = await agree(ana);
 	assert.equal(alone.type, 'failure', 'the one who asked cannot agree');
 
 	// Someone who changes the words becomes the one who asked.
 	await ben.form(`/desk/items/${item}?/save`, editorForm(item, { [`own_${note.id}`]: 'Ask the cousin in Mobile' }));
-	assert.equal((await ben.form('/desk/settings?/agreeField', { field: note.id })).type, 'failure');
-	const agreed = await ana.form('/desk/settings?/agreeField', { field: note.id });
+	assert.equal((await agree(ben)).type, 'failure');
+	const agreed = await agree(ana);
 	assert.equal(agreed.type, 'success', JSON.stringify(agreed.result));
 	assert.match((await visitor.text('/i/HS-0001')).body, /Ask the cousin in Mobile/);
 	assert.match((await visitor.text('/search?q=cousin+Mobile')).body, /\/i\/HS-0001/);

@@ -5,6 +5,7 @@
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay, formatMoment } from '#lib/shared/dates.ts';
+	import Approve from '#lib/components/Approve.svelte';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
 	import { CHECKLIST, RIGHTS } from '#lib/shared/vocab.ts';
@@ -51,7 +52,7 @@
 				<h2>Approve this?</h2>
 				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.</p>
 				<div class="row">
-					<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+					<Approve revision={item.revision} />
 					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{:else}

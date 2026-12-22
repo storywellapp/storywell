@@ -4,8 +4,9 @@ import { checkedCue, shownCue } from './cues.ts';
 import { all, newId, one, stmt } from './db.ts';
 import { featureOn } from './features.ts';
 import { chooseFiles } from './files.ts';
-import { lockedByNarrator, readTerms, type NarratorTerms } from './interviews.ts';
+import { lockedByNarrator } from './interviews.ts';
 import type { ItemRow } from './items.ts';
+import { keptQuotes, narratorTerms, type AskedQuote } from './quotes.ts';
 import { loadSite } from './site.ts';
 import { missingFrom, MOST_BLOCKS, MOST_ENTRIES, PART, readSeconds, type ExhibitBlockInput, type PickItem, type PickPlace } from '../exhibit/parts.ts';
 import {
@@ -43,6 +44,7 @@ export interface ExhibitRow {
 	created_by: string | null;
 	created_at: number;
 	updated_at: number;
+	revision: number;
 	published_at: number | null;
 }
 
@@ -345,13 +347,6 @@ async function openLines(db: D1Database, files: { itemId: string; fileId: string
 	return out;
 }
 
-async function narratorTerms(db: D1Database, itemIds: string[]): Promise<Map<string, NarratorTerms>> {
-	const rows = await all<{ item_id: string; terms: string }>(db, 'SELECT item_id, terms FROM interview WHERE item_id IN (SELECT value FROM json_each(?))', [
-		JSON.stringify(itemIds)
-	]);
-	return new Map(rows.map((row) => [row.item_id, readTerms(row.terms)]));
-}
-
 const between = (lines: Line[], start: number | null, end: number | null) =>
 	lines.filter((line) => line.end > (start ?? 0) && (end === null || line.at < end));
 
@@ -393,37 +388,12 @@ export async function exhibitPlaces(db: D1Database, viewer: Viewer, placeIds: st
 	);
 }
 
-const plainWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-/**
- * Which quotes repeat something kept back: they begin at a private moment or in
- * a draft transcript nobody has checked, or they carry the words of a private line. A line can become private long
- * after somebody quoted it, so this is asked every time.
- */
-async function privateQuotes(db: D1Database, quotes: { blockId: string; itemId: string; body: string; start: number | null }[]): Promise<Set<string>> {
-	if (!quotes.length) return new Set();
-	const ids = [...new Set(quotes.map((quote) => quote.itemId))];
-	const [cues, terms] = await Promise.all([
-		all<{ item_id: string; start_ms: number; end_ms: number; body: string; restricted: number }>(
-			db,
-			`SELECT item_id, start_ms, end_ms, body, restricted FROM cue
-			 WHERE (restricted = 1 OR NOT ${checkedCue()}) AND item_id IN (SELECT value FROM json_each(?))`,
-			[JSON.stringify(ids)]
-		),
-		narratorTerms(db, ids)
-	]);
-	const out = new Set<string>();
-	for (const quote of quotes) {
-		const moment = quote.start === null ? null : { start_ms: quote.start * 1000, end_ms: quote.start * 1000 + 1000 };
-		const words = plainWords(quote.body);
-		const repeats = (line: string) => line.length >= 12 && words.length >= 12 && (words.includes(line) || line.includes(words));
-		const kept = cues.some(
-			(cue) => cue.item_id === quote.itemId && ((moment && cue.start_ms < moment.end_ms && cue.end_ms > moment.start_ms) || (cue.restricted === 1 && repeats(plainWords(cue.body))))
-		);
-		if (kept || (moment && lockedByNarrator(terms.get(quote.itemId) ?? {}, moment))) out.add(quote.blockId);
-	}
-	return out;
-}
+/** The quotes in an exhibit that say which item they are from. */
+export const quotesIn = (blocks: ExhibitBlockRow[], entries: Map<string, { item_id: string | null }[]>): AskedQuote[] =>
+	blocks.flatMap((row) => {
+		const itemId = row.kind === 'quote' ? entries.get(row.id)![0]?.item_id : null;
+		return itemId ? [{ id: row.id, itemId, body: row.body, start: row.start_s }] : [];
+	});
 
 /** An address inside the page for each room, never the same twice. */
 function anchors() {
@@ -446,14 +416,10 @@ export async function exhibitFor(db: D1Database, viewer: Viewer, exhibit: Exhibi
 	const { blocks: rows, entries } = await loadExhibitParts(db, exhibit.id);
 	const every = [...entries.values()].flat();
 	const recorded = rows.filter((row) => row.kind === 'recording').flatMap((row) => entries.get(row.id)!.flatMap((entry) => entry.item_id ?? []));
-	const quotes = rows.flatMap((row) => {
-		const itemId = row.kind === 'quote' ? entries.get(row.id)![0]?.item_id : null;
-		return itemId ? [{ blockId: row.id, itemId, body: row.body, start: row.start_s }] : [];
-	});
 	const [items, places, hushed, site] = await Promise.all([
 		loadItems(db, viewer, [exhibit.cover_item_id, ...every.map((entry) => entry.item_id)].filter((id) => id !== null), new Set(recorded)),
 		exhibitPlaces(db, viewer, every.flatMap((entry) => entry.place_id ?? [])),
-		privateQuotes(db, quotes),
+		keptQuotes(db, quotesIn(rows, entries)),
 		loadSite(db)
 	]);
 	const withPicture = (id: string | null | undefined) => {

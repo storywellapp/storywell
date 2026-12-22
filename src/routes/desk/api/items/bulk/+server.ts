@@ -9,6 +9,8 @@ interface Incoming {
 	ids: string[];
 	action: 'submit' | 'approve' | 'return' | 'series' | 'access';
 	answers?: Record<string, boolean>;
+	/** For approving: the revision of each item when it was listed. */
+	seen?: Record<string, unknown>;
 	note?: string;
 	series?: string;
 	record?: Access;
@@ -31,7 +33,7 @@ export const POST: RequestHandler = async (event) => {
 			if (!Object.values(answers).every(Boolean)) error(400, 'Answer all four questions first.');
 			return json(await submitMany(db, viewer, body.collectionId, ids, answers));
 		}
-		if (body.action === 'approve') return json(await approveMany(db, viewer, body.collectionId, ids));
+		if (body.action === 'approve') return json(await approveMany(db, viewer, body.collectionId, ids, Object(body.seen)));
 		if (body.action === 'return') return json(await returnMany(db, viewer, body.collectionId, ids, String(body.note ?? '').trim().slice(0, 1000)));
 		if (body.action === 'series') return json(await setSeries(db, viewer, body.collectionId, ids, String(body.series ?? '').trim().slice(0, 200)));
 		if (body.action === 'access') {

@@ -166,9 +166,9 @@ test('publishing: half-finished parts wait, two stewards agree, and a change goe
 	assert.match((await amara.form(`${HERE()}?/submit`, { rights: 'on' })).value.problem, /four questions/);
 	assert.equal((await amara.form(`${HERE()}?/submit`, YES)).type, 'success');
 	assert.match((await ben.text('/desk')).body, new RegExp(`/desk/exhibits/${id}`), 'it is on the Queue');
-	assert.match((await amara.form(`${HERE()}?/approve`)).value.problem, /second steward/);
+	assert.match((await amara.approve(HERE())).value.problem, /second steward/);
 	assert.equal((await visitor.text('/c/harbor-street-mill/exhibits/two-pictures')).status, 404);
-	assert.equal((await ben.form(`${HERE()}?/approve`)).type, 'success');
+	assert.equal((await ben.approve(HERE())).type, 'success');
 	const page = await visitor.text('/c/harbor-street-mill/exhibits/two-pictures');
 	assert.equal(page.status, 200);
 	assert.doesNotMatch(page.body, /Not yet public/);
@@ -176,8 +176,8 @@ test('publishing: half-finished parts wait, two stewards agree, and a change goe
 	const changed = await save(ben, good, { title: 'Two Pictures, changed' });
 	assert.equal(changed.value.movedToReview, true);
 	assert.equal((await visitor.text('/c/harbor-street-mill/exhibits/two-pictures')).status, 404);
-	assert.match((await ben.form(`${HERE()}?/approve`)).value.problem, /second steward/, 'nobody approves their own change');
-	assert.equal((await amara.form(`${HERE()}?/approve`)).type, 'success');
+	assert.match((await ben.approve(HERE())).value.problem, /second steward/, 'nobody approves their own change');
+	assert.equal((await amara.approve(HERE())).type, 'success');
 });
 
 test('withdrawing: an item leaves every exhibit at once', async () => {

@@ -56,10 +56,11 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			file_access: string;
 			date_text: string;
 			updated_at: number;
+			revision: number;
 		}>(
 			db,
 			`SELECT item.id, item.accession, item.local_id, item.title, item.status, item.record_access, item.file_access,
-				item.date_text, item.updated_at
+				item.date_text, item.updated_at, item.revision
 			 ${from} ORDER BY item.updated_at DESC, item.accession LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
 			params
 		),
@@ -71,7 +72,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		importId ? one<{ name: string }>(db, 'SELECT name FROM import_batch WHERE id = ? AND collection_id = ?', [importId, active.id]) : null,
 		// Asked for by “Choose all”: only what the page needs to act on them and to say what will happen.
 		steward && url.searchParams.has('every')
-			? all<{ id: string; status: string; record_access: string }>(db, `SELECT item.id, item.status, item.record_access ${from} ORDER BY item.accession LIMIT 20000`, params)
+			? all<{ id: string; status: string; record_access: string; revision: number }>(db, `SELECT item.id, item.status, item.record_access, item.revision ${from} ORDER BY item.accession LIMIT 20000`, params)
 			: null
 	]);
 	return {

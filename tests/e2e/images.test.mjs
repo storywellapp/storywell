@@ -47,7 +47,7 @@ const fileOf = (id) => sql(`SELECT id FROM file WHERE item_id = '${id}' AND role
 async function publish(id, access = { record_access: 'public', file_access: 'public' }) {
 	await ada.form(`/desk/items/${id}?/access`, access);
 	await ada.form(`/desk/items/${id}?/submit`, YES);
-	const approved = await ben.form(`/desk/items/${id}?/approve`);
+	const approved = await ben.approve(`/desk/items/${id}`);
 	assert.equal(approved.type, 'success', JSON.stringify(approved.value));
 }
 const fetchBytes = async (person, path) => {
@@ -137,8 +137,8 @@ test('places: a steward can open the original, a second one agrees, and one can 
 	assert.equal(opened.value.movedToReview, true);
 	assert.equal(status(item.id), 'review');
 	assert.equal((await visitor.get(`/file/${item.file}/x`)).status, 404);
-	assert.notEqual((await ada.form(`/desk/items/${item.id}?/approve`)).type, 'success', 'the same steward cannot approve it');
-	await ben.form(`/desk/items/${item.id}?/approve`);
+	assert.notEqual((await ada.approve(`/desk/items/${item.id}`)).type, 'success', 'the same steward cannot approve it');
+	await ben.approve(`/desk/items/${item.id}`);
 	assert.equal((await fetchBytes(visitor, `/file/${item.file}/x`)).hash, sha256(original));
 	await ben.form(`/desk/items/${item.id}?/original`, { file: item.file, open: '0' });
 	assert.equal(status(item.id), 'published');

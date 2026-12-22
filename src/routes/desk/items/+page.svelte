@@ -16,7 +16,7 @@
 	];
 	const statusLabel: Record<string, string> = { draft: 'Draft', review: 'In review', published: 'Published', withdrawn: 'Withdrawn' };
 
-	type Chosen = { id: string; status: string; record_access: string };
+	type Chosen = { id: string; status: string; record_access: string; revision: number };
 	// Kept by id, so a choice survives moving between pages of the list.
 	let chosen = $state<Record<string, Chosen>>({});
 	let gathering = $state(false);
@@ -24,7 +24,7 @@
 	const numbered = $derived(data.items.some((item) => item.local_id));
 	const wholePage = $derived(data.items.length > 0 && data.items.every((item) => chosen[item.id]));
 
-	const pick = ({ id, status, record_access }: Chosen) => (chosen[id] = { id, status, record_access });
+	const pick = ({ id, status, record_access, revision }: Chosen) => (chosen[id] = { id, status, record_access, revision });
 	function pickPage(on: boolean) {
 		for (const item of data.items) {
 			if (on) pick(item);
