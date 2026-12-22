@@ -6,7 +6,7 @@ import { addressFor, forElsewhere } from '../src/lib/server/embed-html.ts';
 import { cleanSite, embedSnippet, frameAddress, frameAncestors, parseSites, readEmbedSites, siteAllowed } from '../src/lib/shared/embed.ts';
 
 test('a pasted address becomes the host it names', () => {
-	assert.equal(cleanSite('https://www.ApexMuseum.org/visit?x=1'), 'yourmuseum.org');
+	assert.equal(cleanSite('https://www.YourMuseum.org/visit?x=1'), 'yourmuseum.org');
 	assert.equal(cleanSite('yourmuseum.org'), 'yourmuseum.org');
 	assert.equal(cleanSite('visit.yourmuseum.org.'), 'visit.yourmuseum.org');
 	assert.equal(cleanSite('http://localhost:8080/'), 'localhost:8080');
