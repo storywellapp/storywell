@@ -12,6 +12,7 @@
  *   --sw-heading-font   titles and quotations
  *   --sw-title-size     the exhibit's title grows no larger than this
  *   --sw-heading-weight how heavy titles are
+ *   --sw-heading-ink    the color of titles
  *   --sw-label-font     wall labels, buttons and times
  *   --sw-size           the size of the reading text
  *   --sw-ink            text
@@ -175,6 +176,7 @@
 }
 .sw-exhibit :is(.sw-title, .sw-room-title) {
 	font-weight: var(--sw-heading-weight, 400);
+	color: var(--sw-heading-ink, inherit);
 }
 
 .sw-opening {

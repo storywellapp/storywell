@@ -9,6 +9,15 @@
 	const stats = $derived(data.stats);
 	const copyCount = $derived(data.copies.length + 1);
 	let problem = $state('');
+	const folder = $derived(`${data.active?.prefix.toLowerCase() || 'my'}-archive`);
+	const command = $derived(`node storywell.mjs export --from ${form?.origin} --key ${form?.token} --to ${folder}`);
+	let copied = $state(false);
+
+	async function copy() {
+		await navigator.clipboard.writeText(command);
+		copied = true;
+		setTimeout(() => (copied = false), 2000);
+	}
 
 </script>
 
@@ -71,8 +80,23 @@
 	<div class="body">
 		<p class="muted">This gives you everything, in the standard BagIt format, in a folder on your computer: files, catalog, findings, names and history. It includes restricted material, so keep it safe.</p>
 		{#if form?.token}
-			<p>Run this on your computer. The key works for 24 hours.</p>
-			<pre><code>npx storywell export --from {form.origin} --key {form.token} --to ./{data.active?.prefix.toLowerCase()}-archive</code></pre>
+			<ol class="copying">
+				<li>Install <a href="https://nodejs.org/" rel="noreferrer">Node.js</a>, a free program, if this computer does not have it.</li>
+				<li>Download <a href="/storywell.mjs" download="storywell.mjs">storywell.mjs</a>, the small tool that makes the copy.</li>
+				<li>
+					Open Terminal, or PowerShell on Windows, and go to the folder it was saved in:
+					<pre><code>cd Downloads</code></pre>
+				</li>
+				<li>
+					Paste this. The key in it opens everything and works for 24 hours, so do not send it to anyone.
+					<pre><code>{command}</code></pre>
+					<button type="button" class="btn quiet" onclick={copy}>{copied ? 'Copied' : 'Copy the line'}</button>
+				</li>
+				<li>
+					The tool checks every file as it arrives. To check the copy again, this year or in ten years:
+					<pre><code>node storywell.mjs verify {folder}</code></pre>
+				</li>
+			</ol>
 		{:else}
 			<form method="POST" action="?/token" use:enhance={confirmFirst((message) => (problem = message))}>
 				<input type="hidden" name="collection" value={data.active?.id} />
@@ -110,6 +134,17 @@
 </section>
 
 <style>
+	.copying {
+		list-style: decimal;
+		padding-left: 1.4em;
+		max-width: 44rem;
+	}
+	.copying li + li {
+		margin-top: 0.9rem;
+	}
+	.copying pre {
+		margin-block: 0.4rem;
+	}
 	.lede {
 		margin-bottom: 2rem;
 	}
@@ -148,7 +183,8 @@
 	pre {
 		background: var(--wash);
 		padding: 0.75rem;
-		overflow-x: auto;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 		font: 400 0.8rem/1.5 var(--mono);
 	}
 	.notice {

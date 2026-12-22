@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -868,6 +868,12 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 		const manifest = JSON.parse(execFileSync('cat', [join(folder, 'data/catalog/storywell-export.json')], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 		assert.ok(manifest.items.length > 3);
 		assert.equal(JSON.stringify(manifest.deposits).includes('jordan@example.org'), false, 'contact details stay out of exports');
+		const files = readFileSync(join(folder, 'data/catalog/files.csv'), 'utf8').trim().split('\n');
+		assert.equal(files.length, manifest.files.length + 1, 'every file is listed with its item');
+		for (const line of files.slice(1)) assert.ok(existsSync(join(folder, 'data', /"(files\/[^"]+)"/.exec(line)[1])), line);
+		const handed = await fetch(`${ORIGIN}/storywell.mjs`);
+		assert.match(handed.headers.get('content-type'), /^text\/javascript/);
+		assert.equal(await handed.text(), readFileSync('bin/storywell.mjs', 'utf8'), 'the archive hands out the same tool');
 		assert.equal(spawnSync('node', ['bin/storywell.mjs', 'verify', folder]).status, 0);
 		appendFileSync(join(folder, 'data/catalog/items.csv'), 'tampered\n');
 		assert.equal(spawnSync('node', ['bin/storywell.mjs', 'verify', folder]).status, 1, 'a changed file is detected');
