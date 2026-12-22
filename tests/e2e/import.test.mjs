@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { anonymous, ORIGIN } from '../support/client.mjs';
+import { anonymous, fetch, ORIGIN } from '../support/client.mjs';
 import { FAMILIES, HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
 import { readCsv } from '../../src/lib/shared/csv.ts';
 import { buildPlan, DEFAULT_CHOICES, guessColumns, inBatches, rowId, toSent } from '../../src/lib/shared/import.ts';
