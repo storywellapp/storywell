@@ -230,7 +230,7 @@ const PROMISES = [
 	['No to AI training', 'Storywell tells the programs that collect text for AI companies to stay out. You can change that.']
 ];
 const STEPS = [
-	'<b>Open an account at Cloudflare</b>, the company that will host your archive. Choose its $5-a-month plan and turn on file storage, which it calls R2.',
+	'<b>Open an account at Cloudflare</b>, the company that will host your archive. Choose its $5-a-month plan and turn on file storage, which it calls R2. Open a free account at GitHub too. It keeps your copy of the program.',
 	`<b>Press ${OPEN ? 'Deploy to Cloudflare' : 'the button that copies Storywell into your account'}.</b> Give your archive a name and make up a setup key, a password you use once.`,
 	'<b>Choose a web address</b>, such as archive.yourmuseum.org. Whoever looks after your website can help.',
 	'<b>Open that address</b>, enter the setup key, and follow the checklist.'

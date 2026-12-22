@@ -8,8 +8,12 @@ If you run a museum, a community group or a project, read [Setting up Storywell 
 
 1. Open a [Cloudflare](https://dash.cloudflare.com/sign-up) account and a [GitHub](https://github.com/signup) account, with an address your organization controls.
 2. In Cloudflare, open Storage & databases, then R2, and [complete the checkout](https://developers.cloudflare.com/r2/get-started/). R2 is where your files are kept, and the next step fails without it. Then, under Workers & Pages, choose the Workers Paid plan.
-3. Press the Deploy to Cloudflare button in the [README](../README.md). Choose a name, and make up a long setup key.
-4. Wait a few minutes for Cloudflare to publish it. Cloudflare makes your copy of the code on GitHub, creates the database and the storage, and publishes every later change you make to that copy.
+3. Press the Deploy to Cloudflare button in the [README](../README.md).
+   - The first time, choose **New GitHub connection** and follow it. If Cloudflare then shows you a different page, press the button again: the form comes back with your GitHub account in it.
+   - Choose a project name. It becomes part of your address. The database and the storage can keep the names they are given.
+   - Tick **Create private Git repository**. The copy holds the program, never your files, and GitHub's monthly check for updates is not paused in a private copy.
+   - Make up a long setup key, write it down, and press **Deploy**.
+4. Wait a minute or two, until every step on the page has a green tick. Cloudflare makes your copy of the code on GitHub, creates the database and the storage, and publishes every later change you make to that copy.
 5. If you want your own web address, [connect it now](#your-own-web-address), before the next step.
 6. Go to your address with `/setup` on the end. If it says “Page not found”, wait a minute and reload: a new address takes a little while to be ready everywhere. Enter the setup key and your name, say what you are keeping, name your archive and its first collection, and make a passkey.
 7. Print your recovery code and keep it away from your devices.
@@ -91,7 +95,7 @@ The button cannot include the file that does the checking, so you add it once.
 1. Open your copy on GitHub. Choose **Add file**, then **Create new file**.
 2. For the name, type `.github/workflows/update.yml`.
 3. Paste in everything in the box below, and press **Commit changes**.
-4. Open **Settings**, then **Actions**, then **General**. At the bottom, tick **Allow GitHub Actions to create and approve pull requests**, and press **Save**. GitHub [turns this off in new copies](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests).
+4. Open **Settings**, then **Actions**, then **General**. At the bottom, tick **Allow GitHub Actions to create and approve pull requests**, and press **Save**. If your copy belongs to a GitHub organization, the box may be grey. An owner has to tick the same box in the organization's own settings first, also under **Actions**, then **General**. GitHub [turns this off in new copies](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#preventing-github-actions-from-creating-or-approving-pull-requests).
 5. Open **Actions**, choose **Look for a new Storywell**, and press **Run workflow**. After a minute it should say that you have the newest version.
 
 ```yaml

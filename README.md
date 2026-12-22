@@ -77,7 +77,7 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account with file s
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/storywellapp/storywell)
 
-Choose a name, make up a setup key, and press Deploy. Then visit your new address, enter the key, and make a passkey. The database sets itself up. Then [turn on updates](docs/install.md#upgrading), once, so that new versions are offered to your copy.
+Connect your GitHub account, choose a name, make up a setup key, and press Deploy. If the form is gone after you connect GitHub, press the button again. Then visit your new address, enter the key, and make a passkey. The database sets itself up. Then [turn on updates](docs/install.md#upgrading), once, so that new versions are offered to your copy.
 
 **From a terminal**
 
