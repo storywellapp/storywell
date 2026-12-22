@@ -203,9 +203,9 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 			stmt(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [thumbId, item.id])
 		);
 	}
-	if (statements.length) await db.batch(statements);
 	// A picture someone picked, or one put in place of another, is new to visitors.
 	const movedToReview = Boolean(input.web) && (input.chosen || file.web_width !== null) && (await sendBackForReview(db, item, viewer));
+	if (statements.length) await db.batch(statements);
 	if (input.web) {
 		await record(db, {
 			actor: viewer,
@@ -221,8 +221,8 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 
 /** Lets visitors have an original that carries a location, or takes that back. */
 export async function setOriginalOpen(db: D1Database, viewer: Viewer, item: ItemRow, file: ScanRow, open: boolean) {
-	await run(db, 'UPDATE file SET original_open = ? WHERE id = ?', [open ? 1 : 0, file.id]);
 	const movedToReview = open && (await sendBackForReview(db, item, viewer));
+	await run(db, 'UPDATE file SET original_open = ? WHERE id = ?', [open ? 1 : 0, file.id]);
 	await record(db, {
 		actor: viewer,
 		action: open ? 'item.original_opened' : 'item.original_held',
@@ -241,9 +241,9 @@ export async function moveScan(db: D1Database, viewer: Viewer, item: ItemRow, fi
 	const to = from + step;
 	if (from === -1 || to < 0 || to >= files.length) return false;
 	[files[from], files[to]] = [files[to], files[from]];
+	const movedToReview = await sendBackForReview(db, item, viewer);
 	await db.batch(files.map((file, index) => stmt(db, 'UPDATE file SET sort = ? WHERE id = ?', [index, file.id])));
 	await reindexItem(db, item.id);
-	const movedToReview = await sendBackForReview(db, item, viewer);
 	await record(db, {
 		actor: viewer,
 		action: 'item.pages_reordered',
@@ -321,10 +321,10 @@ export async function saveWords(db: D1Database, viewer: Viewer, item: ItemRow, f
 			]
 		)
 	);
+	const movedToReview = pages.some((page) => page.body) || (pages.length && !machine) ? await sendBackForReview(db, item, viewer) : false;
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
 	if (pages.length) await reindexItem(db, item.id);
 
-	const movedToReview = pages.some((page) => page.body) || (pages.length && !machine) ? await sendBackForReview(db, item, viewer) : false;
 	const action = machine ? 'item.words_read' : 'item.transcribed';
 	const detail = { accession: item.accession, page: pages[0]?.page ?? 1, ...(pages.length > 1 ? { pages: pages.length } : {}) };
 	// Saving as you type would fill the history with the same line.

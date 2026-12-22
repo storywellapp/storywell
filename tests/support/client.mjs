@@ -98,6 +98,12 @@ export class Person {
 		return { status: response.status, type: result.type, value: result.value, result };
 	}
 
+	/** Opens a page in the Desk and presses its approve button, which names the version that was on the page. */
+	async approve(page) {
+		const { body } = await this.text(page);
+		return this.form(`${page}?/approve`, { seen: body.match(/name="seen" value="(\d+)"/)?.[1] ?? '' });
+	}
+
 	async setup(archive, collection, more = {}) {
 		const fields = { key: process.env.SETUP_KEY ?? 'local-setup-key', name: this.name, archive, collection, ...more };
 		const first = await this.json('/auth/setup', { ...fields, step: 'options' });

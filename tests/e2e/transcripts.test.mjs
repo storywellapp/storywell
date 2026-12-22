@@ -131,7 +131,7 @@ test('drafts: until a steward has checked it, a draft reaches nobody outside', a
 	assert.equal(cues(item.file).length, 2, 'approving the interview does not change the answer about software');
 	await ada.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'public' });
 	await ada.form(`/desk/items/${item.id}?/submit`, YES);
-	assert.equal((await ben.form(`/desk/items/${item.id}?/approve`)).type, 'success');
+	assert.equal((await ben.approve(`/desk/items/${item.id}`)).type, 'success');
 
 	const story = 'teststory000000000001';
 	sql(`INSERT INTO story (id, collection_id, slug, title, access, status, created_at, updated_at) VALUES ('${story}', '${HARBOR}', 'machine-story', 'Machine story', 'public', 'published', 0, 0)`);
@@ -158,7 +158,7 @@ test('drafts: until a steward has checked it, a draft reaches nobody outside', a
 	assert.equal(checked.status, 200, JSON.stringify(checked.data));
 	assert.equal(checked.data.movedToReview, true, 'words that are new to visitors need a second steward');
 	assert.equal((await visitor.get(`/i/${item.accession}`)).status, 404);
-	await ben.form(`/desk/items/${item.id}?/approve`);
+	await ben.approve(`/desk/items/${item.id}`);
 	assert.match((await visitor.text(`/i/${item.accession}`)).body, /MACHINEWORD/);
 	assert.match((await visitor.text(`/i/${item.accession}/captions/${item.file}`)).body, /MACHINEWORD/);
 	assert.match((await visitor.text('/c/harbor-street-mill/stories/machine-story')).body, /MACHINEWORD/);
@@ -235,7 +235,7 @@ test('checking: edits save as they are made, and private lines are honoured', as
 
 	await ada.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'public' });
 	await ada.form(`/desk/items/${item.id}?/submit`, YES);
-	await ben.form(`/desk/items/${item.id}?/approve`);
+	await ben.approve(`/desk/items/${item.id}`);
 	assert.match((await visitor.text(`/i/${item.accession}`)).body, /born on Canal Row/, 'a transcript a person wrote is shown as before');
 	const closed = await save(ada, item.file, { source: 'typed', lines: [{ ...cues(item.file)[0], restricted: true }] });
 	assert.equal(closed.data.movedToReview, false, 'hiding a line never waits');

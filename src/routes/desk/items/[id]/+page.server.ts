@@ -5,6 +5,7 @@ import { all, newId, one, run, stmt } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.ts';
 import {
 	approveItem,
+	cleanSubjects,
 	deleteItemForGood,
 	restoreItem,
 	returnToDraft,
@@ -18,6 +19,7 @@ import {
 import { depositLimit } from '#lib/server/bulk.ts';
 import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
+import { seenRevision } from '#lib/server/review.ts';
 import { dateSort } from '#lib/shared/dates.ts';
 import { isKind } from '#lib/shared/vocab.ts';
 import { loadInterview, readTerms, REVIEW_LABEL } from '#lib/server/interviews.ts';
@@ -160,14 +162,19 @@ export const actions: Actions = {
 		const changed = Object.entries(fields)
 			.filter(([key, value]) => before[key] !== value)
 			.map(([key]) => key);
+		const subjects = cleanSubjects(splitSubjects(text(form, 'subjects', 6000)));
+		const had = (await all<{ subject: string }>(event.locals.db, 'SELECT subject FROM item_subject WHERE item_id = ?', [item.id])).map((row) => row.subject);
+		if (subjects.length !== had.length || subjects.some((subject) => !had.includes(subject))) changed.push('subjects');
+		// New words on a published item take a second person, so it goes back to review before any are written.
+		const reopened = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
+		// A private field such as Shelf shows nothing new to anyone, so it does not need a second person.
 		const own = await saveOwnFields(event.locals.db, viewer, item, steward, (id) =>
 			form.has(`own_${id}`) ? text(form, `own_${id}`, LONGEST_VALUE) : null
 		);
 		changed.push(...own.shown);
+		const movedToReview = reopened || own.movedToReview;
 		await updateItem(event.locals.db, item.id, fields);
-		await setSubjects(event.locals.db, item.id, splitSubjects(text(form, 'subjects', 6000)));
-		// A private field such as Shelf shows nothing new to anyone, so it does not need a second person.
-		const movedToReview = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
+		await setSubjects(event.locals.db, item.id, subjects);
 		await record(event.locals.db, {
 			actor: viewer,
 			action: 'item.edited',
@@ -226,16 +233,16 @@ export const actions: Actions = {
 			(recordAccess === 'circle' && recordCircles.some((id) => !before.record.includes(id))) ||
 			(fileAccess === 'circle' && fileCircles.some((id) => !before.file.includes(id)));
 		const widened = ORDER[recordAccess] < ORDER[item.record_access] || ORDER[fileAccess] < ORDER[item.file_access] || unsealed || newCircles;
-		const backToReview = widened && item.status === 'published' && collection?.second_review === 1;
+		const needsReview = widened && collection?.second_review === 1 ? 1 : 0;
 
 		await db.batch([
 			stmt(db, 'DELETE FROM item_circle WHERE item_id = ?', [item.id]),
 			stmt(
 				db,
 				`UPDATE item SET record_access = ?, file_access = ?, sealed_until = ?, updated_at = ?,
-					status = CASE WHEN ? = 1 THEN 'review' ELSE status END,
-					submitted_by = CASE WHEN ? = 1 OR status = 'review' THEN ? ELSE submitted_by END WHERE id = ?`,
-				[recordAccess, fileAccess, sealedUntil, Date.now(), backToReview ? 1 : 0, backToReview ? 1 : 0, viewer.memberId, item.id]
+					status = CASE WHEN ? = 1 AND status = 'published' THEN 'review' ELSE status END,
+					submitted_by = CASE WHEN (? = 1 AND status = 'published') OR status = 'review' THEN ? ELSE submitted_by END WHERE id = ?`,
+				[recordAccess, fileAccess, sealedUntil, Date.now(), needsReview, needsReview, viewer.memberId, item.id]
 			),
 			...recordCircles.map((id) =>
 				stmt(db, "INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, 'record')", [item.id, id])
@@ -252,7 +259,7 @@ export const actions: Actions = {
 			collectionId: item.collection_id,
 			detail: { accession: item.accession, record_access: recordAccess, file_access: fileAccess, sealed_until: sealedUntil, widened }
 		});
-		return { saved: true, movedToReview: backToReview };
+		return { saved: true, movedToReview: needsReview === 1 && item.status === 'published' };
 	},
 
 	submit: async (event) => {
@@ -275,7 +282,8 @@ export const actions: Actions = {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward) return fail(403, { problem: 'Only stewards can approve.' });
 		const collection = await one<{ second_review: number }>(event.locals.db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
-		const result = await approveItem(event.locals.db, viewer, item, collection?.second_review === 1);
+		const seen = seenRevision(await event.request.formData());
+		const result = await approveItem(event.locals.db, viewer, item, collection?.second_review === 1, seen);
 		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},

@@ -158,10 +158,11 @@ export const actions: Actions = {
 		const keep = new Set(
 			cues.flatMap((cue, index) => (wasPrivate.some((old) => cue.start_ms < old.end_ms && cue.end_ms > old.start_ms) ? [index] : []))
 		);
-		await replaceTranscript(db, item.id, fileId, cues, keep, form.get('software') === 'on');
-		// A transcript nobody has checked is not on show, so there is nothing new to review yet.
-		const waiting = await one(db, "SELECT 1 FROM file WHERE id = ? AND text_source = 'machine' AND text_checked_at IS NULL", [fileId]);
+		// Words from software, or put in place of a draft nobody checked, are not on show, so there is nothing new to review yet.
+		const bySoftware = form.get('software') === 'on';
+		const waiting = bySoftware || (await one(db, "SELECT 1 FROM file WHERE id = ? AND text_source = 'machine' AND text_checked_at IS NULL", [fileId]));
 		const movedToReview = waiting ? false : await reopen(db, item, viewer.memberId);
+		await replaceTranscript(db, item.id, fileId, cues, keep, bySoftware);
 		await record(db, {
 			actor: viewer,
 			action: 'interview.transcript_saved',
@@ -205,13 +206,13 @@ export const actions: Actions = {
 		if (!file) return fail(404, { problem: 'That recording is gone.' });
 		if (!isSha256(sha256) || !(await hasProof(db, sha256, `member:${viewer.memberId}`))) return fail(400, { problem: 'The copy has not arrived yet.' });
 		if (sha256 === file.sha256) return fail(400, { problem: 'That is the original recording. Upload the edited copy.' });
+		const movedToReview = await reopen(db, item, viewer.memberId);
 		await run(
 			db,
 			`INSERT INTO access_copy (file_id, sha256, name, created_by, created_at) VALUES (?, ?, ?, ?, ?)
 			 ON CONFLICT(file_id) DO UPDATE SET sha256 = excluded.sha256, name = excluded.name, created_by = excluded.created_by, created_at = excluded.created_at`,
 			[fileId, sha256, text(form, 'name', 200) || 'public copy', viewer.memberId, Date.now()]
 		);
-		const movedToReview = await reopen(db, item, viewer.memberId);
 		await record(db, {
 			actor: viewer,
 			action: 'interview.public_copy_added',
@@ -227,13 +228,13 @@ export const actions: Actions = {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward) return fail(403, { problem: 'Only stewards can do this.' });
 		const form = await event.request.formData();
+		// Without the copy, visitors might hear the original, so a second steward looks first.
+		const movedToReview = await reopen(event.locals.db, item, viewer.memberId);
 		await run(
 			event.locals.db,
 			'DELETE FROM access_copy WHERE file_id = ? AND file_id IN (SELECT id FROM file WHERE item_id = ?)',
 			[text(form, 'file', 40), item.id]
 		);
-		// Without the copy, visitors might hear the original, so a second steward looks first.
-		const movedToReview = await reopen(event.locals.db, item, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'interview.public_copy_removed', targetType: 'item', targetId: item.id, collectionId: item.collection_id });
 		return { saved: true, movedToReview };
 	},
@@ -244,6 +245,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const narrator = text(form, 'narrator', 200);
 		if (!narrator) return fail(400, { problem: 'Say who the narrator is.' });
+		const movedToReview = await reopen(event.locals.db, item, viewer.memberId);
 		await run(event.locals.db, 'UPDATE interview SET narrator = ?, interviewer = ?, recorded_on = ?, recorded_where = ? WHERE item_id = ?', [
 			narrator,
 			text(form, 'interviewer', 200),
@@ -251,7 +253,6 @@ export const actions: Actions = {
 			text(form, 'recorded_where', 300),
 			item.id
 		]);
-		const movedToReview = await reopen(event.locals.db, item, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'interview.details_edited', targetType: 'item', targetId: item.id, collectionId: item.collection_id });
 		return { saved: true, movedToReview };
 	}

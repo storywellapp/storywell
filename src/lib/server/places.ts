@@ -21,6 +21,7 @@ export interface PlaceRow {
 	created_by: string | null;
 	created_at: number;
 	updated_at: number;
+	revision: number;
 }
 
 export interface TourRow {
@@ -38,6 +39,7 @@ export interface TourRow {
 	created_by: string | null;
 	created_at: number;
 	updated_at: number;
+	revision: number;
 }
 
 export interface StopRow {

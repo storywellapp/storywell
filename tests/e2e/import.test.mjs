@@ -225,7 +225,8 @@ const some = (from, count, where = '') =>
 test('groups: access, series and review for a hundred at once, with the rules kept for each', async () => {
 	const ids = some(10, 100);
 	const [interview] = sql(`SELECT id FROM item WHERE import_id = '${first.importId}' AND kind = 'oral-history' LIMIT 1`);
-	const bulk = (person, body) => person.json(BULK, { collectionId: HARBOR, ...body });
+	const listed = (some) => Object.fromEntries(sql(`SELECT id, revision FROM item WHERE id IN (${some.map((one) => `'${one}'`).join(', ')})`).map((row) => [row.id, row.revision]));
+	const bulk = (person, body) => person.json(BULK, { collectionId: HARBOR, ...(body.action === 'approve' ? { seen: listed(body.ids) } : {}), ...body });
 	assert.equal((await bulk(ada, { ids: [...ids, 'x'], action: 'series', series: 'x' })).status, 400, 'a hundred at most');
 
 	const access = await bulk(ada, { ids, action: 'access', record: 'public', file: 'public' });
@@ -245,6 +246,8 @@ test('groups: access, series and review for a hundred at once, with the rules ke
 	const [one] = sql(`SELECT accession FROM item WHERE id = '${ids[0]}'`);
 	assert.equal((await visitor.text(`/i/${one.accession}`)).status, 404);
 
+	const unseen = await bulk(ben, { ids: ids.slice(0, 2), action: 'approve', seen: { [ids[0]]: listed(ids.slice(0, 1))[ids[0]] - 1 } });
+	assert.deepEqual([unseen.data.done, unseen.data.skipped.map((one) => /changed after you opened it/.test(one.why))], [0, [true, true]], 'a list from before a change approves nothing');
 	const approved = await bulk(ben, { ids, action: 'approve' });
 	assert.deepEqual([approved.data.done, approved.data.skipped.length], [99, 1]);
 	assert.equal((await visitor.text(`/i/${one.accession}`)).status, 200);

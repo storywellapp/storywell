@@ -12,6 +12,7 @@
 		shown: number;
 		uses: number;
 		asked_at: number | null;
+		revision: number;
 		asker: string | null;
 		askedByMe: boolean;
 		waiting: { id: string; accession: string; title: string; value: string }[];
@@ -73,8 +74,10 @@
 							</ul>
 						</details>
 						{#if !field.askedByMe || !secondReview}
-							<form method="POST" action="?/agreeField" use:enhance={keep}>
+							<!-- An ordinary form, so if the words changed the page comes back with the new ones. -->
+							<form method="POST" action="?/agreeField#field-{field.id}">
 								<input type="hidden" name="field" value={field.id} />
+								<input type="hidden" name="seen" value={field.revision} />
 								<button class="btn">Agree, and show it to visitors</button>
 							</form>
 						{/if}
