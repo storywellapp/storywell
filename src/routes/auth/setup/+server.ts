@@ -13,6 +13,7 @@ import { createCollectionStatements } from '#lib/server/collections.ts';
 import { newId, stmt } from '#lib/server/db.ts';
 import { limitStrict } from '#lib/server/guards.ts';
 import { memberCount } from '#lib/server/site.ts';
+import { startingPoint } from '#lib/shared/starting-points.ts';
 import type { RequestHandler } from './$types';
 
 /** First run. Works only while nobody has an account, and only with the setup key. */
@@ -30,10 +31,13 @@ export const POST: RequestHandler = async (event) => {
 	const archive = String(body.archive ?? '').trim().slice(0, 120);
 	const collection = String(body.collection ?? '').trim().slice(0, 160);
 	if (!name || !archive || !collection) error(400, 'Please fill in every field.');
-
 	// Someone who sets this up for others owns it, and is not made a steward, so
-	// they get no view inside. The first steward comes in by invitation.
+	// they get no view inside. The first steward comes in by invitation, and is
+	// the one who may decide to publish alone.
 	const forOthers = body.forOthers === true;
+	const start = startingPoint(String(body.kind ?? ''));
+	const review = String(body.review ?? '');
+	if (body.kind && !forOthers && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
 
 	const rp = relyingParty(env, event.url);
 	if (body.step === 'options') {
@@ -44,8 +48,10 @@ export const POST: RequestHandler = async (event) => {
 	if (!passkey) error(400, 'That passkey could not be checked. Please try again.');
 
 	const now = Date.now();
-	const { id: collectionId, statements } = await createCollectionStatements(db, {
+	const { id: collectionId, kind, alone, statements } = await createCollectionStatements(db, {
 		title: collection,
+		kind: start.key,
+		secondReview: forOthers || review !== 'one',
 		stewardId: forOthers ? null : passkey.memberId,
 		createdBy: passkey.memberId
 	});
@@ -69,6 +75,13 @@ export const POST: RequestHandler = async (event) => {
 	await startSession(db, event.cookies, event.url, passkey.memberId);
 	const actor = { memberId: passkey.memberId, name };
 	await record(db, { actor, action: 'archive.created', detail: { archive, collection, for_others: forOthers } });
+	await record(db, {
+		actor,
+		action: 'collection.created',
+		collectionId,
+		// Publishing alone is the kind of choice people should be able to find.
+		detail: { title: collection, kind, second_review: alone ? 0 : 1 }
+	});
 	const recoveryCode = await issueRecoveryCode(db, passkey.memberId);
 	if (!forOthers) {
 		await record(db, { actor, action: 'role.granted', targetType: 'member', targetId: passkey.memberId, collectionId, detail: { role: 'steward' } });

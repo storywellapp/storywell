@@ -37,12 +37,12 @@
 	<section class="ledger">
 		<div class="margin label">Who looks after it</div>
 		<div class="body">
-			<p>Stewards chosen by the community. Their names are not listed here, to protect them.</p>
+			<p>{data.collection.keepers}</p>
 			<p class="muted">
 				{#if data.collection.second_review}
 					Nothing is published until two stewards have looked at it.
 				{:else}
-					Stewards review everything before it is published.
+					One person can publish here. Each time, they answer four questions about rights, people, harm and accuracy.
 				{/if}
 			</p>
 		</div>

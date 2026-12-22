@@ -1,5 +1,6 @@
 import { canSeeEntity, entityClause, type Access, type Viewer } from './access.ts';
 import { all, one } from './db.ts';
+import { featureOn } from './features.ts';
 import { itemFor, type ShownItem } from './stories.ts';
 import { shownPoint, validCoordinates, type Point } from '../shared/geo.ts';
 
@@ -102,7 +103,7 @@ export async function visiblePlaces(db: D1Database, viewer: Viewer, collectionId
 }
 
 export async function placeForPage(db: D1Database, viewer: Viewer, id: string) {
-	const place = await one<PlaceRow>(db, 'SELECT * FROM place WHERE id = ?', [id]);
+	const place = await one<PlaceRow>(db, `SELECT * FROM place WHERE id = ? AND ${featureOn('place', 'places')}`, [id]);
 	if (!place || !canSeeEntity(viewer, place)) return null;
 	const links = await all<{ item_id: string; note: string }>(db, 'SELECT item_id, note FROM item_place WHERE place_id = ?', [place.id]);
 	const cache = new Map<string, ShownItem | null>();
@@ -162,13 +163,15 @@ export function markerCode(): string {
 	return [...bytes].map((byte) => CODE_LETTERS[byte % CODE_LETTERS.length]).join('');
 }
 
-export const TARGETS = ['place', 'tour', 'story', 'item'] as const;
+export const TARGETS = ['place', 'tour', 'story', 'item', 'exhibit'] as const;
+const PAGES = { tour: 'tours', story: 'stories', exhibit: 'exhibits' } as const;
+const PART = { tour: 'places', story: 'stories', exhibit: 'exhibits' } as const;
 export type Target = (typeof TARGETS)[number];
 
 /** Where a marker leads today, or null if it leads nowhere this reader may go. */
 export async function markerTarget(db: D1Database, viewer: Viewer, type: Target, id: string): Promise<string | null> {
 	if (type === 'place') {
-		const place = await one<PlaceRow>(db, 'SELECT * FROM place WHERE id = ?', [id]);
+		const place = await one<PlaceRow>(db, `SELECT * FROM place WHERE id = ? AND ${featureOn('place', 'places')}`, [id]);
 		return place && canSeeEntity(viewer, place) ? `/p/${place.id}` : null;
 	}
 	if (type === 'item') {
@@ -178,9 +181,10 @@ export async function markerTarget(db: D1Database, viewer: Viewer, type: Target,
 	const row = await one<{ slug: string; collection_slug: string; collection_id: string; status: string; access: Access; circle_id: string | null }>(
 		db,
 		`SELECT ${type}.slug, collection.slug AS collection_slug, ${type}.collection_id, ${type}.status, ${type}.access, ${type}.circle_id
-		 FROM ${type} JOIN collection ON collection.id = ${type}.collection_id WHERE ${type}.id = ?`,
+		 FROM ${type} JOIN collection ON collection.id = ${type}.collection_id
+		 WHERE ${type}.id = ? AND ${featureOn(type, PART[type])}`,
 		[id]
 	);
 	if (!row || !canSeeEntity(viewer, row)) return null;
-	return `/c/${row.collection_slug}/${type === 'tour' ? 'tours' : 'stories'}/${row.slug}`;
+	return `/c/${row.collection_slug}/${PAGES[type]}/${row.slug}`;
 }

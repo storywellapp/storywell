@@ -3,7 +3,9 @@
 	import { enhance } from '$app/forms';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatBytes, formatDay, formatMoment } from '#lib/shared/dates.ts';
-	import { CHECKLIST, KINDS, RIGHTS } from '#lib/shared/vocab.ts';
+	import KindSelect from '#lib/components/KindSelect.svelte';
+	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
+	import { CHECKLIST, RIGHTS } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
 
@@ -138,9 +140,18 @@
 			<div class="pair">
 				<div class="field">
 					<label for="kind">Kind</label>
-					<select id="kind" name="kind" value={item.kind}>{#each KINDS as [value, label]}<option {value}>{label}</option>{/each}</select>
+					<KindSelect id="kind" name="kind" value={item.kind} collectionKind={data.collectionKind} />
 				</div>
 				<div class="field"><label for="date_text">Date</label><input id="date_text" name="date_text" type="text" value={item.date_text} placeholder="about 1893" /></div>
+			</div>
+			<div class="pair">
+				<div class="field">
+					<label for="series">Part of <span class="muted">(optional)</span></label>
+					<input id="series" name="series" type="text" value={item.series} list="all-series" maxlength="300" />
+					<datalist id="all-series">{#each data.allSeries as name (name)}<option value={name}></option>{/each}</datalist>
+					<span class="hint">A series, album, box or body of work, such as Auburn Avenue, 1978-1984. Items with the same words here are shown together.</span>
+				</div>
+				<div class="field"><label for="local_id">Your own number <span class="muted">(optional)</span></label><input id="local_id" name="local_id" type="text" value={item.local_id} maxlength="100" /><span class="hint">The object or catalog number you already use, such as 1994.12.3.</span></div>
 			</div>
 			<div class="field"><label for="summary">One-line summary</label><input id="summary" name="summary" type="text" value={item.summary} /></div>
 			<div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="6">{item.description}</textarea></div>
@@ -163,6 +174,7 @@
 			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.join(', ')} /><span class="hint">Separate with commas.</span></div>
 		</div>
 	</section>
+	<OwnFieldInputs fields={data.own} />
 	<section class="ledger">
 		<div class="margin label">Rights</div>
 		<div class="body fields">
