@@ -20,6 +20,7 @@ import { depositLimit } from '#lib/server/bulk.ts';
 import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { addLink, findToLink, linksForSteward, removeLink } from '#lib/server/links.ts';
+import { noteModels } from '#lib/server/rooms.ts';
 import { seenRevision } from '#lib/server/review.ts';
 import { isTermUri } from '#lib/server/terms.ts';
 import { dateSort } from '#lib/shared/dates.ts';
@@ -63,7 +64,7 @@ export const load: PageServerLoad = async (event) => {
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
-		loadScans(db, item.id).then((scans) => checkLocations(event.locals.env, scans)),
+		loadScans(db, item.id).then(async (scans) => (await noteModels(event.locals.env, scans), checkLocations(event.locals.env, scans))),
 		all<{ seq: number; at: number; actor_name: string; action: string }>(
 			db,
 			`SELECT seq, at, actor_name, action FROM event WHERE (target_type = 'item' AND target_id = ?)

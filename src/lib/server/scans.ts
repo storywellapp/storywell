@@ -242,6 +242,25 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 	return { movedToReview };
 }
 
+/** The still picture of a scanned object, and which side of it is the front. Both change what visitors see, so both follow the item's review. */
+export async function saveStill(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow, input: { facing?: unknown; sha256?: unknown }) {
+	const db = env.DB;
+	const facing = Number(input.facing);
+	const sha = String(input.sha256 ?? '');
+	if (!Number.isFinite(facing) || !isSha256(sha) || !(await hasProof(db, sha, `member:${viewer.memberId}`))) error(400, 'That picture has not arrived yet.');
+	if (!(await one(db, "SELECT 1 FROM file_view WHERE file_id = ? AND kind = 'model'", [file.id]))) error(400, 'That file is not a 3D scan.');
+	await requireCleanWebCopy(env, sha);
+	const movedToReview = await sendBackForReview(db, item, viewer);
+	const id = newId();
+	await db.batch([
+		stmt(db, 'UPDATE file_view SET facing = ? WHERE file_id = ?', [((facing % 360) + 360) % 360, file.id]),
+		stmt(db, "INSERT INTO file (id, item_id, sha256, name, role, sort, created_at) VALUES (?, ?, ?, 'thumbnail.webp', 'thumb', 999, ?)", [id, item.id, sha, Date.now()]),
+		stmt(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [id, item.id])
+	]);
+	await record(db, { actor: viewer, action: 'item.still_chosen', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256, sha256: sha } });
+	return { movedToReview };
+}
+
 /** Lets visitors have an original that carries a location, or takes that back. */
 export async function setOriginalOpen(db: D1Database, viewer: Viewer, item: ItemRow, file: ScanRow, open: boolean) {
 	const movedToReview = open && (await sendBackForReview(db, item, viewer));

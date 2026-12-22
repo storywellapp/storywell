@@ -143,6 +143,7 @@ if (!REMOVE) {
 			id: exhibitId,
 			collection_id: COLLECTION,
 			slug: exhibit.slug,
+			room: 1,
 			title: exhibit.title,
 			subtitle: exhibit.subtitle,
 			summary: exhibit.summary,

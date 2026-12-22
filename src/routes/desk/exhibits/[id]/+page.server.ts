@@ -6,6 +6,7 @@ import { deskExhibit } from '#lib/server/exhibit-desk.ts';
 import { chosenItems, cleanExhibitBlocks, exhibitSlug, exhibitStatements, loadExhibitParts, placesToPick, quotesIn, unfinished } from '#lib/server/exhibits.ts';
 import { text } from '#lib/server/guards.ts';
 import { quoteNotes } from '#lib/server/quotes.ts';
+import { changedSizes, noteModelsOf, readSizes, sizesIn } from '#lib/server/rooms.ts';
 import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { LOOKS } from '#lib/exhibit/parts.ts';
 import { CHECKLIST } from '#lib/shared/vocab.ts';
@@ -32,6 +33,7 @@ export const load: PageServerLoad = async (event) => {
 		),
 		secondReviewOn(db, exhibit.collection_id)
 	]);
+	await noteModelsOf(event.locals.env, numbers.map((row) => row.id));
 	const accession = new Map(numbers.map((row) => [row.id, row.accession]));
 	return {
 		exhibit,
@@ -52,6 +54,7 @@ export const load: PageServerLoad = async (event) => {
 		})),
 		quoteNotes: await quoteNotes(db, quotesIn(blocks, entries)),
 		items,
+		sizes: await sizesIn(db, exhibit),
 		places,
 		circles,
 		collectionSlug: collection?.slug ?? '',
@@ -93,12 +96,17 @@ export const actions: Actions = {
 			return fail(400, { problem: 'Another exhibit already uses that address. Choose a different one under “Credits and access”.' });
 		}
 
+		const sizes = readSizes(form.get('sizes'));
+		if (!sizes) return fail(400, { problem: 'A size needs both a height and a width, from 1 millimeter to 100 meters.' });
+
 		// Back to review first, so changed words are never public before someone has read them.
 		const movedToReview = await reopenFor(db, viewer, 'exhibit', exhibit);
+		const resized = await changedSizes(db, viewer, exhibit, sizes);
 		await db.batch([
+			...resized.statements,
 			stmt(
 				db,
-				`UPDATE exhibit SET title = ?, subtitle = ?, summary = ?, credits = ?, look = ?, slug = ?, access = ?, circle_id = ?, cover_item_id = ?, updated_at = ?
+				`UPDATE exhibit SET title = ?, subtitle = ?, summary = ?, credits = ?, look = ?, slug = ?, access = ?, circle_id = ?, cover_item_id = ?, room = ?, room_size = ?, updated_at = ?
 				 WHERE id = ?`,
 				[
 					title,
@@ -110,6 +118,8 @@ export const actions: Actions = {
 					access,
 					circleId || null,
 					cover?.id ?? null,
+					form.get('room') === 'true' ? 1 : 0,
+					text(form, 'room_size', 10) === 'real' ? 'real' : 'larger',
 					Date.now(),
 					exhibit.id
 				]
@@ -122,10 +132,10 @@ export const actions: Actions = {
 			targetType: 'exhibit',
 			targetId: exhibit.id,
 			collectionId: exhibit.collection_id,
-			detail: { blocks: cleaned.blocks.length, access }
+			detail: { blocks: cleaned.blocks.length, access, room: form.get('room') === 'true', ...(resized.count ? { sizes: resized.count } : {}) }
 		});
 		if (form.get('then') === 'preview') redirect(303, `/desk/exhibits/${exhibit.id}/preview`);
-		return { saved: true, movedToReview };
+		return { saved: true, movedToReview, alsoHidden: resized.alsoHidden };
 	},
 
 	submit: async (event) => {

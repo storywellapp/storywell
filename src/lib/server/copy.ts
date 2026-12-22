@@ -84,7 +84,7 @@ export async function wholeCopy(db: D1Database, collectionId: string, address: s
 
 const ITEM_COLUMNS = `item.id, item.accession, item.title, item.title_as_found, item.kind, item.summary, item.description, item.creator, item.publisher,
 	item.date_text, item.date_sort, item.language, item.place, item.source, item.source_url, item.rights, item.rights_holder, item.rights_note,
-	item.content_note, item.local_id, item.series, item.alt_text, item.file_access`;
+	item.content_note, item.local_id, item.series, item.alt_text, item.file_access, item.height_mm, item.width_mm`;
 
 /**
  * What any visitor can see, and nothing else, as a copy that can be put on any
@@ -129,7 +129,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 			[collectionId, ...person.params]
 		),
 		all<Row>(db, `SELECT id, statement, certainty, note FROM finding WHERE collection_id = ? AND status = 'published' AND ${featureOn('finding', 'findings')}`, [collectionId]),
-		list('exhibit', 'exhibits', 'exhibit.id, exhibit.slug, exhibit.title, exhibit.subtitle, exhibit.summary, exhibit.credits, exhibit.look, exhibit.cover_item_id, exhibit.access, exhibit.status, exhibit.published_at'),
+		list('exhibit', 'exhibits', 'exhibit.id, exhibit.slug, exhibit.title, exhibit.subtitle, exhibit.summary, exhibit.credits, exhibit.look, exhibit.room, exhibit.room_size, exhibit.cover_item_id, exhibit.access, exhibit.status, exhibit.published_at'),
 		list('story', 'stories', 'story.id, story.slug, story.title, story.summary, story.cover_item_id'),
 		list('tour', 'places', 'tour.id, tour.slug, tour.title, tour.summary, tour.length_note, tour.care_note, tour.travel, tour.credits'),
 		list('place', 'places', 'place.id, place.name, place.summary, place.lat, place.lng, place.precision')

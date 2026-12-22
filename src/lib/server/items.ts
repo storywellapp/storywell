@@ -51,6 +51,9 @@ export interface ItemRow {
 	sealed_until: number | null;
 	tombstone: string;
 	import_id: string | null;
+	/** Its real size, once a steward has confirmed it. */
+	height_mm: number | null;
+	width_mm: number | null;
 	/** The number the organization already uses for this. */
 	local_id: string;
 	series: string;

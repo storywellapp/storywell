@@ -77,7 +77,7 @@ function read(bytes: ArrayBuffer): ReadGlb {
 		const start = whole(one.byteOffset ?? 0);
 		const length = whole(one.byteLength);
 		if (whole(one.buffer) !== 0 || start + length > held) refuse(BROKEN);
-		return { ...only(one, ['buffer', 'byteOffset', 'byteLength', 'byteStride', 'target']), start, length };
+		return { ...only(one, ['buffer', 'byteOffset', 'byteLength', 'byteStride', 'target']), start, length } as Json & { start: number; length: number };
 	});
 
 	let points = 0;
