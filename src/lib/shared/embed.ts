@@ -16,7 +16,7 @@ const bare = (host: string) => host.replace(/^www\./, '');
 
 /**
  * Turns what someone typed or pasted into the host kept on the list. A whole
- * address is fine: "https://www.apexmuseum.org/visit" becomes "apexmuseum.org".
+ * address is fine: "https://www.yourmuseum.org/visit" becomes "yourmuseum.org".
  * Null means it does not name a website.
  */
 export function cleanSite(input: string): string | null {
@@ -39,7 +39,7 @@ export function parseSites(text: string): { sites: string[] } | { problem: strin
 	const sites: string[] = [];
 	for (const part of text.split(/[\s,;]+/).filter(Boolean)) {
 		const site = cleanSite(part);
-		if (!site) return { problem: `“${part.slice(0, 80)}” is not a website address. Write it like apexmuseum.org.` };
+		if (!site) return { problem: `“${part.slice(0, 80)}” is not a website address. Write it like yourmuseum.org.` };
 		if (!sites.includes(site)) sites.push(site);
 	}
 	if (sites.length > MOST_SITES) return { problem: `A collection can list up to ${MOST_SITES} websites.` };

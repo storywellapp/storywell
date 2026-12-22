@@ -75,14 +75,14 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account with file s
 
 **The easy way**
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/storywell-archive/storywell)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/storywellapp/storywell)
 
 Choose a name, make up a setup key, and press Deploy. Then visit your new address, enter the key, and make a passkey. The database sets itself up. Then [turn on updates](docs/install.md#upgrading), once, so that new versions are offered to your copy.
 
 **From a terminal**
 
 ```bash
-git clone https://github.com/storywell-archive/storywell
+git clone https://github.com/storywellapp/storywell
 cd storywell
 npm install
 npm run setup

@@ -12,7 +12,7 @@ concurrency: storywell-update
 jobs:
   update:
     # Does nothing in Storywell's own repository.
-    if: github.repository != 'storywell-archive/storywell' && github.repository != 'erikkwilder/storywell'
+    if: github.repository != 'storywellapp/storywell'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

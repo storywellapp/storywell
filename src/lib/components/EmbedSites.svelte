@@ -34,10 +34,10 @@
 				<label class="check"><input type="radio" name="show_on" value="these" checked={choice === 'these'} onchange={() => (picked = 'these')} /> <span>Only the websites listed here</span></label>
 				<div class="field list" class:quiet={choice !== 'these'}>
 					<label for="embed-sites">Websites, one on each line</label>
-					<textarea id="embed-sites" name="sites" rows="3" placeholder="apexmuseum.org" autocapitalize="off" autocomplete="off" spellcheck="false" oninput={() => (picked = 'these')}
+					<textarea id="embed-sites" name="sites" rows="3" placeholder="yourmuseum.org" autocapitalize="off" autocomplete="off" spellcheck="false" oninput={() => (picked = 'these')}
 						>{sites.filter((site) => site !== ANY_SITE).join('\n')}</textarea
 					>
-					<span class="hint">apexmuseum.org also covers www.apexmuseum.org. Add any other address, such as visit.apexmuseum.org, on a line of its own.</span>
+					<span class="hint">yourmuseum.org also covers www.yourmuseum.org. Add any other address, such as visit.yourmuseum.org, on a line of its own.</span>
 				</div>
 				<label class="check"
 					><input type="radio" name="show_on" value="any" checked={choice === 'any'} onchange={() => (picked = 'any')} />
