@@ -3,8 +3,9 @@ import type { Access } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, one, run, stmt } from '#lib/server/db.ts';
 import { deskExhibit } from '#lib/server/exhibit-desk.ts';
-import { chosenItems, cleanExhibitBlocks, exhibitSlug, exhibitStatements, loadExhibitParts, placesToPick, unfinished } from '#lib/server/exhibits.ts';
+import { chosenItems, cleanExhibitBlocks, exhibitSlug, exhibitStatements, loadExhibitParts, placesToPick, quotesIn, unfinished } from '#lib/server/exhibits.ts';
 import { text } from '#lib/server/guards.ts';
+import { quoteNotes } from '#lib/server/quotes.ts';
 import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { LOOKS } from '#lib/exhibit/parts.ts';
 import { CHECKLIST } from '#lib/shared/vocab.ts';
@@ -49,6 +50,7 @@ export const load: PageServerLoad = async (event) => {
 				caption: entry.caption
 			}))
 		})),
+		quoteNotes: await quoteNotes(db, quotesIn(blocks, entries)),
 		items,
 		places,
 		circles,

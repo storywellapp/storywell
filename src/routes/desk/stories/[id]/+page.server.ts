@@ -3,8 +3,9 @@ import { isSteward, type Access } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, one, run, stmt } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
+import { quoteNotes } from '#lib/server/quotes.ts';
 import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
-import { blockStatements, cleanBlocks, storySlug, type BlockRow, type StoryRow } from '#lib/server/stories.ts';
+import { blockStatements, cleanBlocks, quotesIn, storySlug, type BlockRow, type StoryRow } from '#lib/server/stories.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -52,6 +53,7 @@ export const load: PageServerLoad = async (event) => {
 			caption: block.caption,
 			attribution: block.attribution
 		})),
+		quoteNotes: await quoteNotes(db, quotesIn(blocks)),
 		items,
 		places,
 		circles,
