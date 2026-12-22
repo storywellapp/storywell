@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findLocation, LOCATION, type ReadBytes } from '../src/lib/shared/photo.ts';
-import { byFileName, numberPages, pagesBefore, wordsNote } from '../src/lib/shared/pages.ts';
+import { byFileName, numberPages, pagesBefore, tiffPages, wordsNote } from '../src/lib/shared/pages.ts';
 import { deflateSync } from 'node:zlib';
 import { zipSync } from 'fflate';
 import { exif, heic, jpeg, movie, oldWord, pdf, placeNotes, png, tiff, track, webp, PLACE_TEXT } from './support/photos.mjs';
@@ -238,4 +238,35 @@ test('words: readers are told when software read them and nobody has checked', (
 	assert.match(wordsNote('machine', true), /steward has checked/);
 	assert.match(wordsNote('typed', false), /typed out by a person/);
 	assert.doesNotMatch(wordsNote('', false), /software/);
+});
+
+/** A TIFF with one directory for each kind given: 0 is a page, 1 a small copy, 4 a mask. */
+function pagedTiff(kinds: number[], little: boolean) {
+	const bytes = new Uint8Array(8 + kinds.length * 18);
+	const view = new DataView(bytes.buffer);
+	view.setUint16(0, little ? 0x4949 : 0x4d4d);
+	view.setUint16(2, 42, little);
+	view.setUint32(4, 8, little);
+	kinds.forEach((kind, index) => {
+		const at = 8 + index * 18;
+		view.setUint16(at, 1, little);
+		view.setUint16(at + 2, 254, little);
+		view.setUint16(at + 4, 4, little);
+		view.setUint32(at + 6, 1, little);
+		view.setUint32(at + 10, kind, little);
+		view.setUint32(at + 14, index === kinds.length - 1 ? 0 : at + 18, little);
+	});
+	return bytes;
+}
+
+test('pages: a TIFF that holds several pages is counted, so the steward can be told', async () => {
+	const count = (bytes: Uint8Array) => tiffPages(async (offset, length) => bytes.subarray(offset, offset + length));
+	for (const little of [true, false]) {
+		assert.equal(await count(pagedTiff([0], little)), 1);
+		assert.equal(await count(pagedTiff([0, 0, 0], little)), 3);
+		assert.equal(await count(pagedTiff([0, 1, 4], little)), 1, 'small copies and masks are not pages');
+	}
+	assert.equal(await count(pagedTiff([0, 0, 0], true).subarray(0, 30)), 1, 'a file that breaks off');
+	assert.equal(await count(jpeg({})), 1, 'not a TIFF');
+	assert.equal(await count(new Uint8Array(0)), 1, 'empty');
 });

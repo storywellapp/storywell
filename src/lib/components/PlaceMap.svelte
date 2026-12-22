@@ -220,7 +220,8 @@
 		fill: var(--accent-text) !important;
 	}
 	.num {
-		fill: var(--on-accent);
+		/* The dots turn pale in the dark, so the number on them turns dark. */
+		fill: var(--raised);
 		font-size: 11px;
 		font-weight: 600;
 		text-anchor: middle;

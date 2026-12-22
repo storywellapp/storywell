@@ -1,5 +1,6 @@
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { tiffPages } from '../shared/pages.ts';
 import { browsersShow, findLocation, readerFor, type Location } from '../shared/photo.ts';
 import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
@@ -26,6 +27,8 @@ export interface Prepared {
 	location: Location;
 	/** False for a picture that visitors will not be able to see without a JPEG copy. */
 	showable: boolean;
+	/** How many pages a picture file holds. Only a TIFF holds more than one, and the copies show the first. */
+	inside: number;
 }
 
 export interface WebCopy {
@@ -51,7 +54,7 @@ export async function hashBlob(blob: Blob, report?: Report): Promise<string> {
 /** Large enough that a phone should not have to fetch the original to show it. */
 const HEAVY = 2 * 1024 * 1024;
 
-export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'web' | 'thumb' | 'location' | 'showable'> {}
+export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'web' | 'thumb' | 'location' | 'showable' | 'inside'> {}
 
 /**
  * Draws the small copies of a picture. `always` makes the web copy even when the
@@ -59,8 +62,9 @@ export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'we
  */
 export async function preparePicture(file: Blob, mime = file.type, always = false): Promise<PreparedPicture> {
 	const location = await findLocation(readerFor(file), file.size);
+	const inside = await tiffPages(readerFor(file));
 	const picture = await openPicture(file);
-	if (!picture) return { width: null, height: null, web: null, thumb: null, location, showable: browsersShow(mime) && !location };
+	if (!picture) return { width: null, height: null, web: null, thumb: null, location, showable: browsersShow(mime) && !location, inside };
 	const { width, height } = picture;
 	let web: WebCopy | null = null;
 	const moving = mime === 'image/gif' && !location;
@@ -72,7 +76,7 @@ export async function preparePicture(file: Blob, mime = file.type, always = fals
 	const small = picture.draw(Math.max(640, Math.round((640 * height) / width)));
 	const thumb = await canvasBlob(small);
 	picture.close();
-	return { width, height, web, thumb, location, showable: web !== null || (browsersShow(mime) && !location) };
+	return { width, height, web, thumb, location, showable: web !== null || (browsersShow(mime) && !location), inside };
 }
 
 /** Reads a PDF in the browser, so its text never needs a third-party service. */
@@ -147,7 +151,8 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		height: picture?.height ?? null,
 		web: picture?.web ?? null,
 		location: picture?.location ?? (await findLocation(readerFor(file), file.size)),
-		showable: picture?.showable ?? true
+		showable: picture?.showable ?? true,
+		inside: picture?.inside ?? 1
 	};
 }
 
@@ -206,7 +211,7 @@ function put(url: string, body: Blob, report?: (fraction: number) => void): Prom
 		request.open('PUT', url);
 		request.upload.onprogress = (event) => report?.(event.loaded / event.total);
 		request.onload = () =>
-			request.status < 300 ? resolve(request.responseText) : reject(new Error(`Upload failed (${request.status}).`));
+			request.status < 300 ? resolve(request.responseText) : reject(new Error(`This file could not be sent (${request.status}). Please try again.`));
 		request.onerror = () => reject(new Error('The connection dropped. Please try again.'));
 		request.send(body);
 	});
@@ -219,7 +224,7 @@ export async function post(url: string, body?: unknown) {
 		body: JSON.stringify(body ?? {})
 	});
 	const data = (await response.json().catch(() => ({}))) as { message?: string; uploadId?: string };
-	if (!response.ok) throw new Error(data.message ?? 'Upload failed. Please try again.');
+	if (!response.ok) throw new Error(data.message ?? 'This could not be sent. Please try again.');
 	return data;
 }
 

@@ -143,6 +143,7 @@
 		saving = true;
 		if (pagesReady) await savePages();
 		for (const entry of ready) {
+			entry.problem = '';
 			try {
 				const file = await send(entry);
 				const result = await create({ title: entry.title, kind: entry.kind, date_text: entry.date_text, ...shared, file });
@@ -213,6 +214,9 @@
 			{whatItSays(entry.prepared.mime, entry.prepared.location)}
 			The original is kept exactly as it is, for stewards only. {entry.prepared.web ? 'Visitors get a copy without the place.' : 'Visitors get nothing for now. You can change that afterwards, on its page.'}
 		</p>
+	{/if}
+	{#if entry.prepared && entry.prepared.inside > 1}
+		<p class="notice about">This file holds {entry.prepared.inside} pages, and visitors will see only the first. To show them all, save each page as its own picture and add those here together, as pages of one thing.</p>
 	{/if}
 	{#if entry.prepared && !entry.prepared.showable && isScan(entry)}
 		<p class="notice about">This browser cannot open this kind of picture, so visitors will not see it yet. The original will be kept safe. Afterwards, add a JPEG copy on its page.</p>
