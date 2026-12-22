@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import Approve from '#lib/components/Approve.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
 	import { formatMoment } from '#lib/shared/dates.ts';
@@ -149,7 +150,7 @@
 				<p class="muted">Waiting for a second steward to approve it.</p>
 			{:else}
 				<div class="row">
-					<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+					<Approve revision={place.revision} />
 					<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{/if}

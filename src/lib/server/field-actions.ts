@@ -11,6 +11,7 @@ import {
 	type FieldRow
 } from './fields.ts';
 import { hasRecentConfirmation, requireSteward, text } from './guards.ts';
+import { seenRevision } from './review.ts';
 import type { CollectionRow } from './collections.ts';
 import { startingPoint } from '../shared/starting-points.ts';
 
@@ -66,7 +67,7 @@ export const fieldActions = {
 	agreeField: async (event: RequestEvent) => {
 		const form = await event.request.formData();
 		const { field, viewer } = await loadField(event, form);
-		return answer(await agreeToShow(event.locals.db, viewer, field));
+		return answer(await agreeToShow(event.locals.db, viewer, field, seenRevision(form)));
 	},
 	removeField: async (event: RequestEvent) => {
 		const form = await event.request.formData();

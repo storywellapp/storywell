@@ -4,7 +4,7 @@ import { record } from '#lib/server/audit.ts';
 import { all, one, run } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
 import { parseCoordinates, type PlaceRow, type Precision } from '#lib/server/places.ts';
-import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
+import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -65,6 +65,15 @@ export const actions: Actions = {
 		if (access === 'circle' && !(await one(db, 'SELECT 1 FROM circle WHERE id = ? AND collection_id = ?', [circleId, place.collection_id]))) {
 			return fail(400, { problem: 'Choose a circle.' });
 		}
+		// Showing a place more precisely, or to more people, waits for a second steward, so it goes back to review before the change is written.
+		const widened =
+			ORDER[access] < ORDER[place.access] ||
+			(access === 'circle' && circleId !== place.circle_id) ||
+			SHOWN[precision] < SHOWN[place.precision] ||
+			(point !== null && (point.lat !== place.lat || point.lng !== place.lng) && precision !== 'hidden') ||
+			name !== place.name ||
+			text(form, 'summary', 2000) !== place.summary;
+		const movedToReview = widened || place.status === 'review' ? await reopenFor(db, viewer, 'place', place) : false;
 		await run(db, 'UPDATE place SET name = ?, summary = ?, lat = ?, lng = ?, precision = ?, access = ?, circle_id = ?, updated_at = ? WHERE id = ?', [
 			name,
 			text(form, 'summary', 2000),
@@ -76,15 +85,6 @@ export const actions: Actions = {
 			Date.now(),
 			place.id
 		]);
-		// Showing a place more precisely, or to more people, waits for a second steward.
-		const widened =
-			ORDER[access] < ORDER[place.access] ||
-			(access === 'circle' && circleId !== place.circle_id) ||
-			SHOWN[precision] < SHOWN[place.precision] ||
-			(point !== null && (point.lat !== place.lat || point.lng !== place.lng) && precision !== 'hidden') ||
-			name !== place.name ||
-			text(form, 'summary', 2000) !== place.summary;
-		const movedToReview = widened || place.status === 'review' ? await reopenFor(db, viewer, 'place', place) : false;
 		await record(db, { actor: viewer, action: 'place.edited', targetType: 'place', targetId: place.id, collectionId: place.collection_id, detail: { precision, access } });
 		return { saved: true, movedToReview };
 	},
@@ -96,13 +96,13 @@ export const actions: Actions = {
 		const accession = text(form, 'accession', 40);
 		const item = await one<{ id: string }>(db, 'SELECT id FROM item WHERE collection_id = ? AND accession = ? COLLATE NOCASE', [place.collection_id, accession]);
 		if (!item) return fail(400, { problem: `There is no item ${accession} in this collection.` });
+		// Tying a record to a place is new public information, so it is reviewed.
+		const movedToReview = await reopenFor(db, viewer, 'place', place);
 		await run(db, 'INSERT INTO item_place (item_id, place_id, note) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET note = excluded.note', [
 			item.id,
 			place.id,
 			text(form, 'note', 300)
 		]);
-		// Tying a record to a place is new public information, so it is reviewed.
-		const movedToReview = await reopenFor(db, viewer, 'place', place);
 		await record(db, { actor: viewer, action: 'place.item_linked', targetType: 'place', targetId: place.id, collectionId: place.collection_id, detail: { accession } });
 		return { saved: true, movedToReview };
 	},
@@ -126,7 +126,7 @@ export const actions: Actions = {
 
 	approve: async (event) => {
 		const { viewer, place } = await loadPlace(event);
-		const result = await approveFor(event.locals.db, viewer, 'place', place);
+		const result = await approveFor(event.locals.db, viewer, 'place', place, seenRevision(await event.request.formData()));
 		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},

@@ -1,4 +1,4 @@
-import { one, run } from './db.ts';
+import { one, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import type { Viewer } from './access.ts';
 
@@ -16,6 +16,16 @@ export interface ReviewedRow {
 	collection_id: string;
 	status: string;
 	submitted_by: string | null;
+	/** Goes up with every change while it waits. See migrations/0004. */
+	revision: number;
+}
+
+export const CHANGED_SINCE = 'This changed after you opened it. Read it again before you approve it.';
+
+/** Which version the approver had on their page, or null when the form does not say, which never matches. */
+export function seenRevision(form: FormData): number | null {
+	const seen = form.get('seen');
+	return typeof seen === 'string' && /^\d{1,15}$/.test(seen) ? Number(seen) : null;
 }
 
 export async function secondReviewOn(db: D1Database, collectionId: string): Promise<boolean> {
@@ -50,40 +60,50 @@ export async function approveFor(
 	db: D1Database,
 	viewer: Viewer,
 	table: Reviewed,
-	row: ReviewedRow
+	row: ReviewedRow,
+	seen: number | null
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
 	check(table);
 	if (row.status !== 'review') return { ok: false, reason: 'This is not waiting for review.' };
 	if (row.submitted_by === viewer.memberId) return { ok: false, reason: 'A second steward needs to approve this.' };
 	const now = Date.now();
-	await run(
+	const approved = await one(
 		db,
-		`UPDATE ${table} SET status = 'published', updated_at = ?${dated(table) ? ', published_at = ?' : ''} WHERE id = ?`,
-		dated(table) ? [now, now, row.id] : [now, row.id]
+		`UPDATE ${table} SET status = 'published', updated_at = ?${dated(table) ? ', published_at = ?' : ''}
+		 WHERE id = ? AND status = 'review' AND revision = ? RETURNING id`,
+		dated(table) ? [now, now, row.id, seen] : [now, row.id, seen]
 	);
+	if (!approved) return { ok: false, reason: CHANGED_SINCE };
 	await record(db, { actor: viewer, action: `${table}.published`, targetType: table, targetId: row.id, collectionId: row.collection_id });
 	return { ok: true };
 }
 
 /**
- * Called after any change. A published thing with new words goes back for
- * review. Whoever changes something already waiting for review becomes the
- * person who sent it, so they cannot then approve their own change.
+ * Called before anything new is written, so changed words are never public before
+ * someone has read them. A published thing goes back for review. Whoever changes
+ * something already waiting for review becomes the person who sent it, so they
+ * cannot then approve their own change. The database looks at the status itself,
+ * because a second steward may have approved it since this request read it.
  */
-export async function reopenFor(db: D1Database, viewer: Viewer, table: Reviewed, row: ReviewedRow): Promise<boolean> {
-	check(table);
-	if (row.status === 'review') {
-		await run(db, `UPDATE ${table} SET submitted_by = ? WHERE id = ?`, [viewer.memberId, row.id]);
-		return false;
-	}
-	if (row.status !== 'published' || !(await secondReviewOn(db, row.collection_id))) return false;
-	await run(db, `UPDATE ${table} SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?`, [
-		viewer.memberId,
-		Date.now(),
-		row.id
+async function reopen(db: D1Database, table: Reviewed | 'item', id: string, memberId: string | null): Promise<boolean> {
+	const [, moved] = await db.batch<{ id: string }>([
+		stmt(db, `UPDATE ${table} SET submitted_by = ? WHERE id = ? AND status = 'review'`, [memberId, id]),
+		stmt(
+			db,
+			`UPDATE ${table} SET status = 'review', submitted_by = ?, updated_at = ?
+			 WHERE id = ? AND status = 'published' AND (SELECT second_review FROM collection WHERE id = ${table}.collection_id) = 1 RETURNING id`,
+			[memberId, Date.now(), id]
+		)
 	]);
-	return true;
+	return moved.results.length > 0;
 }
+
+export async function reopenFor(db: D1Database, viewer: Viewer, table: Reviewed, row: Pick<ReviewedRow, 'id'>): Promise<boolean> {
+	check(table);
+	return reopen(db, table, row.id, viewer.memberId);
+}
+
+export const reopenItem = (db: D1Database, item: { id: string }, memberId: string | null) => reopen(db, 'item', item.id, memberId);
 
 export async function unpublishFor(db: D1Database, viewer: Viewer, table: Reviewed, row: ReviewedRow) {
 	check(table);

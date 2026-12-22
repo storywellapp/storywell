@@ -9,6 +9,7 @@
 	import BlockEditor from '#lib/components/exhibit-desk/BlockEditor.svelte';
 	import ItemPicker, { type Ask } from '#lib/components/exhibit-desk/ItemPicker.svelte';
 	import LayoutChoice from '#lib/components/exhibit-desk/LayoutChoice.svelte';
+	import Approve from '#lib/components/Approve.svelte';
 	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { blockMissing, locate, newBlock, newRoom, roomMissing, toBlocks, toRooms, type DraftBlock, type DraftRoom } from '#lib/exhibit/draft.ts';
@@ -436,7 +437,7 @@
 					<h3>Approve this exhibit?</h3>
 					<p class="muted">Walk through the preview first, as a visitor would. If you change anything yourself, someone else will need to approve it.</p>
 					<div class="row">
-						<form method="POST" action="?/approve" use:enhance={keep}><button class="btn" disabled={dirty}>Approve and publish</button></form>
+						<Approve revision={exhibit.revision} disabled={dirty} />
 						<form method="POST" action="?/unpublish" use:enhance={keep}><button class="btn quiet" disabled={dirty}>Send back to draft</button></form>
 					</div>
 				{/if}
