@@ -26,7 +26,8 @@ export const GET: RequestHandler = async ({ locals, request, url }) => {
 	);
 };
 
+/** Says yes only to what GET would answer, so that asking first cannot tell a hidden page from a missing one. */
 export const OPTIONS: RequestHandler = async ({ locals, request, url }) => {
 	const found = await findPath(locals.db, locals.site.name, url.searchParams.get('path') ?? '');
-	return found && mayAsk(request, found.sites) ? preflight(request) : notFound();
+	return found && mayAsk(request, found.sites) && (await found.show()) ? preflight(request) : notFound();
 };

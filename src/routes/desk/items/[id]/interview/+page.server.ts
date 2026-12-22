@@ -6,7 +6,6 @@ import { hasProof, isSha256 } from '#lib/server/files.ts';
 import { hasRecentConfirmation, requireMember, text } from '#lib/server/guards.ts';
 import {
 	CONSENT_LABEL,
-	cuesAsText,
 	loadCues,
 	loadInterview,
 	lockedByNarrator,
@@ -17,6 +16,7 @@ import {
 	setPrivateCues
 } from '#lib/server/interviews.ts';
 import type { ItemRow } from '#lib/server/items.ts';
+import { draftState, reopen } from '#lib/server/transcripts.ts';
 import { parseTranscript } from '#lib/shared/transcript.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -32,26 +32,27 @@ async function loadManaged(event: RequestEvent) {
 	return { viewer, item, steward, interview };
 }
 
-/** A published interview with new words goes back for review, like any item. */
-async function reopen(db: D1Database, item: ItemRow, memberId: string | null) {
-	if (item.status === 'review') {
-		await run(db, 'UPDATE item SET submitted_by = ? WHERE id = ?', [memberId, item.id]);
-		return false;
-	}
-	if (item.status !== 'published') return false;
-	const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);
-	if (collection?.second_review !== 1) return false;
-	await run(db, "UPDATE item SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [memberId, Date.now(), item.id]);
-	return true;
-}
-
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, interview } = await loadManaged(event);
 	const db = event.locals.db;
-	const [media, cues, copies] = await Promise.all([
-		all<{ id: string; name: string; mime: string; size: number }>(
+	const terms = readTerms(interview.terms);
+	const [media, cues, copies, collection, drafting] = await Promise.all([
+		all<{
+			id: string;
+			name: string;
+			mime: string;
+			size: number;
+			text_source: string;
+			text_checked_at: number | null;
+			text_drafted_ms: number | null;
+			text_checked_ms: number | null;
+			duration_ms: number | null;
+			checked_by: string | null;
+		}>(
 			db,
-			`SELECT file.id, file.name, blob.mime, blob.size FROM file JOIN blob ON blob.sha256 = file.sha256
+			`SELECT file.id, file.name, blob.mime, blob.size, file.text_source, file.text_checked_at, file.text_drafted_ms, file.text_checked_ms,
+				file.duration_ms, member.name AS checked_by
+			 FROM file JOIN blob ON blob.sha256 = file.sha256 LEFT JOIN member ON member.id = file.text_checked_by
 			 WHERE file.item_id = ? AND file.role = 'original' AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%') ORDER BY file.sort`,
 			[item.id]
 		),
@@ -61,12 +62,15 @@ export const load: PageServerLoad = async (event) => {
 			`SELECT access_copy.file_id, access_copy.name, blob.size, access_copy.created_at FROM access_copy
 			 JOIN blob ON blob.sha256 = access_copy.sha256 JOIN file ON file.id = access_copy.file_id WHERE file.item_id = ?`,
 			[item.id]
-		)
+		),
+		one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]),
+		draftState(db, event.locals.env, item, terms, steward)
 	]);
-	const terms = readTerms(interview.terms);
 	return {
 		item: { id: item.id, accession: item.accession, title: item.title, status: item.status },
 		steward,
+		drafting,
+		secondReview: collection?.second_review === 1,
 		interview: {
 			narrator: interview.narrator,
 			interviewer: interview.interviewer,
@@ -90,7 +94,6 @@ export const load: PageServerLoad = async (event) => {
 			return {
 				...file,
 				cues: mine.map((cue) => ({ ...cue, locked: lockedByNarrator(terms, cue) })),
-				asText: cuesAsText(mine),
 				copy: copies.find((copy) => copy.file_id === file.id) ?? null
 			};
 		}),
@@ -155,8 +158,10 @@ export const actions: Actions = {
 		const keep = new Set(
 			cues.flatMap((cue, index) => (wasPrivate.some((old) => cue.start_ms < old.end_ms && cue.end_ms > old.start_ms) ? [index] : []))
 		);
-		await replaceTranscript(db, item.id, fileId, cues, keep);
-		const movedToReview = await reopen(db, item, viewer.memberId);
+		await replaceTranscript(db, item.id, fileId, cues, keep, form.get('software') === 'on');
+		// A transcript nobody has checked is not on show, so there is nothing new to review yet.
+		const waiting = await one(db, "SELECT 1 FROM file WHERE id = ? AND text_source = 'machine' AND text_checked_at IS NULL", [fileId]);
+		const movedToReview = waiting ? false : await reopen(db, item, viewer.memberId);
 		await record(db, {
 			actor: viewer,
 			action: 'interview.transcript_saved',

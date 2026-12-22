@@ -18,6 +18,8 @@ declare global {
 		DB: D1Database;
 		FILES: R2Bucket;
 		ASSETS: Fetcher;
+		/** Speech recognition. Missing when an installation has taken it out. */
+		AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
 		SETUP_KEY?: string;
 		PUBLIC_ORIGIN?: string;
 		DEMO_MODE?: string;

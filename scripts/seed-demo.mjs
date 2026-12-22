@@ -89,7 +89,9 @@ const proxy = REMOTE
 	? null
 	: await getPlatformProxy({
 			configPath: options.includes('--config') ? option('--config') : 'wrangler.jsonc',
-			persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' }
+			persist: { path: options.includes('--persist-to') ? `${option('--persist-to')}/v3` : '.wrangler/state/v3' },
+			// The speech service has no local copy, and loading a sample does not need it.
+			remoteBindings: false
 		});
 
 // The app updates its own database on its first request. Do the same here, in
