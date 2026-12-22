@@ -98,7 +98,7 @@
 	<div class="body">
 		{#each data.circles as circle (circle.id)}
 			<div class="circle">
-				<h3>{circle.name}</h3>
+				<h2 class="h3">{circle.name}</h2>
 				{#if circle.description}<p class="muted">{circle.description}</p>{/if}
 				<ul class="plain">
 					{#each membersOf(circle.id) as member (member.id)}

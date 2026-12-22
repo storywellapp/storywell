@@ -69,6 +69,8 @@ export interface ListedItem {
 	date_sort: number | null;
 	status: string;
 	thumb: string | null;
+	/** How wide the picture is for its height, so a page can hold its place before it loads. */
+	shape: number | null;
 	/** 1 when there is a note to read before looking, so lists leave the picture out. */
 	noted: number;
 	collection_id: string;
@@ -120,17 +122,21 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		title: 'item.title COLLATE NOCASE'
 	}[options.order ?? 'date'];
 	params.push(options.limit ?? 60, options.offset ?? 0);
-	return all<ListedItem>(
+	const items = await all<ListedItem>(
 		db,
 		`SELECT item.id, item.accession, item.local_id, item.title, item.kind, item.summary, item.creator,
 			item.date_text, item.date_sort, item.status, item.collection_id,
 			collection.slug AS collection_slug, collection.title AS collection_title,
-			CASE WHEN ${file.sql} AND item.content_note = '' THEN item.thumb_file_id END AS thumb, item.content_note <> '' AS noted
+			CASE WHEN ${file.sql} AND item.content_note = '' THEN item.thumb_file_id END AS thumb, item.content_note <> '' AS noted,
+			(SELECT 1.0 * f.width / f.height FROM file f WHERE f.item_id = item.id AND f.role = 'original' AND f.width > 0 AND f.height > 0
+			 ORDER BY f.sort, f.created_at, f.id LIMIT 1) AS shape
 		 FROM item JOIN collection ON collection.id = item.collection_id
 		 WHERE ${where.join(' AND ')}
 		 ORDER BY ${order} LIMIT ? OFFSET ?`,
 		params
 	);
+	// Not even its proportions, if the picture itself may not be seen.
+	return items.map((item) => (item.thumb ? item : { ...item, shape: null }));
 }
 
 export async function countItems(db: D1Database, viewer: Viewer, collectionId: string): Promise<number> {
