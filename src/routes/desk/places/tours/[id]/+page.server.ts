@@ -5,7 +5,7 @@ import { all, newId, one, placeholders, run, stmt } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { TourRow } from '#lib/server/places.ts';
-import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
+import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { storySlug } from '#lib/server/stories.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -99,6 +99,8 @@ export const actions: Actions = {
 		if (await one(db, 'SELECT 1 FROM tour WHERE collection_id = ? AND slug = ? AND id != ?', [tour.collection_id, slug, tour.id])) {
 			return fail(400, { problem: 'Another tour already uses that address.' });
 		}
+		// Back to review first, so changed words are never public before someone has read them.
+		const movedToReview = await reopenFor(db, viewer, 'tour', tour);
 		await db.batch([
 			stmt(db, 'UPDATE tour SET title = ?, summary = ?, slug = ?, length_note = ?, care_note = ?, access = ?, circle_id = ?, updated_at = ? WHERE id = ?', [
 				title,
@@ -126,7 +128,6 @@ export const actions: Actions = {
 				]);
 			})
 		]);
-		const movedToReview = await reopenFor(db, viewer, 'tour', tour);
 		await record(db, { actor: viewer, action: 'tour.edited', targetType: 'tour', targetId: tour.id, collectionId: tour.collection_id, detail: { stops: stops.length } });
 		return { saved: true, movedToReview };
 	},
@@ -142,7 +143,7 @@ export const actions: Actions = {
 
 	approve: async (event) => {
 		const { viewer, tour } = await loadTour(event);
-		const result = await approveFor(event.locals.db, viewer, 'tour', tour);
+		const result = await approveFor(event.locals.db, viewer, 'tour', tour, seenRevision(await event.request.formData()));
 		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},

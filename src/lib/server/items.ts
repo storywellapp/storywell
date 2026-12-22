@@ -3,6 +3,7 @@ import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
 import { recordRows } from './record-search.ts';
+import { CHANGED_SINCE, reopenItem } from './review.ts';
 import { groupSeries } from '../shared/series.ts';
 import { shownCue } from './cues.ts';
 
@@ -39,6 +40,8 @@ export interface ItemRow {
 	reviewed_by: string | null;
 	created_at: number;
 	updated_at: number;
+	/** Goes up with every change while the item waits for review. */
+	revision: number;
 	published_at: number | null;
 	withdrawn_at: number | null;
 	withdrawn_by: string | null;
@@ -240,8 +243,10 @@ export async function updateItem(db: D1Database, id: string, fields: ItemFields)
 	await reindexItem(db, id);
 }
 
+export const cleanSubjects = (subjects: string[]) => [...new Set(subjects.map((s) => s.trim()).filter(Boolean))].slice(0, 30);
+
 export async function setSubjects(db: D1Database, itemId: string, subjects: string[]) {
-	const clean = [...new Set(subjects.map((s) => s.trim()).filter(Boolean))].slice(0, 30);
+	const clean = cleanSubjects(subjects);
 	await db.batch([
 		stmt(db, 'DELETE FROM item_subject WHERE item_id = ?', [itemId]),
 		...clean.map((subject) =>
@@ -332,6 +337,9 @@ async function narratorBlocks(db: D1Database, itemId: string): Promise<string | 
 	return 'The narrator has not approved this interview yet. Send them a review link from the interview page.';
 }
 
+/** New words on a published item take a second person, like the first ones did. Call this before writing them. */
+export const sendBackForReview = (db: D1Database, item: Pick<ItemRow, 'id'>, viewer: Viewer): Promise<boolean> => reopenItem(db, item, viewer.memberId);
+
 export type PublishResult = { ok: true; status: 'published' | 'review' } | { ok: false; reason: string };
 
 /** Sends an item for review, or publishes it if this collection needs no second person. */
@@ -371,7 +379,8 @@ export async function approveItem(
 	db: D1Database,
 	viewer: Viewer,
 	item: ItemRow,
-	secondReview: boolean
+	secondReview: boolean,
+	seen: number | null
 ): Promise<PublishResult> {
 	if (item.status !== 'review') return { ok: false, reason: 'This item is not waiting for review.' };
 	if (secondReview && item.submitted_by === viewer.memberId) {
@@ -380,11 +389,12 @@ export async function approveItem(
 	const blocked = await narratorBlocks(db, item.id);
 	if (blocked) return { ok: false, reason: blocked };
 	const now = Date.now();
-	await run(
+	const approved = await one(
 		db,
-		"UPDATE item SET status = 'published', reviewed_by = ?, published_at = ?, updated_at = ? WHERE id = ?",
-		[viewer.memberId, now, now, item.id]
+		"UPDATE item SET status = 'published', reviewed_by = ?, published_at = ?, updated_at = ? WHERE id = ? AND status = 'review' AND revision = ? RETURNING id",
+		[viewer.memberId, now, now, item.id, seen]
 	);
+	if (!approved) return { ok: false, reason: CHANGED_SINCE };
 	await reindexItem(db, item.id);
 	await record(db, {
 		actor: viewer,

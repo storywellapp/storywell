@@ -4,7 +4,7 @@ import { record } from '#lib/server/audit.ts';
 import { all, one, run, stmt } from '#lib/server/db.ts';
 import { requireMember, text } from '#lib/server/guards.ts';
 import { quoteNotes } from '#lib/server/quotes.ts';
-import { approveFor, reopenFor, secondReviewOn, submitFor, unpublishFor } from '#lib/server/review.ts';
+import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { blockStatements, cleanBlocks, quotesIn, storySlug, type BlockRow, type StoryRow } from '#lib/server/stories.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -95,6 +95,8 @@ export const actions: Actions = {
 		const taken = await one(db, 'SELECT 1 FROM story WHERE collection_id = ? AND slug = ? AND id != ?', [story.collection_id, wanted, story.id]);
 		if (taken) return fail(400, { problem: 'Another story already uses that address.' });
 
+		// Back to review first, so changed words are never public before someone has read them.
+		const movedToReview = await reopenFor(db, viewer, 'story', story);
 		await db.batch([
 			stmt(db, 'UPDATE story SET title = ?, summary = ?, slug = ?, access = ?, circle_id = ?, cover_item_id = ?, updated_at = ? WHERE id = ?', [
 				title,
@@ -108,7 +110,6 @@ export const actions: Actions = {
 			]),
 			...blockStatements(db, story.id, cleaned.blocks)
 		]);
-		const movedToReview = await reopenFor(db, viewer, 'story', story);
 		await record(db, { actor: viewer, action: 'story.edited', targetType: 'story', targetId: story.id, collectionId: story.collection_id, detail: { blocks: cleaned.blocks.length } });
 		return { saved: true, movedToReview };
 	},
@@ -126,7 +127,7 @@ export const actions: Actions = {
 
 	approve: async (event) => {
 		const { viewer, story } = await loadStory(event);
-		const result = await approveFor(event.locals.db, viewer, 'story', story);
+		const result = await approveFor(event.locals.db, viewer, 'story', story, seenRevision(await event.request.formData()));
 		if (!result.ok) return fail(400, { problem: result.reason });
 		return { saved: true };
 	},

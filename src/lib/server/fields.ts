@@ -2,7 +2,7 @@ import type { Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { reindexRecords } from './record-search.ts';
-import { secondReviewOn } from './review.ts';
+import { CHANGED_SINCE, secondReviewOn } from './review.ts';
 import type { SuggestedField } from '../shared/starting-points.ts';
 
 /**
@@ -22,6 +22,8 @@ export interface FieldRow {
 	sort: number;
 	asked_by: string | null;
 	asked_at: number | null;
+	/** Goes up when the field or, while it waits for a second steward, anything written in it changes. */
+	revision: number;
 }
 
 export interface OwnFact {
@@ -80,21 +82,25 @@ export function editorFields(db: D1Database, collectionId: string, itemId: strin
 /**
  * Saves the values sent from the item editor. The caller rebuilds the item's
  * search rows afterwards. Returns the keys that changed, split by whether
- * visitors can see them, because only those need a second steward.
+ * visitors can see them, because only those need a second steward. The same
+ * batch sends a published item back for review when a public one changed, so new
+ * words are never on show before someone has read them.
  */
 export async function saveOwnFields(
 	db: D1Database,
 	viewer: Viewer,
-	item: { id: string; collection_id: string },
+	item: { id: string; collection_id: string; status: string },
 	steward: boolean,
 	valueFor: (fieldId: string) => string | null
-): Promise<{ shown: string[]; hidden: string[] }> {
-	const changed = { shown: [] as string[], hidden: [] as string[] };
+): Promise<{ shown: string[]; hidden: string[]; movedToReview: boolean }> {
+	const changed = { shown: [] as string[], hidden: [] as string[], movedToReview: false };
+	const ids: string[] = [];
 	const statements: D1PreparedStatement[] = [];
 	for (const field of await editorFields(db, item.collection_id, item.id, steward)) {
 		const value = valueFor(field.id);
 		if (value === null || value === field.value) continue;
 		changed[field.shown ? 'shown' : 'hidden'].push(field.key);
+		ids.push(field.id);
 		statements.push(
 			value
 				? stmt(
@@ -107,7 +113,17 @@ export async function saveOwnFields(
 			stmt(db, 'UPDATE field SET asked_by = ? WHERE id = ? AND asked_at IS NOT NULL', [viewer.memberId, field.id])
 		);
 	}
-	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
+	if (!statements.length) return changed;
+	// The database looks at who sees each field, because that may have changed since they were read above.
+	const reopen = stmt(
+		db,
+		`UPDATE item SET status = 'review', submitted_by = ?, updated_at = ?
+		 WHERE id = ? AND (status = 'review' OR (status = 'published' AND (SELECT second_review FROM collection WHERE id = item.collection_id) = 1))
+			AND EXISTS (SELECT 1 FROM field WHERE shown = 1 AND id IN (SELECT value FROM json_each(?))) RETURNING id`,
+		[viewer.memberId, Date.now(), item.id, JSON.stringify(ids)]
+	);
+	const [reopened] = await db.batch([reopen, ...statements]);
+	changed.movedToReview = item.status === 'published' && reopened.results.length > 0;
 	return changed;
 }
 
@@ -165,24 +181,38 @@ const uses = async (db: D1Database, fieldId: string) =>
 	(await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM item_field WHERE field_id = ?', [fieldId]))?.n ?? 0;
 
 /** Libraries that collect these records look for a newer date. */
-const markChanged = (db: D1Database, fieldId: string) =>
-	stmt(db, "UPDATE item SET updated_at = ? WHERE status = 'published' AND id IN (SELECT item_id FROM item_field WHERE field_id = ?)", [Date.now(), fieldId]);
+const markChanged = (db: D1Database, fieldId: string, shown: 0 | 1) =>
+	stmt(
+		db,
+		"UPDATE item SET updated_at = ? WHERE status = 'published' AND id IN (SELECT item_id FROM item_field JOIN field ON field.id = field_id WHERE field_id = ? AND shown = ?)",
+		[Date.now(), fieldId, shown]
+	);
 
-/** Shows or hides a field everywhere in one step: pages, search and the feeds other libraries collect. */
-async function setShown(db: D1Database, viewer: Viewer, field: FieldRow, shown: 0 | 1, askedBy: string | null = null) {
-	await db.batch([
-		stmt(db, 'UPDATE field SET shown = ?, asked_by = NULL, asked_at = NULL WHERE id = ?', [shown, field.id]),
-		markChanged(db, field.id),
+/**
+ * Shows or hides a field everywhere in one step: pages, search and the feeds other
+ * libraries collect. A second steward's yes also names the version they read, and
+ * changes nothing, answering false, if that is no longer how it stands.
+ */
+async function setShown(db: D1Database, viewer: Viewer, field: FieldRow, shown: 0 | 1, agreed?: { askedBy: string | null; seen: number | null }) {
+	const [done] = await db.batch([
+		stmt(
+			db,
+			`UPDATE field SET shown = ?, asked_by = NULL, asked_at = NULL WHERE id = ?${agreed ? ' AND asked_at IS NOT NULL AND revision = ?' : ''} RETURNING id`,
+			agreed ? [shown, field.id, agreed.seen] : [shown, field.id]
+		),
+		markChanged(db, field.id, shown),
 		...reindexRecords(db, field.collection_id)
 	]);
+	if (!done.results.length) return false;
 	await record(db, {
 		actor: viewer,
 		action: shown ? 'field.shown_to_visitors' : 'field.made_private',
 		targetType: 'field',
 		targetId: field.id,
 		collectionId: field.collection_id,
-		detail: { label: field.label, items: await uses(db, field.id), ...(askedBy ? { asked_by: askedBy } : {}) }
+		detail: { label: field.label, items: await uses(db, field.id), ...(agreed?.askedBy ? { asked_by: agreed.askedBy } : {}) }
 	});
+	return true;
 }
 
 /**
@@ -235,13 +265,13 @@ export async function saveField(
 	return { ok: true, asked: true };
 }
 
-export async function agreeToShow(db: D1Database, viewer: Viewer, field: FieldRow): Promise<FieldResult> {
+export async function agreeToShow(db: D1Database, viewer: Viewer, field: FieldRow, seen: number | null): Promise<FieldResult> {
 	if (!field.asked_at) return { ok: false, reason: 'Nobody is waiting for an answer about this field.' };
 	if (field.asked_by === viewer.memberId && (await secondReviewOn(db, field.collection_id))) {
 		return { ok: false, reason: 'A second steward needs to agree to this.' };
 	}
-	await setShown(db, viewer, field, 1, field.asked_by);
-	return { ok: true };
+	const agreed = await setShown(db, viewer, field, 1, { askedBy: field.asked_by, seen });
+	return agreed ? { ok: true } : { ok: false, reason: CHANGED_SINCE };
 }
 
 export async function moveField(db: D1Database, viewer: Viewer, field: FieldRow, by: -1 | 1) {
@@ -258,7 +288,7 @@ export async function moveField(db: D1Database, viewer: Viewer, field: FieldRow,
 export async function removeField(db: D1Database, viewer: Viewer, field: FieldRow) {
 	const items = await uses(db, field.id);
 	await db.batch([
-		...(field.shown ? [markChanged(db, field.id)] : []),
+		...(field.shown ? [markChanged(db, field.id, 1)] : []),
 		stmt(db, 'DELETE FROM item_field WHERE field_id = ?', [field.id]),
 		stmt(db, 'DELETE FROM field WHERE id = ?', [field.id]),
 		...(items ? reindexRecords(db, field.collection_id) : [])

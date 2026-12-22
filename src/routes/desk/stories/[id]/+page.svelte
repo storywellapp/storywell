@@ -2,6 +2,7 @@
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
+	import Approve from '#lib/components/Approve.svelte';
 	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatMoment } from '#lib/shared/dates.ts';
@@ -244,7 +245,7 @@
 				<h2>Approve this story?</h2>
 				<p class="muted">Read it through on the preview, as a visitor would.</p>
 				<div class="row">
-					<form method="POST" action="?/approve" use:enhance><button class="btn">Approve and publish</button></form>
+					<Approve revision={story.revision} disabled={dirty} />
 					<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{/if}

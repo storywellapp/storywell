@@ -44,6 +44,7 @@ export interface ExhibitRow {
 	created_by: string | null;
 	created_at: number;
 	updated_at: number;
+	revision: number;
 	published_at: number | null;
 }
 
