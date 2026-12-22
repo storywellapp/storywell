@@ -76,7 +76,7 @@ Only answer yes for a group if it is true of everything in it. It is often easie
 
 ## Undo
 
-Every import has its own page, listed under **Bring in a spreadsheet**. **Undo this import** removes its drafts and their files. Items stay if someone has worked on them since, if they are no longer drafts, or if something else uses them, such as a story. The page says how many will stay, and why, before you decide.
+Every import has its own page, listed under **Bring in a spreadsheet**. **Undo this import** removes its drafts and their files. Items stay if someone has worked on them since, if they are no longer drafts, or if something else uses them, such as a story or the printed code on a sign. The page says how many will stay, and why, before you decide. It asks for your passkey.
 
 Numbers that Storywell gave to removed items are not used again.
 
