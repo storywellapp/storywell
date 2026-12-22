@@ -86,7 +86,7 @@
 				<li class="spread">
 					<span>
 						<a href="/i/{mention.accession}">{mention.title}</a>
-						<span class="label">{mention.accession}{#if mention.page} · page {mention.page}{/if}</span>
+						<span class="label">{mention.accession}{#if mention.page}&#32;· page {mention.page}{/if}</span>
 						{#if mention.as_written}<br /><span class="muted">Written “{mention.as_written}”</span>{/if}
 						{#if mention.reading === 'uncertain'}<span class="tag">Uncertain reading</span>{/if}
 					</span>

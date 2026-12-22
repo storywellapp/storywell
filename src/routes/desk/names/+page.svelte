@@ -21,7 +21,7 @@
 		<li class="spread">
 			<a href="/desk/names/{person.id}">{person.name}</a>
 			<span class="label">
-				{person.mentions} {person.mentions === 1 ? 'record' : 'records'} · {person.status}{#if person.living} · living{/if}
+				{person.mentions} {person.mentions === 1 ? 'record' : 'records'} · {person.status}{#if person.living}&#32;· living{/if}
 			</span>
 		</li>
 	{:else}

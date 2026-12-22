@@ -32,7 +32,7 @@
 						<p class="label">{SUPPORT_LABEL[source.support]}</p>
 						{#if source.quote}<blockquote>{source.quote}</blockquote>{/if}
 						<a class="title" href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}">{source.item_title}</a>
-						<p class="label">{source.accession}{#if source.page} · page {source.page}{/if}{#if source.date_text} · {source.date_text}{/if}</p>
+						<p class="label">{source.accession}{#if source.page}&#32;· page {source.page}{/if}{#if source.date_text}&#32;· {source.date_text}{/if}</p>
 					</li>
 				{/each}
 			</ul>
