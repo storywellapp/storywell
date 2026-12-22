@@ -1,7 +1,7 @@
 import { canSeeEntity, entityClause, type Access, type Viewer } from './access.ts';
 import { all, one } from './db.ts';
 import { featureOn } from './features.ts';
-import { itemFor, type ShownItem } from './stories.ts';
+import { itemFor, itemsFor, type ShownItem } from './stories.ts';
 import { shownPoint, validCoordinates, type Point } from '../shared/geo.ts';
 
 export type Precision = 'exact' | 'approximate' | 'hidden';
@@ -32,6 +32,9 @@ export interface TourRow {
 	summary: string;
 	length_note: string;
 	care_note: string;
+	/** How people get from stop to stop. 'anywhere' has no route to follow. */
+	travel: 'walk' | 'drive' | 'anywhere';
+	credits: string;
 	access: Access;
 	circle_id: string | null;
 	status: 'draft' | 'review' | 'published';
@@ -51,6 +54,15 @@ export interface StopRow {
 	body: string;
 	item_id: string | null;
 	at: number | null;
+	/** What to look for, so that somebody can find the spot without a map. */
+	landmark: string;
+	/** How to get from here to the next stop. */
+	onward: string;
+	sources: string;
+	arrive_m: number | null;
+	voice_item_id: string | null;
+	voice_start_s: number | null;
+	voice_end_s: number | null;
 }
 
 /**
@@ -115,12 +127,18 @@ export async function placeForPage(db: D1Database, viewer: Viewer, id: string) {
 		if (item) items.push({ ...item, note: link.note });
 	}
 	const access = entityClause(viewer, 'tour');
-	const tours = await all<{ slug: string; title: string; n: number }>(
+	const found = await all<{ id: string; slug: string; title: string }>(
 		db,
-		`SELECT tour.slug, tour.title, MIN(tour_stop.sort) AS n FROM tour JOIN tour_stop ON tour_stop.tour_id = tour.id
-		 WHERE tour_stop.place_id = ? AND ${access.sql} GROUP BY tour.id ORDER BY tour.title`,
+		`SELECT id, slug, title FROM tour WHERE id IN (SELECT tour_id FROM tour_stop WHERE place_id = ?) AND ${access.sql} ORDER BY title LIMIT 10`,
 		[place.id, ...access.params]
 	);
+	// The number is the one this reader will see on the tour. Stops at places kept
+	// from them are not counted there, so the position in the table would be wrong.
+	const tours: { slug: string; title: string; n: number }[] = [];
+	for (const { id: tourId, slug, title } of found) {
+		const stop = (await stopRowsFor(db, viewer, tourId)).findIndex((row) => row.id === place.id);
+		if (stop >= 0) tours.push({ slug, title, n: stop + 1 });
+	}
 	return { place, point: shownPoint(place.precision, place.lat, place.lng), items, tours };
 }
 
@@ -133,29 +151,46 @@ export interface ShownStop {
 	at: number | null;
 }
 
-/** A tour as one reader may see it. Stops at places they may not see drop out. */
-export async function stopsFor(db: D1Database, viewer: Viewer, tourId: string): Promise<ShownStop[]> {
-	const rows = await all<StopRow & PlaceRow & { stop_title: string; stop_body: string; stop_item: string | null; stop_at: number | null }>(
+type StopAtPlace = PlaceRow &
+	Pick<StopRow, 'landmark' | 'onward' | 'sources' | 'arrive_m' | 'voice_item_id' | 'voice_start_s' | 'voice_end_s'> & {
+		stop_id: string;
+		stop_title: string;
+		stop_body: string;
+		stop_item: string | null;
+		stop_at: number | null;
+	};
+
+/** The stops one reader will meet, in order. Those at places they may not see are not among them. */
+async function stopRowsFor(db: D1Database, viewer: Viewer, tourId: string): Promise<StopAtPlace[]> {
+	const rows = await all<StopAtPlace>(
 		db,
-		`SELECT place.*, tour_stop.title AS stop_title, tour_stop.body AS stop_body, tour_stop.item_id AS stop_item, tour_stop.at AS stop_at, tour_stop.sort
+		`SELECT place.*, tour_stop.id AS stop_id, tour_stop.title AS stop_title, tour_stop.body AS stop_body, tour_stop.item_id AS stop_item, tour_stop.at AS stop_at,
+			tour_stop.landmark, tour_stop.onward, tour_stop.sources, tour_stop.arrive_m, tour_stop.voice_item_id, tour_stop.voice_start_s, tour_stop.voice_end_s
 		 FROM tour_stop JOIN place ON place.id = tour_stop.place_id WHERE tour_stop.tour_id = ? ORDER BY tour_stop.sort`,
 		[tourId]
 	);
-	const cache = new Map<string, ShownItem | null>();
-	const out: ShownStop[] = [];
-	for (const row of rows) {
-		if (!canSeeEntity(viewer, row)) continue;
-		const item = await itemFor(db, viewer, row.stop_item, cache);
-		out.push({
-			n: out.length + 1,
+	return rows.filter((row) => canSeeEntity(viewer, row));
+}
+
+export interface StopParts extends Pick<StopRow, 'id' | 'landmark' | 'onward' | 'sources' | 'arrive_m' | 'voice_item_id' | 'voice_start_s' | 'voice_end_s'> {}
+
+/** A tour as one reader may see it. Stops at places they may not see drop out. `parts` is for the server only: it names items nobody has checked yet. */
+export async function stopsFor(db: D1Database, viewer: Viewer, tourId: string): Promise<(ShownStop & { parts: StopParts })[]> {
+	const rows = await stopRowsFor(db, viewer, tourId);
+	const items = await itemsFor(db, viewer, rows.flatMap((row) => row.stop_item ?? []));
+	return rows.map((row, index) => {
+		const item = (row.stop_item && items.get(row.stop_item)) || null;
+		const { stop_id: id, landmark, onward, sources, arrive_m, voice_item_id, voice_start_s, voice_end_s } = row;
+		return {
+			n: index + 1,
 			title: row.stop_title || row.name,
 			body: row.stop_body,
 			place: { id: row.id, name: row.name, summary: row.summary, point: shownPoint(row.precision, row.lat, row.lng) },
 			item,
-			at: item?.canListen ? row.stop_at : null
-		});
-	}
-	return out;
+			at: item?.canListen ? row.stop_at : null,
+			parts: { id, landmark, onward, sources, arrive_m, voice_item_id, voice_start_s, voice_end_s }
+		};
+	});
 }
 
 /** Short codes for printing. No letters that are easy to confuse. */

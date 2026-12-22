@@ -1,8 +1,11 @@
 <script lang="ts">
 	/**
 	 * A drawn map with no tiles from anywhere else, so looking at it tells no
-	 * map company where anyone is or what they are reading about.
+	 * map company where anyone is or what they are reading about. The streets
+	 * under it, when there are some, are kept in the archive itself.
 	 */
+	import { layStreets, type Streets } from '#lib/shared/streets.ts';
+
 	interface Spot {
 		id: string;
 		name: string;
@@ -18,9 +21,10 @@
 		route = false,
 		you = null,
 		current = null,
+		streets = null,
 		height = 360,
 		label = 'Map'
-	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; height?: number; label?: string } = $props();
+	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; label?: string } = $props();
 
 	const uid = $props.id();
 	const PAD = 46;
@@ -70,7 +74,8 @@
 		frame
 			? points
 					.map((p) => ({ ...p, ...frame.project(p) }))
-					.filter((p) => !p.approximate || APPROX_METERS * frame.scale <= Math.min(WIDTH, tall) * 0.3)
+					// With nothing exact beside it, the area is all there is to show.
+					.filter((p) => !p.approximate || points.every((one) => one.approximate) || APPROX_METERS * frame.scale <= Math.min(WIDTH, tall) * 0.3)
 			: []
 	);
 	// The walking line joins exact stops only, so nobody is routed to a guess.
@@ -79,25 +84,42 @@
 		const exact = placed.filter((p) => !p.approximate);
 		return exact.length > 1 ? exact.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') : '';
 	});
-	// Names go where they fit. Numbered maps leave names to the list beside them.
+	const me = $derived(frame && you ? frame.project(you) : null);
+	// Names go where they fit, to the right of the dot or to the left. Numbered maps leave names to the list beside them.
 	const labels = $derived.by(() => {
-		const taken: { x: number; y: number; w: number }[] = [];
-		const out = new Set<string>();
+		const taken: { x: number; y: number; w: number }[] = placed.filter((p) => !p.approximate).map((p) => ({ x: p.x - 12, y: p.y - 8, w: 24 }));
+		if (me) taken.push({ x: me.x - 14, y: me.y - 8, w: 28 }, { x: me.x + 10, y: me.y + 10, w: 28 });
+		const out = new Map<string, 'left' | 'right'>();
 		const ordered = [...placed].sort((a, b) => Number(b.id === current) - Number(a.id === current));
 		for (const p of ordered) {
 			if (!p.name || (p.n && p.id !== current)) continue;
 			const w = p.name.length * 7 + 8;
-			const box = { x: p.x + 12, y: p.y - 8, w };
-			if (box.x + w > WIDTH - 4) box.x = p.x - 12 - w;
-			const clash = taken.some((t) => Math.abs(t.y - box.y) < 16 && box.x < t.x + t.w && t.x < box.x + box.w);
-			if (!clash) {
+			for (const side of ['right', 'left'] as const) {
+				const box = { x: side === 'right' ? p.x + 13 : p.x - 13 - w, y: p.y - 8, w };
+				const clash = box.x < 4 || box.x + w > WIDTH - 4 || taken.some((t) => Math.abs(t.y - box.y) < 16 && box.x < t.x + t.w && t.x < box.x + box.w);
+				if (clash) continue;
 				taken.push(box);
-				out.add(p.id);
+				out.set(p.id, side);
+				break;
 			}
 		}
 		return out;
 	});
-	const me = $derived(frame && you ? frame.project(you) : null);
+	/** Meters on the ground, then the thinnest and widest it may be drawn. */
+	const WIDE = { path: [2, 1, 2], lane: [4, 1.2, 5], street: [8, 1.8, 11], road: [13, 2.8, 17], rail: [2, 1.2, 2.5], river: [6, 2, 12] } as const;
+	const across = ([meters, least, most]: readonly [number, number, number]) => Math.min(most, Math.max(least, meters * (frame?.scale ?? 1)));
+	const under = $derived.by(() => {
+		if (!streets || !frame) return null;
+		const taken = placed.flatMap((p) => {
+			const dot = { x: p.x, y: p.y, r: p.approximate ? 10 : 15 };
+			if (!labels.has(p.id)) return [dot];
+			const right = labels.get(p.id) === 'right';
+			return [dot, ...Array.from({ length: Math.ceil((p.name.length * 7) / 14) }, (_, i) => ({ x: p.x + (right ? 1 : -1) * (20 + i * 14), y: p.y - 12, r: 10 }))];
+		});
+		// The scale and the north arrow keep their corners.
+		taken.push(...[0, 1, 2, 3].map((i) => ({ x: 20 + (i * (frame.bar + 60)) / 3, y: tall - 20, r: 14 })), { x: WIDTH - 26, y: 32, r: 24 });
+		return layStreets(streets, frame.project, WIDTH, tall, taken);
+	});
 </script>
 
 <div class="wrap" bind:clientWidth={measured}>
@@ -112,7 +134,19 @@
 			</pattern>
 		</defs>
 		<rect width={WIDTH} height={tall} class="ground" />
-		<rect width={WIDTH} height={tall} fill="url(#grid-{uid})" />
+		{#if under}
+			<g aria-hidden="true">
+				<!-- From far off, footpaths are only a tangle. -->
+				{#each under.paths.filter(({ kind }) => kind !== 'path' || frame.scale > 0.3) as { kind, area, d } (kind)}
+					<path {d} class={kind} stroke-width={area ? 0 : across(WIDE[kind as keyof typeof WIDE])} />
+				{/each}
+				{#each under.labels as { text, x, y, angle, kind } (text)}
+					<text class="street-name" class:wet={kind === 'river'} transform="translate({x.toFixed(1)} {y.toFixed(1)}) rotate({angle.toFixed(1)})" dy="3.5">{text}</text>
+				{/each}
+			</g>
+		{:else}
+			<rect width={WIDTH} height={tall} fill="url(#grid-{uid})" />
+		{/if}
 
 		{#if path}<path d={path} class="route" />{/if}
 
@@ -132,7 +166,7 @@
 					<text x={p.x} y={p.y + 4} class="num approx-num">{p.n}</text>
 				{/if}
 				{#if labels.has(p.id)}
-					{@const right = p.x + 12 + p.name.length * 7 + 8 <= WIDTH - 4}
+					{@const right = labels.get(p.id) === 'right'}
 					<text x={right ? p.x + (p.n ? 17 : 12) : p.x - (p.n ? 17 : 12)} y={p.y - (p.n ? 10 : 8)} class="name" text-anchor={right ? 'start' : 'end'}>{p.name}</text>
 				{/if}
 			</a>
@@ -155,6 +189,7 @@
 			<text x="0" y="22">N</text>
 		</g>
 	</svg>
+	{#if under}<p class="credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">Streets © OpenStreetMap contributors</a></p>{/if}
 {/if}
 </div>
 
@@ -177,6 +212,61 @@
 		fill: none;
 		stroke: var(--rule);
 		stroke-width: 1;
+	}
+	.park,
+	.water {
+		stroke: none;
+		fill: color-mix(in srgb, var(--good) 13%, var(--raised));
+	}
+	.water {
+		fill: color-mix(in srgb, #3f7fa6 24%, var(--raised));
+	}
+	.path,
+	.lane,
+	.street,
+	.road,
+	.rail,
+	.river {
+		fill: none;
+		stroke: color-mix(in srgb, var(--ink) 13%, var(--raised));
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	.path {
+		stroke-dasharray: 3 3;
+		stroke-linecap: butt;
+	}
+	.road {
+		stroke: color-mix(in srgb, var(--ink) 21%, var(--raised));
+	}
+	.rail {
+		stroke: color-mix(in srgb, var(--ink) 38%, var(--raised));
+		stroke-dasharray: 7 4;
+		stroke-linecap: butt;
+	}
+	.river {
+		stroke: color-mix(in srgb, #3f7fa6 34%, var(--raised));
+	}
+	.street-name {
+		fill: var(--ink-2);
+		font-size: 10.5px;
+		text-anchor: middle;
+		paint-order: stroke;
+		stroke: var(--raised);
+		stroke-width: 3px;
+		stroke-linejoin: round;
+	}
+	.street-name.wet {
+		fill: color-mix(in srgb, #3f7fa6 75%, var(--ink));
+		font-style: italic;
+	}
+	.credit {
+		margin: 0.3rem 0 0;
+		font-size: 0.75rem;
+		text-align: right;
+	}
+	.credit a {
+		color: var(--ink-3);
 	}
 	.hatch {
 		stroke: var(--accent-text);

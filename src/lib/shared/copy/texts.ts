@@ -1,3 +1,4 @@
+import { linkChoice, type LinkKind } from '../links.ts';
 import { kindLabel, rightsLabel, ACCESS_LABEL } from '../vocab.ts';
 import { ROLE_LABEL } from './names.ts';
 import { rows, type Copy, type Row } from './tables.ts';
@@ -103,6 +104,11 @@ export function catalogTexts(copy: Copy, files: Placed[]): Text[] {
 			[...new Set(rows(copy, 'mentions').filter((row) => row.person_id === person.id).map((row) => number(row.item_id)))].join('; '),
 			...(everything ? [person.living ? 'yes' : 'no', statusLabel(person.status), ACCESS_LABEL[String(person.access)]] : [])
 		])
+	);
+	table(
+		'catalog/links.csv',
+		['Item', 'Title', 'How', 'Other item', 'Other title'],
+		rows(copy, 'links').map((link) => [number(link.item_id), byId.get(link.item_id)?.title, linkChoice(link.kind as LinkKind, false).label, number(link.other_id), byId.get(link.other_id)?.title])
 	);
 	const evidence = group(rows(copy, 'evidence'), 'finding_id');
 	table(

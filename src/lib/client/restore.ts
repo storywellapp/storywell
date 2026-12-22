@@ -152,7 +152,7 @@ export async function bringIn(road: Road, shelf: Shelf, found: Found, resume: st
 		after = (await step<{ next: string | null }>({ step: 'search', after })).next;
 		tell({ done: Math.min(items, progress.done + 4) });
 	}
-	for (const list of ['items', 'exhibits', 'stories', 'tours']) {
+	for (const list of ['items', 'exhibits', 'stories', 'tours', 'guides']) {
 		const standing = rows(copy, list).map((row) => ({ id: row.id, status: row.status }));
 		for (const part of chunks(standing)) await step({ step: 'release', list, rows: part });
 	}

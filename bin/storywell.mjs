@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises";
 const own = (name) => `${name} WHERE ${name}.collection_id = ?1`;
 const under = (name, column, parent) => `${name} JOIN ${parent} ON ${parent}.id = ${name}.${column} WHERE ${parent}.collection_id = ?1`;
 const underFile = (name) => `${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
-own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("marker"), own("request"), own("safekeeping_copy"), own("event"), own("earlier_event");
+own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), under("item_link", "item_id", "item"), own("finding_aid"), own("series_note"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("street_map"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("marker"), own("request"), own("safekeeping_copy"), own("event"), own("earlier_event");
 const rows = (copy, key) => Array.isArray(copy[key]) ? copy[key] : [];
 /**
 * Every stored file in a copy, in one list: the originals and small pictures,
@@ -50,6 +50,54 @@ function allFiles(copy) {
 		}))
 	];
 }
+// src/lib/shared/links.ts
+const LINK_CHOICES = [
+	{
+		value: "with",
+		label: "Goes with",
+		kind: "with",
+		back: false,
+		dc: "dcterms:relation"
+	},
+	{
+		value: "part",
+		label: "Part of",
+		kind: "part",
+		back: false,
+		dc: "dcterms:isPartOf"
+	},
+	{
+		value: "whole",
+		label: "Has part",
+		kind: "part",
+		back: true,
+		dc: "dcterms:hasPart"
+	},
+	{
+		value: "copy",
+		label: "Another copy of",
+		kind: "copy",
+		back: false,
+		dc: "dcterms:relation"
+	},
+	{
+		value: "answers",
+		label: "Answers",
+		kind: "answers",
+		back: false,
+		dc: "dcterms:relation"
+	},
+	{
+		value: "answered",
+		label: "Answered by",
+		kind: "answers",
+		back: true,
+		dc: "dcterms:relation"
+	}
+];
+/** Neither side comes first when two things simply go together. */
+const isMutual = (kind) => kind === "with" || kind === "copy";
+const linkChoice = (kind, back) => LINK_CHOICES.find((choice) => choice.kind === kind && (isMutual(kind) || choice.back === back));
 // src/lib/shared/vocab.ts
 const KINDS = [
 	["document", "Document"],
@@ -73,11 +121,31 @@ const KINDS = [
 	["music", "Music"],
 	["video", "Video"],
 	["object", "Object"],
+	["sculpture", "Sculpture"],
 	["textile", "Textile or clothing"],
 	["other", "Other"]
 ];
+const isKind = (value) => KINDS.some(([key]) => key === value);
 const kindLabel = (kind) => KINDS.find(([value]) => value === kind)?.[1] ?? "Item";
-/** Standard labels from RightsStatements.org. */
+const DCMI = {
+	photograph: "StillImage",
+	print: "StillImage",
+	"contact-sheet": "StillImage",
+	artwork: "StillImage",
+	chart: "StillImage",
+	poster: "StillImage",
+	map: "StillImage",
+	"oral-history": "Sound",
+	audio: "Sound",
+	music: "Sound",
+	video: "MovingImage",
+	object: "PhysicalObject",
+	sculpture: "PhysicalObject",
+	textile: "PhysicalObject"
+};
+/** The broad type that library catalogs share. Null when a kind could be more than one. */
+const dcmiType$1 = (kind) => DCMI[kind] ?? (kind === "other" || kind === "album" || !isKind(kind) ? null : "Text");
+/** The twelve standard statements from RightsStatements.org, for a collection that keeps something. */
 const RIGHTS = [
 	[
 		"CNE",
@@ -115,6 +183,11 @@ const RIGHTS = [
 		"InC-RUU"
 	],
 	[
+		"InC-OW-EU",
+		"In copyright, orphan work in the European Union",
+		"InC-OW-EU"
+	],
+	[
 		"NoC-US",
 		"No copyright in the United States",
 		"NoC-US"
@@ -135,8 +208,54 @@ const RIGHTS = [
 		"NoC-OKLR"
 	]
 ];
-const rightsLabel = (code) => RIGHTS.find(([value]) => value === code)?.[1] ?? "Copyright not evaluated";
-const rightsUri = (code) => `http://rightsstatements.org/vocab/${RIGHTS.some(([v]) => v === code) ? code : "CNE"}/1.0/`;
+/**
+* Creative Commons licenses. A statement says what the archive knows; a license
+* is a promise, so only the person who owns the rights can give one.
+*/
+const LICENSES = [
+	[
+		"CC-BY",
+		"CC BY 4.0: use it freely, with credit",
+		"licenses/by/4.0/"
+	],
+	[
+		"CC-BY-SA",
+		"CC BY-SA 4.0: with credit, and share changes the same way",
+		"licenses/by-sa/4.0/"
+	],
+	[
+		"CC-BY-NC",
+		"CC BY-NC 4.0: with credit, not for profit",
+		"licenses/by-nc/4.0/"
+	],
+	[
+		"CC-BY-NC-SA",
+		"CC BY-NC-SA 4.0: with credit, not for profit, share changes the same way",
+		"licenses/by-nc-sa/4.0/"
+	],
+	[
+		"CC-BY-ND",
+		"CC BY-ND 4.0: with credit, unchanged",
+		"licenses/by-nd/4.0/"
+	],
+	[
+		"CC-BY-NC-ND",
+		"CC BY-NC-ND 4.0: with credit, unchanged, not for profit",
+		"licenses/by-nc-nd/4.0/"
+	],
+	[
+		"CC0",
+		"CC0 1.0: given to everyone, no credit needed",
+		"publicdomain/zero/1.0/"
+	]
+];
+const rightsLabel = (code) => [...RIGHTS, ...LICENSES].find(([value]) => value === code)?.[1] ?? "Copyright not evaluated";
+/** The address machines compare. Both sites publish theirs with http, and IIIF asks for exactly that. */
+const rightsUri = (code) => {
+	const license = LICENSES.find(([value]) => value === code);
+	if (license) return `http://creativecommons.org/${license[2]}`;
+	return `http://rightsstatements.org/vocab/${RIGHTS.some(([v]) => v === code) ? code : "CNE"}/1.0/`;
+};
 const ACCESS_LABEL = {
 	public: "Anyone",
 	circle: "Chosen circles",
@@ -285,7 +404,7 @@ function group(list, column) {
 	}
 	return out;
 }
-const day = (at) => typeof at === "number" ? new Date(at).toISOString().slice(0, 10) : "";
+const day$1 = (at) => typeof at === "number" ? new Date(at).toISOString().slice(0, 10) : "";
 /** Machine-written words that nobody has read yet must say so wherever they go. */
 const uncheckedLine = (file) => Boolean(file && file.text_source === "machine" && !file.text_checked_at);
 const uncheckedPage = (page, file) => page.source === "machine" && !file?.text_checked_at;
@@ -360,9 +479,9 @@ function catalogTexts(copy, files) {
 					statusLabel(item.status),
 					ACCESS_LABEL[String(item.record_access)],
 					ACCESS_LABEL[String(item.file_access)],
-					day(item.sealed_until),
-					day(item.created_at),
-					day(item.updated_at)
+					day$1(item.sealed_until),
+					day$1(item.created_at),
+					day$1(item.updated_at)
 				] : [],
 				...fields.map((field) => (values.get(String(item.id)) ?? []).find((row) => row.field_id === field.id)?.value ?? "")
 			]))
@@ -423,6 +542,19 @@ function catalogTexts(copy, files) {
 			statusLabel(person.status),
 			ACCESS_LABEL[String(person.access)]
 		] : []
+	]));
+	table("catalog/links.csv", [
+		"Item",
+		"Title",
+		"How",
+		"Other item",
+		"Other title"
+	], rows(copy, "links").map((link) => [
+		number(link.item_id),
+		byId.get(link.item_id)?.title,
+		linkChoice(link.kind, false).label,
+		number(link.other_id),
+		byId.get(link.other_id)?.title
 	]));
 	const evidence = group(rows(copy, "evidence"), "finding_id");
 	table("catalog/findings.csv", [
@@ -801,6 +933,7 @@ const SCRIPT = String.raw`
 		return [
 			el('p', { class: 'label' }, item.kind), el('h1', {}, item.title), closed(item.closed), text(item.summary), files, text(item.description),
 			el('table', {}, el('tbody', {}, item.facts.map(function (fact) { return el('tr', {}, el('th', { scope: 'row' }, fact[0]), el('td', {}, fact[1])); }))),
+			item.links.length ? [el('h2', {}, 'Goes with'), el('ul', { class: 'plain' }, item.links.map(function (one) { var other = byNumber.get(one.number); return other ? el('li', {}, one.label + ': ', link(one.number, other.title)) : null; }))] : null,
 			lines, pages,
 			el('p', { class: 'small' }, before ? ['Before: ', link(before.number, before.title), '. '] : null, after ? ['Next: ', link(after.number, after.title)] : null)
 		];
@@ -833,6 +966,13 @@ const SCRIPT = String.raw`
 		findings: function () {
 			return [el('h1', {}, 'Findings'), el('ul', { class: 'plain' }, room.findings.map(function (finding) { return el('li', {}, el('p', { class: 'text' }, finding.statement), el('p', { class: 'small' }, finding.certainty), text(finding.note), finding.evidence.map(function (one) { return el('p', { class: 'small' }, one.how + ': ', byNumber.has(one.item) ? link(one.item) : one.item, one.quote ? '. “' + one.quote + '”' : null); })); }))];
 		},
+		guide: function () {
+			return [
+				el('h1', {}, 'Guide to ' + room.collection.title),
+				el('table', {}, el('tbody', {}, room.guide.parts.map(function (one) { return el('tr', {}, el('th', { scope: 'row' }, one[0]), el('td', {}, one[1])); }))),
+				room.guide.series.map(function (one) { return [el('h2', {}, one.name), one.under ? el('p', { class: 'small' }, one.under) : null, text(one.about), numbers(one.items)]; })
+			];
+		},
 		about: function () {
 			var day = new Date(room.made).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 			return [
@@ -857,7 +997,7 @@ const SCRIPT = String.raw`
 	};
 	function missing() { return [el('h1', {}, 'That is not in this copy'), el('p', {}, el('a', { href: '#/' }, 'See everything'))]; }
 
-	var LINKS = [['', 'Items', true], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
+	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
 	var nav = document.querySelector('nav');
 	document.querySelector('.top strong').append(el('a', { href: '#/' }, room.archive.name));
 
@@ -866,7 +1006,7 @@ const SCRIPT = String.raw`
 		var page = path[0] === 'item' ? itemPage(path.slice(1).join('/'))
 			: path[1] && ['exhibits', 'stories', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
 			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'tours' ? listPage('tours', 'Tours')
-			: PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
+			: path[0] === 'guide' && !room.guide ? missing() : PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
 		main.replaceChildren();
 		add(main, page);
 		nav.replaceChildren.apply(nav, LINKS.map(function (one) { return el('a', { href: '#/' + one[0], 'aria-current': (path[0] === 'item' ? '' : path[0]) === one[0] ? 'page' : null }, one[1]); }));
@@ -885,7 +1025,6 @@ const readerPage = (title, data) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; frame-src 'self' file:; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title>
 <style>${STYLE}</style>
 </head>
@@ -900,6 +1039,887 @@ const readerPage = (title, data) => `<!doctype html>
 `;
 /** archive.js: the data, in a script so that it loads from a folder as well as from a website. */
 const readerData = (room) => `window.STORYWELL = ${JSON.stringify(room).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029")};\n`;
+// src/lib/shared/finding-aid.js
+/**
+* The parts of a guide to a collection, which archivists call a finding aid.
+* Ten of them are what the American standard, DACS, asks of every one. The rest
+* help when there is something to say. Plain JavaScript, because the program
+* that keeps a private copy reads the same list.
+*
+* @typedef {object} GuidePart
+* @property {string} key The column it is kept in.
+* @property {string} label
+* @property {string} help One line, with an example.
+* @property {boolean} required One of the ten.
+* @property {number} rows How tall the box is. 1 is a single line.
+* @property {number} limit
+* @property {string} group
+*/
+const LINE = 300;
+const LONG = 12e3;
+/** @type {readonly GuidePart[]} */
+const GUIDE_PARTS = [
+	{
+		key: "title",
+		label: "Title",
+		help: "For example Moss family papers. Left empty, it is the name of the collection.",
+		required: true,
+		rows: 1,
+		limit: LINE,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "reference_code",
+		label: "Reference number",
+		help: "The number people quote to ask for this collection, for example MSS 1010.",
+		required: true,
+		rows: 1,
+		limit: 100,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "repository",
+		label: "Who keeps it",
+		help: "The organization or person, for example Harbor Street Coalition.",
+		required: true,
+		rows: 1,
+		limit: LINE,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "dates",
+		label: "Dates",
+		help: "The first and last years of the material, for example 1893-1947. If nobody knows, write undated.",
+		required: true,
+		rows: 1,
+		limit: 120,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "extent",
+		label: "How much there is",
+		help: "Start with a number, for example 48 photographs, or 2.5 linear feet.",
+		required: true,
+		rows: 1,
+		limit: LINE,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "creator",
+		label: "Who made or gathered it",
+		help: "The person, family or group whose papers these are, for example Moss family.",
+		required: true,
+		rows: 1,
+		limit: LINE,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "scope",
+		label: "What is in it",
+		help: "What kinds of things there are, what they are about, and what is missing.",
+		required: true,
+		rows: 6,
+		limit: LONG,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "access",
+		label: "Who may see it",
+		help: "For example open to anyone, except letters that name living people.",
+		required: true,
+		rows: 2,
+		limit: LONG,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "languages",
+		label: "Languages",
+		help: "The languages the material is in, for example English, with some letters in Yoruba.",
+		required: true,
+		rows: 1,
+		limit: LINE,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "description_rights",
+		label: "Who may reuse this guide",
+		help: "The guide’s own words, not the collection. For example anyone may copy and share this guide (CC0).",
+		required: true,
+		rows: 1,
+		limit: 1e3,
+		group: "The ten parts every guide needs"
+	},
+	{
+		key: "repository_place",
+		label: "Where it is kept",
+		help: "A city, or a full address if visitors may come. Leave out any address that should stay private.",
+		required: false,
+		rows: 1,
+		limit: LINE,
+		group: "About the collection"
+	},
+	{
+		key: "abstract",
+		label: "In one or two sentences",
+		help: "What someone reads first. Left empty, it is the summary of the collection.",
+		required: false,
+		rows: 2,
+		limit: 1e3,
+		group: "About the collection"
+	},
+	{
+		key: "history",
+		label: "History of the person or group",
+		help: "Who they were, where and when, and what they did.",
+		required: false,
+		rows: 5,
+		limit: LONG,
+		group: "About the collection"
+	},
+	{
+		key: "arrangement",
+		label: "How it is arranged",
+		help: "For example in four series, by year. Say if you kept the order it came in.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "About the collection"
+	},
+	{
+		key: "custody",
+		label: "Who had it before",
+		help: "Where it was kept, and by whom, before it came here.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "How it came here"
+	},
+	{
+		key: "received",
+		label: "How it was received",
+		help: "For example given by the family in 1994. Name a giver only if they agreed.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "How it came here"
+	},
+	{
+		key: "appraisal",
+		label: "What was kept and what was not",
+		help: "For example duplicate receipts were returned to the family.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "How it came here"
+	},
+	{
+		key: "accruals",
+		label: "Whether more is expected",
+		help: "For example interviews are added each spring.",
+		required: false,
+		rows: 1,
+		limit: 1e3,
+		group: "How it came here"
+	},
+	{
+		key: "use_terms",
+		label: "Copying and using it",
+		help: "Who holds the rights, and how to ask.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "Using it"
+	},
+	{
+		key: "equipment",
+		label: "Equipment needed",
+		help: "For example a cassette player, or a reader for large maps.",
+		required: false,
+		rows: 1,
+		limit: 1e3,
+		group: "Using it"
+	},
+	{
+		key: "cite",
+		label: "How to cite it",
+		help: "The words you would like people to use, for example Moss family papers, Harbor Street Archive.",
+		required: false,
+		rows: 2,
+		limit: 1e3,
+		group: "Using it"
+	},
+	{
+		key: "originals",
+		label: "Where the originals are",
+		help: "If what you have are copies.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "Other places to look"
+	},
+	{
+		key: "copies",
+		label: "Where there are other copies",
+		help: "For example on microfilm at the county library.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "Other places to look"
+	},
+	{
+		key: "related",
+		label: "Related collections",
+		help: "Things here or elsewhere that belong beside it.",
+		required: false,
+		rows: 3,
+		limit: LONG,
+		group: "Other places to look"
+	},
+	{
+		key: "publications",
+		label: "Books and articles about it",
+		help: "Anything that uses or pictures this material.",
+		required: false,
+		rows: 3,
+		limit: LONG,
+		group: "Other places to look"
+	},
+	{
+		key: "processing",
+		label: "Who wrote this guide",
+		help: "Names and dates, and anything you changed, for example old captions kept in the title as found.",
+		required: false,
+		rows: 2,
+		limit: LONG,
+		group: "About this guide"
+	}
+];
+/**
+* What a part says when nobody has written it, taken from what Storywell already knows.
+* @param {{ title: string, prefix: string, summary?: string }} collection
+* @param {string} archive
+* @returns {Record<string, string>}
+*/
+const guideDefaults = (collection, archive) => ({
+	title: collection.title,
+	reference_code: collection.prefix,
+	repository: archive,
+	abstract: collection.summary ?? ""
+});
+/**
+* The required parts that have no words and nothing to stand in for them.
+* @param {Record<string, unknown> | null | undefined} guide
+* @param {Record<string, string>} defaults
+* @returns {GuidePart[]}
+*/
+const missingParts = (guide, defaults) => GUIDE_PARTS.filter((part) => part.required && !guide?.[part.key] && !defaults[part.key]);
+// src/lib/shared/series.ts
+/**
+* The address of a series is made from its name, so an artist can link to a body
+* of work. "Auburn Avenue, 1978-1984" and "Auburn Avenue 1978–1984" share one
+* address, so small differences in typing do not split a series in two.
+*/
+function seriesSlug(name) {
+	return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || name.trim().toLowerCase();
+}
+// src/lib/shared/describe.ts
+/** Facts about an item in the forms other systems expect. Anything uncertain is left out, never guessed. */
+const MONTHS = [
+	"january",
+	"february",
+	"march",
+	"april",
+	"may",
+	"june",
+	"july",
+	"august",
+	"september",
+	"october",
+	"november",
+	"december"
+];
+const monthNumber = (word) => {
+	const clean = word.toLowerCase().replace(/\.$/, "");
+	const index = MONTHS.findIndex((month) => month === clean || clean.length >= 3 && month.slice(0, 3) === clean || clean === "sept" && month === "september");
+	return index === -1 ? null : index + 1;
+};
+function day(year, month, date) {
+	const stamp = new Date(Date.UTC(2e3, 0, 1));
+	stamp.setUTCFullYear(Number(year), month - 1, date);
+	if (stamp.getUTCMonth() !== month - 1 || stamp.getUTCDate() !== date) return null;
+	return `${year}-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}`;
+}
+/**
+* The date as YYYY, YYYY-MM, YYYY-MM-DD or YYYY/YYYY, or null when the written
+* date says anything less exact, such as "about 1890" or "1890s".
+*/
+function exactDate(text) {
+	const value = text.trim();
+	if (/^\d{4}$/.test(value)) return value;
+	let match = value.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+	if (match) {
+		const month = Number(match[2]);
+		if (match[3]) return day(match[1], month, Number(match[3]));
+		if (month < 1 || month > 12 || month === Number(match[1]) % 100 + 1) return null;
+		return value;
+	}
+	match = value.match(/^(\d{4})\s*(?:-|–|\/|to)\s*(\d{4})$/);
+	if (match) return Number(match[1]) < Number(match[2]) ? `${match[1]}/${match[2]}` : null;
+	match = value.match(/^([A-Za-z]+\.?),?\s+(\d{4})$/);
+	if (match) {
+		const month = monthNumber(match[1]);
+		return month ? `${match[2]}-${String(month).padStart(2, "0")}` : null;
+	}
+	match = value.match(/^([A-Za-z]+\.?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/);
+	if (match) {
+		const month = monthNumber(match[1]);
+		return month ? day(match[3], month, Number(match[2])) : null;
+	}
+	match = value.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+\.?),?\s+(\d{4})$/);
+	if (match) {
+		const month = monthNumber(match[2]);
+		return month ? day(match[3], month, Number(match[1])) : null;
+	}
+	return null;
+}
+/**
+* The DCMI type, which DPLA and state libraries sort by. An oral history may
+* be a recording or a transcript, so its open files decide.
+*/
+function dcmiType(kind, mimes) {
+	const known = kind === "oral-history" ? null : dcmiType$1(kind);
+	if (known) return known;
+	if (mimes.some((mime) => mime.startsWith("video/"))) return "MovingImage";
+	if (mimes.some((mime) => mime.startsWith("audio/"))) return "Sound";
+	if (mimes.some((mime) => mime.startsWith("image/"))) return kind === "oral-history" ? null : "StillImage";
+	if (mimes.some((mime) => mime === "application/pdf" || mime.startsWith("text/"))) return "Text";
+	return null;
+}
+// src/lib/shared/dublin-core.js
+/**
+* One item in Dublin Core, the short list of words that libraries share, as
+* columns of a spreadsheet: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/.
+* The headings are the ones Omeka S matches by itself. A column with several
+* values has " | " between them, which its importer can split on.
+*
+* Plain JavaScript with plain rows coming in, so that the website and the
+* private copy use the same one. Whoever calls it chooses what may be shown.
+*
+* @typedef {object} DcRow A row of the item table.
+* @property {string} accession
+* @property {string} title
+* @property {string} [title_as_found]
+* @property {string} [creator]
+* @property {string} [publisher]
+* @property {string} [summary]
+* @property {string} [description]
+* @property {string} [date_text]
+* @property {string} [language]
+* @property {string} [place]
+* @property {string} [source]
+* @property {string} [series]
+* @property {string} [local_id]
+* @property {string} [rights]
+* @property {string} [rights_holder]
+* @property {string} [rights_note]
+*
+* @typedef {object} DcExtras
+* @property {string} [url] The item's own page.
+* @property {string} [collection]
+* @property {string} [type] A DCMI type, such as StillImage.
+* @property {string} [kind] The kind of thing in plain words.
+* @property {string[]} [subjects]
+* @property {string[]} [formats] Kinds of file, such as image/jpeg.
+* @property {{ label: string, value: string, standard?: string }[]} [facts] The collection's own fields.
+* @property {{ dc: string, url: string }[]} [links] Other items it belongs with.
+*/
+/**
+* The Dublin Core word for each standard field. Fields that never leave the archive have none.
+* @type {Readonly<Record<string, string>>}
+*/
+const FIELD_TERMS = {
+	medium: "dcterms:medium",
+	dimensions: "dcterms:extent",
+	extent: "dcterms:extent",
+	inscription: "dcterms:description",
+	culture_or_period: "dcterms:temporal",
+	place_made: "dcterms:spatial",
+	years_covered: "dcterms:temporal",
+	contributors: "dcterms:contributor",
+	other_numbers: "dcterms:identifier",
+	provenance: "dcterms:provenance",
+	credit_line: "dcterms:provenance",
+	holding_institution: "dcterms:provenance",
+	holder_number: "dcterms:identifier",
+	related_items: "dcterms:relation",
+	published_in: "dcterms:isReferencedBy",
+	access_note: "dcterms:accessRights",
+	cite_as: "dcterms:bibliographicCitation",
+	description_note: "dcterms:description",
+	scanned_from: "dcterms:source",
+	running_time: "dcterms:extent",
+	recorded_on: "dcterms:medium",
+	edition: "dcterms:description",
+	signature: "dcterms:description",
+	exhibited: "dcterms:description",
+	project: "dcterms:isPartOf",
+	funder: "dcterms:contributor",
+	narrator_background: "dcterms:description"
+};
+/** In these columns the words need their label, or nobody could tell a signature from an edition. */
+const NEEDS_LABEL = /* @__PURE__ */ new Set(["dcterms:description", "dcterms:provenance"]);
+/** Every column, always in this order. */
+const DC_COLUMNS = [
+	"dcterms:identifier",
+	"dcterms:title",
+	"dcterms:alternative",
+	"dcterms:creator",
+	"dcterms:contributor",
+	"dcterms:created",
+	"dcterms:temporal",
+	"dcterms:type",
+	"dcterms:format",
+	"dcterms:medium",
+	"dcterms:extent",
+	"dcterms:abstract",
+	"dcterms:description",
+	"dcterms:subject",
+	"dcterms:spatial",
+	"dcterms:language",
+	"dcterms:publisher",
+	"dcterms:source",
+	"dcterms:provenance",
+	"dcterms:isPartOf",
+	"dcterms:hasPart",
+	"dcterms:relation",
+	"dcterms:isReferencedBy",
+	"dcterms:rights",
+	"dcterms:license",
+	"dcterms:rightsHolder",
+	"dcterms:accessRights",
+	"dcterms:bibliographicCitation"
+];
+/**
+* The address of a rights statement or a license, from the code Storywell keeps.
+* @param {string | undefined} code
+*/
+function rightsAddress(code) {
+	if (code === "CC0") return "http://creativecommons.org/publicdomain/zero/1.0/";
+	if (code?.startsWith("CC-")) return `http://creativecommons.org/licenses/${code.slice(3).toLowerCase()}/4.0/`;
+	return `http://rightsstatements.org/vocab/${code || "CNE"}/1.0/`;
+}
+/**
+* One item as a row: a value for each heading that has one.
+* @param {DcRow} row
+* @param {DcExtras} [extras]
+* @returns {Record<string, string>}
+*/
+function toDublinCore(row, extras = {}) {
+	/** @type {Map<string, string[]>} */
+	const terms = /* @__PURE__ */ new Map();
+	/** @param {string} term @param {(string | null | undefined)[]} values */
+	const add = (term, ...values) => {
+		for (const value of values) {
+			const clean = (value ?? "").replaceAll("|", "/").trim();
+			const list = terms.get(term) ?? [];
+			if (clean && !list.includes(clean)) terms.set(term, [...list, clean]);
+		}
+	};
+	const licensed = row.rights?.startsWith("CC") ?? false;
+	add("dcterms:identifier", extras.url, row.accession, row.local_id);
+	add("dcterms:title", row.title);
+	add("dcterms:alternative", row.title_as_found);
+	add("dcterms:creator", row.creator);
+	add("dcterms:created", row.date_text);
+	add("dcterms:type", extras.type, extras.kind);
+	add("dcterms:format", ...extras.formats ?? []);
+	add("dcterms:abstract", row.summary);
+	add("dcterms:description", row.description === row.summary ? "" : row.description);
+	add("dcterms:subject", ...extras.subjects ?? []);
+	add("dcterms:spatial", row.place);
+	add("dcterms:language", row.language);
+	add("dcterms:publisher", row.publisher);
+	add("dcterms:source", row.source);
+	add("dcterms:isPartOf", extras.collection, row.series);
+	add("dcterms:rights", rightsAddress(row.rights), row.rights_note);
+	if (licensed) add("dcterms:license", rightsAddress(row.rights));
+	add("dcterms:rightsHolder", row.rights_holder);
+	for (const { dc, url } of extras.links ?? []) add(dc, url);
+	for (const { label, value, standard } of extras.facts ?? []) {
+		const term = FIELD_TERMS[standard ?? ""] ?? "dcterms:description";
+		add(term, value && NEEDS_LABEL.has(term) ? `${label}: ${value}` : value);
+	}
+	return Object.fromEntries([...terms].map(([term, values]) => [term, values.join(" | ")]));
+}
+/** @param {string} value */
+const cell = (value) => {
+	return `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replaceAll("\"", "\"\"")}"`;
+};
+/**
+* Rows from toDublinCore as one CSV file. A column nobody uses is left out.
+* @param {Record<string, string>[]} rows
+*/
+function dublinCoreCsv(rows) {
+	const columns = DC_COLUMNS.filter((column) => column === "dcterms:title" || rows.some((row) => row[column]));
+	return [columns.join(","), ...rows.map((row) => columns.map((column) => cell(row[column] ?? "")).join(","))].join("\r\n") + "\r\n";
+}
+// src/lib/shared/ead.js
+/**
+* Writes a guide to a collection as EAD 2002, the file that archives' own
+* programs exchange: https://www.loc.gov/ead/. Plain JavaScript with nothing
+* but plain rows coming in, so that the website and the private copy use the
+* same one. It holds no rules about who may see what: whoever calls it chooses
+* the rows.
+*
+* ArchivesSpace turns a file away when the collection has no title, number,
+* date, amount, level or language. Its rules, read in December 2026, are in
+* backend/app/converters/ead_converter.rb. Anything missing here gets an
+* honest stand-in, such as "undated", and never a guess.
+*
+* @typedef {object} EadItem
+* @property {string} number
+* @property {string} title
+* @property {string} [date]
+* @property {string} [creator]
+* @property {string} [extent] How much there is, such as "3 pages".
+* @property {string} [dimensions]
+* @property {string} [medium]
+* @property {string} [language]
+* @property {string} [description]
+* @property {string} [access]
+* @property {string} [use]
+* @property {string} [container] Where it is kept. Only for a private copy.
+* @property {string[]} [subjects]
+* @property {string} [url]
+*
+* @typedef {object} EadSeries
+* @property {string} name
+* @property {string} [description]
+* @property {string} [dates]
+* @property {string} [extent]
+* @property {EadItem[]} items
+*
+* @typedef {object} EadGuide
+* @property {Record<string, unknown>} guide A row of finding_aid. Every part may be missing.
+* @property {{ title: string, prefix: string, summary?: string, usual_language?: string }} collection
+* @property {string} archive
+* @property {string} [url] The guide's own address.
+* @property {string} made The day this file was made, such as 2026-12-22.
+* @property {EadSeries[]} series
+* @property {EadItem[]} items Items in no series.
+*/
+/** @param {unknown} value */
+const escapeXml = (value) => String(value ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
+/** Codes from ISO 639-2, by the English name and by the shorter code the item page uses. */
+const LANGUAGES = Object.fromEntries("eng English en,spa Spanish es,fre French fr,ger German de,por Portuguese pt,ita Italian it,yor Yoruba yo,ibo Igbo ig,hau Hausa ha,swa Swahili sw,amh Amharic am,ara Arabic ar,chi Chinese zh,kor Korean ko,jpn Japanese ja,vie Vietnamese vi,hat Haitian ht,gul Gullah gul,chr Cherokee chr,mus Muscogee mus,mus Creek mus,lat Latin la,heb Hebrew he,yid Yiddish yi,rus Russian ru,hin Hindi hi,dut Dutch nl,pol Polish pl,gre Greek el,twi Twi tw,wol Wolof wo".split(",").flatMap((line) => {
+	const [code, name, short] = line.split(" ");
+	return [
+		[name.toLowerCase(), code],
+		[short, code],
+		[code, code]
+	];
+}));
+/**
+* "English, with some Yoruba" with each language it knows marked. Words it does
+* not know are kept, and called undetermined.
+* @param {string} words
+*/
+function languages(words) {
+	let found = false;
+	const marked = words.split(/([\p{L}]+)/u).map((part) => {
+		const code = part.length > 3 || part === words.trim() ? LANGUAGES[part.toLowerCase()] : void 0;
+		if (!code) return escapeXml(part);
+		found = true;
+		return `<language langcode="${code}">${escapeXml(part)}</language>`;
+	}).join("");
+	return found ? marked : `<language langcode="und">${escapeXml(words || "Language not stated")}</language>`;
+}
+/**
+* The machine's form of a date, or nothing when the words say less than that.
+* @param {string} words
+*/
+function normalDate(words) {
+	const text = words.trim();
+	if (/^\d{4}(-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$/.test(text)) return `${text}/${text}`;
+	const range = text.match(/^(\d{4})\s*(?:-|–|\/|to)\s*(\d{4})$/);
+	return range && Number(range[1]) <= Number(range[2]) ? `${range[1]}/${range[2]}` : null;
+}
+/** @param {string} words */
+const unitdate = (words) => {
+	const normal = normalDate(words);
+	return `<unitdate${normal ? ` type="inclusive" normal="${normal}"` : ""}>${escapeXml(words || "undated")}</unitdate>`;
+};
+/** @param {string} text */
+const paragraphs = (text) => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean).map((part) => `<p>${escapeXml(part)}</p>`).join("");
+/**
+* @param {string} tag
+* @param {string} head
+* @param {unknown} text
+*/
+const note = (tag, head, text) => String(text ?? "").trim() ? [`<${tag}><head>${escapeXml(head)}</head>${paragraphs(String(text))}</${tag}>`] : [];
+/** ArchivesSpace reads "48 photographs" as an amount and refuses words with no number. @param {string | undefined} words */
+const isAmount = (words) => /^[0-9.]+\s+\S/.test(words ?? "");
+/** The part of the guide each EAD element holds, in the order a reader meets them. */
+const NOTES = [
+	["bioghist", "history"],
+	["scopecontent", "scope"],
+	["arrangement", "arrangement"],
+	["accessrestrict", "access"],
+	["userestrict", "use_terms"],
+	["phystech", "equipment"],
+	["custodhist", "custody"],
+	["acqinfo", "received"],
+	["appraisal", "appraisal"],
+	["accruals", "accruals"],
+	["originalsloc", "originals"],
+	["altformavail", "copies"],
+	["relatedmaterial", "related"],
+	["bibliography", "publications"],
+	["prefercite", "cite"],
+	["processinfo", "processing"]
+];
+const labelOf = (key) => GUIDE_PARTS.find((part) => part.key === key)?.label ?? key;
+/**
+* @param {EadItem} item
+* @param {string} tag
+*/
+function component(item, tag) {
+	const amount = [
+		item.extent ? `<extent>${escapeXml(item.extent)}</extent>` : "",
+		item.dimensions ? `<dimensions>${escapeXml(item.dimensions)}</dimensions>` : "",
+		item.medium ? `<physfacet>${escapeXml(item.medium)}</physfacet>` : ""
+	].join("");
+	return [
+		`<${tag} level="item">`,
+		"<did>",
+		`<unitid>${escapeXml(item.number)}</unitid>`,
+		`<unittitle>${escapeXml(item.title)}</unittitle>`,
+		unitdate(item.date ?? ""),
+		...item.creator ? [`<origination label="Creator">${escapeXml(item.creator)}</origination>`] : [],
+		...amount ? [`<physdesc>${amount}</physdesc>`] : [],
+		...item.language ? [`<langmaterial>${languages(item.language)}</langmaterial>`] : [],
+		...item.container ? [`<physloc>${escapeXml(item.container)}</physloc>`] : [],
+		...item.url ? [`<dao xlink:type="simple" xlink:href="${escapeXml(item.url)}" xlink:title="${escapeXml(item.title)}" xlink:show="new" xlink:actuate="onRequest"/>`] : [],
+		"</did>",
+		...note("scopecontent", "Description", item.description),
+		...note("accessrestrict", "Who may see it", item.access),
+		...note("userestrict", "Rights", item.use),
+		...item.subjects?.length ? [`<controlaccess>${item.subjects.map((subject) => `<subject>${escapeXml(subject)}</subject>`).join("")}</controlaccess>`] : [],
+		`</${tag}>`
+	];
+}
+/**
+* The whole file.
+* @param {EadGuide} input
+* @returns {string}
+*/
+function buildEad({ guide, collection, archive, url, made, series, items }) {
+	const defaults = guideDefaults(collection, archive);
+	/** @param {string} key */
+	const part = (key) => String(guide[key] || defaults[key] || "").trim();
+	const count = items.length + series.reduce((sum, one) => sum + one.items.length, 0);
+	const extent = part("extent");
+	const wrap = {
+		person: "persname",
+		family: "famname",
+		group: "corpname"
+	}[String(guide.creator_kind ?? "")];
+	const creator = escapeXml(part("creator"));
+	const own = languages(collection.usual_language || "");
+	return `<?xml version="1.0" encoding="UTF-8"?>\n${[
+		"<ead xmlns=\"urn:isbn:1-931666-22-9\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:isbn:1-931666-22-9 http://www.loc.gov/ead/ead.xsd\">",
+		"<eadheader countryencoding=\"iso3166-1\" dateencoding=\"iso8601\" langencoding=\"iso639-2b\" repositoryencoding=\"iso15511\" scriptencoding=\"iso15924\">",
+		`<eadid${url ? ` url="${escapeXml(url)}"` : ""}>${escapeXml(part("reference_code"))}</eadid>`,
+		"<filedesc>",
+		`<titlestmt><titleproper>Guide to ${escapeXml(part("title"))}</titleproper></titlestmt>`,
+		"<publicationstmt>",
+		`<publisher>${escapeXml(part("repository"))}</publisher>`,
+		...part("repository_place") ? [`<address>${part("repository_place").split(/\n/).map((line) => `<addressline>${escapeXml(line)}</addressline>`).join("")}</address>`] : [],
+		`<date normal="${escapeXml(made)}">${escapeXml(made)}</date>`,
+		...part("description_rights") ? [`<p>${escapeXml(part("description_rights"))}</p>`] : [],
+		"</publicationstmt>",
+		"</filedesc>",
+		"<profiledesc>",
+		`<creation>Made by Storywell on <date normal="${escapeXml(made)}">${escapeXml(made)}</date></creation>`,
+		`<langusage>${own}</langusage>`,
+		...missingParts(guide, defaults).length === 0 ? ["<descrules>Describing Archives: A Content Standard</descrules>"] : [],
+		"</profiledesc>",
+		"</eadheader>",
+		"<archdesc level=\"collection\">",
+		"<did>",
+		`<unittitle>${escapeXml(part("title"))}</unittitle>`,
+		`<unitid>${escapeXml(part("reference_code"))}</unitid>`,
+		`<repository><corpname>${escapeXml(part("repository"))}</corpname>${part("repository_place") ? `<address>${part("repository_place").split(/\n/).map((line) => `<addressline>${escapeXml(line)}</addressline>`).join("")}</address>` : ""}</repository>`,
+		unitdate(part("dates")),
+		...extent ? [`<physdesc>${isAmount(extent) ? `<extent>${escapeXml(extent)}</extent>` : escapeXml(extent)}</physdesc>`] : [],
+		...isAmount(extent) ? [] : [`<physdesc><extent>${count} items described online</extent></physdesc>`],
+		...creator ? [`<origination label="Creator">${wrap ? `<${wrap}>${creator}</${wrap}>` : creator}</origination>`] : [],
+		`<langmaterial>${languages(part("languages"))}</langmaterial>`,
+		...part("abstract") ? [`<abstract>${escapeXml(part("abstract"))}</abstract>`] : [],
+		"</did>",
+		...NOTES.flatMap(([tag, key]) => note(tag, labelOf(key), part(key))),
+		...count + series.length > 0 ? [
+			"<dsc type=\"combined\">",
+			...series.flatMap((one) => [
+				"<c01 level=\"series\">",
+				"<did>",
+				`<unittitle>${escapeXml(one.name)}</unittitle>`,
+				unitdate(one.dates ?? ""),
+				...one.extent ? [`<physdesc>${isAmount(one.extent) ? `<extent>${escapeXml(one.extent)}</extent>` : escapeXml(one.extent)}</physdesc>`] : [],
+				"</did>",
+				...note("scopecontent", "What is in it", one.description),
+				...one.items.flatMap((item) => component(item, "c02")),
+				"</c01>"
+			]),
+			...items.flatMap((item) => component(item, "c01")),
+			"</dsc>"
+		] : [],
+		"</archdesc>",
+		"</ead>"
+	].join("\n")}\n`;
+}
+// src/lib/shared/copy/standards.ts
+const say$1 = (value) => value === null || value === void 0 ? "" : String(value);
+/** The links of each item, read from its own side. */
+function linksOf(copy) {
+	const items = new Map(rows(copy, "items").map((item) => [item.id, item]));
+	const out = /* @__PURE__ */ new Map();
+	for (const link of rows(copy, "links")) for (const [here, there, back] of [[
+		link.item_id,
+		link.other_id,
+		false
+	], [
+		link.other_id,
+		link.item_id,
+		true
+	]]) {
+		const other = items.get(there);
+		if (!other || !items.has(here)) continue;
+		const { label, dc } = linkChoice(link.kind, back);
+		out.set(say$1(here), [...out.get(say$1(here)) ?? [], {
+			label,
+			dc,
+			other
+		}]);
+	}
+	return out;
+}
+/**
+* The same catalog in the two forms other archives read: Dublin Core, one row
+* for each item, and the guide as EAD. A field the stewards keep private is in
+* neither, because these are the files most likely to be passed on.
+*/
+function standardTexts(copy) {
+	const everything = copy.scope === "everything";
+	const items = rows(copy, "items").filter((item) => item.status !== "withdrawn");
+	const subjects = group(rows(copy, "subjects"), "item_id");
+	const fields = new Map(rows(copy, "fields").filter((field) => field.shown).map((field) => [field.id, field]));
+	const values = group(rows(copy, "item_fields"), "item_id");
+	const files = group(allFiles(copy).filter((file) => file.role === "original"), "item_id");
+	const links = linksOf(copy);
+	const address = say$1(copy.site?.address);
+	const title = say$1(copy.collection.title);
+	/** Says who may see a thing that is not open to everyone, so that it is not passed on by mistake. */
+	const kept = (item) => {
+		if (!everything) return "";
+		if (item.status !== "published") return "Not published";
+		return item.record_access === "public" ? "" : `Seen by: ${say$1(ACCESS_LABEL[say$1(item.record_access)]).toLowerCase()}`;
+	};
+	const facts = (id) => (values.get(id) ?? []).flatMap((row) => {
+		const field = fields.get(row.field_id);
+		return field ? [{
+			label: say$1(field.label),
+			value: say$1(row.value),
+			standard: say$1(field.standard)
+		}] : [];
+	});
+	const out = [];
+	if (items.length) out.push({
+		path: "catalog/dublin-core.csv",
+		text: dublinCoreCsv(items.map((item) => {
+			const id = say$1(item.id);
+			const formats = [...new Set((files.get(id) ?? []).map((file) => say$1(file.mime)))];
+			return toDublinCore(item, {
+				url: `${address}/i/${item.accession}`,
+				collection: title,
+				type: dcmiType(say$1(item.kind), formats) ?? void 0,
+				kind: kindLabel(say$1(item.kind)),
+				subjects: (subjects.get(id) ?? []).map((row) => say$1(row.subject)),
+				formats,
+				facts: [...facts(id), ...kept(item) ? [{
+					label: "Access",
+					value: kept(item),
+					standard: "access_note"
+				}] : []],
+				links: (links.get(id) ?? []).map((link) => ({
+					dc: link.dc,
+					url: `${address}/i/${link.other.accession}`
+				}))
+			});
+		}))
+	});
+	const guide = rows(copy, "guides")[0];
+	if (guide) {
+		const plain = (item) => {
+			const own = Object.fromEntries(facts(say$1(item.id)).filter((fact) => fact.standard).map((fact) => [fact.standard, fact.value]));
+			return {
+				number: say$1(item.local_id) || say$1(item.accession),
+				title: say$1(item.title),
+				date: exactDate(say$1(item.date_text))?.replace("/", "-") ?? say$1(item.date_text),
+				creator: say$1(item.creator),
+				extent: own.extent,
+				dimensions: own.dimensions,
+				medium: own.medium,
+				language: say$1(item.language),
+				description: say$1(item.summary),
+				access: [own.access_note, kept(item)].filter(Boolean).join(". "),
+				use: [rightsLabel(say$1(item.rights)), say$1(item.rights_note)].filter(Boolean).join(". "),
+				url: `${address}/i/${item.accession}`
+			};
+		};
+		const series = new Map(rows(copy, "series_notes").map((note) => [say$1(note.slug), {
+			name: say$1(note.name),
+			description: say$1(note.description),
+			dates: say$1(note.dates),
+			extent: say$1(note.extent),
+			items: []
+		}]));
+		const loose = [];
+		for (const item of items) if (!item.series) loose.push(item);
+		else {
+			const slug = seriesSlug(say$1(item.series));
+			if (!series.has(slug)) series.set(slug, {
+				name: say$1(item.series),
+				description: "",
+				dates: "",
+				extent: "",
+				items: []
+			});
+			series.get(slug).items.push(item);
+		}
+		out.push({
+			path: "catalog/guide-ead.xml",
+			text: buildEad({
+				guide,
+				collection: {
+					title,
+					prefix: say$1(copy.collection.prefix),
+					summary: say$1(copy.collection.summary),
+					usual_language: say$1(copy.collection.usual_language)
+				},
+				archive: say$1(copy.site?.name),
+				url: `${address}/c/${copy.collection.slug}/guide`,
+				made: copy.exported_at.slice(0, 10),
+				series: [...series.values()].map((one) => ({
+					...one,
+					items: one.items.map(plain)
+				})),
+				items: loose.map(plain)
+			})
+		});
+	}
+	return out;
+}
 // src/lib/shared/copy/room.ts
 const say = (value) => value === null || value === void 0 ? "" : String(value);
 /** Pictures every browser shows. TIFF and HEIC are not among them. */
@@ -927,6 +1947,7 @@ function roomFrom(copy, files, base) {
 	const filesOf = group(files, "item_id");
 	const people = new Map(rows(copy, "people").map((person) => [person.id, person]));
 	const mentions = group(rows(copy, "mentions"), "item_id");
+	const links = linksOf(copy);
 	const entries = group(rows(copy, "exhibit_entries"), "block_id");
 	const roomItem = (item) => {
 		const id = say(item.id);
@@ -978,6 +1999,10 @@ function roomFrom(copy, files, base) {
 				Number(item.sealed_until) > Date.parse(copy.exported_at) ? `Files closed until ${new Date(Number(item.sealed_until)).toISOString().slice(0, 10)}.` : ""
 			].filter(Boolean).join(" ") : "",
 			facts: facts.filter(([, value]) => value !== ""),
+			links: (links.get(id) ?? []).map((link) => ({
+				label: link.label,
+				number: say(link.other.accession)
+			})),
 			files: [...originals.map((file) => {
 				const mime = say(file.mime);
 				const other = web.get(file.id);
@@ -1037,7 +2062,31 @@ function roomFrom(copy, files, base) {
 		caption
 	}] : [];
 	const collection = copy.collection;
+	const guide = rows(copy, "guides")[0];
+	const defaults = guideDefaults({
+		title: say(collection.title),
+		prefix: say(collection.prefix),
+		summary: say(collection.summary)
+	}, say(copy.site?.name));
+	const notes = new Map(rows(copy, "series_notes").map((note) => [say(note.slug), note]));
+	const inSeries = group(items.filter((item) => item.series).map((item) => ({
+		...item,
+		slug: seriesSlug(say(item.series))
+	})), "slug");
 	return {
+		guide: guide ? {
+			parts: GUIDE_PARTS.map((part) => [part.label, say(guide[part.key]) || (defaults[part.key] ?? "")]).filter(([, value]) => value),
+			series: [.../* @__PURE__ */ new Set([...notes.keys(), ...inSeries.keys()])].sort().map((slug) => {
+				const note = notes.get(slug);
+				const list = inSeries.get(slug) ?? [];
+				return {
+					name: say(note?.name) || say(list[0]?.series),
+					under: [say(note?.dates), say(note?.extent)].filter(Boolean).join(". "),
+					about: say(note?.description),
+					items: list.map((item) => say(item.accession))
+				};
+			})
+		} : null,
 		everything,
 		made: copy.exported_at,
 		archive: {
@@ -1212,7 +2261,11 @@ function planTexts(copy, files) {
 			path: `${top}reading room/archive.js`,
 			text: readerData(room)
 		},
-		...[...catalogTexts(copy, inside), ...exhibitTexts(copy, inside)].map((one) => ({
+		...[
+			...catalogTexts(copy, inside),
+			...standardTexts(copy),
+			...exhibitTexts(copy, inside)
+		].map((one) => ({
 			path: top + one.path,
 			text: one.text
 		})),
@@ -1248,6 +2301,10 @@ data/files     every photograph, recording and document, with the name it
                arrived with, in a folder for each item
 data/catalog   everything written about them, as spreadsheets
 data/text      transcripts and page text, as plain text
+
+For another archive: data/catalog/dublin-core.csv is the catalog in Dublin
+Core, and guide-ead.xml, when it is there, is the guide to the collection
+in EAD. ArchivesSpace, Omeka and most library systems read one or both.
 
 KEEP IT PRIVATE
 It includes things that were not open to everyone. Keep it where only the

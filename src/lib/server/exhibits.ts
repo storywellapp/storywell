@@ -81,7 +81,7 @@ export type CleanBlock = Omit<ExhibitBlockRow, 'id' | 'exhibit_id' | 'sort'> & {
 const clip = (value: unknown, max: number) => (typeof value === 'string' ? value : '').slice(0, max);
 
 /** Whether an item has a sound or video file among its originals. */
-const HAS_MEDIA = `EXISTS (SELECT 1 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
+export const HAS_MEDIA = `EXISTS (SELECT 1 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
 	AND file.role = 'original' AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%'))`;
 
 /**
@@ -563,8 +563,11 @@ export async function listExhibits(
 
 /* ----------------------------------------------------------------- the Desk */
 
+/** What decides who sees an exhibit, or a tour. */
+export type Audience = Pick<ExhibitRow, 'access' | 'circle_id' | 'collection_id'>;
+
 /** Someone with no more than what the exhibit itself needs: anyone, one circle's member, or a steward. */
-export function audienceOf(exhibit: Pick<ExhibitRow, 'access' | 'circle_id' | 'collection_id'>): Viewer {
+export function audienceOf(exhibit: Audience): Viewer {
 	return {
 		memberId: null,
 		name: null,
@@ -606,7 +609,7 @@ function standing(row: PickRow, seen: Loaded | undefined): Pick<PickItem, 'shows
 	return { shows: 'all', note: '' };
 }
 
-async function pickItems(db: D1Database, exhibit: ExhibitRow, rows: PickRow[]): Promise<PickItem[]> {
+async function pickItems(db: D1Database, exhibit: Audience, rows: PickRow[]): Promise<PickItem[]> {
 	const seen = await loadItems(db, audienceOf(exhibit), rows.map((row) => row.id), new Set());
 	return rows.map((row) => ({
 		accession: row.accession,
@@ -630,10 +633,20 @@ export async function chosenItems(db: D1Database, exhibit: ExhibitRow): Promise<
 	return pickItems(db, exhibit, rows);
 }
 
+/** Chosen items by id, each with what visitors to this exhibit or tour would see of it. */
+export async function itemsToPick(db: D1Database, audience: Audience, itemIds: string[]): Promise<Map<string, PickItem>> {
+	const rows = await all<PickRow>(db, `SELECT ${PICK_COLUMNS} FROM item WHERE item.collection_id = ? AND item.id IN (SELECT value FROM json_each(?))`, [
+		audience.collection_id,
+		JSON.stringify([...new Set(itemIds)])
+	]);
+	const items = await pickItems(db, audience, rows);
+	return new Map(rows.map((row, i) => [row.id, items[i]]));
+}
+
 export const PICK_PAGE = 48;
 
 /** One page of the picker. Every word typed has to be somewhere in the record. */
-export async function searchToPick(db: D1Database, exhibit: ExhibitRow, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
+export async function searchToPick(db: D1Database, exhibit: Audience, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
 	const words = options.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 	const record = "lower(item.accession || ' ' || item.local_id || ' ' || item.title || ' ' || item.creator || ' ' || item.date_text || ' ' || item.place || ' ' || item.series || ' ' || item.summary)";
 	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${PICTURE} IS NOT NULL` }[options.only];

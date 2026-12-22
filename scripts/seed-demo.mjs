@@ -355,15 +355,36 @@ const places = {
 	grave: place('grave', 'Ruth Odom’s grave', 'Ruth Odom died in 1951 and is buried in the Riverside Cemetery. Her family asks that the grave not be marked on any map.', 0.0049, 0.0033, 'hidden')
 };
 const tourId = 'demotour000000000001';
-sql.push(`INSERT INTO tour (id, collection_id, slug, title, summary, length_note, care_note, access, status, created_at, updated_at) VALUES (${q(tourId)}, ${q(collection)}, 'canal-row-walk', 'The Canal Row walk', ${q('From the mill gate to Bethel Church, along the streets where mill families lived and organized.')}, 'About 40 minutes, under a mile', ${q('The river path is unpaved and can be muddy. The last stop is a cemetery: please keep to the path and keep voices low.')}, 'public', 'published', ${now}, ${now});`);
+sql.push(`INSERT INTO tour (id, collection_id, slug, title, summary, length_note, care_note, credits, access, status, created_at, updated_at) VALUES (${q(tourId)}, ${q(collection)}, 'canal-row-walk', 'The Canal Row walk', ${q('From the mill gate to Bethel Church, along the streets where mill families lived and organized.')}, 'About 40 minutes, under a mile', ${q('The river path is unpaved and can be muddy. The last stop is a cemetery: please keep to the path and keep voices low.')}, ${q('Made by the Harbor Street Families Association for this sample archive. Lena Sayles speaks from an interview with Sam Ortiz, recorded in 2026.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.')}, 'public', 'published', ${now}, ${now});`);
+// The voice at each stop is part of one interview, in seconds. No part runs into the stretch Lena Sayles kept private.
 [
-	[places.mill, 'The mill gate', 'This is where the walk begins. After the flood of 1903, work stopped for nineteen days and no wages were paid. Several families on Canal Row lost their homes.', items.flood, null],
-	[places.row, 'Canal Row', 'Ninety cents a week, taken from wages. Look for the stone steps of number one, by the river path. They are all that is left of the row.', items.map, null],
-	[places.kitchen, 'The second kitchen', 'The church kitchen was too small, so the cooking moved here. Listen to Lena Sayles describe it.', items.interview, 27],
-	[places.church, 'Bethel Church', 'Strikers met here at seven in the morning. The minutes of the relief committee record forty-one families fed in a single week.', items.minutes, null],
-	[places.grave, 'Riverside Cemetery', 'Ruth Odom is buried here. Her family asks that her grave not be pointed out, so this stop has no map. Take a quiet moment at the gate.', null, null]
-].forEach(([placeId, title, body, target, at], index) => {
-	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body, item_id, at) VALUES (${q(id('stop'))}, ${q(tourId)}, ${index}, ${q(placeId)}, ${q(title)}, ${q(body)}, ${q(target?.id ?? null)}, ${at ?? 'NULL'});`);
+	[places.mill, 'The mill gate', 'This is where the walk begins. After the flood of 1903, work stopped for nineteen days and no wages were paid. Several families on Canal Row lost their homes.', items.flood, {
+		landmark: 'The walls of the picker house, which still stand.',
+		onward: 'Follow the river path northeast for about a thousand feet. It is unpaved, and it can be muddy.',
+		sources: 'HS-0002\nHS-0001',
+		voice: [54, 61]
+	}],
+	[places.row, 'Canal Row', 'Ninety cents a week, taken from wages. The stone steps of number one are all that is left of the row.', items.map, {
+		landmark: 'The stone steps of number one, by the river path.',
+		onward: 'Stay on the path. Number nine was farther along the row.',
+		sources: 'HS-0005\nHS-0011, for the end of the houses',
+		voice: [44, 54]
+	}],
+	[places.kitchen, 'The second kitchen', 'The church kitchen was too small, so the cooking moved here. Listen to Lena Sayles describe it.', items.interview, {
+		landmark: 'There is nothing left to see. The house is gone, and the map shows only the area.',
+		onward: 'Go on northeast to Bethel Church. It is about a thousand feet from the stone steps.',
+		sources: 'HS-0011\nHS-0007, where Dorothea Odom tells about the ledger',
+		voice: [24, 36],
+		at: 27
+	}],
+	[places.church, 'Bethel Church', 'Strikers met here at seven in the morning. The minutes of the relief committee record forty-one families fed in a single week.', items.minutes, {
+		onward: 'The last stop is not marked on the map. If you would rather not go on, the walk can end here.',
+		sources: 'HS-0004\nHS-0003',
+		voice: [13, 24]
+	}],
+	[places.grave, 'Riverside Cemetery', 'Ruth Odom is buried here. Her family asks that her grave not be pointed out, so this stop has no map. Take a quiet moment at the gate.', null, { landmark: 'The cemetery gate.' }]
+].forEach(([placeId, title, body, target, { landmark = '', onward = '', sources = '', voice = null, at = null }], index) => {
+	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body, item_id, at, landmark, onward, sources, voice_item_id, voice_start_s, voice_end_s) VALUES (${[id('stop'), tourId, index, placeId, title, body, target?.id ?? null, at, landmark, onward, sources, voice && items.interview.id, voice?.[0] ?? null, voice?.[1] ?? null].map(q).join(', ')});`);
 });
 
 const storyId = 'demostory00000000001';

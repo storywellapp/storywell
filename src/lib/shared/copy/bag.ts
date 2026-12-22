@@ -2,6 +2,7 @@ import { exhibitTexts } from './exhibits.ts';
 import { withPaths } from './names.ts';
 import { readerData, readerPage } from './reader.ts';
 import { roomFrom } from './room.ts';
+import { standardTexts } from './standards.ts';
 import { allFiles, rows, type Copy, type Row } from './tables.ts';
 import { catalogTexts, type Placed, type Text } from './texts.ts';
 
@@ -39,7 +40,7 @@ export function planTexts(copy: Copy, files: Placed[]): Text[] {
 	return [
 		{ path: copy.scope === 'public' ? 'index.html' : 'START-HERE.html', text: readerPage(title, `${top}reading%20room/archive.js`) },
 		{ path: `${top}reading room/archive.js`, text: readerData(room) },
-		...[...catalogTexts(copy, inside), ...exhibitTexts(copy, inside)].map((one) => ({ path: top + one.path, text: one.text })),
+		...[...catalogTexts(copy, inside), ...standardTexts(copy), ...exhibitTexts(copy, inside)].map((one) => ({ path: top + one.path, text: one.text })),
 		{ path: 'READ-ME.txt', text: readMe(copy) }
 	];
 }
@@ -77,6 +78,10 @@ data/files     every photograph, recording and document, with the name it
                arrived with, in a folder for each item
 data/catalog   everything written about them, as spreadsheets
 data/text      transcripts and page text, as plain text
+
+For another archive: data/catalog/dublin-core.csv is the catalog in Dublin
+Core, and guide-ead.xml, when it is there, is the guide to the collection
+in EAD. ArchivesSpace, Omeka and most library systems read one or both.
 
 KEEP IT PRIVATE
 It includes things that were not open to everyone. Keep it where only the

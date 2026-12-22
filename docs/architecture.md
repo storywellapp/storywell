@@ -40,6 +40,10 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/iiif.ts`, `oai.ts` | Answers for museum viewers and library harvesters |
 | `src/lib/server/owner.ts` | Handing the archive to a new owner |
 | `src/lib/server/stories.ts`, `places.ts` | What each reader may see of a story, a place, a tour or a marker |
+| `src/lib/server/tours.ts`, `tour-desk.ts` | A tour with its voices, pictures and sources, as one reader may see it, and what a steward may save |
+| `src/lib/server/streets.ts` | The one place that asks OpenStreetMap for anything, and only when a steward presses the button |
+| `src/lib/tour/` | The walk: one player for every stop, loading ahead, then and now, looking around |
+| `static/vendor/pannellum/` | Pannellum, unchanged, with its licence. Fetched only when a visitor looks around in a picture |
 | `src/lib/shared/` | Code used on both sides: dates, names, vocabularies, transcripts, geography, Markdown |
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
 | `src/lib/client/` | Browser-only work: passkeys, reading and uploading files, web copies, reading printed words |
@@ -104,7 +108,7 @@ The browser reads the spreadsheet and sends rows in batches. Each import is an `
 
 ## Places and maps
 
-`place` keeps exact coordinates and a precision: exact, approximate or hidden. `shownPoint` turns them into what a visitor may know. Maps are SVG, drawn in the page from those points with no tiles, and approximate areas are shaded only where they fit the map's scale. Tours are ordered `tour_stop` rows, and a stop at a place the reader may not see drops out. Markers are short codes that redirect to their target through the same access rules, and nothing about a scan is stored.
+`place` keeps exact coordinates and a precision: exact, approximate or hidden. `shownPoint` turns them into what a visitor may know. Maps are SVG, drawn in the page from those points with no tiles, and approximate areas are shaded only where they fit the map's scale. Tours are ordered `tour_stop` rows, and a stop at a place the reader may not see drops out. A stop's voice and pictures go through `exhibitItems`, the same checks as an exhibit's. The walk (`/c/[slug]/tours/[tour]/walk`) holds the whole tour in one page and works out arrival in the browser (`shared/walk.ts`): no request carries a location. `street_map` holds streets as compact lines (`shared/streets.ts`) with the public points they were drawn around, and they are shown only while all of those points are still public. `OVERPASS_URL` points an installation at another Overpass server. Markers are short codes that redirect to their target through the same access rules, and nothing about a scan is stored.
 
 ## Standards
 

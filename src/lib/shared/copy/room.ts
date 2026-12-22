@@ -1,5 +1,8 @@
 import { kindLabel, rightsLabel, rightsUri, ACCESS_LABEL, CERTAINTY, SUPPORT_LABEL } from '../vocab.ts';
+import { GUIDE_PARTS, guideDefaults } from '../finding-aid.js';
+import { seriesSlug } from '../series.ts';
 import { ROLE_LABEL } from './names.ts';
+import { linksOf } from './standards.ts';
 import { rows, type Copy, type Row } from './tables.ts';
 import { clock, group, statusLabel, uncheckedLine, uncheckedPage, type Placed } from './texts.ts';
 
@@ -13,6 +16,8 @@ export interface Room {
 	made: string;
 	archive: { name: string; address: string; accent: string };
 	collection: { title: string; summary: string; about: [string, string][] };
+	/** The guide to the collection, part by part, then its series. */
+	guide: { parts: [string, string][]; series: { name: string; under: string; about: string; items: string[] }[] } | null;
 	team: string[];
 	accounts: [string, string][];
 	items: RoomItem[];
@@ -47,6 +52,7 @@ export interface RoomItem {
 	/** Who could see it when the copy was made. Empty when anyone could. */
 	closed: string;
 	facts: [string, string][];
+	links: { label: string; number: string }[];
 	files: RoomFile[];
 	thumb: string | null;
 	lines: { at: number; time: string; who: string; text: string; hidden: boolean }[];
@@ -103,6 +109,7 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 	const filesOf = group(files, 'item_id') as Map<string, Placed[]>;
 	const people = new Map(rows(copy, 'people').map((person) => [person.id, person]));
 	const mentions = group(rows(copy, 'mentions'), 'item_id');
+	const links = linksOf(copy);
 	const entries = group(rows(copy, 'exhibit_entries'), 'block_id');
 
 	const roomItem = (item: Row): RoomItem => {
@@ -155,6 +162,7 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 						.join(' ')
 				: '',
 			facts: facts.filter(([, value]) => value !== ''),
+			links: (links.get(id) ?? []).map((link) => ({ label: link.label, number: say(link.other.accession) })),
 			files: [
 				...originals.map((file): RoomFile => {
 					const mime = say(file.mime);
@@ -191,7 +199,21 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 	const listed = (id: unknown, caption: string) => (number(id) ? [{ number: number(id), caption }] : []);
 
 	const collection = copy.collection;
+	const guide = rows(copy, 'guides')[0];
+	const defaults = guideDefaults({ title: say(collection.title), prefix: say(collection.prefix), summary: say(collection.summary) }, say(copy.site?.name));
+	const notes = new Map(rows(copy, 'series_notes').map((note) => [say(note.slug), note]));
+	const inSeries = group(items.filter((item) => item.series).map((item) => ({ ...item, slug: seriesSlug(say(item.series)) })), 'slug');
 	return {
+		guide: guide
+			? {
+					parts: GUIDE_PARTS.map((part): [string, string] => [part.label, say(guide[part.key]) || (defaults[part.key] ?? '')]).filter(([, value]) => value),
+					series: [...new Set([...notes.keys(), ...inSeries.keys()])].sort().map((slug) => {
+						const note = notes.get(slug);
+						const list = inSeries.get(slug) ?? [];
+						return { name: say(note?.name) || say(list[0]?.series), under: [say(note?.dates), say(note?.extent)].filter(Boolean).join('. '), about: say(note?.description), items: list.map((item) => say(item.accession)) };
+					})
+				}
+			: null,
 		everything,
 		made: copy.exported_at,
 		archive: { name: say(copy.site?.name), address: say(copy.site?.address), accent: /^#[0-9a-f]{6}$/i.test(say(copy.site?.accent)) ? copy.site.accent : '#a63d2f' },

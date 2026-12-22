@@ -54,6 +54,23 @@ async function copyOf(from, person, collection, scope = 'everything') {
 	return { made, shelf: await findCopy(files) };
 }
 
+// One of each newer thing, tied both to what is open and to what is not.
+const [HIDDEN, CLOSED_FILE, OPEN] = ['demoitem000000000090', 'demoitem000000000092', 'demoitem000000000001'];
+const [place] = sql(`SELECT id FROM place WHERE collection_id = '${HARBOR}' AND status = 'published' AND access = 'public' LIMIT 1`);
+const [picture] = sql(`SELECT file.id FROM file WHERE item_id = '${OPEN}' AND role = 'original' LIMIT 1`);
+sql(`INSERT INTO item_link (id, item_id, other_id, kind, created_at) VALUES ('copylink1', '${OPEN}', '${HIDDEN}', 'with', 1), ('copylink2', '${OPEN}', 'demoitem000000000002', 'part', 1);
+	INSERT INTO finding_aid (id, collection_id, scope, creator, status, created_at, updated_at) VALUES ('copyguide1', '${HARBOR}', 'Wage books & letters', 'The families', 'published', 1, 1) ON CONFLICT DO NOTHING;
+	INSERT INTO series_note (collection_id, slug, name, description, updated_at) VALUES ('${HARBOR}', 'copy-hidden', 'SENTINEL series', 'SENTINEL words', 1);
+	INSERT INTO tour (id, collection_id, slug, title, status, access, travel, credits, created_at, updated_at) VALUES ('copytour1', '${HARBOR}', 'copy-tour', 'Copy tour', 'published', 'public', 'drive', 'Thanks', 1, 1);
+	INSERT INTO tour_stop (id, tour_id, sort, place_id, landmark, onward, sources, voice_item_id, voice_start_s) VALUES ('copystop1', 'copytour1', 0, '${place.id}', 'The gate', 'Turn left', 'HS-0090' || char(10) || 'HS-0001', '${CLOSED_FILE}', 4);
+	INSERT INTO tour_picture (stop_id, sort, role, item_id, caption, zoom) VALUES ('copystop1', 0, 'then', '${OPEN}', 'The gate in 1893', 1.25), ('copystop1', 1, 'picture', '${HIDDEN}', 'SENTINEL caption', 1);
+	INSERT INTO file_view (file_id, kind, degrees_h, degrees_v) VALUES ('${picture.id}', 'around', 240, 58);
+	INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_at) VALUES ('copystreet1', '${HARBOR}', 'copytour1', '[{"id":"nowhere","lat":1,"lng":2}]', '{"names":["SENTINEL street"]}', 1)`);
+after(() =>
+	sql(`DELETE FROM item_link WHERE id LIKE 'copylink%'; DELETE FROM finding_aid WHERE id = 'copyguide1'; DELETE FROM series_note WHERE slug = 'copy-hidden';
+		DELETE FROM tour WHERE id = 'copytour1'; DELETE FROM file_view WHERE file_id = '${picture.id}'; DELETE FROM street_map WHERE id = 'copystreet1'`)
+);
+
 let whole;
 
 test('copies: a copy made in the browser is complete, and checking it finds every kind of damage', async () => {
@@ -92,6 +109,24 @@ test('copies: the copy for visitors holds nothing a visitor could not see', asyn
 	for (const item of copy.items) assert.equal((await visitor.text(`/i/${item.accession}`)).status, 200, item.accession);
 	const open = new Set(sql(`SELECT accession FROM item WHERE status = 'published' AND record_access = 'public' AND collection_id = '${HARBOR}'`).map((row) => row.accession));
 	assert.deepEqual(new Set(copy.items.map((item) => item.accession)), open);
+
+	assert.deepEqual(copy.links.map((link) => link.id).filter((id) => id.startsWith('copylink')), ['copylink2']);
+	const [stop] = copy.tour_stops.filter((one) => one.tour_id === 'copytour1');
+	assert.deepEqual([stop.landmark, stop.voice_item_id, stop.voice_start_s, stop.sources], ['The gate', null, null, 'HS-0001']);
+	assert.deepEqual(copy.tour_pictures.filter((one) => one.stop_id === 'copystop1').map((one) => one.caption), ['The gate in 1893']);
+	assert.equal(copy.guides[0].scope, 'Wage books & letters');
+});
+
+test('copies: other archives can read one, in Dublin Core and EAD', async () => {
+	const read = async (name) => (await whole.get(`data/catalog/${name}`).open()).text();
+	const dublin = await read('dublin-core.csv');
+	assert.match(dublin, /^dcterms:identifier,dcterms:title/);
+	assert.match(dublin, /Seen by: /, 'what is not open says so');
+	const guide = await read('guide-ead.xml');
+	assert.match(guide, /<scopecontent><head>What is in it<\/head><p>Wage books &amp; letters<\/p>/);
+	assert.match(guide, /<unittitle>Wage book, spinning room, 1893<\/unittitle>/);
+	const room = await (await whole.get('data/reading room/archive.js').open()).text();
+	assert.match(room, /"guide":\{"parts"/);
 });
 
 test('copies: only a steward who has just confirmed can make one', async () => {

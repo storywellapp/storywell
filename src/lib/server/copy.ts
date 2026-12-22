@@ -3,6 +3,7 @@ import { checkedCue, shownCue } from './cues.ts';
 import { all, one } from './db.ts';
 import { quotesIn as exhibitQuotes, type ExhibitBlockRow } from './exhibits.ts';
 import { featureOn } from './features.ts';
+import { guideContents, loadGuide } from './finding-aids.ts';
 import { shownPoint } from '../shared/geo.ts';
 import { openFileClause, publicFiles } from './public-files.ts';
 import { keptQuotes } from './quotes.ts';
@@ -10,7 +11,10 @@ import { SCHEMA_VERSION } from './schema-version.ts';
 import { personClause } from './search.ts';
 import { loadSite } from './site.ts';
 import { quotesIn as storyQuotes, type BlockRow } from './stories.ts';
+import { streetsFor } from './streets.ts';
 import { readAccounts, accountLines } from './accounts.ts';
+import { GUIDE_PARTS } from '../shared/finding-aid.js';
+import { numbersIn, sourceLines } from '../shared/walk.ts';
 import { COPY_TABLES, type Copy, type Row } from '../shared/copy/tables.ts';
 
 /** 3: files keep their names, every table is here, and it can be put back. */
@@ -105,7 +109,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 	const [items, subjects, fields, itemFields, voices, people, names, findings, exhibits, stories, tours, places] = await Promise.all([
 		all<Row>(db, `SELECT ${ITEM_COLUMNS} FROM item WHERE ${visible} ORDER BY item.accession`, from),
 		all<Row>(db, `SELECT item_subject.* FROM item_subject JOIN item ON item.id = item_subject.item_id WHERE ${visible}`, from),
-		all<Row>(db, 'SELECT id, key, label, shown, sort FROM field WHERE collection_id = ? AND shown = 1 ORDER BY sort', [collectionId]),
+		all<Row>(db, 'SELECT id, key, standard, label, shown, sort FROM field WHERE collection_id = ? AND shown = 1 ORDER BY sort', [collectionId]),
 		all<Row>(
 			db,
 			`SELECT item_field.* FROM item_field JOIN field ON field.id = item_field.field_id JOIN item ON item.id = item_field.item_id
@@ -118,7 +122,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 			 WHERE ${visible} AND voice.status = 'published' AND voice.access = 'public'`,
 			from
 		),
-		all<Row>(db, `SELECT person.id, person.name, person.born, person.died, person.summary FROM person WHERE person.collection_id = ? AND ${person.sql}`, [collectionId, ...person.params]),
+		all<Row>(db, `SELECT person.id, person.name, person.born, person.died, person.summary, person.uri FROM person WHERE person.collection_id = ? AND ${person.sql}`, [collectionId, ...person.params]),
 		all<Row>(
 			db,
 			`SELECT person_name.id, person_name.person_id, person_name.name FROM person_name JOIN person ON person.id = person_name.person_id WHERE person.collection_id = ? AND ${person.sql}`,
@@ -127,7 +131,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		all<Row>(db, `SELECT id, statement, certainty, note FROM finding WHERE collection_id = ? AND status = 'published' AND ${featureOn('finding', 'findings')}`, [collectionId]),
 		list('exhibit', 'exhibits', 'exhibit.id, exhibit.slug, exhibit.title, exhibit.subtitle, exhibit.summary, exhibit.credits, exhibit.look, exhibit.cover_item_id, exhibit.access, exhibit.status, exhibit.published_at'),
 		list('story', 'stories', 'story.id, story.slug, story.title, story.summary, story.cover_item_id'),
-		list('tour', 'places', 'tour.id, tour.slug, tour.title, tour.summary, tour.length_note, tour.care_note'),
+		list('tour', 'places', 'tour.id, tour.slug, tour.title, tour.summary, tour.length_note, tour.care_note, tour.travel, tour.credits'),
 		list('place', 'places', 'place.id, place.name, place.summary, place.lat, place.lng, place.precision')
 	]);
 	const shownItems = new Set(items.map((item) => item.id));
@@ -136,7 +140,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 	const among = (table: string, column: string, rows: Row[]) =>
 		all<Row>(db, `SELECT * FROM ${table} WHERE ${column} IN (SELECT value FROM json_each(?)) ORDER BY rowid`, [ids(rows)]);
 
-	const [files, passages, cues, interviews, mentions, evidence, blocks, storyBlocks, stops, itemPlaces] = await Promise.all([
+	const [files, passages, cues, interviews, mentions, evidence, blocks, storyBlocks, stops, itemPlaces, links, guide, notes] = await Promise.all([
 		publicFiles(db, items.map((item) => String(item.id))),
 		// The words on a page are the page, so they follow the file. Words only software has read wait for a person here.
 		all<Row>(
@@ -169,8 +173,13 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		among('exhibit_block', 'exhibit_id', exhibits),
 		among('story_block', 'story_id', stories),
 		among('tour_stop', 'tour_id', tours),
-		all<Row>(db, 'SELECT item_place.* FROM item_place JOIN place ON place.id = item_place.place_id WHERE place.collection_id = ?', [collectionId])
+		all<Row>(db, 'SELECT item_place.* FROM item_place JOIN place ON place.id = item_place.place_id WHERE place.collection_id = ?', [collectionId]),
+		all<Row>(db, 'SELECT item_link.id, item_link.item_id, item_link.other_id, item_link.kind FROM item_link JOIN item ON item.id = item_link.item_id WHERE item.collection_id = ?', [collectionId]),
+		loadGuide(db, collectionId),
+		guideContents(db, ANONYMOUS, collectionId)
 	]);
+	const pictures = await among('tour_picture', 'stop_id', stops);
+	const streets = await Promise.all(tours.map(async (tour) => ({ tour_id: tour.id as string, map: await streetsFor(db, collectionId, String(tour.id)) })));
 	const entries = await among('exhibit_entry', 'block_id', blocks);
 
 	const entriesOf = new Map(blocks.map((block) => [String(block.id), [] as { item_id: string | null }[]]));
@@ -209,6 +218,15 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 			if (file.web && file.web.sha256 !== file.sha256) webCopies.push({ file_id: file.id, sha256: file.web.sha256, mime: file.web.mime, size: file.web.size, width: file.web.width, height: file.web.height });
 		});
 	}
+	const shownStops = stops.filter((stop) => shownPlaces.has(stop.place_id));
+	const shownStopIds = new Set(shownStops.map((stop) => stop.id));
+	const shownFileIds = new Set(fileRows.map((file) => file.id));
+	// Item numbers typed into a stop's sources. The page leaves out a line that names a closed item, and so does this.
+	const numbers = numbersIn(shownStops.map((stop) => stop.sources).join('\n'));
+	const openNumbers = new Set(items.map((item) => item.accession));
+	const closedNumbers = new Set(numbers.filter((number) => !openNumbers.has(number)));
+	const guideWords = guide?.status === 'published' ? guide : null;
+
 	return {
 		...header,
 		scope: 'public',
@@ -240,6 +258,17 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		stories: stories.map((row) => (row.cover_item_id && !shownItems.has(row.cover_item_id) ? { ...row, cover_item_id: null } : row)),
 		story_blocks: storyBlocks.filter((block) => seen(block) && (block.kind !== 'quote' || quotable(block, block.item_id))),
 		tours,
-		tour_stops: stops.filter((stop) => shownPlaces.has(stop.place_id)).map((stop) => (stop.item_id && !shownItems.has(stop.item_id) ? { ...stop, item_id: null, at: null } : stop))
+		tour_stops: shownStops.map((stop) => ({
+			...stop,
+			...(stop.item_id && !shownItems.has(stop.item_id) ? { item_id: null, at: null } : {}),
+			...(stop.voice_item_id && !opened.has(String(stop.voice_item_id)) ? { voice_item_id: null, voice_start_s: null, voice_end_s: null } : {}),
+			sources: sourceLines(String(stop.sources), new Map(), closedNumbers).join('\n')
+		})),
+		tour_pictures: pictures.filter((row) => shownStopIds.has(row.stop_id) && opened.has(String(row.item_id))),
+		file_views: (await among('file_view', 'file_id', fileRows)).filter((row) => shownFileIds.has(row.file_id)),
+		street_maps: streets.flatMap(({ tour_id, map }) => (map ? [{ tour_id, body: JSON.stringify(map) }] : [])),
+		links: links.filter((row) => shownItems.has(row.item_id) && shownItems.has(row.other_id)),
+		guides: guideWords ? [Object.fromEntries([...GUIDE_PARTS.map((part) => part.key), 'creator_kind'].map((key) => [key, guideWords[key] ?? '']))] : [],
+		series_notes: guideWords ? notes.series.filter((one) => one.description || one.dates || one.extent || one.always_named).map(({ items: _items, ...one }) => ({ ...one })) : []
 	};
 }

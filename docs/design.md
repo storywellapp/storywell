@@ -12,7 +12,9 @@ Storywell should feel like a good reading room: quiet, well lit, and serious abo
 
 **The transcript.** An interview plays like a radio programme with its script: one round control, a quiet line for the recording with private stretches hatched, and the transcript beside it in the reading face. The line being spoken carries a thin accent rule, and the page follows the voice unless the reader is scrolling.
 
-**The drawn map.** Places sit on a faint grid, with a scale and a north arrow, the way a surveyor's sketch does. There is no street map underneath, by choice. Approximate places are a dashed, hatched area. Tours number their stops and join them with a dotted walking line.
+**The drawn map.** Places sit on a faint grid, with a scale and a north arrow, the way a surveyor's sketch does. When a steward asks for streets, they are drawn underneath in the same hand: pale lines as wide as the street, a name once where there is room, and never a tile from a map company. Approximate places are a dashed, hatched area. Tours number their stops and join them with a dotted walking line.
+
+**The walk.** One thing at a time: on the way, where to go and one large button; at the stop, one large round Play button, and the words set in the reading face as they are said. Walking it and taking it from home are offered side by side, at the same size.
 
 **The story.** A single reading column in the serif, with items set as figures with mono labels, quotes hung on an accent rule, and places as small cards.
 
