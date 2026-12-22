@@ -39,7 +39,7 @@
 			<tbody>
 				{#each data.items as item (item.id)}
 					<tr>
-						<td class="number">{item.accession}</td>
+						<td class="number">{item.accession}{#if item.local_id}<br />{item.local_id}{/if}</td>
 						<td><a class="title" href="/desk/items/{item.id}">{item.title}</a></td>
 						<td class="muted">{item.date_text}</td>
 						<td><span class="tag" class:on={item.status === 'review'}>{statusLabel[item.status]}</span></td>

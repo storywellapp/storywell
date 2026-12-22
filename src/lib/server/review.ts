@@ -3,11 +3,13 @@ import { record } from './audit.ts';
 import type { Viewer } from './access.ts';
 
 /**
- * Stories, places and tours go live the way items do: one steward sends, a
+ * Exhibits, stories, places and tours go live the way items do: one steward sends, a
  * second approves, and changing something published sends it back.
  */
-const TABLES = ['story', 'place', 'tour'] as const;
+const TABLES = ['exhibit', 'story', 'place', 'tour'] as const;
 export type Reviewed = (typeof TABLES)[number];
+/** These also keep the day they were published. */
+const dated = (table: Reviewed) => table === 'story' || table === 'exhibit';
 
 export interface ReviewedRow {
 	id: string;
@@ -31,8 +33,8 @@ export async function submitFor(db: D1Database, viewer: Viewer, table: Reviewed,
 	const now = Date.now();
 	await run(
 		db,
-		`UPDATE ${table} SET status = ?, submitted_by = ?, updated_at = ?${table === 'story' ? ', published_at = CASE WHEN ? = \'published\' THEN ? ELSE published_at END' : ''} WHERE id = ?`,
-		table === 'story' ? [status, viewer.memberId, now, status, now, row.id] : [status, viewer.memberId, now, row.id]
+		`UPDATE ${table} SET status = ?, submitted_by = ?, updated_at = ?${dated(table) ? ', published_at = CASE WHEN ? = \'published\' THEN ? ELSE published_at END' : ''} WHERE id = ?`,
+		dated(table) ? [status, viewer.memberId, now, status, now, row.id] : [status, viewer.memberId, now, row.id]
 	);
 	await record(db, {
 		actor: viewer,
@@ -56,8 +58,8 @@ export async function approveFor(
 	const now = Date.now();
 	await run(
 		db,
-		`UPDATE ${table} SET status = 'published', updated_at = ?${table === 'story' ? ', published_at = ?' : ''} WHERE id = ?`,
-		table === 'story' ? [now, now, row.id] : [now, row.id]
+		`UPDATE ${table} SET status = 'published', updated_at = ?${dated(table) ? ', published_at = ?' : ''} WHERE id = ?`,
+		dated(table) ? [now, now, row.id] : [now, row.id]
 	);
 	await record(db, { actor: viewer, action: `${table}.published`, targetType: table, targetId: row.id, collectionId: row.collection_id });
 	return { ok: true };

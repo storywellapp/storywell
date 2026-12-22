@@ -73,14 +73,15 @@ const links = {};
 
 test('setup: two people claiming an archive at once make one owner', async () => {
 	const rival = new Person('Rita Rival');
-	const results = await Promise.all([helper, rival].map((person, n) => person.setup(`Archive ${n}`, `Papers ${n}`, { forOthers: true })));
+	const results = await Promise.all([helper, rival].map((person, n) => person.setup(`Archive ${n}`, `Papers ${n}`, { forOthers: true, kind: 'artist' })));
 	assert.deepEqual(results.map((result) => result.status).sort(), [200, 409], JSON.stringify(results));
 	if (results[1].status === 200) helper = rival;
 	const { data } = results.find((result) => result.status === 200);
 	assert.match(data.recoveryCode, /^[A-Z0-9]{5}-/);
 	links.first = data.invitation;
 	assert.deepEqual(await owners(), [helper.name]);
-	assert.equal((await sql('SELECT COUNT(*) AS n FROM collection'))[0].n, 1);
+	const made = await sql('SELECT second_review FROM collection');
+	assert.deepEqual(made, [{ second_review: 1 }], 'publishing alone is left for the first steward to decide');
 });
 
 test('setup: someone setting it up for others owns it and sees nothing inside', async () => {

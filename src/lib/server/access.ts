@@ -179,6 +179,18 @@ export async function loadItemCircles(db: D1Database, itemId: string): Promise<I
 	};
 }
 
+/** The same for many items at once. Every id asked for has an answer. */
+export async function loadCirclesFor(db: D1Database, itemIds: string[]): Promise<Map<string, ItemCircles>> {
+	const out = new Map<string, ItemCircles>(itemIds.map((id) => [id, { record: [], file: [] }]));
+	if (!out.size) return out;
+	const { results } = await db
+		.prepare('SELECT item_id, circle_id, scope FROM item_circle WHERE item_id IN (SELECT value FROM json_each(?))')
+		.bind(JSON.stringify([...out.keys()]))
+		.all<{ item_id: string; circle_id: string; scope: 'record' | 'file' }>();
+	for (const row of results) out.get(row.item_id)?.[row.scope].push(row.circle_id);
+	return out;
+}
+
 /** Files may not reach further than the record that describes them. */
 export function clampFileAccess(record: Access, file: FileAccess): FileAccess {
 	const order: FileAccess[] = ['public', 'circle', 'stewards', 'none'];
