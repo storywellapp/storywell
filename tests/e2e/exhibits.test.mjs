@@ -152,6 +152,7 @@ test('making: the picker finds items and says what visitors would not see', asyn
 	const look = async (query) => JSON.parse((await amara.text(`${HERE()}/pick?${query}`)).body).items;
 	assert.deepEqual((await look('q=wage+book')).map((item) => item.accession), ['HS-0001']);
 	assert.deepEqual((await look('only=recordings')).map((item) => item.accession), ['HS-0011']);
+	assert.ok((await look('only=pictures')).some((item) => item.accession === 'HS-0003'), 'a scanned PDF counts as something to look at');
 	const [draft] = await look('q=HS-0093');
 	assert.equal(draft.shows, 'nothing');
 	assert.match(draft.note, /not public yet/);
