@@ -178,9 +178,7 @@ export const actions: Actions = {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward && item.status !== 'draft') return fail(403, { problem: 'A steward has this now.' });
 		const form = await event.request.formData();
-		const { changed, opened, copyRemoved } = await setPrivateCues(event.locals.db, item.id, new Set(form.getAll('private').map(String)));
-		// Opening a line is showing more, so it waits for review. Closing one never waits.
-		const movedToReview = changed > 0 && (opened || item.status === 'review') ? await reopen(event.locals.db, item, viewer.memberId) : false;
+		const { changed, movedToReview, copyRemoved } = await setPrivateCues(event.locals.db, item, new Set(form.getAll('private').map(String)), viewer.memberId);
 		await record(event.locals.db, {
 			actor: viewer,
 			action: 'interview.private_lines_changed',
