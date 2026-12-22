@@ -3,6 +3,7 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { normalizeName, phonetic } from '#lib/shared/names.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 interface PersonRow {
@@ -22,6 +23,7 @@ interface PersonRow {
 async function loadPerson(event: RequestEvent) {
 	const person = await one<PersonRow>(event.locals.db, 'SELECT * FROM person WHERE id = ?', [event.params.id!]);
 	if (!person) error(404, 'We could not find that.');
+	await requireFeature(event.locals.db, person.collection_id, 'names');
 	return { person, viewer: requireSteward(event, person.collection_id) };
 }
 

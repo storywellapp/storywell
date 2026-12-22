@@ -5,13 +5,15 @@ import { all, newId, one, run } from '#lib/server/db.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
 import { storySlug } from '#lib/server/stories.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) redirect(303, '/desk');
+	await requireFeature(locals.db, active.id, 'places');
 	const db = locals.db;
-	const [places, tours, markers, stories, items] = await Promise.all([
+	const [places, tours, markers, stories, items, exhibits] = await Promise.all([
 		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; items: number }>(
 			db,
 			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat,
@@ -35,11 +37,13 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			db,
 			"SELECT id, accession, title FROM item WHERE collection_id = ? AND status != 'withdrawn' ORDER BY accession LIMIT 5000",
 			[active.id]
-		)
+		),
+		all<{ id: string; title: string }>(db, 'SELECT id, title FROM exhibit WHERE collection_id = ? ORDER BY title', [active.id])
 	]);
 	const names = new Map<string, string>([
 		...places.map((p) => [`place:${p.id}`, p.name] as [string, string]),
 		...tours.map((t) => [`tour:${t.id}`, t.title] as [string, string]),
+		...exhibits.map((e) => [`exhibit:${e.id}`, e.title] as [string, string]),
 		...stories.map((s) => [`story:${s.id}`, s.title] as [string, string]),
 		...items.map((i) => [`item:${i.id}`, `${i.accession} · ${i.title}`] as [string, string])
 	]);
@@ -52,7 +56,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}))
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
-	return { places, tours, markers: withState, stories, items, tab, origin: url.origin };
+	return { places, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {
@@ -60,6 +64,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
 		const name = text(form, 'name', 200);
 		if (!name) return fail(400, { problem: 'A place needs a name.' });
 		const id = newId();
@@ -80,6 +85,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
 		const title = text(form, 'title', 200);
 		if (!title) return fail(400, { problem: 'A tour needs a title.' });
 		const db = event.locals.db;
@@ -104,6 +110,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
 		const [type, id] = text(form, 'target', 60).split(':') as [Target, string];
 		if (!TARGETS.includes(type) || !id) return fail(400, { problem: 'Choose what the marker should open.' });
 		const owned = await one(event.locals.db, `SELECT 1 FROM ${type} WHERE id = ? AND collection_id = ?`, [id, collectionId]);
@@ -126,6 +133,7 @@ export const actions: Actions = {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
 		const code = text(form, 'code', 20);
 		const retire = form.get('back') !== '1';
 		await run(event.locals.db, 'UPDATE marker SET retired_at = ? WHERE code = ? AND collection_id = ?', [retire ? Date.now() : null, code, collectionId]);

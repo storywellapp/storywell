@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
@@ -15,6 +16,7 @@
 	{#if story.summary}<meta name="description" content={story.summary} />{/if}
 	{#if story.status !== 'published' || story.access !== 'public'}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+<EmbedDiscovery on={data.shareable} />
 
 <article class="page story">
 	{#if story.status !== 'published'}

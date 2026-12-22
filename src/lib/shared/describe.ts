@@ -1,3 +1,5 @@
+import { dcmiType as typeOfKind } from './vocab.ts';
+
 /** Facts about an item in the forms other systems expect. Anything uncertain is left out, never guessed. */
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -49,27 +51,13 @@ export function exactDate(text: string): string | null {
 	return null;
 }
 
-const TYPE_OF_KIND: Record<string, string> = {
-	document: 'Text',
-	thesis: 'Text',
-	article: 'Text',
-	book: 'Text',
-	letter: 'Text',
-	report: 'Text',
-	record: 'Text',
-	photograph: 'StillImage',
-	map: 'StillImage',
-	audio: 'Sound',
-	video: 'MovingImage',
-	object: 'PhysicalObject'
-};
-
 /**
  * The DCMI type, which DPLA and state libraries sort by. An oral history may
  * be a recording or a transcript, so its open files decide.
  */
 export function dcmiType(kind: string, mimes: string[]): string | null {
-	if (TYPE_OF_KIND[kind]) return TYPE_OF_KIND[kind];
+	const known = kind === 'oral-history' ? null : typeOfKind(kind);
+	if (known) return known;
 	if (mimes.some((mime) => mime.startsWith('video/'))) return 'MovingImage';
 	if (mimes.some((mime) => mime.startsWith('audio/'))) return 'Sound';
 	if (mimes.some((mime) => mime.startsWith('image/'))) return kind === 'oral-history' ? null : 'StillImage';

@@ -13,7 +13,7 @@
 		['requests', 'Requests'],
 		['drafts', 'Drafts']
 	] as const;
-	const OTHER = { story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'] } as Record<
+	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'] } as Record<
 		string,
 		[string, string]
 	>;
@@ -43,6 +43,7 @@
 							{:else}
 								<a class="step-title" href={step.href}>{step.title}</a>
 								<p class="muted">{step.why}</p>
+								{#if step.more}<p class="more"><a href={step.more.href}>{step.more.label}</a></p>{/if}
 							{/if}
 						</div>
 					</li>

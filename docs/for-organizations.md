@@ -1,0 +1,116 @@
+# Setting up Storywell for an organization
+
+This is for the person who runs a museum, a descendants' group, an oral history project or a studio. You do not need to be technical, though one or two steps are easier with the person who looks after your website beside you. The [install guide](install.md) has the same steps in short form, with the technical details.
+
+## What you end up with, and who controls it
+
+You get your own archive at your own web address. Three things hold it up, and all three belong to you:
+
+- **A Cloudflare account.** Cloudflare is the company whose computers run the archive and store your files and catalogue. You pay Cloudflare directly.
+- **A copy of Storywell's code on GitHub.** GitHub is a website where software is kept. Your copy is what Cloudflare publishes, and new versions arrive there.
+- **Your web address**, such as `archive.yourmuseum.org`.
+
+The people who make Storywell have no login, no key and no view of any of this. They cannot see your records, and they cannot turn your archive off. For the same reason, they cannot get you back in if you lose your accounts, so the section on keeping it safe matters.
+
+Whoever can sign in to your Cloudflare account can reach the stored files directly, going around Storywell's own rules about who sees what. Treat that login like the key to the building.
+
+## Who needs to be involved
+
+- **The account owner.** Someone with the authority to hold the Cloudflare account and its payment card for the organization. Use an address the organization controls, such as `archive@yourmuseum.org`, so that the account outlives any one person's job.
+- **Two stewards.** Stewards describe the material and decide what is shown. Publishing takes two of them. The account owner can be one.
+- **The person who edits your website.** They are needed once for the web address, and again if you want to show exhibits on your existing site.
+
+## Step by step
+
+The times are our estimates for someone doing this for the first time. Prices were checked in December 2026.
+
+| | Step | Time | Cost |
+|---|---|---|---|
+| 1 | **Decide.** Name the owner and two stewards. Choose the web address. | One meeting | |
+| 2 | **Open the accounts.** Sign up at [Cloudflare](https://dash.cloudflare.com/sign-up) and [GitHub](https://github.com/signup) with the organization's address. Turn on two-step sign-in for both. | 30 minutes | Both are free to open |
+| 3 | **Turn on file storage and the paid plan.** In Cloudflare, open Storage & databases, then R2, and complete the checkout. Then open Workers & Pages and choose the Workers Paid plan. | 15 minutes | Cloudflare charges [$5 a month](https://developers.cloudflare.com/workers/platform/pricing/) for the plan. [Storage](https://developers.cloudflare.com/r2/pricing/) is free up to 10 GB, then about $1.85 a month for each 100 GB |
+| 4 | **Press the Deploy to Cloudflare button** in the [README](../README.md). Sign in to GitHub when asked, choose a short name, make up a long setup key and write it down. | 15 minutes, some of it waiting | |
+| 5 | **Connect your web address.** See the next section. | 15 minutes to an hour, then up to a day of waiting | Free if you already own the domain |
+| 6 | **Claim the archive.** Go to your new address with `/setup` on the end. Enter the setup key, your name and the archive's name, and make a passkey (your fingerprint, face or device PIN). Print the recovery code. | 10 minutes | |
+| 7 | **Invite the second steward**, and add a second passkey for yourself on another device. | 15 minutes | |
+| 8 | **Turn on updates.** Do this once, following [the install guide](install.md#upgrading). | 10 minutes | |
+| 9 | **Add and publish the first item.** Drop in a file, describe it, answer the questions about care, and ask the second steward to approve it. | 30 minutes | |
+
+Plan on half a day of attention spread over two days. A museum with 100 GB of files would pay Cloudflare about $7 a month, and one with 500 GB about $14.
+
+Whoever does step 6 becomes the archive's owner in Storywell, and ownership cannot yet be passed to someone else inside the app. Choose a person who will be there in five years.
+
+We looked for a discount for nonprofits and did not find one that covers the $5. If your work puts you at risk of being attacked online, [Project Galileo](https://www.cloudflare.com/galileo/) gives free protection to groups in human rights, civil society, journalism and democracy, and you can ask what it would cover for you.
+
+## Using your own web address
+
+Settle this before anyone makes a passkey. A passkey belongs to one web address, so moving later means every steward has to sign in afresh.
+
+To use an address, Cloudflare has to be the service that answers for the whole domain, the `yourmuseum.org` part. Ask your website person which of these fits:
+
+1. **Your domain is already on Cloudflare**, in the same account. Open your Worker, then Settings, then Domains & Routes, and add `archive.yourmuseum.org`. This takes five minutes.
+2. **Your domain is managed elsewhere, and you can move that part.** You add the domain to Cloudflare's free plan and change two settings, called nameservers, at the company where you bought it. Your website and email stay with the companies that run them now. The risk is in the copying: Cloudflare looks up your existing records but [does not promise to find all of them](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/), and a missed one can stop your email. Have your website person compare the lists first. Allow up to 24 hours.
+3. **Nobody is sure who manages the domain, or you would rather not touch it.** Buy a separate domain for the archive inside Cloudflare, such as `yourmuseumarchive.org`, and link to it from your website. Cloudflare sells domains [at the price it pays](https://developers.cloudflare.com/registrar/), charged yearly and shown before you buy. Nothing about your current website changes.
+
+You may be told that only the `archive.` part can be handed to Cloudflare. Cloudflare allows that [only on its Enterprise plan](https://developers.cloudflare.com/dns/zone-setups/subdomain-setup/). Keeping your domain's records elsewhere and pointing one address at Cloudflare [needs the Business plan](https://developers.cloudflare.com/dns/zone-setups/partial-setup/), which Cloudflare lists at [$200 a month or more](https://www.cloudflare.com/plans/). For most organizations, choice 3 is the better answer.
+
+Every archive also gets a free address ending in `workers.dev`. It is fine for trying things out. Cloudflare [recommends your own address](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) for anything that matters.
+
+## Inviting stewards
+
+In the Desk, open **People** and make a link for each person. Send it by text or email. They open it, enter their name and make a passkey, with no password to invent. Stewards look after everything in a collection. Contributors can add drafts and cannot publish.
+
+Before you publish, fill in **How it is run** under Settings: who the stewards answer to, what you collect, and how you decide. The [stewards' guide](stewards-guide.md) covers the daily work.
+
+## Bringing in an existing catalogue
+
+If your catalogue is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
+
+Start with twenty rows, look at the result with your second steward, and then do the rest. Allow several days for a large collection. The computer's part is quick, and deciding what may be public takes care and time.
+
+Keep using your present catalogue for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
+
+## Showing exhibits on your existing website
+
+An exhibit you make in Storywell can appear inside a page of the website you already have, looking like part of that page. You copy a short piece of code from Storywell, and your website person pastes it in once. Later changes to the exhibit appear by themselves. Only published material can be shown this way. [Showing exhibits on your website](embedding.md) explains how, for the common website builders.
+
+## Keeping it safe
+
+- **Make a full copy twice a year.** In the Desk, open **Safekeeping**. Each collection has its own copy. It is made on a computer with a short typed command, so you may want a helper the first time. Keep it on a drive somewhere away from the building. It includes private material, so guard it as you would the originals.
+- **Have a second person on the Cloudflare account.** In Cloudflare, open Manage Account, then Members, and [invite them](https://developers.cloudflare.com/fundamentals/manage-members/manage/) as a Super Administrator. Do the same on GitHub by adding them to your copy under Settings, then Collaborators.
+- **Keep the recovery code on paper**, with whatever else your organization could not afford to lose.
+- **Check the payment card** when it is renewed. If Cloudflare cannot charge you, the archive could stop.
+
+**If the person who set it up leaves,** their steward role can be removed by another steward under People. Then change the password and recovery details on the Cloudflare and GitHub accounts, and remove them as a member. If they were also the archive's owner in Storywell, someone comfortable with a terminal can use the Cloudflare account to [make a new sign-in link](install.md#if-you-lose-access) for the owner's place.
+
+## Upgrading
+
+Once a month, your copy on GitHub looks for a new version of Storywell. When there is one, it writes you a page, called a pull request, which says in plain words what is new and what to do. Make a safekeeping copy, press **Merge**, and Cloudflare publishes the new version in about five minutes. Nothing changes until you press it.
+
+The button leaves the monthly check out of a new copy, which is why step 8 above matters. Put a reminder in your calendar twice a year as well, to open your copy on GitHub and see whether anything is waiting. An archive that is never upgraded keeps working, and it also keeps any security problem that later versions have fixed.
+
+## Three ways to have it set up
+
+**Do it yourself.** This suits you if someone in the group has set up a website before. It takes about half a day.
+
+**Have someone you trust do it in your accounts, then hand it over.** This suits most museums. The accounts are opened in your organization's name with your card. The helper is invited in, does steps 3 to 5 and 8, and stops there. You do step 6 yourself, so that you become the owner and the helper never has a view inside. Then you remove the helper from both accounts. The [install guide](install.md#handing-over) has a checklist for the helper. Agree on their fee beforehand: Storywell itself costs nothing.
+
+**Share one installation between several groups.** A library, a university or a coalition runs one Storywell, and each group has its own collection with its own stewards. This suits small groups that trust the host and do not want accounts of their own. Stewards of one collection cannot see into another, and the host gets no view inside through Storywell. The host does hold the Cloudflare account, pays the bill, and could reach the stored files directly. Write down what happens if the host stops.
+
+## Leaving
+
+You can leave at any time and take everything with you. The safekeeping copy holds every file, the catalogue as spreadsheets, and the full history, in a standard form that libraries use (called BagIt). It can be read without Storywell. When you have checked your copy, delete the Worker, its database and its storage in Cloudflare, and cancel the paid plan there. There is no tool yet that loads a full copy into another Storywell.
+
+## What differs, by kind of group
+
+| | Small community group | Museum | Oral history project | Individual artist |
+|---|---|---|---|---|
+| **Who sets it up** | A trusted helper, or a shared installation | A helper in the museum's accounts, with the website person | The project's technical partner, or the host institution | Yourself |
+| **Account owner** | An address two people can open | A museum address, with the director as second person | The institution that will still exist after the grant ends | You, with one person who could step in |
+| **Web address** | A new domain bought in Cloudflare | `archive.` on the museum's domain, if it can move | A new domain, or a page on the host's site | Your own domain |
+| **Stewards** | Two or three from the group | Collections staff, and someone from the community | The interviewer, and someone the narrators trust | You alone. Turn off the two-person rule in Settings |
+| **First job** | Write down who the stewards answer to | Import the catalogue | Adjust the consent agreement, then record one test interview | Choose twenty works and describe them well |
+| **Space to expect** | Under 10 GB | 100 scans of 100 MB take 10 GB | About 1 GB for each hour of high-quality sound | 1,000 full-size photographs of 50 MB take 50 GB |
+| **Cloudflare's monthly charge** | $5 | $7 to $15 for 100 to 500 GB | $5 to $7 for up to 100 hours | About $6 |
+
+An oral history project should budget for the years after the grant. Five years of the paid plan is $300, and it is worth asking the funder whether that can be paid in advance to the institution that will hold the account.
