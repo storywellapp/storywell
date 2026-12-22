@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { dublinCore, toCsv, type CatalogRow } from '../src/lib/server/catalog.ts';
+import { toCsv, type CatalogRow } from '../src/lib/server/catalog.ts';
 import { featureOn } from '../src/lib/server/features.ts';
 import { fieldKey } from '../src/lib/server/fields.ts';
 import { cleanHomeUrl, pictureType } from '../src/lib/server/look.ts';
+import { dublinCore } from '../src/lib/server/oai.ts';
 import { recordRows, reindexRecords } from '../src/lib/server/record-search.ts';
 import { toMatch } from '../src/lib/server/search.ts';
 import { FEATURES } from '../src/lib/shared/features.ts';
@@ -112,15 +113,15 @@ const row = (over: Partial<CatalogRow> = {}): CatalogRow => ({
 test('catalog: the spreadsheet gains the organization’s own columns, safely quoted', () => {
 	const own = { columns: [{ key: 'medium', label: '=Medium' }], byItem: new Map([['i1', [{ key: 'medium', label: '=Medium', value: 'Iron, oak' }]]]) };
 	const [head, line] = toCsv([row()], 'https://a.example', own).split('\n');
-	assert.ok(head.endsWith(`url,object_number,series,"'=Medium"`), head);
+	assert.ok(head.endsWith(`url,subject,format,rights_uri,thumbnail,object_number,series,"'=Medium"`), head);
 	assert.ok(line.endsWith('"1994.12.3","Weave room","Iron, oak"'), line);
 });
 
 test('catalog: other libraries get the broad type, the object number and own fields', () => {
-	const xml = dublinCore(row(), [], 'https://a.example', [
+	const xml = dublinCore({ ...row(), description: '', rights_holder: '', rights_note: '', embed_sites: '[]' }, [], [], [
 		{ key: 'medium', label: 'Medium', value: 'Iron & oak' },
 		{ key: 'credit_line', label: 'Credit line', value: 'Gift of the Allens' }
-	]);
+	], 'oai_dc', 'https://a.example', 'The Archive');
 	for (const part of ['<dc:type>PhysicalObject</dc:type>', '<dc:format>Iron &amp; oak</dc:format>', '<dc:description>Credit line: Gift of the Allens</dc:description>', '<dc:identifier>1994.12.3</dc:identifier>', '<dc:relation>Weave room</dc:relation>']) {
 		assert.ok(xml.includes(part), part);
 	}

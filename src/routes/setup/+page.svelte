@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import CopyLink from '#lib/components/CopyLink.svelte';
 	import Mark from '#lib/components/Mark.svelte';
 	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
@@ -10,6 +11,7 @@
 	let name = $state('');
 	let archive = $state('');
 	let collection = $state('');
+	let forOthers = $state(false);
 	let kind = $state('');
 	let review = $state('');
 	const examples: Record<string, [string, string]> = {
@@ -23,20 +25,23 @@
 	let busy = $state(false);
 	let problem = $state('');
 	let recoveryCode = $state('');
+	let invitation = $state('');
 
 	async function begin(event: SubmitEvent) {
 		event.preventDefault();
 		busy = true;
 		problem = '';
 		try {
-			const result = await createPasskey<{ recoveryCode: string }>('/auth/setup', {
+			const result = await createPasskey<{ recoveryCode: string; invitation?: string }>('/auth/setup', {
 				key,
 				name,
 				archive,
 				collection,
 				kind,
-				review
+				review,
+				forOthers
 			});
+			invitation = result.invitation ?? '';
 			recoveryCode = result.recoveryCode;
 		} catch (error) {
 			problem = (error as Error).message;
@@ -52,7 +57,19 @@
 	<p class="brand"><Mark size={22} /> Storywell</p>
 
 	{#if recoveryCode}
-		<RecoveryCode code={recoveryCode} />
+		{#if invitation}
+			<h2>Send this invitation</h2>
+			<p class="muted">
+				It is for the person who will look after {collection}. It works once, for 14 days. When they have joined, open
+				People in the Desk and make them the owner. If the link is lost, you can make another in Settings.
+			</p>
+			<CopyLink value={invitation} />
+			<div class="own">
+				<RecoveryCode code={recoveryCode} next="/desk/people" />
+			</div>
+		{:else}
+			<RecoveryCode code={recoveryCode} />
+		{/if}
 	{:else if !data.hasKey}
 		<h1>One step is missing</h1>
 		<p class="muted">
@@ -75,7 +92,11 @@
 				<label for="name">Your name</label>
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
 			</div>
-			<StartingChoice bind:kind bind:review />
+			<label class="check">
+				<input type="checkbox" bind:checked={forOthers} />
+				<span>I am setting this up for someone else. You will own the archive until you hand it over, and you will not see inside the first collection. You will get an invitation to send to its first steward.</span>
+			</label>
+			<StartingChoice bind:kind bind:review askReview={!forOthers} />
 			<div class="field">
 				<label for="archive">Name of the archive</label>
 				<input id="archive" type="text" bind:value={archive} required placeholder={example[0]} />
@@ -114,5 +135,11 @@
 	}
 	form {
 		margin-top: 2rem;
+	}
+	form .check {
+		margin-bottom: 1.25rem;
+	}
+	.own {
+		margin-top: 2.5rem;
 	}
 </style>

@@ -26,7 +26,8 @@ export class Person {
 
 	headers(extra = {}) {
 		const cookie = [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; ');
-		return { ...(cookie ? { cookie } : {}), ...extra };
+		// sql() stops this process for a while, and a connection kept open over that is reset by the server.
+		return { connection: 'close', ...(cookie ? { cookie } : {}), ...extra };
 	}
 
 	keep(response) {
@@ -103,8 +104,8 @@ export class Person {
 		return this.form(`${page}?/approve`, { seen: body.match(/name="seen" value="(\d+)"/)?.[1] ?? '' });
 	}
 
-	async setup(archive, collection) {
-		const fields = { key: process.env.SETUP_KEY ?? 'local-setup-key', name: this.name, archive, collection };
+	async setup(archive, collection, more = {}) {
+		const fields = { key: process.env.SETUP_KEY ?? 'local-setup-key', name: this.name, archive, collection, ...more };
 		const first = await this.json('/auth/setup', { ...fields, step: 'options' });
 		if (first.status !== 200) return first;
 		return this.json('/auth/setup', {

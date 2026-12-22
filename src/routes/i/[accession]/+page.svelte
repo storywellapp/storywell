@@ -1,31 +1,35 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import CiteItem from '#lib/components/CiteItem.svelte';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
+	import { pagesBefore } from '#lib/shared/pages.ts';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
+	import ZoomView from '#lib/components/ZoomView.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import { rightsPage, rightsUse } from '#lib/shared/rights.ts';
 	import { seriesSlug } from '#lib/shared/series.ts';
 	import { ACCESS_LABEL, CERTAINTY, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
 
 	let { data }: PageProps = $props();
 
 	const item = $derived(data.item);
-	const hasText = $derived(data.files?.some((file) => file.text_state !== 'none' && file.text_state !== 'needs_ocr'));
+	/** Pages are numbered straight through all the files of an item. */
+	const before = $derived(pagesBefore(data.files ?? []));
 	const certaintyLabel = (key: string) => CERTAINTY.find(([value]) => value === key)?.[1] ?? key;
 
-	const citation = $derived.by(() => {
-		if (!item) return '';
-		const parts = [
-			item.creator,
-			`“${item.title}”`,
-			item.date_text,
-			data.collection?.title,
-			data.site.name,
-			item.local_id,
-			item.accession
-		];
-		return parts.filter(Boolean).join('. ') + '.';
-	});
+	const pictures = $derived(
+		(data.files ?? [])
+			.filter((file) => file.mime.startsWith('image/') && file.mime !== 'image/svg+xml')
+			.map((file, index, all) => ({
+				...file,
+				page: (before.get(file.id) ?? 0) + 1,
+				alt: `${item?.alt_text || item?.title}${all.length > 1 ? `, picture ${index + 1} of ${all.length}` : ''}`
+			}))
+	);
+	const others = $derived((data.files ?? []).filter((file) => file.id !== data.recording?.fileId && !pictures.some((picture) => picture.id === file.id)));
+	/** A picture leads the page. A recording or document is introduced by its title. */
+	const pictureFirst = $derived(pictures.length > 0 && !data.recording);
 
 	const unpublished = $derived(item && item.status !== 'published');
 	const restricted = $derived(item && item.record_access !== 'public');
@@ -45,6 +49,24 @@
 			{#if item.date_text}<meta name="DC.date" content={item.date_text} />{/if}
 			<meta name="DC.identifier" content={item.accession} />
 			<meta name="DC.rights" content={rightsUri(item.rights)} />
+			<link rel="canonical" href={data.address} />
+			<meta property="og:type" content="article" />
+			<meta property="og:site_name" content={data.site.name} />
+			<meta property="og:title" content={item.title} />
+			<meta property="og:url" content={data.address} />
+			{#if item.summary}<meta property="og:description" content={item.summary} />{/if}
+			{#if data.facts?.picture}
+				<meta property="og:image" content={data.facts.picture.url} />
+				{#if data.facts.picture.width && data.facts.picture.height}
+					<meta property="og:image:width" content={String(data.facts.picture.width)} />
+					<meta property="og:image:height" content={String(data.facts.picture.height)} />
+				{/if}
+				<meta property="og:image:alt" content={item.alt_text || item.title} />
+			{/if}
+			<meta name="twitter:card" content={data.facts?.picture ? 'summary_large_image' : 'summary'} />
+			{#if data.facts?.manifest}<link rel="alternate" type="application/ld+json" href={data.facts.manifest} title="IIIF manifest" />{/if}
+			<!-- Data, not a script: browsers never run this type, and `<` is escaped where it is made. -->
+			{#if data.facts}{@html `<script type="application/ld+json">${data.facts.data}</scr` + 'ipt>'}{/if}
 		{/if}
 	{/if}
 </svelte:head>
@@ -68,103 +90,130 @@
 			</p>
 		{/if}
 
-		<article>
+		{#snippet heading()}
 			<header class="head">
 				<p class="number">{item.local_id || item.accession}</p>
-				<h1>{item.title}</h1>
+				<h1 class:long={item.title.length > 60}>{item.title}</h1>
 				{#if item.summary}<p class="lede">{item.summary}</p>{/if}
 				{#if data.steward}<p class="edit"><a href="/desk/items/{item.id}">Edit this item</a></p>{/if}
 			</header>
+		{/snippet}
 
+		{#snippet object()}
+			{#if data.recording}
+				<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
+			{/if}
+			{#if pictures.length}
+				{#key item.id}<ZoomView {pictures} start={data.startPage} path="/i/{item.accession}" />{/key}
+			{/if}
+			{#each others as file (file.id)}
+				<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={item.alt_text || item.title} />
+			{/each}
+			{#if data.words.pages && !data.recording}
+				<p class="as-text">
+					<a href="/i/{item.accession}/text{data.startPage > 1 ? `#p${data.startPage}` : ''}">Read as text</a>
+					{#if data.words.unchecked}<span class="muted">These words were read by software and may contain mistakes.</span>{/if}
+				</p>
+			{/if}
+		{/snippet}
+
+		{#snippet shown()}
 			{#if item.content_note}
 				<div class="notice content-note">
 					<p class="label">Before you look</p>
 					<p>{item.content_note}</p>
 				</div>
+				<details class="veil">
+					<summary class="btn quiet"><span class="closed-word">Show this item</span><span class="open-word">Hide this item</span></summary>
+					{@render object()}
+				</details>
+			{:else}
+				{@render object()}
 			{/if}
+		{/snippet}
 
-			<div class="object">
-				<div class="viewer">
-					{#if data.canOpen && data.files.length}
-						{#if data.recording}
-							<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
-						{/if}
-						{#each data.files.filter((file) => file.id !== data.recording?.fileId) as file (file.id)}
-							<FileViewer {file} startPage={data.startPage} alt={item.title} />
-						{/each}
-						{#if hasText && !data.recording}
-							<p class="label"><a href="/i/{item.accession}/text">Read as text</a></p>
-						{/if}
-					{:else if !data.canOpen}
-						<div class="closed">
-							{#if data.sealedUntil}
-								<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
-								<p class="muted">The record stays here so people know it exists.</p>
-							{:else if item.file_access === 'none'}
-								<p>The original is not kept online.</p>
-								{#if item.source}<p class="muted">{item.source}</p>{/if}
-							{:else}
-								<p>The file is not open to everyone. Stewards can tell you more.</p>
-								<a class="btn quiet" href="/ask?item={item.accession}&kind=access">Ask for access</a>
-							{/if}
-							{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
-						</div>
-					{:else}
-						<div class="closed">
-							<p class="muted">There is no file with this record.</p>
-							{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
-						</div>
-					{/if}
+		{#snippet facts()}
+			<dl class="facts">
+				<div><dt class="label">Kind</dt><dd>{kindLabel(item.kind)}</dd></div>
+				{#if data.interview}
+					<div><dt class="label">Narrator</dt><dd>{data.interview.narrator}</dd></div>
+					{#if data.interview.interviewer}<div><dt class="label">Interviewer</dt><dd>{data.interview.interviewer}</dd></div>{/if}
+				{:else if item.creator}<div><dt class="label">By</dt><dd>{item.creator}</dd></div>{/if}
+				{#if item.date_text}<div><dt class="label">Date</dt><dd>{item.date_text}</dd></div>{/if}
+				{#if item.series}<div><dt class="label">Part of</dt><dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd></div>{/if}
+				{#each data.own ?? [] as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}
+				{#if item.publisher}<div><dt class="label">Publisher</dt><dd>{item.publisher}</dd></div>{/if}
+				{#if item.place}<div><dt class="label">Place</dt><dd>{item.place}</dd></div>{/if}
+				{#if item.title_as_found}<div><dt class="label">Title as found</dt><dd>{item.title_as_found}</dd></div>{/if}
+				{#if item.source}<div><dt class="label">Where it came from</dt><dd>{item.source}</dd></div>{/if}
+				{#if data.interview?.reviewed}
+					<div>
+						<dt class="label">Consent</dt>
+						<dd>The narrator agreed to be recorded, and reviewed this interview before it was shared.</dd>
+					</div>
+				{/if}
+				{#if item.local_id}
+					<div><dt class="label">Object number</dt><dd>{item.local_id}</dd></div>
+					<div><dt class="label">Permanent number</dt><dd>{item.accession}</dd></div>
+				{/if}
+				<div><dt class="label">Collection</dt><dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
+				<div>
+					<dt class="label">Rights</dt>
+					<dd>
+						<a href="#use">{rightsLabel(item.rights)}</a>
+						{#if item.rights_holder}<br />{item.rights_holder}{/if}
+					</dd>
 				</div>
+				{#if data.steward}
+					<div><dt class="label">Who can see it</dt><dd>Record: {ACCESS_LABEL[item.record_access]}<br />Files: {ACCESS_LABEL[item.file_access]}</dd></div>
+				{/if}
+			</dl>
+			{#if data.subjects.length}
+				<ul class="subjects plain">
+					{#each data.subjects as subject}
+						<li><a class="tag" href="/c/{data.collection?.slug}?subject={encodeURIComponent(subject)}">{subject}</a></li>
+					{/each}
+				</ul>
+			{/if}
+		{/snippet}
 
-				<aside class="wall-label" aria-label="About this item">
-					<dl>
-						<dt class="label">Kind</dt>
-						<dd>{kindLabel(item.kind)}</dd>
-						{#if data.interview}
-							<dt class="label">Narrator</dt><dd>{data.interview.narrator}</dd>
-							{#if data.interview.interviewer}<dt class="label">Interviewer</dt><dd>{data.interview.interviewer}</dd>{/if}
-						{:else if item.creator}<dt class="label">By</dt><dd>{item.creator}</dd>{/if}
-						{#if item.date_text}<dt class="label">Date</dt><dd>{item.date_text}</dd>{/if}
-						{#if item.series}
-							<dt class="label">Part of</dt>
-							<dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd>
+		<article>
+			{#if data.canOpen && pictureFirst}
+				<div class="hung">{@render shown()}</div>
+				<div class="caption">
+					{@render heading()}
+					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
+				</div>
+			{:else}
+				{@render heading()}
+				<div class="object">
+					<div class="viewer">
+						{#if data.canOpen && data.files.length}
+							{@render shown()}
+						{:else if !data.canOpen}
+							<div class="closed">
+								{#if data.sealedUntil}
+									<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
+									<p class="muted">The record stays here so people know it exists.</p>
+								{:else if item.file_access === 'none'}
+									<p>The original is not kept online.</p>
+									{#if item.source}<p class="muted">{item.source}</p>{/if}
+								{:else}
+									<p>The file is not open to everyone. Stewards can tell you more.</p>
+									<p class="act"><a class="btn quiet" href="/ask?item={item.accession}&kind=access">Ask for access</a></p>
+								{/if}
+								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
+							</div>
+						{:else}
+							<div class="closed">
+								<p>There is no file with this record.</p>
+								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
+							</div>
 						{/if}
-						{#each data.own ?? [] as fact (fact.key)}<dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd>{/each}
-						{#if item.publisher}<dt class="label">Publisher</dt><dd>{item.publisher}</dd>{/if}
-						{#if item.place}<dt class="label">Place</dt><dd>{item.place}</dd>{/if}
-						{#if item.title_as_found}<dt class="label">Title as found</dt><dd>{item.title_as_found}</dd>{/if}
-						{#if item.source}<dt class="label">Where it came from</dt><dd>{item.source}</dd>{/if}
-						{#if data.interview?.reviewed}
-							<dt class="label">Consent</dt>
-							<dd>The narrator agreed to be recorded, and reviewed this interview before it was shared.</dd>
-						{/if}
-						{#if item.local_id}
-							<dt class="label">Object number</dt><dd>{item.local_id}</dd>
-							<dt class="label">Permanent number</dt><dd>{item.accession}</dd>
-						{/if}
-						<dt class="label">Collection</dt>
-						<dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd>
-						<dt class="label">Rights</dt>
-						<dd>
-							<a href={rightsUri(item.rights)} rel="noreferrer">{rightsLabel(item.rights)}</a>
-							{#if item.rights_holder}<br />{item.rights_holder}{/if}
-							{#if item.rights_note}<br /><span class="muted">{item.rights_note}</span>{/if}
-						</dd>
-						{#if data.steward}
-							<dt class="label">Who can see it</dt>
-							<dd>Record: {ACCESS_LABEL[item.record_access]}<br />Files: {ACCESS_LABEL[item.file_access]}</dd>
-						{/if}
-					</dl>
-					{#if data.subjects.length}
-						<ul class="subjects plain">
-							{#each data.subjects as subject}
-								<li><a class="tag" href="/c/{data.collection?.slug}?subject={encodeURIComponent(subject)}">{subject}</a></li>
-							{/each}
-						</ul>
-					{/if}
-				</aside>
-			</div>
+					</div>
+					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
+				</div>
+			{/if}
 
 			{#if item.description}
 				<section class="ledger">
@@ -226,10 +275,42 @@
 				</div>
 			</section>
 
+			<section class="ledger" id="use">
+				<div class="margin label">Use this</div>
+				<div class="body use">
+					<p>{rightsUse(item.rights)}</p>
+					{#if item.rights_note}<p>{item.rights_note}</p>{/if}
+					<p class="muted">Other rights, such as the privacy of the people shown, can still apply.</p>
+					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full statement: {rightsLabel(item.rights)}</a></p>
+				</div>
+			</section>
+
 			<section class="ledger">
 				<div class="margin label">Cite this</div>
-				<div class="body"><p class="cite">{citation}</p></div>
+				<div class="body">
+					<CiteItem
+						item={{
+							accession: item.accession,
+							title: item.title,
+							kind: item.kind,
+							creator: item.creator,
+							date_text: item.date_text,
+							collection: data.collection?.title ?? '',
+							archive: data.site.name,
+							url: data.address
+						}}
+					/>
+				</div>
 			</section>
+
+			{#if data.facts?.manifest}
+				<section class="ledger">
+					<div class="margin label">For viewers</div>
+					<div class="body">
+						<p>Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a href={data.facts.manifest}>IIIF address</a>.</p>
+					</div>
+				</section>
+			{/if}
 
 			<section class="ledger">
 				<div class="margin label">Something wrong?</div>
@@ -259,27 +340,66 @@
 		margin-top: 1.5rem;
 	}
 	.head {
-		padding-block: clamp(2rem, 5vw, 3.5rem) 2rem;
+		padding-block: clamp(1.75rem, 4vw, 3rem) 1.75rem;
+	}
+	.head .number {
+		margin: 0;
 	}
 	.head h1 {
 		margin-top: 0.4rem;
 		max-width: 22ch;
-		font-size: clamp(2.2rem, 5vw, 3.75rem);
+		font-size: clamp(2rem, 4.4vw, 3.4rem);
+	}
+	/* A long title at that size pushes everything else off the screen. */
+	.head h1.long {
+		max-width: 30ch;
+		font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+		line-height: 1.14;
 	}
 	.head .lede {
-		margin-top: 1rem;
+		margin: 0.9rem 0 0;
 		max-width: 52ch;
 	}
 	.edit {
 		margin: 0.75rem 0 0;
 		font-size: 0.95rem;
 	}
+	/* A picture hangs first, as wide as the page, with its label underneath. */
+	.hung {
+		padding-top: clamp(0.75rem, 2vw, 1.5rem);
+	}
+	.caption {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 19rem;
+		gap: 0 clamp(1.5rem, 4vw, 3.5rem);
+		margin-bottom: 2.5rem;
+		align-items: start;
+	}
+	.caption .head {
+		padding-top: 1.5rem;
+	}
+	.caption .wall-label {
+		padding-top: 1.75rem;
+	}
 	.content-note {
-		margin-bottom: 2rem;
-		max-width: 60rem;
+		margin-bottom: 1rem;
 	}
 	.content-note .label {
 		margin-bottom: 0.2rem;
+	}
+	.veil summary {
+		list-style: none;
+		margin-bottom: 1rem;
+	}
+	.veil summary::-webkit-details-marker {
+		display: none;
+	}
+	.veil[open] .closed-word,
+	.veil:not([open]) .open-word {
+		display: none;
+	}
+	.as-text {
+		margin-top: 0.6rem;
 	}
 	.object {
 		display: grid;
@@ -288,25 +408,40 @@
 		margin-bottom: 3rem;
 		align-items: start;
 	}
+	.as-text {
+		font-size: 0.95rem;
+	}
+	.as-text a {
+		display: inline-block;
+		padding-block: 0.6rem;
+		margin-right: 0.6rem;
+	}
 	.closed {
-		padding: 2.5rem 2rem;
+		padding: 1.5rem 1.6rem 1.6rem;
 		background: var(--wash);
-		min-height: 14rem;
+	}
+	.closed p {
+		margin-bottom: 0.4rem;
+	}
+	.closed > p:last-child {
+		margin-bottom: 0;
+	}
+	.closed .act {
+		margin-top: 1rem;
 	}
 	.wall-label {
-		position: sticky;
-		top: 1.5rem;
-		padding-top: 0.2rem;
 		font-size: 0.975rem;
 	}
-	dl {
+	.facts {
 		margin: 0;
 	}
-	dt {
-		margin-top: 0.8rem;
+	.facts > div {
+		padding-block: 0.45rem;
+		border-top: 1px solid var(--rule);
 	}
-	dt:first-child {
-		margin-top: 0;
+	.facts > div:first-child {
+		padding-top: 0;
+		border-top: 0;
 	}
 	dd {
 		margin: 0;
@@ -316,10 +451,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.35rem;
-		margin-top: 1.25rem;
+		margin-top: 1rem;
 	}
 	.subjects a {
 		text-decoration: none;
+	}
+	.use p:last-child {
+		margin-bottom: 0;
 	}
 	.statement {
 		font-family: var(--serif);
@@ -343,11 +481,6 @@
 	.voice p {
 		margin-bottom: 0.3rem;
 	}
-	.cite {
-		font-family: var(--serif);
-		font-size: 1.05rem;
-		overflow-wrap: anywhere;
-	}
 	.row {
 		gap: 0.3rem 1.5rem;
 	}
@@ -355,11 +488,12 @@
 		margin: 0.2rem 0 0;
 	}
 	@media (max-width: 58rem) {
-		.object {
+		.object,
+		.caption {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.wall-label {
-			position: static;
+		.caption .head {
+			padding-bottom: 0;
 		}
 	}
 </style>

@@ -4,7 +4,8 @@ import { newId, one, randomToken, run, sha256Hex } from '#lib/server/db.ts';
 import { requireDepositLink, type DepositTerms } from '#lib/server/deposits.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
 import { limitStrict } from '#lib/server/guards.ts';
-import { attachFiles, createItem, type IncomingFile } from '#lib/server/items.ts';
+import { requireCleanWebCopy } from '#lib/server/scans.ts';
+import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
 import type { RequestHandler } from './$types';
 
@@ -41,10 +42,11 @@ export const POST: RequestHandler = async (event) => {
 
 	const owner = `link:${link.id}`;
 	for (const item of body.items) {
-		for (const sha of [item.file?.sha256, item.file?.thumbSha256]) {
-			if (!sha) continue;
+		if (!item.file?.sha256) error(400, 'A file has not arrived yet.');
+		for (const sha of incomingHashes(item.file)) {
 			if (!isSha256(sha) || !(await hasProof(db, sha, owner))) error(400, 'A file has not arrived yet.');
 		}
+		if (item.file.web) await requireCleanWebCopy(event.locals.env, item.file.web.sha256);
 	}
 
 	const spent = await one(

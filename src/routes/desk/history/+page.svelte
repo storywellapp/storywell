@@ -5,9 +5,10 @@
 
 	let { data, form }: PageProps = $props();
 
-	const accessionOf = (detail: string) => {
+	const accessionOf = (detail: string, type: string) => {
 		try {
-			return (JSON.parse(detail) as { accession?: string }).accession ?? '';
+			const { accession, name } = JSON.parse(detail) as { accession?: string; name?: string };
+			return accession ?? (type === 'import' ? name : '') ?? '';
 		} catch {
 			return '';
 		}
@@ -43,7 +44,7 @@
 					<td class="label when">{formatMoment(event.at)}</td>
 					<td>{event.actor_name || 'Someone'}</td>
 					<td>{words(event.action)}</td>
-					<td class="number">{accessionOf(event.detail)}</td>
+					<td class="number">{accessionOf(event.detail, event.target_type)}</td>
 				</tr>
 			{:else}
 				<tr><td colspan="4" class="muted">Nothing yet.</td></tr>

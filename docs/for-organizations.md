@@ -38,7 +38,7 @@ The times are our estimates for someone doing this for the first time. Prices we
 
 Plan on half a day of attention spread over two days. A museum with 100 GB of files would pay Cloudflare about $7 a month, and one with 500 GB about $14.
 
-Whoever does step 6 becomes the archive's owner in Storywell, and ownership cannot yet be passed to someone else inside the app. Choose a person who will be there in five years.
+Whoever does step 6 becomes the archive's owner in Storywell. There is one owner at a time, who looks after the settings and makes new collections. Owning the archive does not let anyone see inside a collection. The owner can hand it to another steward at any time: in the Desk, open **People** and look for **Make someone else the owner**. Do this before the owner leaves.
 
 We looked for a discount for nonprofits and did not find one that covers the $5. If your work puts you at risk of being attacked online, [Project Galileo](https://www.cloudflare.com/galileo/) gives free protection to groups in human rights, civil society, journalism and democracy, and you can ask what it would cover for you.
 
@@ -81,7 +81,7 @@ An exhibit you make in Storywell can appear inside a page of the website you alr
 - **Keep the recovery code on paper**, with whatever else your organization could not afford to lose.
 - **Check the payment card** when it is renewed. If Cloudflare cannot charge you, the archive could stop.
 
-**If the person who set it up leaves,** their steward role can be removed by another steward under People. Then change the password and recovery details on the Cloudflare and GitHub accounts, and remove them as a member. If they were also the archive's owner in Storywell, someone comfortable with a terminal can use the Cloudflare account to [make a new sign-in link](install.md#if-you-lose-access) for the owner's place.
+**If the person who set it up leaves,** their steward role can be removed by another steward under People. Then change the password and recovery details on the Cloudflare and GitHub accounts, and remove them as a member. If they were also the archive's owner in Storywell, have them make someone else the owner before they go. If they have already gone, someone comfortable with a terminal can use the Cloudflare account to [make a new sign-in link](install.md#if-you-lose-access) for the owner's place.
 
 ## Upgrading
 
@@ -93,7 +93,7 @@ The button leaves the monthly check out of a new copy, which is why step 8 above
 
 **Do it yourself.** This suits you if someone in the group has set up a website before. It takes about half a day.
 
-**Have someone you trust do it in your accounts, then hand it over.** This suits most museums. The accounts are opened in your organization's name with your card. The helper is invited in, does steps 3 to 5 and 8, and stops there. You do step 6 yourself, so that you become the owner and the helper never has a view inside. Then you remove the helper from both accounts. The [install guide](install.md#handing-over) has a checklist for the helper. Agree on their fee beforehand: Storywell itself costs nothing.
+**Have someone you trust do it in your accounts, then hand it over.** This suits most museums. The accounts are opened in your organization's name with your card. The helper is invited in and does steps 3 to 5 and 8. Then either you do step 6 yourself, or the helper does it, ticks **I am setting this up for someone else**, sends you an invitation, and makes you the owner once you have joined. Both ways, the helper is not made a steward and has no view inside through Storywell. When you are the owner, remove the helper from both accounts. Until you do, they could still reach the files, or the owner's place, through Cloudflare. The [install guide](install.md#handing-over) has a checklist for the helper. Agree on their fee beforehand: Storywell itself costs nothing.
 
 **Share one installation between several groups.** A library, a university or a coalition runs one Storywell, and each group has its own collection with its own stewards. This suits small groups that trust the host and do not want accounts of their own. Stewards of one collection cannot see into another, and the host gets no view inside through Storywell. The host does hold the Cloudflare account, pays the bill, and could reach the stored files directly. Write down what happens if the host stops.
 

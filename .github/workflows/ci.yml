@@ -17,4 +17,6 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      # The sample archive's page pictures are drawn with pdftoppm.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: npm run test:e2e

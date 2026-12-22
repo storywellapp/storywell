@@ -55,6 +55,17 @@
 	</div>
 </section>
 
+{#if data.pictures > 0}
+	<section class="ledger">
+		<div class="margin label">Pictures</div>
+		<div class="body">
+			<p>{data.pictures} {data.pictures === 1 ? 'picture has' : 'pictures have'} no web-size copy.</p>
+			<p class="muted">Visitors wait longer for a large original, and cannot see a TIFF at all. Your browser can make the copies. The originals stay as they are.</p>
+			<p><a class="btn quiet" href="/desk/scans">Make web copies</a></p>
+		</div>
+	</section>
+{/if}
+
 <section class="ledger">
 	<div class="margin label">Make a copy</div>
 	<div class="body">

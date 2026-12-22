@@ -74,10 +74,14 @@ export async function buildManifest(db: D1Database, collectionId: string) {
 			 FROM access_copy JOIN file ON file.id = access_copy.file_id JOIN item ON item.id = file.item_id
 			 JOIN blob ON blob.sha256 = access_copy.sha256 WHERE item.collection_id = ?
 			 UNION ALL
+			 SELECT rendition.sha256, 'web copy of ' || file.name, rendition.file_id, file.item_id, blob.mime, blob.size, 'web_copy'
+			 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id
+			 JOIN blob ON blob.sha256 = rendition.sha256 WHERE item.collection_id = ?
+			 UNION ALL
 			 SELECT interview.consent_sha256, 'consent', NULL, interview.item_id, blob.mime, blob.size, 'consent'
 			 FROM interview JOIN item ON item.id = interview.item_id JOIN blob ON blob.sha256 = interview.consent_sha256
 			 WHERE item.collection_id = ?`,
-			[collectionId, collectionId]
+			[collectionId, collectionId, collectionId]
 		),
 		by('place'),
 		all<Record<string, unknown>>(
@@ -176,9 +180,11 @@ export async function exportFile(env: Env, collectionId: string, sha256: string)
 		`SELECT 1 FROM file JOIN item ON item.id = file.item_id WHERE file.sha256 = ? AND item.collection_id = ?
 		 UNION ALL SELECT 1 FROM access_copy JOIN file ON file.id = access_copy.file_id JOIN item ON item.id = file.item_id
 			WHERE access_copy.sha256 = ? AND item.collection_id = ?
+		 UNION ALL SELECT 1 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id
+			WHERE rendition.sha256 = ? AND item.collection_id = ?
 		 UNION ALL SELECT 1 FROM interview JOIN item ON item.id = interview.item_id WHERE interview.consent_sha256 = ? AND item.collection_id = ?
 		 LIMIT 1`,
-		[sha256, collectionId, sha256, collectionId, sha256, collectionId]
+		[sha256, collectionId, sha256, collectionId, sha256, collectionId, sha256, collectionId]
 	);
 	if (!held) error(404, 'We could not find that.');
 	const object = await env.FILES.get(blobKey(sha256));

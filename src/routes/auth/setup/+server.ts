@@ -1,5 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import {
+	createInvite,
 	finishPasskeyRegistration,
 	issueRecoveryCode,
 	passkeyRegistrationOptions,
@@ -30,9 +31,13 @@ export const POST: RequestHandler = async (event) => {
 	const archive = String(body.archive ?? '').trim().slice(0, 120);
 	const collection = String(body.collection ?? '').trim().slice(0, 160);
 	if (!name || !archive || !collection) error(400, 'Please fill in every field.');
+	// Someone who sets this up for others owns it, and is not made a steward, so
+	// they get no view inside. The first steward comes in by invitation, and is
+	// the one who may decide to publish alone.
+	const forOthers = body.forOthers === true;
 	const start = startingPoint(String(body.kind ?? ''));
 	const review = String(body.review ?? '');
-	if (body.kind && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
+	if (body.kind && !forOthers && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
 
 	const rp = relyingParty(env, event.url);
 	if (body.step === 'options') {
@@ -46,41 +51,51 @@ export const POST: RequestHandler = async (event) => {
 	const { id: collectionId, kind, alone, statements } = await createCollectionStatements(db, {
 		title: collection,
 		kind: start.key,
-		secondReview: review !== 'one',
-		stewardId: passkey.memberId,
+		secondReview: forOthers || review !== 'one',
+		stewardId: forOthers ? null : passkey.memberId,
 		createdBy: passkey.memberId
 	});
-	await db.batch([
-		stmt(db, 'INSERT INTO member (id, name, is_owner, created_at) VALUES (?, ?, 1, ?)', [
-			passkey.memberId,
-			name,
-			now
-		]),
-		passkey.insert,
-		stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('name', ?)", [archive]),
-		stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('ready', '1')"),
-		...statements
-	]);
+	try {
+		await db.batch([
+			// If two people claim the archive at the same moment, the second one's passkey has nobody to belong to, and nothing of theirs is kept.
+			stmt(db, 'INSERT INTO member (id, name, is_owner, created_at) SELECT ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM member)', [
+				passkey.memberId,
+				name,
+				now
+			]),
+			passkey.insert,
+			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('name', ?)", [archive]),
+			stmt(db, "INSERT OR REPLACE INTO setting (key, value) VALUES ('ready', '1')"),
+			...statements
+		]);
+	} catch (problem) {
+		if ((await memberCount(db)) > 0) error(409, 'This archive has already been set up.');
+		throw problem;
+	}
 	await startSession(db, event.cookies, event.url, passkey.memberId);
+	const actor = { memberId: passkey.memberId, name };
+	await record(db, { actor, action: 'archive.created', detail: { archive, collection, for_others: forOthers } });
 	await record(db, {
-		actor: { memberId: passkey.memberId, name },
-		action: 'archive.created',
-		detail: { archive, collection }
-	});
-	await record(db, {
-		actor: { memberId: passkey.memberId, name },
+		actor,
 		action: 'collection.created',
 		collectionId,
 		// Publishing alone is the kind of choice people should be able to find.
 		detail: { title: collection, kind, second_review: alone ? 0 : 1 }
 	});
-	await record(db, {
-		actor: { memberId: passkey.memberId, name },
-		action: 'role.granted',
-		targetType: 'member',
-		targetId: passkey.memberId,
+	const recoveryCode = await issueRecoveryCode(db, passkey.memberId);
+	if (!forOthers) {
+		await record(db, { actor, action: 'role.granted', targetType: 'member', targetId: passkey.memberId, collectionId, detail: { role: 'steward' } });
+		return json({ recoveryCode });
+	}
+	// If this link is lost, Settings makes another for as long as the collection has no steward.
+	const { token, id } = await createInvite(db, {
+		kind: 'join',
+		label: `You are invited to be a steward of ${collection}.`,
+		grants: { roles: [{ collectionId, role: 'steward' }] },
 		collectionId,
-		detail: { role: 'steward' }
+		createdBy: passkey.memberId,
+		days: 14
 	});
-	return json({ recoveryCode: await issueRecoveryCode(db, passkey.memberId) });
+	await record(db, { actor, action: 'invite.created', targetType: 'invite', targetId: id, collectionId, detail: { role: 'steward' } });
+	return json({ recoveryCode, invitation: `${event.url.origin}/join/${token}` });
 };

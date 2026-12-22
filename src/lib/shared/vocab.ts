@@ -13,6 +13,7 @@ export const KINDS = [
 	['album', 'Album or scrapbook'],
 	['artwork', 'Artwork'],
 	['poster', 'Poster or flyer'],
+	['chart', 'Chart or drawing'],
 	['map', 'Map'],
 	['oral-history', 'Oral history'],
 	['audio', 'Audio'],
@@ -28,7 +29,7 @@ export type Kind = (typeof KINDS)[number][0];
 /** The same kinds, in groups, for choosing from a list. Every kind is in one group. */
 export const KIND_GROUPS: readonly { label: string; kinds: readonly Kind[] }[] = [
 	{ label: 'Papers', kinds: ['document', 'letter', 'record', 'report', 'newspaper', 'book', 'article', 'thesis'] },
-	{ label: 'Pictures', kinds: ['photograph', 'print', 'contact-sheet', 'album', 'artwork', 'poster', 'map'] },
+	{ label: 'Pictures', kinds: ['photograph', 'print', 'contact-sheet', 'album', 'artwork', 'poster', 'chart', 'map'] },
 	{ label: 'Sound and film', kinds: ['oral-history', 'audio', 'music', 'video'] },
 	{ label: 'Things', kinds: ['object', 'textile', 'other'] }
 ];
@@ -43,6 +44,7 @@ const DCMI: Partial<Record<Kind, string>> = {
 	print: 'StillImage',
 	'contact-sheet': 'StillImage',
 	artwork: 'StillImage',
+	chart: 'StillImage',
 	poster: 'StillImage',
 	map: 'StillImage',
 	'oral-history': 'Sound',

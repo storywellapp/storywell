@@ -1,8 +1,10 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import FileCare from '#lib/components/FileCare.svelte';
+	import { pagesBefore } from '#lib/shared/pages.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
-	import { formatBytes, formatDay, formatMoment } from '#lib/shared/dates.ts';
+	import { formatDay, formatMoment } from '#lib/shared/dates.ts';
 	import Approve from '#lib/components/Approve.svelte';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
@@ -11,6 +13,8 @@
 	let { data, form }: PageProps = $props();
 
 	const item = $derived(data.item);
+	const before = $derived(pagesBefore(data.files));
+	const hasPicture = $derived(data.files.some((file) => file.mime.startsWith('image/')));
 	const stateLabel = { draft: 'Draft', review: 'Waiting for review', published: 'Published', withdrawn: 'Withdrawn' };
 
 	// svelte-ignore state_referenced_locally
@@ -156,6 +160,9 @@
 			</div>
 			<div class="field"><label for="summary">One-line summary</label><input id="summary" name="summary" type="text" value={item.summary} /></div>
 			<div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="6">{item.description}</textarea></div>
+			{#if hasPicture}
+				<div class="field"><label for="alt_text">What the picture shows</label><textarea id="alt_text" name="alt_text" rows="2" maxlength="1000">{item.alt_text}</textarea><span class="hint">For people who cannot see it. Say who and what is in the picture in a sentence or two, as you would to a friend on the phone.</span></div>
+			{/if}
 			<div class="field"><label for="content_note">Note before viewing <span class="muted">(optional)</span></label><textarea id="content_note" name="content_note" rows="2">{item.content_note}</textarea><span class="hint">Warn people about violence, racist language or images of the dead.</span></div>
 		</div>
 	</section>
@@ -172,7 +179,7 @@
 			</div>
 			<div class="field"><label for="source">Source</label><input id="source" name="source" type="text" value={item.source} /><span class="hint">Who holds the original, and where.</span></div>
 			<div class="field"><label for="source_url">Link to the original</label><input id="source_url" name="source_url" type="url" value={item.source_url} /></div>
-			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.join(', ')} /><span class="hint">Separate with commas.</span></div>
+			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.some((subject) => subject.includes(',')) ? data.subjects.join('; ') + ';' : data.subjects.join(', ')} /><span class="hint">Separate with commas, or with semicolons if a subject has a comma in it.</span></div>
 		</div>
 	</section>
 	<OwnFieldInputs fields={data.own} />
@@ -195,24 +202,17 @@
 	<div class="margin label">Files</div>
 	<div class="body">
 		{#if data.files.length === 0}<p class="muted">No files.</p>{/if}
-		<ul class="rows">
-			{#each data.files as file (file.id)}
-				<li>
-					<a href="/file/{file.id}/{encodeURIComponent(file.name)}">{file.name}</a>
-					<p class="label">
-						{formatBytes(file.size)}{#if file.pages} · {file.pages} pages{/if}{#if file.text_state === 'extracted'} · text read{:else if file.text_state === 'needs_ocr'} · scan, no text yet{/if}
-					</p>
-					<p class="label hash">SHA-256 {file.sha256}</p>
-					<details>
-						<summary class="small">{file.text_state === 'needs_ocr' ? 'Type or paste the text of this scan' : 'Add a transcription'}</summary>
-						<form method="POST" action="?/transcribe" use:enhance class="stack">
-							<input type="hidden" name="file" value={file.id} />
-							<div class="field"><label for="page-{file.id}">Page</label><input id="page-{file.id}" name="page" type="number" min="1" value="1" /></div>
-							<div class="field"><label for="text-{file.id}">Text</label><textarea id="text-{file.id}" name="body" rows="6"></textarea><span class="hint">Makes this page searchable, and readable with a screen reader. For recordings, paste the whole transcript as page 1.</span></div>
-							<button class="btn quiet">Save the text</button>
-						</form>
-					</details>
-				</li>
+		<ul class="plain">
+			{#each data.files as file, index (file.id)}
+				<FileCare
+					{file}
+					itemId={item.id}
+					number={index + 1}
+					count={data.files.length}
+					first={(before.get(file.id) ?? 0) + 1}
+					steward={data.steward}
+					published={item.status === 'published' && data.secondReview}
+				/>
 			{/each}
 		</ul>
 	</div>
@@ -403,13 +403,6 @@
 	}
 	.send {
 		margin-top: 0.85rem;
-	}
-	.hash {
-		overflow-wrap: anywhere;
-		margin: 0;
-	}
-	.rows p {
-		margin: 0.1rem 0;
 	}
 	.voice {
 		margin-bottom: 1rem;
