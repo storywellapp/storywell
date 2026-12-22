@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
+	import ExhibitCovers from '#lib/components/ExhibitCovers.svelte';
 	import ItemRows from '#lib/components/ItemRows.svelte';
 	import Timeline from '#lib/components/Timeline.svelte';
 	import Wall from '#lib/components/Wall.svelte';
@@ -8,7 +9,7 @@
 
 	let { data }: PageProps = $props();
 
-	const filtered = $derived(data.filters.kind || data.filters.subject || data.filters.decade);
+	const filtered = $derived(data.filters.kind || data.filters.subject || data.filters.decade || page.url.searchParams.get('series'));
 
 	function viewHref(view: string) {
 		const params = new URLSearchParams(page.url.search);
@@ -39,12 +40,21 @@
 		{#if data.collection.summary}<p class="lede">{data.collection.summary}</p>{/if}
 		<p class="links">
 			<a href="/c/{data.collection.slug}/about">About this collection</a>
+			{#if data.exhibits.length}<a href="/c/{data.collection.slug}/exhibits">Exhibits</a>{/if}
 			{#if data.stories.length}<a href="/c/{data.collection.slug}/stories">Stories</a>{/if}
 			{#if data.places}<a href="/c/{data.collection.slug}/places">{data.tours ? 'Places and walks' : 'Places'}</a>{/if}
-			<a href="/c/{data.collection.slug}/names">Names</a>
-			<a href="/c/{data.collection.slug}/findings">Findings</a>
+			{#if data.choices.series.length}<a href="/c/{data.collection.slug}/series">{data.collection.seriesWord}</a>{/if}
+			{#if data.features.names}<a href="/c/{data.collection.slug}/names">Names</a>{/if}
+			{#if data.features.findings}<a href="/c/{data.collection.slug}/findings">Findings</a>{/if}
 		</p>
 	</section>
+
+	{#if data.exhibits.length}
+		<section class="ways" aria-labelledby="exhibits">
+			<h2 id="exhibits" class="label">Exhibits</h2>
+			<ExhibitCovers exhibits={data.exhibits} collection={data.collection.slug} heading="h3" />
+		</section>
+	{/if}
 
 	{#if data.stories.length}
 		<section class="ways" aria-labelledby="ways">
@@ -80,6 +90,16 @@
 					<option value="">anything</option>
 					{#each data.choices.subjects as choice}
 						<option value={choice.subject}>{choice.subject} ({choice.n})</option>
+					{/each}
+				</select>
+			{/if}
+			{#if data.choices.series.length}
+				<span class="muted">part of</span>
+				<label class="visually-hidden" for="series">Series</label>
+				<select id="series" name="series" value={data.filters.series} onchange={submit}>
+					<option value="">any series</option>
+					{#each data.choices.series as choice (choice.slug)}
+						<option value={choice.slug}>{choice.name} ({choice.n})</option>
 					{/each}
 				</select>
 			{/if}
@@ -131,13 +151,13 @@
 	.ways {
 		margin: 0 0 2.5rem;
 	}
-	.ways ul {
+	.ways > ul {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 		gap: 0.75rem 2rem;
 		margin-top: 0.6rem;
 	}
-	.ways a {
+	.ways > ul a {
 		display: grid;
 		gap: 0.2rem;
 		padding: 0.75rem 0;
@@ -150,8 +170,11 @@
 		font-size: 1.3rem;
 		line-height: 1.2;
 	}
-	.ways a:hover .way-title {
+	.ways > ul a:hover .way-title {
 		color: var(--accent-text);
+	}
+	.ways > h2 {
+		margin-bottom: 0.6rem;
 	}
 	.intro {
 		padding-block: clamp(2.5rem, 7vw, 5rem) 2.5rem;

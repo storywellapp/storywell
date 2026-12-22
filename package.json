@@ -4,16 +4,17 @@
 	"version": "0.2.0",
 	"type": "module",
 	"scripts": {
-		"dev": "vite build && wrangler dev --port 8833",
+		"dev": "vite build && wrangler dev --local --port 8833",
 		"build": "vite build",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"deploy": "wrangler deploy",
 		"prepare": "svelte-kit sync || echo ''",
 		"seed": "node scripts/seed-demo.mjs",
-		"test": "node --no-warnings --test tests/unit.test.ts",
+		"test": "node --no-warnings --test tests/unit.test.ts tests/update.test.mjs tests/*.unit.test.ts",
 		"test:e2e": "vite build && node scripts/test-e2e.mjs",
 		"setup": "node scripts/setup.mjs",
-		"recover": "node scripts/recover.mjs"
+		"recover": "node scripts/recover.mjs",
+		"update": "node scripts/update.mjs"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261031.1",

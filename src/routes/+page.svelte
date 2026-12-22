@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import CollectionList from '#lib/components/CollectionList.svelte';
+	import ExhibitCovers from '#lib/components/ExhibitCovers.svelte';
 	import Wall from '#lib/components/Wall.svelte';
 
 	let { data }: PageProps = $props();
@@ -16,6 +18,9 @@
 		{#if data.site.tagline}<p class="lede">{data.site.tagline}</p>{/if}
 	</section>
 
+	{#if data.list}
+		<CollectionList list={data.list} />
+	{:else}
 	{#each data.sections as section (section.id)}
 		<section class="collection">
 			<div class="spread head">
@@ -25,6 +30,7 @@
 				</a>
 			</div>
 			{#if section.summary}<p class="muted summary">{section.summary}</p>{/if}
+			{#if section.exhibits.length}<ExhibitCovers exhibits={section.exhibits} collection={section.slug} heading="h3" />{/if}
 			{#if section.items.length}
 				<Wall items={section.items} />
 			{:else}
@@ -34,6 +40,7 @@
 	{:else}
 		<p class="muted">Nothing has been published yet.</p>
 	{/each}
+	{/if}
 </div>
 
 <style>

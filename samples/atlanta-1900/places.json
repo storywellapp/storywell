@@ -1,0 +1,61 @@
+[
+	{
+		"name": "Stone Hall, Atlanta University (now Fountain Hall)",
+		"lat": 33.7543819,
+		"lng": -84.4087123,
+		"precision": "exact",
+		"description": "Built in 1882 as the main building of Atlanta University, where W. E. B. Du Bois had his office from 1897 to 1910; it now stands on the Morris Brown College campus.",
+		"source_url": "https://en.wikipedia.org/wiki/Fountain_Hall",
+		"coordinate_source": "https://www.openstreetmap.org/way/270884170",
+		"note": "The catalogue records say only “a building at Atlanta University”; they do not say it is Stone Hall.",
+		"records": [
+			"nine-women-atlanta-university",
+			"four-women-atlanta-university",
+			"group-on-steps-atlanta-university",
+			"bazoline-usher",
+			"chart-business-men"
+		]
+	},
+	{
+		"name": "First Congregational Church, Atlanta",
+		"lat": 33.7573263,
+		"lng": -84.3839795,
+		"precision": "exact",
+		"description": "The church stands at Courtland Street and John Wesley Dobbs Avenue (formerly Houston Street); the present building went up in 1908 on the site of the earlier church.",
+		"source_url": "https://en.wikipedia.org/wiki/First_Congregational_Church_(Atlanta)",
+		"coordinate_source": "https://www.openstreetmap.org/way/270880831",
+		"note": "The 1899 or 1900 photograph shows the earlier building, on the same site.",
+		"records": [
+			"first-congregational-church",
+			"reverend-proctor"
+		]
+	},
+	{
+		"name": "Summit Avenue (Thomas E. Askew's home studio)",
+		"lat": 33.7658954,
+		"lng": -84.3750462,
+		"precision": "approximate",
+		"description": "Askew ran his photography studio from his home at 114 Summit Avenue; the studio was destroyed in the Great Atlanta Fire of 1917.",
+		"source_url": "https://en.wikipedia.org/wiki/Thomas_E._Askew",
+		"coordinate_source": "https://www.openstreetmap.org/way/9274729",
+		"note": "The point is the middle of today's Felton Drive NE, which Wikipedia's list of former Atlanta street names gives as the old Summit Avenue (https://en.wikipedia.org/wiki/List_of_former_Atlanta_street_names, no citation on that line). The spot of number 114 is not confirmed.",
+		"records": [
+			"summit-avenue-ensemble",
+			"askew-self-portrait",
+			"askew-daughter"
+		]
+	},
+	{
+		"name": "Morris Brown College, original campus",
+		"lat": 33.7593,
+		"lng": -84.3719,
+		"precision": "approximate",
+		"description": "Morris Brown College began at Boulevard and Houston Street (now John Wesley Dobbs Avenue) and moved to the west side of Atlanta in 1932.",
+		"source_url": "https://en.wikipedia.org/wiki/Morris_Brown_College",
+		"coordinate_source": "https://www.openstreetmap.org/way/1072935144",
+		"note": "The point is the street corner, not a building.",
+		"records": [
+			"morris-brown-baseball"
+		]
+	}
+]

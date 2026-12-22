@@ -6,8 +6,11 @@ import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
-import { loadCues, loadInterview, narratorAllows } from '#lib/server/interviews.ts';
+import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
+import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
+import { featureOn } from '#lib/server/features.ts';
+import { publicFields } from '#lib/server/fields.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -68,11 +71,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	if (!canSeeRecord(viewer, item, circles)) error(404, 'We could not find that.');
 	const canOpen = canOpenFiles(viewer, item, circles);
 
-	const collection = await one<{ slug: string; title: string }>(db, 'SELECT slug, title FROM collection WHERE id = ?', [
+	const collection = await one<{ slug: string; title: string; embed_sites: string }>(db, 'SELECT slug, title, embed_sites FROM collection WHERE id = ?', [
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, words] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, words] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
@@ -102,9 +105,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			db,
 			`SELECT finding.id, finding.statement, finding.certainty, evidence.page, evidence.support
 			 FROM evidence JOIN finding ON finding.id = evidence.finding_id
-			 WHERE evidence.item_id = ? AND finding.status = 'published'`,
+			 WHERE evidence.item_id = ? AND finding.status = 'published' AND ${featureOn('finding', 'findings')}`,
 			[item.id]
 		),
+		publicFields(db, item.id),
 		canOpen
 			? one<{ pages: number; unchecked: number }>(
 					db,
@@ -122,7 +126,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		const media = files.find((file) => /^(audio|video)\//.test(file.mime));
 		if (media) {
 			const served = await chooseFile(db, viewer, media.id, { original: false });
-			const cues = (await loadCues(db, item.id)).filter((cue) => cue.file_id === media.id);
+			const cues = (await loadPublicCues(db, item.id)).filter((cue) => cue.file_id === media.id);
 			recording = {
 				fileId: media.id,
 				src: served ? `/file/${media.id}/${encodeURIComponent(served.name)}${steward ? '?copy=1' : ''}` : null,
@@ -135,18 +139,20 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
-	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, ...shown } = item;
+	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, ...shown } = item;
 	// A description of the picture tells as much as the picture does.
 	if (!canOpen) shown.alt_text = '';
 
 	return {
 		item: shown,
-		collection,
+		collection: collection && { slug: collection.slug, title: collection.title },
+		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
 		words: { pages: words?.pages ?? 0, unchecked: (words?.unchecked ?? 0) > 0 },
 		canOpen,
 		steward,
 		subjects: subjects.map((s) => s.subject),
+		own,
 		voices,
 		mentions,
 		findings,

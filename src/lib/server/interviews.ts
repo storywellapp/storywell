@@ -5,6 +5,9 @@ import { attachFiles, createItem, reindexItem, withdrawItem, type IncomingFile, 
 import { dateSort } from '../shared/dates.ts';
 import type { Cue } from '../shared/transcript.ts';
 
+// Anything that shows transcript lines to a visitor uses one of these.
+export { checkedCue, loadPublicCues, shownCue } from './cues.ts';
+
 export type ReviewStatus = 'not_sent' | 'sent' | 'approved' | 'changes' | 'waived' | 'withdrawn';
 export type ConsentMethod = '' | 'recorded' | 'signed' | 'link';
 
@@ -41,6 +44,13 @@ export interface NarratorTerms {
 	/** Stretches of the recording, in milliseconds, that never leave the Desk. */
 	private_ranges?: [number, number][];
 	/**
+	 * Whether software may write a first draft of the transcript. Only true means
+	 * yes: a missing answer is a no. A no given by the narrator is theirs to change.
+	 */
+	machine_transcript?: boolean;
+	machine_from?: 'desk' | 'narrator';
+	machine_at?: number;
+	/**
 	 * What the narrator had allowed when stewards replaced their link. A
 	 * replaced link can narrow these, never loosen them, because whoever made
 	 * the link has seen it.
@@ -50,6 +60,11 @@ export interface NarratorTerms {
 
 /** Whichever of two sets of terms is narrower, point by point. */
 function merge(a: NarratorTerms, b: NarratorTerms | undefined): Omit<NarratorTerms, 'floor'> {
+	const machine = a.machine_transcript === false || b?.machine_transcript === false ? false : (a.machine_transcript ?? b?.machine_transcript);
+	return { ...mergeSharing(a, b), ...(machine === undefined ? {} : { machine_transcript: machine }) };
+}
+
+function mergeSharing(a: NarratorTerms, b: NarratorTerms | undefined): Omit<NarratorTerms, 'floor'> {
 	if (!b) return { listen: a.listen, search: a.search, sealed_until: a.sealed_until ?? null, private_ranges: a.private_ranges ?? [] };
 	return {
 		listen: a.listen === 'stewards' || b.listen === 'stewards' ? 'stewards' : (a.listen ?? b.listen),
@@ -62,6 +77,12 @@ function merge(a: NarratorTerms, b: NarratorTerms | undefined): Omit<NarratorTer
 /** A new approval, held to any floor a replaced link left behind. */
 export function narrowest(next: NarratorTerms, floor: NarratorTerms['floor']): NarratorTerms {
 	return floor ? { ...merge(next, floor), floor } : next;
+}
+
+/** The answer about software, carried over when the narrator saves their other choices. */
+function machineAnswer(terms: NarratorTerms): NarratorTerms {
+	const { machine_transcript, machine_from, machine_at } = terms;
+	return machine_transcript === undefined ? {} : { machine_transcript, machine_from, machine_at };
 }
 
 export interface CueRow extends Cue {
@@ -124,6 +145,9 @@ export interface NewInterview {
 	consent_sha256: string | null;
 	summary: string;
 	file: IncomingFile;
+	/** The narrator's answer about software, if they were asked. */
+	machine_transcript?: boolean;
+	duration_ms?: number | null;
 }
 
 export async function createInterview(db: D1Database, viewer: Viewer, input: NewInterview) {
@@ -142,10 +166,12 @@ export async function createInterview(db: D1Database, viewer: Viewer, input: New
 	});
 	await attachFiles(db, id, [input.file]);
 	const now = Date.now();
+	if (input.duration_ms) await run(db, "UPDATE file SET duration_ms = ? WHERE item_id = ? AND role = 'original'", [input.duration_ms, id]);
+	const terms: NarratorTerms = input.machine_transcript === undefined ? {} : { machine_transcript: input.machine_transcript, machine_from: 'desk', machine_at: now };
 	await run(
 		db,
-		`INSERT INTO interview (item_id, narrator, interviewer, recorded_on, recorded_where, consent_method, consent_at, consent_note, consent_sha256, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO interview (item_id, narrator, interviewer, recorded_on, recorded_where, consent_method, consent_at, consent_note, consent_sha256, terms, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		[
 			id,
 			input.narrator,
@@ -156,6 +182,7 @@ export async function createInterview(db: D1Database, viewer: Viewer, input: New
 			input.consent_method && input.consent_method !== 'link' ? now : null,
 			input.consent_note,
 			input.consent_sha256,
+			JSON.stringify(terms),
 			now
 		]
 	);
@@ -165,7 +192,7 @@ export async function createInterview(db: D1Database, viewer: Viewer, input: New
 		targetType: 'item',
 		targetId: id,
 		collectionId: input.collectionId,
-		detail: { accession, sha256: input.file.sha256, consent: input.consent_method }
+		detail: { accession, sha256: input.file.sha256, consent: input.consent_method, ...(input.machine_transcript === undefined ? {} : { software_draft: input.machine_transcript ? 'yes' : 'no' }) }
 	});
 	return { id, accession };
 }
@@ -175,8 +202,10 @@ export async function makeReviewLink(db: D1Database, viewer: Viewer, item: ItemR
 	const token = randomToken(32);
 	const terms = readTerms(interview.terms);
 	// Once a narrator has approved, a replacement link may only narrow what they allowed.
+	// The same goes for a narrator's no to software, approved or not.
+	const saidNo = terms.machine_transcript === false && terms.machine_from === 'narrator';
 	const kept =
-		interview.review_token_hash && interview.review_status === 'approved' ? JSON.stringify({ ...terms, floor: merge(terms, terms.floor) }) : interview.terms;
+		interview.review_token_hash && (interview.review_status === 'approved' || saidNo) ? JSON.stringify({ ...terms, floor: merge(terms, terms.floor) }) : interview.terms;
 	await run(
 		db,
 		`UPDATE interview SET review_token_hash = ?, review_link_by = ?, review_link_at = ?, terms = ?,
@@ -194,7 +223,7 @@ export async function makeReviewLink(db: D1Database, viewer: Viewer, item: ItemR
 }
 
 /** A public copy may hold words that have just become private, so it goes until a new one is made. */
-async function dropCopies(db: D1Database, itemId: string): Promise<boolean> {
+export async function dropCopies(db: D1Database, itemId: string): Promise<boolean> {
 	const result = await run(db, 'DELETE FROM access_copy WHERE file_id IN (SELECT id FROM file WHERE item_id = ?)', [itemId]);
 	return (result.meta?.changes ?? 0) > 0;
 }
@@ -247,6 +276,7 @@ export async function narratorDecides(
 		if (item && item.status !== 'withdrawn') {
 			await withdrawItem(db, { memberId: null, name: interview.narrator, isOwner: false, steward: [], contributor: [], circles: [] }, item, 'Withdrawn at the narrator’s request.');
 		}
+		await dropMachineDraft(db, interview.item_id);
 		await run(db, "UPDATE interview SET review_status = 'withdrawn', reviewed_at = ?, purge_contact_at = ? WHERE item_id = ?", [
 			now,
 			purge,
@@ -259,14 +289,16 @@ export async function narratorDecides(
 			[decision.note, decision.contact || null, now, purge, interview.item_id]
 		);
 	} else {
+		const current = readTerms(interview.terms);
+		const terms = { ...narrowest(decision.terms, current.floor), ...machineAnswer(current) };
 		await run(
 			db,
 			`UPDATE interview SET review_status = 'approved', terms = ?, review_note = '', narrator_contact = ?, reviewed_at = ?, purge_contact_at = ?,
 				consent_method = CASE WHEN consent_method = '' THEN 'link' ELSE consent_method END,
 				consent_at = COALESCE(consent_at, ?) WHERE item_id = ?`,
-			[JSON.stringify(narrowest(decision.terms, readTerms(interview.terms).floor)), decision.contact || null, now, purge, now, interview.item_id]
+			[JSON.stringify(terms), decision.contact || null, now, purge, now, interview.item_id]
 		);
-		await applyTerms(db, interview.item_id, narrowest(decision.terms, readTerms(interview.terms).floor));
+		await applyTerms(db, interview.item_id, terms);
 	}
 	await record(db, {
 		actor,
@@ -278,11 +310,74 @@ export async function narratorDecides(
 	});
 }
 
+export type MachineAnswer = { ok: true; removed: number } | { ok: false; reason: string };
+
+/**
+ * Keeps an answer to "may software write a first draft?". Stewards can pass on
+ * what a narrator told them, and can always say no. They cannot turn a no that
+ * came from the narrator into a yes. A no deletes any draft nobody has checked.
+ */
+export async function answerMachine(
+	db: D1Database,
+	interview: InterviewRow & { collection_id: string },
+	yes: boolean,
+	from: 'desk' | 'narrator',
+	actor: Pick<Viewer, 'memberId' | 'name'>,
+	note = ''
+): Promise<MachineAnswer> {
+	const terms = readTerms(interview.terms);
+	if (yes && from === 'desk' && terms.machine_transcript === false && terms.machine_from === 'narrator') {
+		return { ok: false, reason: 'The narrator said no on their own page, so only they can change it.' };
+	}
+	if (yes && terms.floor?.machine_transcript === false) {
+		return { ok: false, reason: 'The answer given through an earlier link was no. A newer link can keep that answer, and cannot change it to yes.' };
+	}
+	// A steward repeating a narrator's no leaves it as the narrator's.
+	const keep = !yes && terms.machine_transcript === false && terms.machine_from === 'narrator';
+	const next: NarratorTerms = keep ? terms : { ...terms, machine_transcript: yes, machine_from: from, machine_at: Date.now() };
+	await run(db, 'UPDATE interview SET terms = ? WHERE item_id = ?', [JSON.stringify(next), interview.item_id]);
+	const removed = yes ? 0 : await dropMachineDraft(db, interview.item_id);
+	await record(db, {
+		actor,
+		action: yes ? 'interview.software_draft_allowed' : 'interview.software_draft_refused',
+		targetType: 'item',
+		targetId: interview.item_id,
+		collectionId: interview.collection_id,
+		detail: { answered: from === 'narrator' ? 'on the review page' : 'told to a steward', ...(note ? { note } : {}), ...(removed ? { draft_lines_deleted: removed } : {}) }
+	});
+	return { ok: true, removed };
+}
+
+/**
+ * Deletes every word written by software that nobody has checked. A line marked
+ * private keeps its place and loses its words, because the mark is also what
+ * stops visitors hearing that part of the recording.
+ */
+export async function dropMachineDraft(db: D1Database, itemId: string, fileId: string | null = null): Promise<number> {
+	const drafts = `(SELECT id FROM file WHERE item_id = ? AND text_source = 'machine' AND text_checked_at IS NULL AND (? IS NULL OR id = ?))`;
+	const which = [itemId, fileId, fileId];
+	const [gone] = await db.batch([
+		stmt(db, `DELETE FROM cue WHERE restricted = 0 AND file_id IN ${drafts}`, which),
+		stmt(db, `UPDATE cue SET body = '', speaker = '' WHERE file_id IN ${drafts}`, which),
+		stmt(
+			db,
+			`UPDATE file SET text_source = '', text_drafted_ms = NULL, text_checked_ms = NULL,
+				text_state = CASE WHEN EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.body <> '') THEN text_state ELSE 'none' END
+			 WHERE id IN ${drafts}`,
+			which
+		)
+	]);
+	await reindexItem(db, itemId);
+	return gone.meta?.changes ?? 0;
+}
+
 /**
  * Replaces a recording's transcript. Lines inside a stretch the narrator kept
- * private stay private, however the new transcript divides them.
+ * private stay private, however the new transcript divides them. Text put in
+ * place of an unchecked software draft still counts as unchecked, so pasting a
+ * draft back in is not a way around checking it.
  */
-export async function replaceTranscript(db: D1Database, itemId: string, fileId: string, cues: Cue[], privateIndexes: Set<number>) {
+export async function replaceTranscript(db: D1Database, itemId: string, fileId: string, cues: Cue[], privateIndexes: Set<number>, bySoftware = false) {
 	const interview = await loadInterview(db, itemId);
 	const terms = readTerms(interview?.terms);
 	const statements = [stmt(db, 'DELETE FROM cue WHERE file_id = ?', [fileId])];
@@ -302,7 +397,12 @@ export async function replaceTranscript(db: D1Database, itemId: string, fileId: 
 		);
 	});
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
-	await run(db, "UPDATE file SET text_state = 'transcribed' WHERE id = ?", [fileId]);
+	await run(
+		db,
+		`UPDATE file SET text_state = 'transcribed', text_drafted_ms = NULL, text_checked_ms = NULL, text_checked_at = NULL, text_checked_by = NULL,
+			text_source = CASE WHEN ? = 1 OR (text_source = 'machine' AND text_checked_at IS NULL) THEN 'machine' ELSE 'typed' END WHERE id = ?`,
+		[bySoftware ? 1 : 0, fileId]
+	);
 	await reindexItem(db, itemId);
 }
 
@@ -319,16 +419,4 @@ export async function setPrivateCues(db: D1Database, itemId: string, privateIds:
 	const copyRemoved = closed ? await dropCopies(db, itemId) : false;
 	await reindexItem(db, itemId);
 	return { changed: changes.length, opened: changes.some(({ restricted }) => restricted === 0), copyRemoved };
-}
-
-/** Writes cues back out as timed text, which stewards can edit and paste in again. */
-export function cuesAsText(cues: Cue[]): string {
-	const time = (ms: number) => {
-		const total = Math.floor(ms / 1000);
-		const h = Math.floor(total / 3600);
-		const m = Math.floor((total % 3600) / 60);
-		const s = String(total % 60).padStart(2, '0');
-		return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-	};
-	return cues.map((cue) => `[${time(cue.start_ms)}] ${cue.speaker ? `${cue.speaker}: ` : ''}${cue.body}`).join('\n');
 }

@@ -1,0 +1,35 @@
+/* The bare page that goes in a frame. It has no website around it to take a look from. */
+@font-face {
+	font-family: 'Newsreader';
+	src: url('/fonts/newsreader-latin-opsz-normal.woff2') format('woff2');
+	font-weight: 200 800;
+	font-display: swap;
+}
+@font-face {
+	font-family: 'Instrument Sans';
+	src: url('/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2');
+	font-weight: 400 700;
+	font-display: swap;
+}
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+	font: 1.0625rem/1.55 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
+}
+.sw-framed {
+	--serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+	--sans: 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
+	--sw-font: var(--serif);
+}
+.sw-only {
+	margin: 0;
+	padding: 1rem;
+}
+.sw-only a {
+	display: inline-block;
+	padding-block: 0.6rem;
+	color: inherit;
+}

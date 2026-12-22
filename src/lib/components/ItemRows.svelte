@@ -9,7 +9,7 @@
 	{#each items as item (item.id)}
 		<li>
 			<a href="/i/{item.accession}">
-				<span class="number">{item.accession}</span>
+				<span class="number">{item.local_id || item.accession}</span>
 				<span class="title">{item.title}</span>
 				<span class="meta muted">
 					{[kindLabel(item.kind), item.creator, item.date_text].filter(Boolean).join(' · ')}
@@ -29,6 +29,8 @@
 	}
 	.number {
 		padding-top: 0.32rem;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 	.title {
 		font-family: var(--serif);

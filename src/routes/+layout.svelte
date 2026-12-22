@@ -7,6 +7,7 @@
 
 	let { data, children }: LayoutProps = $props();
 	const single = $derived(data.collections.length === 1 ? data.collections[0] : null);
+	const homeHost = $derived(data.site.homeUrl ? new URL(data.site.homeUrl).host.replace(/^www\./, '') : '');
 	const inDesk = $derived(page.url.pathname.startsWith('/desk'));
 	const bare = $derived(page.url.pathname.startsWith('/setup'));
 </script>
@@ -17,8 +18,12 @@
 	<header class="site" class:desk={inDesk}>
 		<div class="page bar">
 			<a class="name" href="/">
-				<Mark size={20} />
-				<span>{data.site.name}</span>
+				{#if data.site.logo}
+					<img class="logo" src="/logo/{data.site.logo.sha256}" alt={data.site.logo.alone ? data.site.name : ''} width={data.site.logo.width} height={data.site.logo.height} />
+				{:else}
+					<Mark size={20} />
+				{/if}
+				{#if !data.site.logo?.alone}<span>{data.site.name}</span>{/if}
 			</a>
 			{#if !inDesk}
 				<form class="find" action="/search" role="search">
@@ -29,11 +34,14 @@
 			<nav aria-label="Main">
 				{#if single}
 					<a href="/c/{single.slug}">Browse</a>
-					<a href="/c/{single.slug}/names">Names</a>
-					<a href="/c/{single.slug}/findings">Findings</a>
+					{#if single.features.names}<a href="/c/{single.slug}/names">Names</a>{/if}
+					{#if single.features.findings}<a href="/c/{single.slug}/findings">Findings</a>{/if}
 					<a href="/c/{single.slug}/about">About</a>
 				{:else if data.collections.length > 1}
-					<a href="/">Collections</a>
+					<a href="/collections">Collections</a>
+				{/if}
+				{#if data.site.homeUrl && !inDesk}
+					<a href={data.site.homeUrl}>{homeHost}</a>
 				{/if}
 				{#if data.viewer.hasDesk}
 					<a class="desk-link" href="/desk">Desk</a>
@@ -92,6 +100,20 @@
 		color: var(--accent-text);
 		flex: none;
 	}
+	.logo {
+		width: auto;
+		height: 2.35rem;
+		max-width: min(14rem, 50vw);
+		object-fit: contain;
+		object-position: left center;
+	}
+	@media (prefers-color-scheme: dark) {
+		/* Most logos are drawn in dark ink, so they keep a pale ground under them. */
+		.logo {
+			padding: 0.2rem 0.35rem;
+			background: #fbfbf9;
+		}
+	}
 	.find {
 		flex: 1 1 14rem;
 		max-width: 26rem;
@@ -105,7 +127,8 @@
 	}
 	nav {
 		display: flex;
-		gap: 1.25rem;
+		flex-wrap: wrap;
+		gap: 0.35rem 1.25rem;
 		margin-left: auto;
 		font-size: 0.975rem;
 	}

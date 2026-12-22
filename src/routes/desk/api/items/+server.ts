@@ -7,6 +7,7 @@ import { requireCleanWebCopy } from '#lib/server/scans.ts';
 import { requireContributor } from '#lib/server/guards.ts';
 import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
+import { isKind } from '#lib/shared/vocab.ts';
 import type { RequestHandler } from './$types';
 
 interface Incoming {
@@ -14,6 +15,9 @@ interface Incoming {
 	title: string;
 	kind: string;
 	date_text?: string;
+	creator?: string;
+	series?: string;
+	rights_holder?: string;
 	file?: IncomingFile;
 	/** Several scans of one thing, in page order. */
 	files?: IncomingFile[];
@@ -50,7 +54,10 @@ export const POST: RequestHandler = async (event) => {
 		createdBy: viewer.memberId,
 		fields: {
 			title: String(body.title ?? 'Untitled').slice(0, 300) || 'Untitled',
-			kind: String(body.kind ?? 'document'),
+			kind: isKind(body.kind) ? body.kind : 'document',
+			creator: String(body.creator ?? '').trim().slice(0, 300),
+			series: String(body.series ?? '').trim().slice(0, 300),
+			rights_holder: String(body.rights_holder ?? '').trim().slice(0, 300),
 			date_text: dateText,
 			date_sort: dateSort(dateText)
 		}

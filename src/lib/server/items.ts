@@ -1,8 +1,11 @@
 import { recordClause, fileClause, type Viewer } from './access.ts';
-import { all, newId, one, run, stmt } from './db.ts';
+import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
 import { pagesBefore } from '../shared/pages.ts';
+import { recordRows } from './record-search.ts';
+import { groupSeries } from '../shared/series.ts';
+import { shownCue } from './cues.ts';
 
 export interface ItemRow {
 	id: string;
@@ -52,6 +55,7 @@ export interface ItemRow {
 export interface ListedItem {
 	id: string;
 	accession: string;
+	local_id: string;
 	title: string;
 	kind: string;
 	summary: string;
@@ -70,6 +74,8 @@ export interface ListOptions {
 	kind?: string;
 	subject?: string;
 	decadeStart?: number;
+	/** Every spelling of one series. See src/lib/shared/series.ts. */
+	series?: string[];
 	order?: 'date' | 'added' | 'title';
 	limit?: number;
 	offset?: number;
@@ -97,6 +103,10 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		where.push('item.date_sort >= ? AND item.date_sort < ?');
 		params.push(options.decadeStart * 10000, (options.decadeStart + 10) * 10000);
 	}
+	if (options.series) {
+		where.push(`item.series IN (${placeholders(options.series)})`);
+		params.push(...options.series);
+	}
 	const order = {
 		date: 'item.date_sort IS NULL, item.date_sort, item.accession',
 		added: 'item.published_at DESC',
@@ -105,7 +115,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 	params.push(options.limit ?? 60, options.offset ?? 0);
 	return all<ListedItem>(
 		db,
-		`SELECT item.id, item.accession, item.title, item.kind, item.summary, item.creator,
+		`SELECT item.id, item.accession, item.local_id, item.title, item.kind, item.summary, item.creator,
 			item.date_text, item.date_sort, item.status, item.collection_id,
 			collection.slug AS collection_slug, collection.title AS collection_title,
 			CASE WHEN ${file.sql} THEN item.thumb_file_id END AS thumb
@@ -130,7 +140,7 @@ export async function facets(db: D1Database, viewer: Viewer, collectionId: strin
 	const clause = recordClause(viewer, 'item');
 	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`;
 	const params = [...clause.params, collectionId];
-	const [kinds, subjects, decades] = await Promise.all([
+	const [kinds, subjects, decades, series] = await Promise.all([
 		all<{ kind: string; n: number }>(db, `SELECT item.kind, COUNT(*) AS n ${scope} GROUP BY item.kind ORDER BY n DESC`, params),
 		all<{ subject: string; n: number }>(
 			db,
@@ -144,9 +154,10 @@ export async function facets(db: D1Database, viewer: Viewer, collectionId: strin
 			`SELECT (item.date_sort / 100000) * 10 AS decade, COUNT(*) AS n ${scope}
 			 AND item.date_sort IS NOT NULL GROUP BY decade ORDER BY decade`,
 			params
-		)
+		),
+		all<{ series: string; n: number }>(db, `SELECT item.series, COUNT(*) AS n ${scope} AND item.series != '' GROUP BY item.series LIMIT 2000`, params)
 	]);
-	return { kinds, subjects, decades };
+	return { kinds, subjects, decades, series: groupSeries(series) };
 }
 
 /** Next permanent number. Numbers are never reused, even after deletion. */
@@ -180,7 +191,9 @@ export const EDITABLE_FIELDS = [
 	'rights_note',
 	'content_note',
 	'ai_allowed',
-	'alt_text'
+	'alt_text',
+	'local_id',
+	'series'
 ] as const;
 
 type EditableField = (typeof EDITABLE_FIELDS)[number];
@@ -242,35 +255,14 @@ export async function setSubjects(db: D1Database, itemId: string, subjects: stri
 
 /**
  * Rebuilds the search rows for one item. Record fields are one row, protected
- * by record access. Each page of text is another, protected by file access.
+ * by record access, and private fields another, for the Desk only. Each page of text is another, protected by file access.
  * Withdrawn items leave the index entirely.
  */
 export async function reindexItem(db: D1Database, itemId: string) {
 	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [itemId]);
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
-		const subjects = await all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ?', [itemId]);
-		const body = [
-			item.title_as_found,
-			item.summary,
-			item.description,
-			item.creator,
-			item.publisher,
-			item.place,
-			item.source,
-			item.date_text,
-			item.accession,
-			...subjects.map((s) => s.subject)
-		]
-			.filter(Boolean)
-			.join('\n');
-		statements.push(
-			stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, NULL, 'record', ?, ?)", [
-				itemId,
-				item.title,
-				body
-			])
-		);
+		statements.push(...recordRows(db, 'item.id = ?', [itemId]));
 		const [passages, files] = await Promise.all([
 			all<{ file_id: string; page: number; body: string }>(
 				db,
@@ -296,13 +288,14 @@ export async function reindexItem(db: D1Database, itemId: string) {
 			);
 		}
 		// A transcript is searched in stretches of about a minute, and a hit opens
-		// the recording at that point. Private lines are never indexed.
+		// the recording at that point. Private lines are never indexed, and neither is
+		// a software draft that nobody has checked.
 		const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
 		const searchable = interview ? JSON.parse(interview.terms || '{}').search !== false : true;
 		const cues = searchable
 			? await all<{ start_ms: number; speaker: string; body: string }>(
 					db,
-					'SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND restricted = 0 ORDER BY start_ms',
+					`SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND ${shownCue()} ORDER BY start_ms`,
 					[itemId]
 				)
 			: [];
@@ -493,6 +486,7 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 	await run(db, 'DELETE FROM search WHERE item_id = ?', [item.id]);
 	// Quotes from it would otherwise outlive it, shown with no source.
 	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
+	await run(db, "DELETE FROM exhibit_block WHERE kind IN ('item', 'quote', 'recording') AND id IN (SELECT block_id FROM exhibit_entry WHERE item_id = ?)", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
 	for (const { sha256 } of files) {
 		const used = await one(
