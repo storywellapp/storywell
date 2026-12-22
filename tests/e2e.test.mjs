@@ -290,11 +290,11 @@ test('publishing: it takes two stewards', async () => {
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'review');
 
-	const self = await stewardA.form(`/desk/items/${id}?/approve`);
+	const self = await stewardA.approve(`/desk/items/${id}`);
 	assert.equal(self.type, 'failure', 'the person who sent it cannot approve it');
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 404);
 
-	const second = await stewardB.form(`/desk/items/${id}?/approve`);
+	const second = await stewardB.approve(`/desk/items/${id}`);
 	assert.equal(second.type, 'success', JSON.stringify(second.result));
 	const page = await visitor.text(`/i/${accession}`);
 	assert.equal(page.status, 200);
@@ -304,7 +304,7 @@ test('publishing: it takes two stewards', async () => {
 test('publishing: published is not public unless access says so', async () => {
 	const { id, accession } = await createDraft(stewardA, 'Published but private');
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'published');
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 404);
 });
@@ -313,14 +313,14 @@ test('access: showing more goes back to review, showing less is instant', async 
 	const { id, accession } = await createDraft(stewardA, 'Widening');
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'stewards' });
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 200);
 
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'review');
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 404, 'it leaves public view while in review');
 
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'stewards', file_access: 'stewards' });
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'published');
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 404);
@@ -334,7 +334,7 @@ test('contributors: can add drafts, cannot publish or see other drafts', async (
 
 	await contributor.form(`/desk/items/${mine.id}?/submit`, YES);
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${mine.id}'`)[0].status, 'review');
-	const approve = await contributor.form(`/desk/items/${mine.id}?/approve`);
+	const approve = await contributor.approve(`/desk/items/${mine.id}`);
 	assert.notEqual(approve.type, 'success');
 	const edit = await contributor.form(`/desk/items/${mine.id}?/save`, { title: 'Changed after handing over' });
 	assert.notEqual(edit.type, 'success');
@@ -367,15 +367,15 @@ test('review: changing a published item needs a second steward too', async () =>
 	const { id, accession } = await createDraft(stewardA, 'Original words');
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 200);
 
 	const edit = await stewardA.form(`/desk/items/${id}?/save`, { title: 'Replaced words', kind: 'document', rights: 'CNE', language: 'en' });
 	assert.equal(edit.type, 'success', JSON.stringify(edit.result));
 	assert.equal(sql(`SELECT status FROM item WHERE id = '${id}'`)[0].status, 'review');
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 404, 'unreviewed words never reach the public');
-	assert.equal((await stewardA.form(`/desk/items/${id}?/approve`)).type, 'failure');
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	assert.equal((await stewardA.approve(`/desk/items/${id}`)).type, 'failure');
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.match((await visitor.text(`/i/${accession}`)).body, /Replaced words/);
 });
 
@@ -383,7 +383,7 @@ test('review: a voice needs a second steward', async () => {
 	const { id, accession } = await createDraft(stewardA, 'With a voice');
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	await stewardA.form(`/desk/items/${id}?/addVoice`, { body: 'An account from one steward', author: 'Someone' });
 	assert.doesNotMatch((await visitor.text(`/i/${accession}`)).body, /An account from one steward/);
 	const [{ id: voice }] = sql(`SELECT id FROM voice WHERE item_id = '${id}'`);
@@ -477,7 +477,7 @@ test('withdrawal: one steward can hide something at once, and search forgets it'
 	const { id, accession } = await createDraft(stewardA, 'To be hidden');
 	await stewardA.form(`/desk/items/${id}?/access`, { record_access: 'public', file_access: 'public' });
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.match((await visitor.text('/search?q=hidden')).body, /To be hidden/);
 
 	await stewardB.form(`/desk/items/${id}?/withdraw`, { tombstone: 'Withdrawn at the family’s request.' });
@@ -682,7 +682,7 @@ test('transcription: typed text becomes searchable, and follows file access', as
 	const saved = await stewardA.form(`/desk/items/${id}?/transcribe`, { file, page: '2', body: 'Ferrymen of the upper crossing' });
 	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
 	await stewardA.form(`/desk/items/${id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${id}?/approve`);
+	await stewardB.approve(`/desk/items/${id}`);
 	assert.equal((await visitor.text(`/i/${accession}`)).status, 200);
 	assert.doesNotMatch((await visitor.text('/search?q=Ferrymen')).body, /href="\/i\//, 'closed files stay out of search');
 	assert.match((await stewardA.text('/search?q=Ferrymen')).body, /upper crossing/);
@@ -975,7 +975,7 @@ test('interviews: nothing is published until the narrator approves', async () =>
 	assert.equal(sql(`SELECT restricted FROM cue WHERE id = '${lastLine}'`)[0].restricted, 1, 'the narrator’s choice takes effect at once');
 
 	await stewardA.form(`/desk/items/${interviewId}?/submit`, YES);
-	const published = await stewardB.form(`/desk/items/${interviewId}?/approve`);
+	const published = await stewardB.approve(`/desk/items/${interviewId}`);
 	assert.equal(published.type, 'success', JSON.stringify(published.result));
 	const item = await visitor.text(`/i/${interviewAccession}`);
 	assert.equal(item.status, 200);
@@ -996,7 +996,7 @@ test('interviews: a public copy is what visitors hear, and captions leave out pr
 	const added = await stewardA.form(`/desk/items/${interviewId}/interview?/copy`, { file: interviewFile, sha256: hash, name: 'nia-public.m4a' });
 	assert.equal(added.type, 'success', JSON.stringify(added.result));
 	assert.equal(added.value.movedToReview, true, 'new bytes for the public need a second steward');
-	assert.equal((await stewardB.form(`/desk/items/${interviewId}?/approve`)).type, 'success');
+	assert.equal((await stewardB.approve(`/desk/items/${interviewId}`)).type, 'success');
 	const heard = await visitor.get(`/file/${interviewFile}/x`);
 	assert.equal(heard.status, 200);
 	assert.equal(sha256(Buffer.from(await heard.arrayBuffer())), hash);
@@ -1083,7 +1083,7 @@ test('stories: a story only ever shows what its reader may see', async () => {
 	const visible = await createDraft(stewardA, 'Story public item');
 	await stewardA.form(`/desk/items/${visible.id}?/access`, { record_access: 'public', file_access: 'public' });
 	await stewardA.form(`/desk/items/${visible.id}?/submit`, YES);
-	await stewardB.form(`/desk/items/${visible.id}?/approve`);
+	await stewardB.approve(`/desk/items/${visible.id}`);
 	publicItem = visible;
 	const hidden = await createDraft(stewardA, 'STORYHIDDEN item');
 
@@ -1106,8 +1106,8 @@ test('stories: a story only ever shows what its reader may see', async () => {
 	assert.equal((await visitor.text(path)).status, 404, 'a draft story is private');
 
 	await stewardA.form(`/desk/stories/${storyId}?/submit`, YES);
-	assert.equal((await stewardA.form(`/desk/stories/${storyId}?/approve`)).type, 'failure', 'it takes a second steward');
-	assert.equal((await stewardB.form(`/desk/stories/${storyId}?/approve`)).type, 'success');
+	assert.equal((await stewardA.approve(`/desk/stories/${storyId}`)).type, 'failure', 'it takes a second steward');
+	assert.equal((await stewardB.approve(`/desk/stories/${storyId}`)).type, 'success');
 	const page = await visitor.text(path);
 	assert.equal(page.status, 200);
 	assert.match(page.body, /Story public item/);
@@ -1135,14 +1135,14 @@ test('places: a hidden place never says where it is, and an approximate one is r
 	assert.deepEqual(sql(`SELECT lat, lng FROM place WHERE id = '${placeId}'`)[0], { lat: 33.771234, lng: -84.398765 });
 	assert.equal((await stewardA.form(`/desk/places/${placeId}?/submit`, {})).type, 'failure', 'the harm question must be answered');
 	await stewardA.form(`/desk/places/${placeId}?/submit`, { harm: 'on' });
-	await stewardB.form(`/desk/places/${placeId}?/approve`);
+	await stewardB.approve(`/desk/places/${placeId}`);
 	const hidden = await visitor.text(`/p/${placeId}`);
 	assert.equal(hidden.status, 200);
 	assert.doesNotMatch(hidden.body, /33\.77|84\.39/);
 
 	await stewardA.form(`/desk/places/${placeId}?/save`, { name: 'Test grave', where: '33.771234, -84.398765', precision: 'approximate', access: 'public' });
 	assert.equal(sql(`SELECT status FROM place WHERE id = '${placeId}'`)[0].status, 'review', 'showing it more precisely needs a second steward');
-	await stewardB.form(`/desk/places/${placeId}?/approve`);
+	await stewardB.approve(`/desk/places/${placeId}`);
 	const rough = await visitor.text(`/p/${placeId}/__data.json`);
 	assert.match(rough.body, /33\.77/);
 	assert.doesNotMatch(rough.body, /33\.7712|84\.3987/);
@@ -1154,16 +1154,16 @@ test('review: changing something that waits for review means someone else must a
 	await stewardA.form(`/desk/places/${id}?/save`, { name: 'Quiet place', where: '33.7, -84.3', precision: 'hidden', access: 'stewards' });
 	await stewardA.form(`/desk/places/${id}?/submit`, { harm: 'on' });
 	await stewardB.form(`/desk/places/${id}?/save`, { name: 'Quiet place', where: '33.712345, -84.312345', precision: 'exact', access: 'public' });
-	const alone = await stewardB.form(`/desk/places/${id}?/approve`);
+	const alone = await stewardB.approve(`/desk/places/${id}`);
 	assert.equal(alone.type, 'failure', 'the steward who changed it cannot approve it');
 	assert.equal((await visitor.text(`/p/${id}`)).status, 404);
-	assert.equal((await stewardA.form(`/desk/places/${id}?/approve`)).type, 'success');
+	assert.equal((await stewardA.approve(`/desk/places/${id}`)).type, 'success');
 
 	const item = await createDraft(stewardA, 'Waiting item');
 	await stewardA.form(`/desk/items/${item.id}?/access`, { record_access: 'stewards', file_access: 'stewards' });
 	await stewardA.form(`/desk/items/${item.id}?/submit`, YES);
 	await stewardB.form(`/desk/items/${item.id}?/access`, { record_access: 'public', file_access: 'public' });
-	assert.equal((await stewardB.form(`/desk/items/${item.id}?/approve`)).type, 'failure');
+	assert.equal((await stewardB.approve(`/desk/items/${item.id}`)).type, 'failure');
 });
 
 test('tours: a stop at a place the reader may not see drops out', async () => {
@@ -1177,7 +1177,7 @@ test('tours: a stop at a place the reader may not see drops out', async () => {
 	];
 	await stewardA.form(`/desk/places/tours/${tourId}?/save`, { title: 'Test walk', slug: 'test-walk', access: 'public', stops: JSON.stringify(stops) });
 	await stewardA.form(`/desk/places/tours/${tourId}?/submit`, { harm: 'on', accuracy: 'on' });
-	await stewardB.form(`/desk/places/tours/${tourId}?/approve`);
+	await stewardB.approve(`/desk/places/tours/${tourId}`);
 	const [{ slug }] = sql(`SELECT slug FROM collection WHERE id = '${collectionId}'`);
 	const page = await visitor.text(`/c/${slug}/tours/test-walk`);
 	assert.equal(page.status, 200);
