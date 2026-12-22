@@ -1,12 +1,14 @@
 /**
- * Looks inside a picture file for the place where it was taken. Phones write
- * map coordinates into photographs, and a photograph of a home or a grave then
- * gives away where it is to anyone who downloads it.
+ * Looks inside a file for the place where it was made. Phones write map
+ * coordinates into photographs and videos, and a picture of a home or a grave
+ * then gives away where it is to anyone who downloads it. The same photograph
+ * may also sit inside a PDF or a Word file.
  *
- * It reads only the parts it needs, so the server can use it on a file of any
- * size, and it runs in the browser at upload too. It answers yes, no, or could
- * not tell. It never returns the coordinates, so they cannot end up in a page,
- * a log or the history.
+ * It answers yes, no, or could not tell. "No" is only for kinds of file named
+ * here: one that nobody has taught it to read is "could not tell". It runs on
+ * the server for a file of any size, and in the browser at upload, so its work
+ * has a limit, and past that the answer is "could not tell" too. It never
+ * returns the coordinates, so they cannot end up in a page, a log or the history.
  */
 
 export const LOCATION = { none: 0, found: 1, unsure: 2 } as const;
@@ -21,15 +23,27 @@ export type ReadBytes = (offset: number, length: number) => Promise<Uint8Array>;
 
 const WINDOW = 256 * 1024;
 const MOST_TEXT = 1024 * 1024;
+const SPAN = 4 * MOST_TEXT;
+
+/** A file can be made so that reading it never ends. Everything that reads one goes through here, and stops here. */
+const MOST_STEPS = 100_000;
+const MOST_FETCHES = 500;
+const MOST_BYTES = 512 * MOST_TEXT;
 
 /** Keeps the last stretch read, so walking a file does not ask for it byte by byte. */
 function buffered(read: ReadBytes, size: number, step: number): ReadBytes {
 	let start = 0;
 	let held: Uint8Array = new Uint8Array(0);
+	let steps = 0;
+	let fetches = 0;
+	let given = 0;
 	return async (offset, length) => {
 		const end = Math.min(size, offset + length);
+		given += Math.max(0, end - offset);
+		if (++steps > MOST_STEPS || given > MOST_BYTES) throw new Error('This file takes too long to read.');
 		if (offset >= end) return new Uint8Array(0);
 		if (offset < start || end > start + held.length) {
+			if (++fetches > MOST_FETCHES) throw new Error('This file takes too long to read.');
 			held = await read(offset, Math.min(size - offset, Math.max(step, length)));
 			start = offset;
 		}
@@ -53,9 +67,22 @@ function indexOf(bytes: Uint8Array, text: string, from = 0): number {
 	return -1;
 }
 
-/** Editing software writes the coordinates a second time, as text. */
-const textLocation = (bytes: Uint8Array): Location =>
-	indexOf(bytes, 'GPSLatitude') !== -1 ? LOCATION.found : LOCATION.none;
+const LATITUDE = /gps_?latitude|latitude\s*[=>]/i;
+/** The last of these is a place as recorders write it: +12.3456-045.6789 */
+const PLACE = new RegExp(`${LATITUDE.source}|iso.?6709|location_gps>\\s*[^<\\s]|[+-]\\d{2,6}\\.\\d{2,}[+-]\\d{3,7}\\.\\d{2,}`, 'i');
+
+/** Some text puts an empty byte after every letter. */
+const words = (bytes: Uint8Array) => new TextDecoder().decode(bytes).replaceAll('\0', '');
+
+/**
+ * Editing software writes the coordinates a second time, as text, and drones
+ * only write them that way. A picture that moves has a video behind it, which
+ * may hold a place of its own.
+ */
+function textLocation(bytes: Uint8Array): Location {
+	const text = words(bytes);
+	return PLACE.test(text) ? LOCATION.found : /MotionPhoto|MicroVideo/.test(text) ? LOCATION.unsure : LOCATION.none;
+}
 
 /** The EXIF block of any format is a small TIFF file, starting at `base`. */
 async function tiffLocation(read: ReadBytes, base: number): Promise<Location> {
@@ -97,7 +124,8 @@ async function tiffLocation(read: ReadBytes, base: number): Promise<Location> {
 				}
 			}
 			if (entry.tag === 700 && entry.count > 4) {
-				if (textLocation(await read(base + entry.value, Math.min(entry.count, MOST_TEXT)))) return LOCATION.found;
+				const found = textLocation(await read(base + entry.value, Math.min(entry.count, MOST_TEXT)));
+				if (found) return found;
 			}
 		}
 		offset = directory.next;
@@ -105,8 +133,8 @@ async function tiffLocation(read: ReadBytes, base: number): Promise<Location> {
 	return LOCATION.none;
 }
 
-async function jpegLocation(read: ReadBytes, size: number): Promise<Location> {
-	let offset = 2;
+async function jpegLocation(read: ReadBytes, size: number, from = 0): Promise<Location> {
+	let offset = from + 2;
 	let answer: Location = LOCATION.none;
 	while (offset < size) {
 		const head = await read(offset, 4);
@@ -119,6 +147,7 @@ async function jpegLocation(read: ReadBytes, size: number): Promise<Location> {
 		// The picture itself starts here, and nothing about it comes after.
 		if (head[1] === 0xda || head[1] === 0xd9) break;
 		const length = (head[2] << 8) | head[3];
+		if (length < 2) return answer || LOCATION.unsure;
 		if (head[1] === 0xe1) {
 			const start = (await read(offset + 4, length - 2)).slice();
 			const found = ascii(start, 0, 6) === 'Exif\0\0' ? await tiffLocation(read, offset + 10) : textLocation(start);
@@ -165,7 +194,10 @@ async function webpLocation(read: ReadBytes, size: number): Promise<Location> {
 			const found = await tiffLocation(read, offset + 8 + (named ? 6 : 0));
 			if (found) return found;
 		}
-		if (kind === 'XMP ' && textLocation(await read(offset + 8, Math.min(length, MOST_TEXT)))) return LOCATION.found;
+		if (kind === 'XMP ') {
+			const found = textLocation(await read(offset + 8, Math.min(length, MOST_TEXT)));
+			if (found) return found;
+		}
 		offset += 8 + length + (length % 2);
 	}
 	return LOCATION.none;
@@ -173,8 +205,9 @@ async function webpLocation(read: ReadBytes, size: number): Promise<Location> {
 
 /** HEIC, the format iPhones use, and AVIF. */
 async function heifLocation(read: ReadBytes, size: number): Promise<Location> {
-	const start = (await read(0, Math.min(size, 4 * MOST_TEXT))).slice();
-	if (textLocation(start)) return LOCATION.found;
+	const start = (await read(0, Math.min(size, SPAN))).slice();
+	const written = textLocation(start);
+	if (written) return written;
 	let blocks = 0;
 	for (let at = indexOf(start, 'Exif\0\0'); at !== -1; at = indexOf(start, 'Exif\0\0', at + 6)) {
 		const mark = ascii(start, at + 6, 4);
@@ -186,20 +219,247 @@ async function heifLocation(read: ReadBytes, size: number): Promise<Location> {
 	return !blocks && indexOf(start, 'Exif') !== -1 ? LOCATION.unsure : LOCATION.none;
 }
 
-/** Goes by what the file holds, never by its name or the type it claims. */
-export async function findLocation(source: ReadBytes, size: number): Promise<Location> {
-	try {
-		const head = await source(0, 16);
-		const start = ascii(head);
-		if (head[0] === 0xff && head[1] === 0xd8) return await jpegLocation(buffered(source, size, WINDOW), size);
-		if (start.startsWith('\x89PNG')) return await pngLocation(buffered(source, size, WINDOW * 16), size);
-		if (start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP') return await webpLocation(buffered(source, size, WINDOW), size);
-		if (start.startsWith('II*\0') || start.startsWith('MM\0*')) return await tiffLocation(buffered(source, size, 4096), 0);
-		if (start.startsWith('II+\0') || start.startsWith('MM\0+')) return LOCATION.unsure;
-		if (start.slice(4, 8) === 'ftyp' && /^(hei|hev|mif|msf|avi[fs])/.test(start.slice(8, 12))) {
-			return await heifLocation(buffered(source, size, WINDOW), size);
+const u32 = (bytes: Uint8Array, at: number) => ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
+
+const HOLDS_MORE = new Set(['moov', 'udta', 'trak', 'mdia', 'minf', 'stbl', 'meta', 'ilst']);
+/** The sound and picture themselves, lists of where each piece of them is, and cover art. */
+const NO_WORDS = new Set(['mdat', 'stts', 'stsz', 'stz2', 'stco', 'co64', 'ctts', 'stss', 'stsc', 'sdtp', 'sbgp', 'sgpd', 'covr']);
+const PLACE_BOXES = new Set(['\xa9xyz', 'loci', 'gps ', 'GPS ', 'gps0']);
+/** Tracks in which action cameras and drones note things second by second, often the place. */
+const NOTES_TRACK = /gpmd|camm|djmd|rtmd/;
+
+/** MP4, MOV, M4A and 3GP: boxes inside boxes, each starting with its length and its name. */
+async function movieLocation(read: ReadBytes, from: number, to: number): Promise<Location> {
+	const whole = from === 0;
+	let answer: Location = whole ? LOCATION.unsure : LOCATION.none;
+	for (let at = from; at + 8 <= to; ) {
+		const head = await read(at, 16);
+		const kind = ascii(head, 4, 4);
+		let length = u32(head, 0);
+		let start = at + 8;
+		if (length === 1) {
+			length = u32(head, 8) * 2 ** 32 + u32(head, 12);
+			start = at + 16;
+		} else if (length === 0) {
+			if (!whole) break;
+			length = to - at;
 		}
-		return LOCATION.none;
+		if (length < start - at) return LOCATION.unsure;
+		const end = Math.min(to, at + length);
+		// Live recordings go on in small pieces from here, and what is said about them came first.
+		if (whole && kind === 'moof') break;
+
+		let found: Location = LOCATION.none;
+		if (PLACE_BOXES.has(kind)) return LOCATION.found;
+		if (kind === 'cmov') found = LOCATION.unsure;
+		else if (HOLDS_MORE.has(kind)) {
+			const bare = kind !== 'meta' || ascii(await read(start + 4, 4)) === 'hdlr';
+			found = await movieLocation(read, bare ? start : start + 4, end);
+			if (kind === 'moov' && whole && answer === LOCATION.unsure) answer = LOCATION.none;
+		} else if (!NO_WORDS.has(kind)) {
+			const text = await read(start, Math.min(end - start, MOST_TEXT));
+			found = textLocation(text) || (kind === 'stsd' && NOTES_TRACK.test(ascii(text, 0, 4096)) ? LOCATION.unsure : LOCATION.none);
+		}
+		if (found === LOCATION.found) return found;
+		answer = answer || found;
+		at += length;
+	}
+	return answer;
+}
+
+const inMemory = (bytes: Uint8Array): ReadBytes => async (offset, length) => bytes.subarray(offset, offset + length);
+
+/** Unpacks the start of something packed the way ZIP and PDF files pack things, or null. */
+async function unpack(packed: Uint8Array, bare: boolean): Promise<Uint8Array | null> {
+	const { Inflate, Unzlib } = await import('fflate');
+	const parts: Uint8Array[] = [];
+	let size = 0;
+	const keep = (part: Uint8Array) => {
+		parts.push(part);
+		size += part.length;
+	};
+	const stream = bare ? new Inflate(keep) : new Unzlib(keep);
+	try {
+		for (let at = 0; at < packed.length && size < MOST_TEXT; at += 16384) stream.push(packed.slice(at, at + 16384));
+	} catch {
+		// It is damaged, or it is not packed this way at all.
+	}
+	if (!size) return null;
+	const out = new Uint8Array(size);
+	let at = 0;
+	for (const part of parts) {
+		out.set(part, at);
+		at += part.length;
+	}
+	return out;
+}
+
+/** One stream of a PDF: a picture that is packed again, notes about a picture, or a file attached to it. */
+async function streamLocation(read: ReadBytes, at: number, about: string, depth: number): Promise<Location> {
+	const picture = /\/DCT(Decode)?\b/.test(about);
+	const notes = /\/Type\s*\/Metadata\b/.test(about);
+	if (!picture && !notes && !/\/EmbeddedFile\b/.test(about)) return LOCATION.none;
+	const packed = /\/Fl(ateDecode)?\b/.test(about);
+	if (picture) {
+		const first = await read(at, 2);
+		// A picture that sits in the file as it is gets looked at on the way past.
+		if (first[0] === 0xff && first[1] === 0xd8) return LOCATION.none;
+		if (!packed) return LOCATION.unsure;
+	}
+	const data = (await read(at, MOST_TEXT)).slice();
+	const end = indexOf(data, 'endstream');
+	const open = packed ? await unpack(data, false) : data.subarray(0, end === -1 ? data.length : end);
+	if (!open || (picture && open[0] !== 0xff)) return LOCATION.unsure;
+	if (notes) return textLocation(open) || (/xpacket|xmpmeta|rdf:/i.test(words(open)) ? LOCATION.none : LOCATION.unsure);
+	return findLocation(inMemory(open), open.length, depth + 1);
+}
+
+const FURTHEST_BACK = 4096;
+
+/** The next byte from `i` on that may begin a photograph, a stream, or the word latitude in either case. */
+function nextMark(part: Uint8Array, i: number, stop: number): number {
+	for (; i < stop; i++) {
+		const byte = part[i];
+		if (byte === 0xff) {
+			if (part[i + 1] === 0xd8 && part[i + 2] === 0xff) return i;
+		} else if (byte === 0x73) {
+			if (part[i + 1] === 0x74 && part[i + 2] === 0x72 && part[i + 3] === 0x65 && part[i - 1] !== 0x64) return i;
+		} else if ((byte | 32) === 0x6c && (part[i + 1] | 32) === 0x61 && (part[i + 2] | 32) === 0x74) return i;
+	}
+	return -1;
+}
+
+/**
+ * Finds photographs, and notes about them, inside something larger. PDFs and
+ * old Word files hold a photograph just as the camera wrote it.
+ */
+async function insideLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
+	let answer: Location = LOCATION.none;
+	for (let from = 0; from < size; from += SPAN) {
+		const back = Math.min(from, FURTHEST_BACK);
+		const part = await read(from - back, back + SPAN + 32);
+		const stop = Math.min(part.length, back + SPAN);
+		for (let i = nextMark(part, back, stop); i !== -1; i = nextMark(part, i + 1, stop)) {
+			const at = from - back + i;
+			let found: Location = LOCATION.none;
+			if (part[i] === 0xff) {
+				// These bytes turn up by chance. A photograph has a second part where the first one ends.
+				const first = await read(at + 4, 2);
+				if ((await read(at + 4 + ((first[0] << 8) | first[1]), 1))[0] === 0xff) found = await jpegLocation(read, size, at);
+			} else if (part[i] === 0x73) {
+				const line = ascii(part, i, 8).match(/^stream(\r\n|\r|\n)/)?.[0].length;
+				if (!line) continue;
+				let first = i;
+				while (first > 0 && i - first < FURTHEST_BACK && !(part[first] === 0x6f && part[first + 1] === 0x62 && part[first + 2] === 0x6a)) first--;
+				found = await streamLocation(read, at + line, ascii(part, first, i - first), depth);
+			} else if (LATITUDE.test(ascii(part, Math.max(0, i - 4), 20))) found = LOCATION.found;
+			if (found === LOCATION.found) return found;
+			answer = answer || found;
+		}
+	}
+	return answer;
+}
+
+const PICTURE_NAME = /\.(jpe?g|jfif|png|webp|avif|hei[cf]|hif|tiff?|dng|mov|mp4|m4[av]|3gp|pdf)$/i;
+
+/** Word files, and any other ZIP. A picture or video inside counts if it says where it was made. */
+async function zipLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
+	const tail = (await read(Math.max(0, size - 65557), 65557)).slice();
+	let end = tail.length - 22;
+	while (end >= 0 && ascii(tail, end, 4) !== 'PK\x05\x06') end--;
+	if (end < 0) return LOCATION.none;
+	const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const list = (await read(view(tail).getUint32(end + 16, true), Math.min(view(tail).getUint32(end + 12, true), SPAN))).slice();
+	const entries = view(list);
+	for (let at = 0; at + 46 <= list.length && ascii(list, at, 4) === 'PK\x01\x02'; ) {
+		const named = entries.getUint16(at + 28, true);
+		const length = entries.getUint32(at + 20, true);
+		if (PICTURE_NAME.test(ascii(list, at + 46, named))) {
+			const offset = entries.getUint32(at + 42, true);
+			const local = (await read(offset, 30)).slice();
+			if (local.length < 30) break;
+			const start = offset + 30 + view(local).getUint16(26, true) + view(local).getUint16(28, true);
+			let found: Location = LOCATION.none;
+			if (entries.getUint16(at + 10, true) === 0) {
+				found = await findLocation((from, span) => read(start + from, Math.min(span, length - from)), length, depth + 1);
+			} else {
+				const open = await unpack((await read(start, Math.min(length, MOST_TEXT))).slice(), true);
+				if (open) found = await findLocation(inMemory(open), open.length, depth + 1);
+			}
+			if (found === LOCATION.found) return found;
+		}
+		at += 46 + named + entries.getUint16(at + 30, true) + entries.getUint16(at + 32, true);
+	}
+	return LOCATION.none;
+}
+
+/**
+ * Sound, older video and simple pictures. What they say about themselves is
+ * near the start or the end, and they seldom name a place. How each one starts:
+ */
+const NOTES_AT_ENDS = [
+	'ID3', // MP3
+	'OggS',
+	'fLaC',
+	'\x1aE\xdf\xa3', // WebM and Matroska
+	'0&\xb2u', // Windows Media
+	'RF64', // very long WAV
+	'FORM', // AIFF
+	'caff',
+	'#!AMR',
+	'MThd', // MIDI
+	'\0\0\x01\xba', // MPEG
+	'\0\0\x01\xb3',
+	'GIF8',
+	'BM', // Windows bitmap
+	'AT&TFORM' // DjVu
+];
+
+async function endsLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
+	const last = textLocation(await read(Math.max(0, size - MOST_TEXT), MOST_TEXT));
+	const first = textLocation(await read(0, MOST_TEXT));
+	if (last === LOCATION.found || first === LOCATION.found) return LOCATION.found;
+	// The cover of a recording is a picture too.
+	return foundOnly(await insideLocation(read, Math.min(size, MOST_TEXT), depth));
+}
+
+/** For kinds that are safe unless they plainly say otherwise. */
+const foundOnly = (found: Location): Location => (found === LOCATION.found ? found : LOCATION.none);
+
+/** Nothing but letters, line ends and the like: notes, tables, web pages. Two marks show the other way of writing text. */
+const isText = (head: Uint8Array) =>
+	(head[0] === 0xff && head[1] === 0xfe) ||
+	(head[0] === 0xfe && head[1] === 0xff) ||
+	!head.some((byte) => byte < 32 && !(byte >= 9 && byte <= 13) && byte !== 26 && byte !== 27);
+
+/** Goes by what the file holds, never by its name or the type it claims. */
+export async function findLocation(source: ReadBytes, size: number, depth = 0): Promise<Location> {
+	try {
+		if (size === 0) return LOCATION.none;
+		if (depth > 3) return LOCATION.unsure;
+		const head = await source(0, Math.min(size, 65536));
+		if (head.length === 0) return LOCATION.unsure;
+		const start = ascii(head, 0, 16);
+		const kind = start.slice(4, 8);
+		const read = (step: number) => buffered(source, size, step);
+
+		if (head[0] === 0xff && head[1] === 0xd8) return await jpegLocation(read(WINDOW), size);
+		if (start.startsWith('\x89PNG')) return await pngLocation(read(SPAN), size);
+		if (start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP') return await webpLocation(read(WINDOW), size);
+		if (start.startsWith('II*\0') || start.startsWith('MM\0*')) return await tiffLocation(read(4096), 0);
+		if (kind === 'ftyp' && /^(hei|hev|mif|msf|avi[fs])/.test(start.slice(8, 12))) return await heifLocation(read(WINDOW), size);
+		// A Canon photograph looks like a video from here.
+		if (kind === 'ftyp' && start.startsWith('crx', 8)) return LOCATION.unsure;
+		if (/^(ftyp|moov|mdat|wide|free|skip|pnot)$/.test(kind)) return await movieLocation(read(WINDOW), 0, size);
+		if (indexOf(head.subarray(0, 1024), '%PDF-') !== -1) return await insideLocation(read(SPAN), size, depth);
+		if (start.startsWith('PK\x03\x04') || start.startsWith('PK\x05\x06')) return await zipLocation(read(WINDOW), size, depth);
+		// Word, Excel and PowerPoint before 2007.
+		if (start.startsWith('\xd0\xcf\x11\xe0')) return foundOnly(await insideLocation(read(SPAN), size, depth));
+		if (/^RIFF[^]{4}(WAVE|AVI )/.test(start) || NOTES_AT_ENDS.some((mark) => start.startsWith(mark))) return await endsLocation(read(MOST_TEXT), size, depth);
+		if (isText(head)) return /exif:gpslatitude/i.test(words(head)) ? LOCATION.found : LOCATION.none;
+		// MP3 and AAC without a label at the front.
+		if (head[0] === 0xff && head[1] >= 0xe0) return await endsLocation(read(MOST_TEXT), size, depth);
+		return LOCATION.unsure;
 	} catch {
 		return LOCATION.unsure;
 	}

@@ -80,3 +80,36 @@ export const heic = ({ exif, named = Boolean(exif) } = {}) =>
 		box('meta', bytes(Buffer.alloc(4), named ? box('infe', bytes([2, 0, 0, 0, 0, 1, 0, 0], 'Exif\0')) : Buffer.alloc(8))),
 		box('mdat', exif ? bytes(u32(6, false), 'Exif\0\0', exif) : Buffer.alloc(32))
 	);
+
+/** A video as phones write it. `notes` goes into its header, and `end` puts that header last, as cameras do. */
+export const movie = ({ brand = 'qt  ', notes = [], tracks = [], end = false, sound = 64 } = {}) => {
+	const header = box('moov', bytes(box('mvhd', Buffer.alloc(100)), ...tracks, ...notes));
+	const body = box('mdat', Buffer.alloc(sound));
+	return bytes(box('ftyp', bytes(brand, u32(0, false))), ...(end ? [body, header] : [header, body]));
+};
+export const PLACE_TEXT = '+12.3400-045.6000+010.000/';
+/** The three ways a phone writes the place into a video. */
+export const placeNotes = {
+	short: box('udta', box('\xa9xyz', bytes(u16(PLACE_TEXT.length, false), [0x15, 0xc7], PLACE_TEXT))),
+	threeG: box('udta', box('loci', bytes(Buffer.alloc(4), [0x15, 0xc7], 'Porch\0', [0], Buffer.alloc(12, 7), 'earth\0\0'))),
+	named: box(
+		'meta',
+		bytes(
+			box('hdlr', bytes(Buffer.alloc(8), 'mdta', Buffer.alloc(13))),
+			box('keys', bytes(Buffer.alloc(4), u32(1, false), box('mdta', 'com.apple.quicktime.location.ISO6709'))),
+			box('ilst', box('\0\0\0\x01', box('data', bytes(u32(1, false), u32(0, false), PLACE_TEXT))))
+		)
+	)
+};
+export const track = (kind) => box('trak', box('mdia', box('minf', box('stbl', bytes(box('stsd', bytes(Buffer.alloc(4), u32(1, false), box(kind, Buffer.alloc(8)))), box('stco', Buffer.alloc(40)))))));
+
+/** A PDF, as far as anyone looking for pictures in it is concerned. Each stream is [what it says about itself, bytes]. */
+export const pdf = (...streams) =>
+	bytes(
+		'%PDF-1.7\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+		...streams.flatMap(([about, data], i) => [`${i + 3} 0 obj\n<< ${about} /Length ${data.length} >>\nstream\n`, data, '\nendstream\nendobj\n']),
+		'trailer\n<< /Root 1 0 R >>\n%%EOF\n'
+	);
+
+/** An old Word file starts like this, and holds its pictures as they came. */
+export const oldWord = (...parts) => bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], Buffer.alloc(504), ...parts, Buffer.alloc(100));
