@@ -2,6 +2,19 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
+## Unreleased
+
+**Describing the collection**
+
+- Standard fields that museums and archives use, to switch on in Settings. They do not count toward your 40 own fields.
+- Links between items, shown only to people who may see both.
+- A guide to the whole collection (a finding aid) to read, print, or download for ArchivesSpace. A Dublin Core spreadsheet of the public catalog.
+- Creative Commons licenses beside the rights statements, and a kind for sculpture.
+- The importer knows more headings. Earlier owners go to a private field, and a description never becomes a title.
+- New items no longer start as English unless your collection says so. Existing collections keep English.
+- A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
+- The database changes.
+
 ## 0.2.0
 
 **Showing the collection**
