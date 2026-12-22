@@ -110,16 +110,17 @@
 	<div class="where">
 		<details>
 			<summary>WordPress</summary>
-			<p>Edit the page, add a block called <strong>Custom HTML</strong>, paste the lines, and update the page. An administrator or editor has to do it, because WordPress removes scripts other people paste. On WordPress.com this needs a paid plan with hosting features turned on.</p>
+			<p>Edit the page and add a block called <strong>Custom HTML</strong>. Press <strong>Edit HTML</strong>, paste the lines under the HTML tab, press <strong>Update</strong>, and save the page. While you are editing, WordPress shows only a link. Look at the page itself to see the exhibit.</p>
+			<p>An administrator or editor has to do it, because WordPress removes scripts other people paste. They can save the block as a synced pattern, which an author can then add to a post. On WordPress.com this needs a paid plan with hosting features turned on.</p>
 			<p>If you cannot do that, paste this page’s ordinary address on a line of its own. WordPress then shows it in a frame that scrolls.</p>
 		</details>
 		<details>
 			<summary>Squarespace</summary>
-			<p>Edit the page, add a <strong>Code</strong> block, choose HTML, and paste the lines. This works on the Core plan and above. Squarespace may show a note in place of the exhibit while you are editing. Look at the page signed out to see it.</p>
+			<p>Edit the page, add a <strong>Code</strong> block, choose HTML, and paste the lines. This works on the Core plan and above. Squarespace may show a note in place of the exhibit while you are editing. Look at the page signed out to see it. If visitors see only a link until they reload, turn off Ajax loading in Site Styles.</p>
 		</details>
 		<details>
 			<summary>Wix</summary>
-			<p>Add a <strong>Custom Element</strong>. For its source choose Server URL and give <code>{archive}/embed/v1.js</code>. For its tag name give <code>storywell-embed</code>. Then add an attribute called <code>src</code> with the value <code>{archive}{path}</code>. Wix asks for a Premium plan and your own domain for this.</p>
+			<p>Add a <strong>Custom Element</strong>. For its source choose Server URL and give <code>{archive}/embed/v1.js</code>. For its tag name give <code>storywell-embed</code>. Then add an attribute called <code>src</code> with the value <code>{archive}{path}</code>. Wix asks for a Premium plan and your own domain for this. Do not use Embed HTML for the lines above, because it hides which website they are on.</p>
 			<p>Without those, use the frame below.</p>
 		</details>
 		<details>
