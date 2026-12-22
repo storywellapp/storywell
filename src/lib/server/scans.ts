@@ -8,8 +8,8 @@ import { reindexItem, sendBackForReview, type IncomingFile, type ItemRow } from 
 import { findLocation, LOCATION, type Location } from '../shared/photo.ts';
 
 /**
- * Work on scans and photographs once they are in the archive: their web-size
- * copies, the place a phone wrote into them, their order, and their words.
+ * Work on scans, photographs and other files once they are in the archive: their
+ * web-size copies, the place a phone wrote into them, their order, and their words.
  */
 
 export interface ScanRow {
@@ -31,11 +31,14 @@ export interface ScanRow {
 	web_width: number | null;
 	web_height: number | null;
 	web_size: number | null;
+	/** Visitors get a copy of this recording that a steward added. */
+	public_copy: number;
 }
 
 const SCAN_COLUMNS = `file.id, file.item_id, file.sha256, file.name, blob.mime, blob.size, file.pages, file.sort, file.text_state,
 	file.text_source, file.text_checked_at, file.width, file.height, file.location, file.original_open,
-	rendition.width AS web_width, rendition.height AS web_height, web_blob.size AS web_size`;
+	rendition.width AS web_width, rendition.height AS web_height, web_blob.size AS web_size,
+	EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AS public_copy`;
 const SCAN_TABLES = `file JOIN blob ON blob.sha256 = file.sha256 JOIN item ON item.id = file.item_id
 	LEFT JOIN rendition ON rendition.file_id = file.id LEFT JOIN blob web_blob ON web_blob.sha256 = rendition.sha256`;
 
@@ -50,19 +53,32 @@ export function loadScans(db: D1Database, itemId: string): Promise<ScanRow[]> {
 	);
 }
 
-/** Fills in the answer for pictures nobody has looked inside yet. */
-export async function checkLocations(env: Env, files: ScanRow[]) {
-	for (const file of files) {
-		if (file.location === null && !/^(audio|video)\//.test(file.mime)) {
-			file.location = await checkLocation(env.DB, env.FILES, file.sha256, file.size);
-		}
-	}
+/** Fills in the answer for files nobody has looked inside yet. */
+export async function checkLocations<Row extends Pick<ScanRow, 'sha256' | 'size' | 'location'>>(env: Env, files: Row[]) {
+	for (const file of files) file.location ??= await checkLocation(env.DB, env.FILES, file.sha256, file.size);
 	return files;
 }
 
-/** The place it was taken stays with the stewards, so visitors get the web copy. */
-export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open'>) =>
-	!file.original_open && (file.location === LOCATION.found || file.location === LOCATION.unsure);
+/** The place it was made stays with the stewards, so visitors get the web copy, or nothing. */
+export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy'>) =>
+	!file.original_open && !file.public_copy && (file.location === LOCATION.found || file.location === LOCATION.unsure);
+
+/** Published files that visitors would open, if they did not carry a place or might not. Nothing stands in for them. */
+const KEPT_BACK = `file.role = 'original' AND file.location IN (1, 2) AND file.original_open = 0 AND rendition.file_id IS NULL
+	AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AND item.status = 'published' AND item.file_access IN ('public', 'circle')`;
+
+export function listKeptBack(db: D1Database, collectionId: string): Promise<ListedScan[]> {
+	return all<ListedScan>(
+		db,
+		`SELECT ${SCAN_COLUMNS}, item.accession, item.title, item.status, 0 AS read FROM ${SCAN_TABLES}
+		 WHERE item.collection_id = ? AND ${KEPT_BACK} ORDER BY item.accession, file.sort LIMIT 500`,
+		[collectionId]
+	);
+}
+
+export async function countKeptBack(db: D1Database, collectionId: string): Promise<number> {
+	return (await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${SCAN_TABLES} WHERE item.collection_id = ? AND ${KEPT_BACK}`, [collectionId]))?.n ?? 0;
+}
 
 /**
  * A picture needs a web copy if it is large, if browsers cannot show it, or if
@@ -147,6 +163,16 @@ export async function requireFile(event: RequestEvent, fileId: string) {
 	return { viewer, item, steward, file };
 }
 
+/** Looks inside something that has been sent, before anything is made of it. */
+export async function locationOf(env: Env, sha256: string): Promise<Location> {
+	const object = await env.FILES.head(blobKey(sha256));
+	if (!object) return LOCATION.unsure;
+	return findLocation(async (offset, length) => {
+		const part = await env.FILES.get(blobKey(sha256), { range: { offset, length: Math.min(length, object.size - offset) } });
+		return part ? new Uint8Array(await part.arrayBuffer()) : new Uint8Array(0);
+	}, object.size);
+}
+
 /** A web copy is made to carry nothing but the picture. One that does is refused. */
 export async function requireCleanWebCopy(env: Env, sha256: string) {
 	const object = await env.FILES.head(blobKey(sha256));
@@ -154,11 +180,7 @@ export async function requireCleanWebCopy(env: Env, sha256: string) {
 	if (!object.httpMetadata?.contentType || !/^image\/(webp|jpeg)$/.test(object.httpMetadata.contentType)) {
 		error(400, 'A web copy must be a JPEG or WebP picture.');
 	}
-	const found = await findLocation(async (offset, length) => {
-		const part = await env.FILES.get(blobKey(sha256), { range: { offset, length: Math.min(length, object.size - offset) } });
-		return part ? new Uint8Array(await part.arrayBuffer()) : new Uint8Array(0);
-	}, object.size);
-	if (found !== LOCATION.none) error(422, 'That copy still carries the place where it was taken.');
+	if ((await locationOf(env, sha256)) !== LOCATION.none) error(422, 'That copy still carries the place where it was taken.');
 }
 
 export interface IncomingWebCopy extends Pick<IncomingFile, 'width' | 'height' | 'web' | 'thumbSha256'> {
@@ -181,6 +203,7 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 	if (!input.chosen && size(input.width) && size(input.height)) {
 		statements.push(stmt(db, 'UPDATE file SET width = ?, height = ? WHERE id = ?', [input.width!, input.height!, file.id]));
 	}
+	const resized = statements.length;
 	if (input.web) {
 		statements.push(
 			stmt(
@@ -203,8 +226,8 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 			stmt(db, 'UPDATE item SET thumb_file_id = ? WHERE id = ?', [thumbId, item.id])
 		);
 	}
-	// A picture someone picked, or one put in place of another, is new to visitors.
-	const movedToReview = Boolean(input.web) && (input.chosen || file.web_width !== null) && (await sendBackForReview(db, item, viewer));
+	// Nothing here can tell whether a copy shows the same picture as the original. A second person can.
+	const movedToReview = statements.length > resized && (await sendBackForReview(db, item, viewer));
 	if (statements.length) await db.batch(statements);
 	if (input.web) {
 		await record(db, {

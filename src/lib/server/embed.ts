@@ -292,7 +292,7 @@ export async function sitesForFile(db: D1Database, fileId: string): Promise<{ id
 /** A picture, a recording, or its captions, as a visitor may have it. Null for anything else. */
 export async function publicFile(env: Env, request: Request, fileId: string, name: string): Promise<Response | null> {
 	if (name === 'captions.vtt') {
-		if (!(await chooseFile(env.DB, ANONYMOUS, fileId, { original: false }))) return null;
+		if (!(await chooseFile(env.DB, ANONYMOUS, fileId, { original: false, bucket: env.FILES }))) return null;
 		const cues = await all<{ start_ms: number; end_ms: number; speaker: string; body: string }>(
 			env.DB,
 			`SELECT start_ms, end_ms, speaker, body FROM cue WHERE file_id = ? AND ${shownCue()} ORDER BY start_ms`,

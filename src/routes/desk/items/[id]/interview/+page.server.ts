@@ -16,7 +16,9 @@ import {
 	setPrivateCues
 } from '#lib/server/interviews.ts';
 import type { ItemRow } from '#lib/server/items.ts';
+import { locationOf } from '#lib/server/scans.ts';
 import { draftState, reopen } from '#lib/server/transcripts.ts';
+import { LOCATION } from '#lib/shared/photo.ts';
 import { parseTranscript } from '#lib/shared/transcript.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -206,6 +208,9 @@ export const actions: Actions = {
 		if (!file) return fail(404, { problem: 'That recording is gone.' });
 		if (!isSha256(sha256) || !(await hasProof(db, sha256, `member:${viewer.memberId}`))) return fail(400, { problem: 'The copy has not arrived yet.' });
 		if (sha256 === file.sha256) return fail(400, { problem: 'That is the original recording. Upload the edited copy.' });
+		const place = await locationOf(event.locals.env, sha256);
+		if (place === LOCATION.found) return fail(400, { problem: 'That copy says where it was recorded. Save it again without the location, and upload the new one.' });
+		if (place !== LOCATION.none) return fail(400, { problem: 'Storywell cannot read this kind of file, so it cannot tell whether the copy says where it was recorded. Save it as MP3, M4A or MP4, and upload that.' });
 		const movedToReview = await reopen(db, item, viewer.memberId);
 		await run(
 			db,

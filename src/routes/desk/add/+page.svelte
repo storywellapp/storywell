@@ -3,6 +3,7 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
+	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { byFileName } from '#lib/shared/pages.ts';
 	import KindSelect from '#lib/components/KindSelect.svelte';
@@ -209,8 +210,8 @@
 {#snippet about(entry: Entry)}
 	{#if entry.prepared?.location}
 		<p class="notice about">
-			{#if entry.prepared.location === 1}This photograph carries the place where it was taken.{:else}Storywell could not tell whether this picture carries the place where it was taken.{/if}
-			The original is kept exactly as it is, for stewards only. Visitors get a copy without the place.
+			{whatItSays(entry.prepared.mime, entry.prepared.location)}
+			The original is kept exactly as it is, for stewards only. {entry.prepared.web ? 'Visitors get a copy without the place.' : 'Visitors get nothing for now. You can change that afterwards, on its page.'}
 		</p>
 	{/if}
 	{#if entry.prepared && !entry.prepared.showable && isScan(entry)}

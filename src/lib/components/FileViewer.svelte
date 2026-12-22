@@ -21,7 +21,9 @@
 	const visitors = $derived(file.held ? '&copy=1' : '');
 </script>
 
-{#if file.mime === 'application/pdf'}
+{#if file.held && !picture}
+	<p class="unseen">The stewards are keeping this file back for now.</p>
+{:else if file.mime === 'application/pdf'}
 	<PdfReader {src} name={file.name} {startPage} />
 {:else if picture && file.view !== 'none'}
 	<img src="{src}?size=web{visitors}" {alt} width={file.width} height={file.height} />
@@ -37,7 +39,7 @@
 {:else}
 	<p class="muted">This file cannot be shown in the browser.</p>
 {/if}
-{#if !(picture && file.held && file.view === 'none')}
+{#if !(file.held && file.view === 'none')}
 	<p class="file label">
 		{#if picture && file.view === 'web' && !file.held && browsersShow(file.mime)}<a href={src}>See it full size</a>{/if}
 		<a href="{src}?download{visitors}">{picture && file.held ? 'Download this picture' : file.name}</a>

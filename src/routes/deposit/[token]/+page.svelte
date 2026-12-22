@@ -138,7 +138,7 @@
 							<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
 							<div class="field"><label for="d{entry.key}">Date</label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="2019" /></div>
 							<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
-							{#if entry.prepared?.location}<p class="muted">This photograph may carry the place where it was taken. The stewards keep the file exactly as you send it, and visitors get a copy without the place.</p>{/if}
+							{#if entry.prepared?.location}<p class="muted">This file may carry the place where it was made. The stewards keep it exactly as you send it, and {entry.prepared.web ? 'visitors get a copy without the place' : 'visitors cannot open it unless a steward decides they may'}.</p>{/if}
 						{/if}
 					</div>
 				{/each}

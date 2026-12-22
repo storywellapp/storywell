@@ -12,7 +12,7 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 		'SELECT file.id FROM file JOIN item ON item.id = file.item_id WHERE file.id = ? AND item.accession = ?',
 		[params.file, params.accession]
 	);
-	if (!file || !(await chooseFile(locals.db, locals.viewer, file.id, { original: false }))) error(404, 'We could not find that.');
+	if (!file || !(await chooseFile(locals.db, locals.viewer, file.id, { original: false, bucket: locals.env.FILES }))) error(404, 'We could not find that.');
 	const cues = await all<{ start_ms: number; end_ms: number; speaker: string; body: string }>(
 		locals.db,
 		`SELECT start_ms, end_ms, speaker, body FROM cue WHERE file_id = ? AND ${shownCue()} ORDER BY start_ms`,

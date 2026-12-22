@@ -3,6 +3,7 @@ import { all, one, run } from '#lib/server/db.ts';
 import { gettingStarted } from '#lib/server/guide.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { featureOn } from '#lib/server/features.ts';
+import { countKeptBack } from '#lib/server/scans.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
@@ -10,7 +11,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!active) return { queue: null };
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
-	const [review, deposits, requests, drafts, steps, dismissed, others] = await Promise.all([
+	const [review, deposits, requests, drafts, steps, dismissed, keptBack, others] = await Promise.all([
 		all<{ id: string; accession: string; title: string; updated_at: number; submitted_by: string | null; submitter: string | null }>(
 			db,
 			`SELECT item.id, item.accession, item.title, item.updated_at, item.submitted_by, member.name AS submitter
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		),
 		gettingStarted(db, locals.viewer, active.id),
 		one<{ guide_dismissed: number }>(db, 'SELECT guide_dismissed FROM collection WHERE id = ?', [active.id]),
+		countKeptBack(db, active.id),
 		all<{ kind: string; id: string; title: string; updated_at: number; submitter: string | null; collection_slug: string }>(
 			db,
 			`SELECT 'story' AS kind, story.id, story.title, story.updated_at, member.name AS submitter, '' AS collection_slug
@@ -65,7 +67,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const chosen = tabs.find((tab) => tab === url.searchParams.get('tab'));
 	const tab = chosen ?? tabs.find((key) => counts[key] > 0) ?? 'review';
 	const showGuide = dismissed?.guide_dismissed !== 1 && steps.some((step) => !step.done);
-	return { queue: { review, deposits, requests, drafts, others }, counts, tab, steps: showGuide ? steps : null };
+	return { queue: { review, deposits, requests, drafts, others }, counts, tab, keptBack, steps: showGuide ? steps : null };
 };
 
 export const actions: Actions = {

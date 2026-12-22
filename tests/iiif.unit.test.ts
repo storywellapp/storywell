@@ -134,11 +134,12 @@ test('manifests: only a collection open to any website has them', () => {
 test('files: lists for other systems give out exactly what the file route would', async () => {
 	const { db, add } = database();
 	add('collection', { id: 'c', slug: 'c', prefix: 'C', title: 'C', embed_sites: '["*"]' });
-	for (const sha of ['photo', 'web', 'copy', 'sound']) add('blob', { sha256: sha, size: 10, mime: sha === 'sound' ? 'audio/mpeg' : sha === 'web' ? 'image/webp' : 'image/jpeg' });
+	const mimes = { photo: 'image/jpeg', web: 'image/webp', copy: 'image/jpeg', sound: 'audio/mpeg', video: 'video/quicktime', paper: 'application/pdf', unknown: 'application/octet-stream' };
+	for (const [sha256, mime] of Object.entries(mimes)) add('blob', { sha256, size: 10, mime });
 	const expected: Record<string, string | null> = {};
 	let n = 0;
-	for (const sha256 of ['photo', 'sound']) {
-		for (const location of [LOCATION.none, LOCATION.found, LOCATION.unsure]) {
+	for (const sha256 of ['photo', 'sound', 'video', 'paper', 'unknown']) {
+		for (const location of [null, LOCATION.none, LOCATION.found, LOCATION.unsure]) {
 			for (const original_open of [0, 1]) {
 				for (const web of [false, true]) {
 					for (const copy of [false, true]) {
@@ -150,7 +151,7 @@ test('files: lists for other systems give out exactly what the file route would'
 								if (web) add('rendition', { file_id: id, sha256: 'web', width: 100, height: 80 });
 								if (copy) add('access_copy', { file_id: id, sha256: 'copy', name: 'copy.jpg' });
 								if (priv) add('cue', { item_id: `i${id}`, file_id: id, start_ms: 0, end_ms: 1, body: 'x', restricted: 1 });
-								expected[id] = (await chooseFile(db as unknown as D1Database, ANONYMOUS, id, { original: false }))?.sha256 ?? null;
+								expected[id] = (await chooseFile(db as unknown as D1Database, ANONYMOUS, id, { original: false, listing: true }))?.sha256 ?? null;
 							}
 						}
 					}
