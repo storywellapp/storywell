@@ -12,7 +12,11 @@ export function database() {
 	const counts = { queries: 0 };
 	const prepare = (sql, params = []) => ({
 		bind: (...values) => prepare(sql, values),
-		all: async () => (counts.queries++, { results: sqlite.prepare(sql).all(...params) }),
+		all: async () => {
+			counts.queries++;
+			const results = sqlite.prepare(sql).all(...params);
+			return { results, meta: { changes: Number(sqlite.prepare('SELECT changes() AS n').get().n) } };
+		},
 		first: async () => (counts.queries++, sqlite.prepare(sql).get(...params) ?? null),
 		run: async () => (counts.queries++, { meta: { changes: Number(sqlite.prepare(sql).run(...params).changes) } })
 	});

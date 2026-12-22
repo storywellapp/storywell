@@ -3,7 +3,7 @@ import { recordMany, type EventInput } from './audit.ts';
 import { all, one, stmt } from './db.ts';
 import { reindexItems } from './imports.ts';
 import type { ChecklistAnswers, ItemRow } from './items.ts';
-import { CHANGED_SINCE } from './review.ts';
+import { CHANGED_SINCE, unchanged } from './review.ts';
 
 /**
  * One decision about many items. Each item still goes through the same rules as
@@ -47,19 +47,6 @@ const load = (db: D1Database, collectionId: string, ids: string[]) =>
 
 const needsSecond = async (db: D1Database, collectionId: string) =>
 	(await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [collectionId]))?.second_review === 1;
-
-/**
- * Stops the whole group if any item changed between reading it and saving it.
- * json('') is an error in SQLite, and an error in a batch undoes the batch.
- */
-const unchanged = (db: D1Database, items: Loaded[]) =>
-	stmt(
-		db,
-		`SELECT CASE WHEN COUNT(*) = ? THEN 1 ELSE json('') END FROM json_each(?) AS seen
-		 JOIN item ON item.id = seen.value ->> 'id' AND item.status = seen.value ->> 'status' AND item.updated_at = seen.value ->> 'updated_at'
-			AND item.submitted_by IS seen.value ->> 'submitted_by' AND item.revision = seen.value ->> 'revision'`,
-		[items.length, JSON.stringify(items.map(({ id, status, updated_at, submitted_by, revision }) => ({ id, status, updated_at, submitted_by, revision })))]
-	);
 
 function sort(items: Loaded[], reason: (item: Loaded) => string | null) {
 	const go: Loaded[] = [];

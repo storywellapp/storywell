@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import type { PageProps } from './$types';
+	import { usePasskey } from '#lib/client/passkey.ts';
 	import { sendFiles } from '#lib/client/import-files.ts';
 	import { send } from '#lib/client/send.ts';
 	import { formatBytes, formatDay } from '#lib/shared/dates.ts';
@@ -107,6 +108,7 @@
 		problem = '';
 		let removed = 0;
 		try {
+			await usePasskey('confirm');
 			for (;;) {
 				const answer = await send<{ removed: number; left: number }>('/desk/api/import', { step: 'undo', importId: data.batch.id });
 				removed += answer.removed;
@@ -269,7 +271,7 @@
 			<ul>
 				{#if data.outlook.moved}<li>{data.outlook.moved.toLocaleString('en-US')} because {data.outlook.moved === 1 ? 'it is' : 'they are'} no longer a draft. Withdraw {data.outlook.moved === 1 ? 'it' : 'them'} from the item page instead.</li>{/if}
 				{#if data.outlook.edited}<li>{data.outlook.edited.toLocaleString('en-US')} because someone has worked on {data.outlook.edited === 1 ? 'it' : 'them'} since.</li>{/if}
-				{#if data.outlook.used}<li>{data.outlook.used.toLocaleString('en-US')} because {data.outlook.used === 1 ? 'it is' : 'they are'} used in a story, an exhibit, a tour, a finding, a place or a name.</li>{/if}
+				{#if data.outlook.used}<li>{data.outlook.used.toLocaleString('en-US')} because {data.outlook.used === 1 ? 'it is' : 'they are'} used in a story, an exhibit, a tour, a finding, a place or a name, or a printed marker opens {data.outlook.used === 1 ? 'it' : 'them'}.</li>{/if}
 			</ul>
 		{/if}
 		{#if data.filled}<p>The boxes this import filled in on items that were already here stay filled in.</p>{/if}

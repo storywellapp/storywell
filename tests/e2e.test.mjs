@@ -395,12 +395,12 @@ test('review: a voice needs a second steward', async () => {
 test('review: a finding cannot be approved before it is sent, and edits reopen it', async () => {
 	const made = await stewardA.form('/desk/findings', { collection: collectionId, statement: 'A claim to check' });
 	const id = made.result.location.split('/').pop();
-	assert.equal((await stewardB.form(`/desk/findings/${id}?/approve`)).type, 'failure', 'a draft with no sources');
+	assert.equal((await stewardB.approve(`/desk/findings/${id}`)).type, 'failure', 'a draft with no sources');
 	const [{ accession }] = sql(`SELECT accession FROM item WHERE title = 'Two people'`);
 	await stewardA.form(`/desk/findings/${id}?/addEvidence`, { accession, support: 'supports' });
 	await stewardA.form(`/desk/findings/${id}?/submit`);
-	assert.equal((await stewardA.form(`/desk/findings/${id}?/approve`)).type, 'failure');
-	assert.equal((await stewardB.form(`/desk/findings/${id}?/approve`)).type, 'success');
+	assert.equal((await stewardA.approve(`/desk/findings/${id}`)).type, 'failure');
+	assert.equal((await stewardB.approve(`/desk/findings/${id}`)).type, 'success');
 	assert.equal((await visitor.text(`/f/${id}`)).status, 200);
 	await stewardB.form(`/desk/findings/${id}?/save`, { statement: 'A different claim', certainty: 'established' });
 	assert.equal(sql(`SELECT status FROM finding WHERE id = '${id}'`)[0].status, 'review');
@@ -414,8 +414,8 @@ test('review: publishing a person needs a second steward', async () => {
 	await stewardA.form(`/desk/names/${id}?/publish`);
 	assert.equal(sql(`SELECT status FROM person WHERE id = '${id}'`)[0].status, 'review');
 	assert.equal((await visitor.text(`/n/${id}`)).status, 404);
-	assert.equal((await stewardA.form(`/desk/names/${id}?/approve`)).type, 'failure');
-	assert.equal((await stewardB.form(`/desk/names/${id}?/approve`)).type, 'success');
+	assert.equal((await stewardA.approve(`/desk/names/${id}`)).type, 'failure');
+	assert.equal((await stewardB.approve(`/desk/names/${id}`)).type, 'success');
 	assert.equal((await visitor.text(`/n/${id}`)).status, 200);
 });
 

@@ -1,5 +1,5 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { createInvite, type InviteGrants } from '#lib/server/auth.ts';
+import { accountReach, createInvite, type InviteGrants } from '#lib/server/auth.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run, stmt } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireOwner, requireSteward, text } from '#lib/server/guards.ts';
@@ -78,29 +78,18 @@ export const actions: Actions = {
 		const db = event.locals.db;
 		const memberId = text(form, 'member', 40);
 		if (!hasRecentConfirmation(event)) return fail(403, { problem: 'Please confirm with your passkey.' });
-		const person = await one<{ is_owner: number }>(
-			db,
-			`SELECT member.is_owner FROM member JOIN collection_role ON collection_role.member_id = member.id
-			 WHERE member.id = ? AND collection_role.collection_id = ?`,
-			[memberId, collectionId]
-		);
-		if (!person) return fail(400, { problem: 'That person is not part of this collection.' });
+		const role = await one(db, 'SELECT 1 FROM collection_role WHERE member_id = ? AND collection_id = ?', [memberId, collectionId]);
+		if (!role) return fail(400, { problem: 'That person is not part of this collection.' });
 		// A sign-in link hands over a whole account, so a steward can only make one
 		// for someone whose whole account is inside this collection.
-		const elsewhere = await one(
-			db,
-			`SELECT 1 FROM collection_role WHERE member_id = ? AND collection_id != ?
-			 UNION ALL
-			 SELECT 1 FROM circle_member JOIN circle ON circle.id = circle_member.circle_id
-			 WHERE circle_member.member_id = ? AND circle.collection_id != ? LIMIT 1`,
-			[memberId, collectionId, memberId, collectionId]
-		);
-		if (person.is_owner || elsewhere) {
+		const reach = await accountReach(db, memberId);
+		if (reach.some((part) => part.collection_id !== collectionId)) {
 			return fail(403, { problem: 'This person also has access elsewhere, so they need to use their recovery code.' });
 		}
 		const { token, id } = await createInvite(db, {
 			kind: 'recover',
 			label: 'Make a new passkey',
+			grants: { reach: reach.map((part) => part.what) },
 			memberId,
 			collectionId,
 			createdBy: viewer.memberId,

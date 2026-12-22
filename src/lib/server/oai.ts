@@ -15,8 +15,9 @@ import { kindLabel, rightsUri } from '../shared/vocab.ts';
  * A record is announced as deleted when it was public and no longer is: taken
  * down, closed to the public, sent back to draft, taken off the public lists,
  * or removed for good. The announcement is its number and a date, nothing
- * else. The table `harvested` holds the numbers that were handed out, so
- * nothing that was never public is ever mentioned.
+ * else. The table `harvested` holds the numbers that were handed out, and
+ * `item.public_at` says when anyone could first see an item, so nothing that
+ * was never public is ever mentioned.
  */
 
 const PAGE = 100;
@@ -35,7 +36,7 @@ const FORMATS: Record<string, { schema: string; namespace: string }> = {
 };
 
 const LIVE = `item.status = 'published' AND item.record_access = 'public' AND collection.listed = 1`;
-const TAKEN_DOWN = `item.status = 'withdrawn' AND item.record_access = 'public' AND item.published_at IS NOT NULL AND collection.listed = 1`;
+const TAKEN_DOWN = `item.status = 'withdrawn' AND item.record_access = 'public' AND item.public_at IS NOT NULL AND collection.listed = 1`;
 const OF_COLLECTION = 'FROM item JOIN collection ON collection.id = item.collection_id';
 
 /** Every record a harvester should know of, one row each, with the date it last changed. */

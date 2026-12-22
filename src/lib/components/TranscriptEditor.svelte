@@ -178,6 +178,11 @@
 	/** Takes lines out, puts lines in or changes them, and remembers how to undo it. */
 	function change(gone: string[], put: EditLine[], label: string) {
 		const before = new Map(lines.map((line) => [line.id, $state.snapshot(line) as EditLine]));
+		// What the narrator kept private stays so for good, so open words are not mixed into it by accident.
+		const mixes =
+			put.some((line) => before.has(line.id) && !locked.has(line.id) && privateRanges.some(([from, to]) => line.start_ms < to && line.end_ms > from)) ||
+			(put.some((line) => locked.has(line.id)) && gone.some((id) => before.has(id) && !locked.has(id)));
+		if (mixes && !confirm('This puts an open line into a part the narrator kept private. It becomes private too, and only the narrator can open it again. Go on?')) return;
 		undo = {
 			label,
 			gone: put.filter((line) => !before.has(line.id)).map((line) => line.id),

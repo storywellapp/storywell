@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	// A withdrawn item leaves a marker only if the public once saw it.
 	if (item.status === 'withdrawn' && !steward) {
-		if (!item.published_at || item.record_access !== 'public') error(404, 'We could not find that.');
+		if (!item.public_at || item.record_access !== 'public') error(404, 'We could not find that.');
 		return {
 			withdrawn: {
 				accession: item.accession,
@@ -143,7 +143,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
-	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, ...shown } = item;
+	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, public_at: _public, ...shown } = item;
 	// A description of the picture tells as much as the picture does.
 	if (!canOpen) shown.alt_text = '';
 
