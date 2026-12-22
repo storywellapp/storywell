@@ -6,14 +6,16 @@ Storywell is built so the records can outlast the software. It keeps files by fi
 
 ```
 Browser
-  │  reads PDFs, fingerprints files, makes thumbnails,
+  │  reads PDFs and printed scans, fingerprints files,
+  │  makes thumbnails and web copies, reads spreadsheets,
   │  records interviews (kept in IndexedDB as they go), draws maps
   ▼
 Cloudflare Worker (SvelteKit)
   │  hooks.server.ts   signs people in, sets security headers
   │  access.ts         every access decision
-  ├─ D1   catalog, search index, history
-  └─ R2   files, private, named by SHA-256
+  ├─ D1          catalog, search index, history
+  ├─ R2          files, private, named by SHA-256
+  └─ Workers AI  speech recognition for draft transcripts, off by default
 Daily job: checks stored files, deletes expired contact details
 ```
 
@@ -25,26 +27,39 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/access.ts` | The access rules. Read this first |
 | `src/lib/server/` | Items, search, files, audit, auth, export |
 | `src/lib/server/interviews.ts` | Consent, the narrator's review and terms, transcripts |
-| `src/lib/server/review.ts` | Two-steward review for stories, places and tours |
+| `src/lib/server/transcripts.ts`, `speech.ts` | Drafting, checking and editing transcripts. `speech.ts` is the only place that sends sound to speech recognition |
+| `src/lib/server/review.ts` | Two-steward review for exhibits, stories, places and tours |
+| `src/lib/server/bulk.ts` | One decision about many items, up to 100 in a request, each under its own rules |
+| `src/lib/server/files.ts` | Which bytes a viewer gets, and the only way bytes leave storage |
+| `src/lib/server/public-files.ts` | The same choice for an anonymous visitor, in SQL, for lists |
+| `src/lib/server/scans.ts` | Web copies, locations in photographs, page order, words in scans |
+| `src/lib/server/imports.ts`, `spreadsheet.ts` | Bringing in a spreadsheet, undoing it, and the stewards' download |
+| `src/lib/server/fields.ts` | An organization's own fields, public and private |
+| `src/lib/server/exhibits.ts`, `src/lib/exhibit/` | What each reader sees of an exhibit, and the view that draws it here and on other websites |
+| `src/lib/server/embed.ts` | Showing public pages on other websites |
+| `src/lib/server/iiif.ts`, `oai.ts` | Answers for museum viewers and library harvesters |
+| `src/lib/server/owner.ts` | Handing the archive to a new owner |
 | `src/lib/server/stories.ts`, `places.ts` | What each reader may see of a story, a place, a tour or a marker |
 | `src/lib/shared/` | Code used on both sides: dates, names, vocabularies, transcripts, geography, Markdown |
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
-| `src/lib/client/` | Browser-only work: passkeys, reading and uploading files |
-| `src/routes/` | Public pages, `/desk` for stewards, `/oai`, `/api/export` |
+| `src/lib/client/` | Browser-only work: passkeys, reading and uploading files, web copies, reading printed words |
+| `src/routes/` | Public pages, `/desk` for stewards, `/embed`, `/iiif`, `/oai`, `/api/export` |
 | `bin/storywell.mjs` | The export and verify tool. It has no dependencies |
-| `worker/index.ts` | Wraps the app to add the daily job |
+| `worker/index.ts` | Wraps the app to add the daily job, and reads harvesters' form requests as links |
 | `tests/` | Unit tests, and end-to-end tests on the real runtime |
 
 ## Rules for changing the code
 
 1. **All access decisions go in `access.ts`.** A route that needs a rule calls it. A new rule gets both a function and a SQL form, and the test that compares them.
 2. **Refusals look like 404s.** Never tell a visitor that something exists and is hidden.
-3. **Anything that lists items goes through `recordClause`, and anything that shows file content goes through `fileClause`.** Page text is file content, and so are thumbnails, transcript lines and quotes. Stories, places and tours go through `entityClause`.
-4. **Bytes are chosen by `chooseFile`.** It decides whether a viewer gets the original, the public copy, or nothing. Never stream a file another way.
+3. **Anything that lists items goes through `recordClause`, and anything that shows file content goes through `fileClause`.** Page text is file content, and so are thumbnails, transcript lines and quotes. Exhibits, stories, places and tours go through `entityClause`.
+4. **Bytes are chosen by `chooseFile`.** It decides whether a viewer gets the original, the web copy, the public copy, or nothing. Never stream a file another way. Lists for other systems use `openFileClause` in `public-files.ts`, the same rule in SQL. A unit test compares the two across every combination of location, web copy, public copy, private lines and access.
 5. **Where a place is comes from `shownPoint`.** Its exact coordinates never leave the server for anyone but stewards.
 6. **Add to the history** whenever something changes what people can see, or removes something.
 7. **Never render stored text as HTML.** Markdown is parsed into plain data and rendered as text, and links are limited to web, mail and same-site addresses.
-8. **Add a dependency only if you must.**
+8. **Answer other systems as a stranger.** `/embed`, `/iiif` and `/oai` never look at who is signed in.
+9. **Never show an unchecked draft.** Every query that shows a transcript line to a visitor goes through `shownCue` or `checkedCue` in `cues.ts`.
+10. **Add a dependency only if you must.**
 
 ## Interviews
 
@@ -52,23 +67,62 @@ An interview is an item with an `interview` row beside it. The row holds how the
 
 Transcript lines live in `cue`, each with times and a `restricted` flag. A narrator's private stretches are kept as time ranges, so they stay private even when stewards replace the transcript. `access_copy` holds the public copy of a recording. When a file has private lines and no copy, `chooseFile` gives non-stewards nothing.
 
+A draft written by software is a file whose `text_source` is `machine` and whose `text_checked_at` is empty. `draftState` reads every switch before any sound is sent: the collection's setting, the narrator's answer and, for a deposit, the depositor's. The browser cuts the recording into pieces of up to a minute and leaves out private stretches. The server checks each piece again.
+
+## Scans and photographs
+
+`rendition` holds the web copy of a picture. `file.location` says whether the file carries the place where it was taken: 0 for no, 1 for yes, 2 for could not tell, and empty when nobody has looked. `checkLocation` reads the stored bytes on the server, so the answer does not depend on the browser that sent them. Unless a steward sets `original_open`, visitors get the web copy of a file marked 1 or 2, or nothing.
+
+Words read by software are `passage` rows whose `source` is `machine`. Software never replaces words that a person typed.
+
+## Exhibits
+
+An `exhibit` has ordered `exhibit_block` rows. A block of the kind `section` opens a room, and everything after it belongs to that room. `exhibit_entry` holds the items or places in a block, each with a caption. `exhibitFor` builds the exhibit for one reader: entries they may not see drop out, and a block with nothing left goes with them. A quote that repeats a private line is left out too.
+
+The full export saves each exhibit in `data/exhibits`, as JSON and as a page any browser can open.
+
+## Other websites
+
+| Address | What it does |
+|---|---|
+| `/embed/v1.js` | The script that defines `<storywell-embed>` |
+| `/embed/v1/show` | One public page, as HTML or as data |
+| `/embed/v1/file` | Its pictures, recordings and captions |
+| `/embed/frame` | The same page for a frame, where scripts are not allowed |
+| `/embed/v1/pass` | Files for that frame, with a signed pass that lasts 12 hours |
+| `/embed/oembed` | Turns a pasted address into a frame, for WordPress and others |
+
+`collection.embed_sites` lists the websites that may ask. `["*"]` means any, and that is also what turns on `/iiif`. The list is checked against the `Origin` header, or by `frame-ancestors` for a frame. [Showing your archive on your website](embedding.md) has the details.
+
+## Imports and own fields
+
+The browser reads the spreadsheet and sends rows in batches. Each import is an `import_batch`, and its items carry `import_id`, so it can be undone. A draft with a line of its own in the history, or one that something else points to, is kept.
+
+`field` and `item_field` hold an organization's own facts. A field with `shown = 0` is read only by the Desk, the stewards' spreadsheet and the full export.
+
+`item.local_id` is the organization's own number, and `item.series` groups items. `collection.kind` sets the advice a collection opens with, and `collection.features` the parts that are switched on.
+
 ## Places and maps
 
 `place` keeps exact coordinates and a precision: exact, approximate or hidden. `shownPoint` turns them into what a visitor may know. Maps are SVG, drawn in the page from those points with no tiles, and approximate areas are shaded only where they fit the map's scale. Tours are ordered `tour_stop` rows, and a stop at a place the reader may not see drops out. Markers are short codes that redirect to their target through the same access rules, and nothing about a scan is stored.
 
 ## Standards
 
-- **Dublin Core:** item fields follow it, and OAI-PMH serves `oai_dc`.
+- **Dublin Core:** item fields follow it, and OAI-PMH serves `oai_dc` and `oai_qdc`.
 - **RightsStatements.org:** the rights field uses their twelve statements, less the EU-only one.
-- **OAI-PMH 2.0:** `/oai`, for aggregators such as state digital libraries and the Digital Public Library of America. Only fully public records appear. Withdrawn records are announced as deleted.
+- **OAI-PMH 2.0:** `/oai`, for aggregators such as state digital libraries and the Digital Public Library of America. Only fully public records appear. Records that stop being public are announced as deleted. The table `harvested` remembers the numbers that were given out.
+- **IIIF Presentation 3.0:** `/iiif`, for viewers at museums and libraries. It answers only for collections that any website may show.
+- **schema.org:** facts for search engines on each public item page.
 - **BagIt (RFC 8493):** the export format.
 - **WebVTT and SRT:** transcripts in, captions out.
 - **PDF/A:** recommended before upload, using OCRmyPDF, which also adds a text layer to scans.
 - **NDSA Levels of Digital Preservation:** the Safekeeping page aims at Level 2: three copies, one in a separate location, with fixity checks.
 
+[Working with other museum and library systems](standards.md) says what each address gives.
+
 ## Search
 
-`search` is an FTS5 table with one row per item record, one per page of text, and one per minute or so of an interview's open transcript lines. Each row carries a scope: record rows obey record access, and page and transcript rows obey file access. Private transcript lines are never indexed, and a narrator can keep their words out of search altogether. The query checks both, so a snippet the viewer may not read is never built. Names are matched separately, using normalized spellings, edit distance, and American Soundex.
+`search` is an FTS5 table with one row per item record, one per page of text, and one per minute or so of an interview's open transcript lines. Each row carries a scope: record rows obey record access, and page and transcript rows obey file access. A fourth scope, `desk`, holds private fields. Only the item list in the Desk reads it, and only for stewards. Private transcript lines and unchecked drafts are never indexed, and a narrator can keep their words out of search altogether. The query checks both, so a snippet the viewer may not read is never built. Names are matched separately, using normalized spellings, edit distance, and American Soundex.
 
 ## Tests
 
