@@ -214,7 +214,9 @@
 	}
 
 	const at = () => {
-		const index = lines.findIndex((line) => line.id === focused);
+		// The box with the caret in it, or the last one that had it when a button is pressed.
+		const id = document.activeElement?.closest<HTMLElement>('[data-line]')?.dataset.line ?? focused;
+		const index = lines.findIndex((line) => line.id === id);
 		return index >= 0 ? index : Math.max(0, current);
 	};
 
@@ -463,7 +465,7 @@
 				{#if unlocked}
 					<span class="line-tools">
 						<button type="button" onmousedown={(event) => event.preventDefault()} onclick={split}>Split here</button>
-						<button type="button" onmousedown={(event) => event.preventDefault()} onclick={join} disabled={at() < 1}>Join to line above</button>
+						<button type="button" onmousedown={(event) => event.preventDefault()} onclick={join} disabled={lines.length < 2}>Join to line above</button>
 						<button type="button" onmousedown={(event) => event.preventDefault()} onclick={remove}>Delete line</button>
 						{#if undo?.label}<button type="button" onclick={takeBack}>Undo: {undo.label.toLowerCase()}</button>{/if}
 					</span>
