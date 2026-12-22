@@ -1,9 +1,17 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import TermLookup from '#lib/components/TermLookup.svelte';
 
 	let { data, form }: PageProps = $props();
 	const person = $derived(data.person);
+	// svelte-ignore state_referenced_locally
+	let uri = $state(data.person.uri);
+
+	function choose(term: { label: string; uri: string }) {
+		(document.getElementById('name') as HTMLInputElement).value = term.label;
+		uri = term.uri;
+	}
 </script>
 
 <svelte:head><title>{person.name} · Desk</title></svelte:head>
@@ -18,6 +26,9 @@
 	<div class="body fields">
 		<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
 			<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" value={person.name} required /></div>
+			<input type="hidden" name="uri" value={uri} />
+			{#if uri}<p class="muted standard">This is <a href={uri.replace('http://', 'https://')} rel="noreferrer">their name at the Library of Congress</a>. <button type="button" class="link-btn" onclick={() => (uri = '')}>That is someone else</button></p>{/if}
+			{#if !person.living}<TermLookup id="look-up-name" collectionId={person.collection_id} kind="names" words={person.name} {choose} />{/if}
 			<div class="pair">
 				<div class="field"><label for="born">Born</label><input id="born" name="born" type="text" value={person.born} /></div>
 				<div class="field"><label for="died">Died</label><input id="died" name="died" type="text" value={person.died} /></div>

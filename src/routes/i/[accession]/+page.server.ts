@@ -12,6 +12,7 @@ import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
+import { linksFor } from '#lib/server/links.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -80,11 +81,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, own, words] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, links, words] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
-		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
+		all<{ subject: string; uri: string }>(db, 'SELECT subject, uri FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
 		all<{ id: string; author: string; relation: string; body: string; created_at: number }>(
 			db,
 			`SELECT id, author, relation, body, created_at FROM voice
@@ -114,6 +115,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			[item.id]
 		),
 		publicFields(db, item.id),
+		linksFor(db, viewer, item.id),
 		canOpen
 			? one<{ pages: number; unchecked: number }>(
 					db,
@@ -153,7 +155,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		item: shown,
 		collection: collection && { slug: collection.slug, title: collection.title },
-		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name)),
+		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name, subjects.filter((row) => row.uri))),
 		address: `${url.origin}/i/${item.accession}`,
 		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
@@ -162,6 +164,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		steward,
 		subjects: subjectNames,
 		own,
+		links,
 		voices,
 		mentions,
 		findings,

@@ -1,10 +1,12 @@
 import { collectionBySlug } from '#lib/server/collections.ts';
+import { guideIsPublic } from '#lib/server/finding-aids.ts';
 import { startingPoint } from '#lib/shared/starting-points.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const collection = await collectionBySlug(locals.db, params.slug);
 	return {
+		guide: await guideIsPublic(locals.db, collection.id),
 		collection: {
 			slug: collection.slug,
 			title: collection.title,

@@ -2,6 +2,7 @@ import { entityClause } from '#lib/server/access.ts';
 import { collectionBySlug, readFeatures } from '#lib/server/collections.ts';
 import { all, one } from '#lib/server/db.ts';
 import { listExhibits } from '#lib/server/exhibits.ts';
+import { guideIsPublic } from '#lib/server/finding-aids.ts';
 import { countItems, facets, listItems } from '#lib/server/items.ts';
 import { seriesSlug } from '#lib/shared/series.ts';
 import { startingPoint } from '#lib/shared/starting-points.ts';
@@ -28,7 +29,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const choices = await facets(db, viewer, collection.id);
 	// A series nobody here can see matches nothing, and does not say why.
 	const chosenSeries = series ? choices.series.find((group) => group.slug === seriesSlug(series)) : undefined;
-	const [items, total, stories, places, tours, exhibits] = await Promise.all([
+	const [items, total, stories, places, tours, exhibits, guide] = await Promise.all([
 		listItems(db, viewer, {
 			collectionId: collection.id,
 			kind,
@@ -60,7 +61,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					...tourAccess.params
 				])
 			: null,
-		listExhibits(db, viewer, collection, { published: true, limit: 3 })
+		listExhibits(db, viewer, collection, { published: true, limit: 3 }),
+		guideIsPublic(db, collection.id)
 	]);
 
 	return {
@@ -81,6 +83,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		choices,
 		stories,
 		exhibits,
+		guide,
 		places: places?.n ?? 0,
 		tours: tours?.n ?? 0
 	};

@@ -44,7 +44,8 @@
 		<a href="#keeping">What you are keeping</a>
 		<a href="#collection">This collection</a>
 		<a href="#charter">How it is run</a>
-		<a href="#fields">Your own fields</a>
+		<a href="#fields">Fields</a>
+		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
 		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a>{/if}
 	</nav>
@@ -74,6 +75,7 @@
 				<div class="field"><label for="summary">One-line summary</label><input id="summary" name="summary" type="text" value={data.collection.summary} /></div>
 				<div class="field"><label for="statement">What this collection is</label><textarea id="statement" name="statement" rows="5" value={typed.statement ?? data.collection.statement}></textarea><ExampleText text={start.examples.statement} target="statement" /></div>
 				<div class="field"><label for="language_note">A note on language</label><textarea id="language_note" name="language_note" rows="3">{data.collection.language_note}</textarea><span class="hint">Tell readers how you handle harmful words in old records.</span></div>
+				<div class="field"><label for="usual_language">Usual language <span class="muted">(optional)</span></label><input id="usual_language" name="usual_language" type="text" value={data.collection.usual_language} maxlength="20" /><span class="hint">New items start with this, for example English. Leave it empty and they start with none, which suits pictures and objects.</span></div>
 				<label class="check"><input type="checkbox" name="listed" checked={data.collection.listed === 1} /> <span>Show this collection on the home page.</span></label>
 				<label class="check"><input type="checkbox" name="second_review" checked={data.collection.second_review === 1} /> <span>Publishing takes two stewards. {start.mayPublishAlone ? 'Turn this off if you look after this by yourself.' : 'Turn this off only if there is one steward.'} The change is recorded.</span></label>
 				<fieldset class="parts">
@@ -130,7 +132,7 @@
 	</section>
 
 	<section class="ledger" id="fields">
-		<div class="margin label">Your own fields</div>
+		<div class="margin label">Fields</div>
 		<div class="body fields">
 			<OwnFields collectionId={data.collection.id} fields={data.fields} suggested={start.fields} secondReview={data.collection.second_review === 1} />
 		</div>
