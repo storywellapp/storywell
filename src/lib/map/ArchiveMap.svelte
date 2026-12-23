@@ -51,6 +51,9 @@
 	import { headingAt, measure, spotAt, turn } from '#lib/shared/route.ts';
 	import { arrange, type Group } from './arrange.ts';
 	import { circles, COLOR_NAMES, isDark, lineOf, mapStyle, readColor, routeColors, type Looks, type MapColors } from './style.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let {
 		points,
@@ -64,7 +67,7 @@
 		tilt = false,
 		padding = 0,
 		height = 460,
-		label = 'Map',
+		label = t('Map'),
 		streets = null,
 		inPage = true,
 		whole = false,
@@ -332,8 +335,8 @@
 	}
 	const say = (group: Group) => {
 		const spots = group.ids.map((id) => byId.get(id)!);
-		const one = ({ n, name, approximate }: MapPoint) => `${n === undefined ? '' : `${n}. `}${name}${approximate ? ', approximate' : ''}`;
-		return spots.length > 1 ? `${spots.length === Number(group.text) ? `${spots.length} places` : group.text}: ${spots.map(one).join('; ')}. Come closer` : one(spots[0]);
+		const one = ({ n, name, approximate }: MapPoint) => `${n === undefined ? '' : `${n}. `}${approximate ? t('{name}, approximate', { name }) : name}`;
+		return spots.length > 1 ? t('{group}: {places}. Come closer', { group: spots.length === Number(group.text) ? t.n(spots.length, '{n} place', '{n} places') : group.text, places: spots.map(one).join('; ') }) : one(spots[0]);
 	};
 
 	onMount(() => {
@@ -392,10 +395,10 @@
 			// Only this archive is ever asked.
 			transformRequest: (url) => ({ url: url.startsWith('archive:') || url.startsWith('blob:') || new URL(url, location.href).origin === location.origin ? url : 'data:,' }),
 			locale: {
-				'Map.Title': `${label}. The arrow keys move it`,
-				'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to come closer',
-				'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to come closer',
-				'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map'
+				'Map.Title': t('{label}. The arrow keys move it', { label }),
+				'CooperativeGesturesHandler.WindowsHelpText': t('Hold Ctrl and scroll to come closer'),
+				'CooperativeGesturesHandler.MacHelpText': t('Hold ⌘ and scroll to come closer'),
+				'CooperativeGesturesHandler.MobileHelpText': t('Use two fingers to move the map')
 			}
 		});
 		made.setPadding(pad);
@@ -544,41 +547,41 @@
 							onclick={(event: MouseEvent) => choose(group, event)}
 						>
 							{#if group.ids.length === 1 && point.thumb && !point.approximate}
-								<span class="face"><img src={point.thumb} alt="" loading="lazy" />{#if group.text}<b>{group.text}</b>{/if}</span>
+								<span class="face"><img src={point.thumb} alt="" loading="lazy" />{#if group.text}<b lang={t.own()}>{group.text}</b>{/if}</span>
 							{:else if group.ids.length === 1 && point.approximate}
 								<span class="face">{group.text || '≈'}</span>
 							{:else}
-								<span class="face" class:dot={!group.text}>{group.text}</span>
+								<span lang={t.own()} class="face" class:dot={!group.text}>{group.text}</span>
 							{/if}
 							{#if group.ids.length === 1}<span class="name {group.side ?? 'right'}" class:hush={!group.side} aria-hidden="true">{point.name}</span>{/if}
 						</svelte:element>
 					</div>
 				{/if}
 			{/each}
-			{#if you}<div class="at top" data-lng={you.lng} data-lat={you.lat}><span class="you" role="img" aria-label="You are here"></span></div>{/if}
+			{#if you}<div class="at top" data-lng={you.lng} data-lat={you.lat}><span class="you" role="img" aria-label={t('You are here')}></span></div>{/if}
 		</div>
 		{#if live && controls}
 			<div class="tools">
-				<button type="button" onclick={() => (full = !full)} aria-label={full ? 'Close the large map' : 'Make the map large'} title={full ? 'Close' : 'Large map'}>
+				<button type="button" onclick={() => (full = !full)} aria-label={full ? t('Close the large map') : t('Make the map large')} title={full ? t('Close') : t('Large map')}>
 					<svg viewBox="0 0 20 20" aria-hidden="true"><path d={full ? 'M5 5l10 10M15 5L5 15' : 'M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4'} /></svg>
 				</button>
 				<div class="pair">
-					<button type="button" onclick={() => closer(1)} aria-label="Closer" title="Closer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" /></svg></button>
-					<button type="button" onclick={() => closer(-1)} aria-label="Further away" title="Further away"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11" /></svg></button>
+					<button type="button" onclick={() => closer(1)} aria-label={t('Closer')} title={t('Closer')}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" /></svg></button>
+					<button type="button" onclick={() => closer(-1)} aria-label={t('Further away')} title={t('Further away')}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11" /></svg></button>
 				</div>
-				<button type="button" onclick={() => fit()} aria-label="Show everything" title="Show everything" class:lit={turned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l4 12-4-2.6-4 2.6z" /></svg></button>
+				<button type="button" onclick={() => fit()} aria-label={t('Show everything')} title={t('Show everything')} class:lit={turned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l4 12-4-2.6-4 2.6z" /></svg></button>
 			</div>
 		{/if}
 		{#if live && layer && !overlay}
 			<div class="then">
 				{#if overlays.length > 1}
-					<select aria-label="Which old map" value={layer.id} onchange={(event) => ((chosen = event.currentTarget.value), (sheer = null))}>{#each overlays as one (one.id)}<option value={one.id}>{one.date ? `${one.date}, ` : ''}{one.title}</option>{/each}</select>
-				{:else}<span class="title">{layer.title}</span>{/if}
+					<select aria-label={t('Which old map')} value={layer.id} onchange={(event) => ((chosen = event.currentTarget.value), (sheer = null))}>{#each overlays as one (one.id)}<option value={one.id}>{one.date ? `${one.date}, ` : ''}{one.title}</option>{/each}</select>
+				{:else}<span lang={t.own()} class="title">{layer.title}</span>{/if}
 				{#if layer.note}<span class="note">{layer.note}</span>{/if}
-				<label><span>Today</span><input type="range" min="0" max="1" step="0.01" value={strength} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label="From today’s streets to the old map" /><span>{layer.date || 'Then'}</span></label>
+				<label><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" value={strength} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label={t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
 			</div>
 		{/if}
-		{#if live}<a class="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap</a>{/if}
+		{#if live}<a class="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">{t('© OpenStreetMap')}</a>{/if}
 		<span class="probes" bind:this={probes} hidden>{#each COLOR_NAMES as name (name)}<i class={name}></i>{/each}</span>
 	</div>
 {:else if typeof height === 'string'}

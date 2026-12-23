@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import { enhance } from '$app/forms';
 	import DraftTranscript from '#lib/components/DraftTranscript.svelte';
 	import TranscriptEditor from '#lib/components/TranscriptEditor.svelte';
@@ -91,7 +92,7 @@
 <section class="ledger">
 	<div class="margin label">Narrator’s review</div>
 	<div class="body">
-		<p><span class="pill" data-status={iv.status}>{iv.statusLabel}</span>{#if iv.reviewed_at}<span class="label when">{formatMoment(iv.reviewed_at)}</span>{/if}</p>
+		<p><span class="pill" data-status={iv.status}>{iv.statusLabel}</span>{#if iv.reviewed_at}<span class="label when">{formatMoment(iv.reviewed_at)}</span>{#if iv.shown_in !== 'en'} <span class="label">on the {LANGUAGE_IN_ENGLISH[iv.shown_in] ?? iv.shown_in} page</span>{/if}{/if}</p>
 
 		{#if iv.status === 'approved'}
 			<ul class="terms">

@@ -1,16 +1,19 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import Browse from '#lib/components/Browse.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Browse · {data.site.name}</title></svelte:head>
+<svelte:head><title>{t('Browse')} · {data.site.name}</title></svelte:head>
 
 <div class="page">
 	<header>
-		<h1>Browse</h1>
-		<p class="muted">{data.found.total} {data.found.total === 1 ? 'item' : 'items'}</p>
+		<h1>{t('Browse')}</h1>
+		<p class="muted">{t.n(data.found.total, '{n} item', '{n} items')}</p>
 	</header>
 	<Browse found={data.found} />
 </div>

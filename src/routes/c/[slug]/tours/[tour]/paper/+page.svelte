@@ -4,6 +4,9 @@
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import Shown from '#lib/tour/Shown.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const tour = $derived(data.tour);
@@ -13,46 +16,46 @@
 </script>
 
 <svelte:head>
-	<title>{tour.title}, on paper · {data.collection.title}</title>
+	<title>{t('{title}, on paper', { title: tour.title })} · {data.collection.title}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="page paper">
 	<div class="screen-only spread">
-		<p class="muted">This is what prints. The buttons and menus stay behind.</p>
-		<div class="row"><a class="btn quiet" href="/c/{data.collection.slug}/tours/{tour.slug}">Back</a><button class="btn" onclick={() => print()}>Print</button></div>
+		<p class="muted">{t('This is what prints. The buttons and menus stay behind.')}</p>
+		<div class="row"><a class="btn quiet" href="/c/{data.collection.slug}/tours/{tour.slug}">{t('Back to the tour')}</a><button class="btn" onclick={() => print()}>{t('Print')}</button></div>
 	</div>
 
 	<div class="opening">
 		<div>
-			<p class="label">{data.collection.title}</p>
-			<h1>{tour.title}</h1>
-			{#if tour.summary}<p class="lede">{tour.summary}</p>{/if}
-			<p>{data.stops.length} stops{tour.length_note ? `. ${tour.length_note}` : ''}.</p>
-			{#if tour.care_note}<p class="care"><strong>Before you go.</strong> {tour.care_note}</p>{/if}
+			<p lang={t.own()} class="label">{data.collection.title}</p>
+			<h1 lang={t.own()}>{tour.title}</h1>
+			{#if tour.summary}<p lang={t.own()} class="lede">{tour.summary}</p>{/if}
+			<p>{t.n(data.stops.length, '{n} stop', '{n} stops')}{tour.length_note ? `. ${tour.length_note}` : ''}.</p>
+			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></p>{/if}
 		</div>
 		<div class="code">
-			<svg viewBox="-2 -2 {data.qr.size + 4} {data.qr.size + 4}" role="img" aria-label="QR code for {data.address}" shape-rendering="crispEdges">
+			<svg viewBox="-2 -2 {data.qr.size + 4} {data.qr.size + 4}" role="img" aria-label={t('QR code for {address}', { address: data.address })} shape-rendering="crispEdges">
 				<rect x="-2" y="-2" width={data.qr.size + 4} height={data.qr.size + 4} fill="#fff" />
 				<path d={data.qr.d} fill="#111" />
 			</svg>
-			<p>To hear the recordings: {data.address.replace(/^https?:\/\//, '')}</p>
+			<p>{t('To hear the recordings: {address}', { address: data.address.replace(/^https?:\/\//, '') })}</p>
 		</div>
 	</div>
 
-	{#if points.length}<div class="map"><ArchiveMap {points} streets={data.streets} source={data.map.source} route={data.map.route} walked={1} height={420} label="The route" controls={false} paper /></div>{/if}
+	{#if points.length}<div class="map"><ArchiveMap {points} streets={data.streets} source={data.map.source} route={data.map.route} walked={1} height={420} label={t('The route')} controls={false} paper /></div>{/if}
 
 	{#each data.stops as stop (stop.n)}
 		<section>
 			<h2><span class="n number">{stop.n}</span> {stop.title}</h2>
-			{#if stop.landmark}<p class="find"><strong>Look for:</strong> {stop.landmark}</p>{/if}
+			{#if stop.landmark}<p class="find"><strong>{t('Look for:')}</strong> <span lang={t.own()}>{stop.landmark}</span></p>{/if}
 			{#if stop.body}<Markdown blocks={renderMarkdown(stop.body)} />{/if}
 			{#if stop.voice?.lines.length}
-				<blockquote>{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<strong>{line.speaker}:</strong>{/if} {line.text}</p>{/each}</blockquote>
+				<blockquote>{#each stop.voice.lines as line (line.at)}<p lang={t.own()}>{#if line.speaker}<strong>{line.speaker}:</strong>{/if} {line.text}</p>{/each}</blockquote>
 			{/if}
 			<div class="pictures">{#each [...(stop.pair ? [stop.pair.then, stop.pair.now] : []), ...stop.pictures, ...(stop.around ? [stop.around] : [])] as picture (picture.accession)}<Shown {picture} small />{/each}</div>
 			{#if stop.sources.length}<div class="sources">{#each stop.sources as line, i (i)}<Markdown blocks={renderMarkdown(line)} />{/each}</div>{/if}
-			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>To stop {stop.n + 1}:</strong> {stop.onward}</p>{/if}
+			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>{t('To stop {n}:', { n: stop.n + 1 })}</strong> <span lang={t.own()}>{stop.onward}</span></p>{/if}
 		</section>
 	{/each}
 	{#if tour.credits}<section class="sources"><Markdown blocks={renderMarkdown(tour.credits)} /></section>{/if}

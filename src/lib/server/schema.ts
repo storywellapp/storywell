@@ -13,6 +13,7 @@ import twelfth from '../../../migrations/0012_map.sql?raw';
 import thirteenth from '../../../migrations/0013_decisions.sql?raw';
 import fourteenth from '../../../migrations/0014_meaning.sql?raw';
 import fifteenth from '../../../migrations/0015_alerts.sql?raw';
+import sixteenth from '../../../migrations/0016_languages.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
 
 /**
@@ -34,7 +35,8 @@ const MIGRATIONS = [
 	{ version: 12, sql: twelfth },
 	{ version: 13, sql: thirteenth },
 	{ version: 14, sql: fourteenth },
-	{ version: 15, sql: fifteenth }
+	{ version: 15, sql: fifteenth },
+	{ version: 16, sql: sixteenth }
 ];
 
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;

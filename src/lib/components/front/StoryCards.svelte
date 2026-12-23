@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { FrontStory } from '#lib/server/front.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { stories, heading = 'h3' }: { stories: FrontStory[]; heading?: 'h2' | 'h3' } = $props();
 </script>
@@ -10,10 +13,10 @@
 			<a class:pictured={story.picture} href="/c/{story.collection}/stories/{story.slug}" style="--tone: var(--tile-{(index % 4) + 1})">
 				{#if story.picture}<span class="art"><img src="/file/{story.picture}/cover?size=web" alt="" loading="lazy" decoding="async" /></span>{/if}
 				<span class="words">
-					{#if story.status !== 'published'}<span class="tag">{story.status === 'review' ? 'Waiting for review' : 'Draft'}</span>{/if}
-					<svelte:element this={heading} class="title">{story.title}</svelte:element>
-					{#if story.summary}<span>{story.summary}</span>{/if}
-					<span class="read">Read the story</span>
+					{#if story.status !== 'published'}<span class="tag">{story.status === 'review' ? t('Waiting for review') : t('Draft')}</span>{/if}
+					<svelte:element this={heading} lang={t.own()} class="title">{story.title}</svelte:element>
+					{#if story.summary}<span lang={t.own()}>{story.summary}</span>{/if}
+					<span class="read">{t('Read the story')}</span>
 				</span>
 			</a>
 		</li>

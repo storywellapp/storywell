@@ -1,9 +1,11 @@
 <script lang="ts">
 	/** The stops of a walking tour as a list, beside the way drawn from one to the next. */
+	import { translator } from '#lib/i18n/context.ts';
 	import { typeset } from '#lib/shared/markdown.ts';
 	import type { ExhibitTour } from './types.ts';
 	import { drawWay } from './way.ts';
 
+	const t = translator();
 	let { tour }: { tour: ExhibitTour } = $props();
 	const drawn = $derived(drawWay({ ...tour, streets: tour.streets ?? null }));
 	const uid = $props.id();
@@ -14,7 +16,7 @@
 	<div class={['sw-way-body', !drawn && 'sw-way-undrawn']}>
 		{#if drawn}
 			<div class="sw-way-drawing">
-				<svg class="sw-map sw-way-map" role="group" aria-label="A drawn map of the way. The stops are listed beside it." style="--sw-map-shape:{drawn.shape}">
+				<svg class="sw-map sw-way-map" role="group" aria-label={t('A drawn map of the way. The stops are listed beside it.')} style="--sw-map-shape:{drawn.shape}">
 					<defs>
 						<pattern id="{uid}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 							<line x1="0" y1="0" x2="0" y2="6" class="sw-map-hatch" />
@@ -51,14 +53,14 @@
 						<svg x="97%" y="8%" overflow="visible"><path class="sw-map-north" d="M0-8 4 6 0 3-4 6Z" /><text x="0" y="1.7em" text-anchor="middle">N</text></svg>
 					</g>
 				</svg>
-				{#if tour.from_streets}<p class="sw-credit sw-way-credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">Streets © OpenStreetMap contributors</a></p>{/if}
+				{#if tour.from_streets}<p class="sw-credit sw-way-credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">{t('Streets © OpenStreetMap contributors')}</a></p>{/if}
 			</div>
 		{/if}
-		<nav class="sw-rooms" aria-label="The stops">
+		<nav class="sw-rooms" aria-label={t('The stops')}>
 			<ol>
 				{#each tour.stops as stop (stop.n)}<li><a href="#stop-{stop.n}"><span class="sw-way-n">{stop.n}</span> <span>{typeset(stop.name)}</span></a></li>{/each}
 			</ol>
-			{#if drawn && kept}<p class="sw-part">{kept === 1 ? 'One stop is' : `${kept} stops are`} not drawn on the map, out of respect for the people closest to {kept === 1 ? 'it' : 'them'}.</p>{/if}
+			{#if drawn && kept}<p class="sw-part">{t.n(kept, 'One stop is not drawn on the map, out of respect for the people closest to it.', '{n} stops are not drawn on the map, out of respect for the people closest to them.')}</p>{/if}
 		</nav>
 	</div>
 </div>

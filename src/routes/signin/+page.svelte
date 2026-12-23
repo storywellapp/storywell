@@ -3,6 +3,10 @@
 	import { page } from '$app/state';
 	import Guest from '#lib/components/Guest.svelte';
 	import { usePasskey } from '#lib/client/passkey.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let busy = $state(false);
 	let problem = $state('');
@@ -23,18 +27,18 @@
 	}
 </script>
 
-<svelte:head><title>Sign in</title></svelte:head>
+<svelte:head><title>{t('Sign in')}</title></svelte:head>
 
-<Guest title="Sign in" icon="lock">
+<Guest title={t('Sign in')} icon="lock">
 	{#snippet words()}
-		<p>This is for the people who look after the archive, and for those they have invited. Visitors do not need an account.</p>
+		<p>{t('This is for the people who look after the archive, and for those they have invited. Visitors do not need an account.')}</p>
 	{/snippet}
-	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-	<button class="btn go" onclick={signIn} disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Sign in with your passkey'}</button>
-	<p class="muted">Your device will ask for your face, your fingerprint or your screen lock.</p>
+	{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
+	<button class="btn go" onclick={signIn} disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Sign in with your passkey')}</button>
+	<p class="muted">{t('Your device will ask for your face, your fingerprint or your screen lock.')}</p>
 	<div class="lost">
-		<h2>Lost your phone or computer?</h2>
-		<p><a href="/recover">Get back in with a code</a>. A recovery code or the archive’s safe key will do. If you have neither, ask a steward for a new link.</p>
+		<h2>{t('Lost your phone or computer?')}</h2>
+		<p><T of="<a>Get back in with a code</a>. A recovery code or the archive’s safe key will do. If you have neither, ask a steward for a new link.">{#snippet a(words)}<a href="/recover">{words}</a>{/snippet}</T></p>
 	</div>
 </Guest>
 

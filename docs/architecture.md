@@ -50,6 +50,7 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/tour/` | The walk: one player for every stop, loading ahead, then and now, looking around |
 | `src/lib/room/` | Exhibits as rooms, and scanned objects. `hang.ts`, `size.ts` and `glb.ts` are plain functions with unit tests. `scene/` draws, with three.js |
 | `static/vendor/pannellum/` | Pannellum, unchanged, with its licence. Fetched only when a visitor looks around in a picture |
+| `src/lib/i18n/` | Visitor pages in other languages. Its README has the glossary and how to add a language. `src/lib/server/speech-of-page.ts` decides the language of each request |
 | `src/lib/shared/` | Code used on both sides: dates, names, vocabularies, transcripts, geography, Markdown |
 | `src/lib/shared/bring/` | Reading what other programs export: XML, HTML, Word, DBF, JSON and ZIP files, the words inside pictures, and the steps for each program. It all runs in the browser and treats every file as hostile |
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
@@ -71,6 +72,16 @@ Daily job: checks stored files, deletes expired contact details
 8. **Answer other systems as a stranger.** `/embed`, `/iiif` and `/oai` never look at who is signed in.
 9. **Never show an unchecked draft.** Every query that shows a transcript line to a visitor goes through `shownCue` or `checkedCue` in `cues.ts`. Nothing public reads `helper_draft` or `helper_suggestion`.
 10. **Add a dependency only if you must.**
+
+### Words on the screen
+
+Every sentence a visitor can see goes through `t('…')`, with the English sentence as its key. A unit test fails when one has no translation.
+
+- The language belongs to a request. It is in `event.locals.t` on the server and in Svelte's context in components, and never in a variable of a module, because one copy of the program answers many people at once.
+- It comes from `?lang=`, then the `lang` cookie, then `Accept-Language`, then the archive's own language, and only from the languages the owner offers. When there is more than one, every page has `Vary: Cookie, Accept-Language` and may not be kept by a shared cache.
+- The Desk, `/embed`, `/iiif`, `/oai` and `/api` are always in English and ignore all of these.
+- Errors are written in English with `phrase('…')` and translated where they are shown. The database and the history are in English.
+- Sentences about consent, rights and removal use `<T … both />`, which keeps the English under the translation until the owner has written down who read it. `src/lib/shared/choices.ts` holds what people are asked, and the history keeps that English with `shown_in`, the language of the page.
 
 ## Interviews
 

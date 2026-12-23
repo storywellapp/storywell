@@ -16,6 +16,7 @@ interface RequestRow {
 	about_me: number;
 	name: string;
 	contact: string | null;
+	shown_in: string;
 	relation: string;
 	body: string;
 	status: string;

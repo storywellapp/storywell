@@ -4,6 +4,9 @@
 	import Certainty from '#lib/components/Certainty.svelte';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import { SUPPORT_LABEL } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 </script>
@@ -12,20 +15,20 @@
 
 <div class="page">
 	<header>
-		<p class="over"><a href="/c/{data.finding.slug}/findings">Findings in {data.finding.title}</a></p>
-		<h1>{data.finding.statement}</h1>
+		<p class="over"><a href="/c/{data.finding.slug}/findings">{t('Findings in {title}', { title: data.finding.title })}</a></p>
+		<h1 lang={t.own()}>{data.finding.statement}</h1>
 		<p class="certainty"><Certainty certainty={data.finding.certainty} meaning /></p>
 	</header>
 
 	{#if data.finding.note}
 		<section class="note prose">
-			<h2>Stewards’ note</h2>
-			<p>{data.finding.note}</p>
+			<h2>{t('Stewards’ note')}</h2>
+			<p lang={t.own()}>{data.finding.note}</p>
 		</section>
 	{/if}
 
 	<section>
-		<h2>Evidence</h2>
+		<h2>{t('Evidence')}</h2>
 		<ul class="plain evidence">
 			{#each data.evidence as source (source.id)}
 				{@const look = data.looks[source.accession]}
@@ -33,21 +36,21 @@
 					<a href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}" data-item={source.accession}>
 						<span class="picture"><ItemThumb thumb={look?.thumb ?? null} title={source.item_title} kind={look?.kind ?? 'document'} noted={look?.noted} shape={1} /></span>
 						<span class="words">
-							<span class="label">{SUPPORT_LABEL[source.support]}</span>
-							{#if source.quote}<q>{source.quote}</q>{/if}
+							<span class="label">{t(SUPPORT_LABEL[source.support])}</span>
+							{#if source.quote}<q lang={t.own()}>{source.quote}</q>{/if}
 							<strong>{source.item_title}</strong>
-							<span class="label">{[source.date_text, source.page && `page ${source.page}`].filter(Boolean).join(' · ')}</span>
+							<span class="label">{[source.date_text, source.page && t('page {page}', { page: source.page })].filter(Boolean).join(' · ')}</span>
 						</span>
 					</a>
 				</li>
 			{/each}
 		</ul>
 		{#if data.hidden > 0}
-			<p class="muted">{data.hidden} more {data.hidden === 1 ? 'source is' : 'sources are'} restricted.</p>
+			<p class="muted">{t.n(data.hidden, '{n} more source is restricted.', '{n} more sources are restricted.')}</p>
 		{/if}
 	</section>
 
-	<p class="label updated">Last changed {formatDay(data.finding.updated_at)}</p>
+	<p class="label updated">{t('Last changed {date}', { date: formatDay(data.finding.updated_at, t.lang) })}</p>
 </div>
 
 <style>

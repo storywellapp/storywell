@@ -2,22 +2,25 @@
 	import { dock } from '#lib/client/dock.svelte.ts';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import Icon from './Icon.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	const long = $derived(dock.length >= 3600);
 </script>
 
 <div hidden {@attach (node) => dock.hold(node as HTMLElement)}></div>
 {#if dock.now}
-	<section class="dock" aria-label="Now playing">
-		<button class="play" type="button" onclick={() => dock.toggle()} aria-label={dock.playing ? 'Pause' : 'Play'}><Icon name={dock.playing ? 'pause' : 'play'} /></button>
+	<section class="dock" aria-label={t('Now playing')}>
+		<button class="play" type="button" onclick={() => dock.toggle()} aria-label={dock.playing ? t('Pause') : t('Play')}><Icon name={dock.playing ? 'pause' : 'play'} /></button>
 		<a href={dock.now.href}>
-			<strong>{dock.now.title}</strong>
-			<span>{dock.now.line}</span>
+			<strong lang={t.own()}>{dock.now.title}</strong>
+			<span lang={t.own()}>{dock.now.line}</span>
 		</a>
 		<span class="time">{formatTime(dock.seconds * 1000, long)}</span>
-		<button class="round" type="button" onclick={() => dock.seek(dock.seconds - 10)} aria-label="Back ten seconds"><Icon name="back" /></button>
-		<button class="round" type="button" onclick={() => dock.close()} aria-label="Close the player"><Icon name="close" /></button>
-		<input type="range" min="0" max={dock.length || 1} step="0.5" value={dock.seconds} style="--at: {dock.length ? (dock.seconds / dock.length) * 100 : 0}%" aria-label="Position in the recording" aria-valuetext={formatTime(dock.seconds * 1000, long)} oninput={(event) => dock.seek(Number(event.currentTarget.value))} />
+		<button class="round" type="button" onclick={() => dock.seek(dock.seconds - 10)} aria-label={t('Back ten seconds')}><Icon name="back" /></button>
+		<button class="round" type="button" onclick={() => dock.close()} aria-label={t('Close the player')}><Icon name="close" /></button>
+		<input type="range" min="0" max={dock.length || 1} step="0.5" value={dock.seconds} style="--at: {dock.length ? (dock.seconds / dock.length) * 100 : 0}%" aria-label={t('Position in the recording')} aria-valuetext={formatTime(dock.seconds * 1000, long)} oninput={(event) => dock.seek(Number(event.currentTarget.value))} />
 	</section>
 {/if}
 

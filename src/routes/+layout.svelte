@@ -7,10 +7,23 @@
 	import Mark from '#lib/components/Mark.svelte';
 	import PlayerDock from '#lib/components/PlayerDock.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
+	import LanguageChoice from '#lib/components/LanguageChoice.svelte';
+	import { speak } from '#lib/i18n/context.ts';
+	import { english } from '#lib/i18n/say.ts';
 	import { useTimeZone } from '#lib/shared/dates.ts';
 	import { PRODUCT_URL, SOURCE_URL } from '#lib/shared/product.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
 
 	let { data, children }: LayoutProps = $props();
+	const inEnglish = $derived(/^\/(desk|account)(\/|$)/.test(page.url.pathname));
+	speak(() => (inEnglish ? english : data.t));
+	const t = translator();
+	const offered = $derived(inEnglish ? [] : data.speech.offered);
+	/** Pages opened from inside the archive keep the document they began in, so its language is set again here. */
+	$effect(() => {
+		document.documentElement.lang = t.lang;
+	});
 	// svelte-ignore state_referenced_locally
 	useTimeZone(data.site.timeZone);
 	const single = $derived(data.collections.length === 1 ? data.collections[0] : null);
@@ -25,13 +38,13 @@
 		if (inDesk || !data.collections.length) return [];
 		const root = single ? `/c/${single.slug}` : '';
 		const all: [string, string, boolean][] = [
-			[single ? root : '/browse', 'Browse', true],
-			[single ? `${root}/exhibits` : '/exhibits', 'Exhibits', data.menu.exhibits],
-			[single ? `${root}/places` : '/map', 'Map', data.menu.map],
-			['/voices', 'Voices', data.menu.voices],
-			[`${root}/stories`, 'Stories', data.menu.stories && Boolean(single)],
-			['/collections', 'Collections', !single],
-			[single ? `${root}/about` : '/principles', 'About', true]
+			[single ? root : '/browse', t('Browse'), true],
+			[single ? `${root}/exhibits` : '/exhibits', t('Exhibits'), data.menu.exhibits],
+			[single ? `${root}/places` : '/map', t('Map'), data.menu.map],
+			['/voices', t('Voices'), data.menu.voices],
+			[`${root}/stories`, t('Stories'), data.menu.stories && Boolean(single)],
+			['/collections', t('Collections'), !single],
+			[single ? `${root}/about` : '/principles', t('About'), true]
 		];
 		return all.filter(([, , shown]) => shown);
 	});
@@ -72,7 +85,7 @@
 	}
 </script>
 
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{t('Skip to content')}</a>
 
 {#if !bare && !filled}
 	<header class="site">
@@ -86,30 +99,36 @@
 				{#if !data.site.logo?.alone}<span>{data.site.name}</span>{/if}
 			</a>
 			{#if links.length}
-				<nav class="wide" aria-label="Main">
+				<nav class="wide" aria-label={t('Main')}>
 					{#each links as [href, label] (label)}<a {href} aria-current={here(href) ? 'page' : undefined}>{label}</a>{/each}
 				</nav>
 			{/if}
 			<div class="end">
-				{#if data.viewer.hasDesk && !inDesk}<a class="btn quiet small" href="/desk">Desk</a>{/if}
-				{#if inDesk}<a class="btn quiet small" href="/">See the archive</a>{/if}
-				<a class="seek" href="/search" onclick={openSearch} aria-label="Search"><Icon name="search" /><span>Search</span></a>
+				{#if data.viewer.hasDesk && !inDesk}<a class="btn quiet small" href="/desk">{t('Desk')}</a>{/if}
+				{#if inDesk}<a class="btn quiet small" href="/">{t('See the archive')}</a>{/if}
+				<a class="seek" href="/search" onclick={openSearch} aria-label={t('Search')}><Icon name="search" /><span>{t('Search')}</span></a>
 				{#if links.length}
-					<button class="round burger" type="button" popovertarget="menu" aria-label="Menu"><Icon name="menu" /></button>
+					<button class="round burger" type="button" popovertarget="menu" aria-label={t('Menu')}><Icon name="menu" /></button>
 				{/if}
 			</div>
 		</div>
 	</header>
 	{#if links.length}
 		<div id="menu" popover>
-			<div class="top"><span class="name">{data.site.name}</span><button class="round" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><Icon name="close" /></button></div>
-			<nav aria-label="Menu">
+			<div class="top"><span class="name">{data.site.name}</span><button class="round" type="button" popovertarget="menu" popovertargetaction="hide" aria-label={t('Close the menu')}><Icon name="close" /></button></div>
+			<nav aria-label={t('Menu')}>
 				{#each links as [href, label] (label)}<a {href} aria-current={here(href) ? 'page' : undefined} onclick={() => document.getElementById('menu')?.hidePopover()}>{label}</a>{/each}
 			</nav>
+			<LanguageChoice {offered} />
 		</div>
 	{/if}
 	<SearchBox bind:this={search} />
 {/if}
+
+{#snippet unread()}
+	<div class="unread"><p class="page"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p></div>
+{/snippet}
+{#if t.unread && !filled}{@render unread()}{/if}
 
 <main id="main">
 	{@render children()}
@@ -117,25 +136,31 @@
 
 <PlayerDock />
 
+{#if bare || filled}
+	{#if t.unread && filled}{@render unread()}{/if}
+	{#if offered.length > 1}<div class="page"><LanguageChoice {offered} /></div>{/if}
+{/if}
+
 {#if !bare && !filled}
 	<footer class="site" class:quiet={inDesk}>
 		<div class="page foot">
 			{#if !inDesk}
 				<div class="who">
 					<p class="big">{data.site.name}</p>
-					{#if data.site.tagline}<p>{data.site.tagline}</p>{/if}
+					{#if data.site.tagline}<p lang={t.own()}>{data.site.tagline}</p>{/if}
 				</div>
-				<nav aria-label="More">
+				<nav aria-label={t('More')}>
 					{#each links as [href, label] (label)}<a {href}>{label}</a>{/each}
-					<a href="/ask">Ask a question</a>
+					<a href="/ask">{t('Ask a question')}</a>
 					{#if data.site.homeUrl}<a href={data.site.homeUrl}>{homeHost}</a>{/if}
 				</nav>
 			{/if}
+			{#if offered.length > 1}<div class="tongues"><LanguageChoice {offered} /></div>{/if}
 			<p class="fine">
-				<span>No visitor records and no trackers. <a href="/principles">How this archive works</a></span>
+				<span><T of="No visitor records and no trackers. <a>How this archive works</a>">{#snippet a(words)}<a href="/principles">{words}</a>{/snippet}</T></span>
 				<span>
-					{#if data.viewer.signedIn}<a href="/account">{data.viewer.name}</a>{:else}<a href="/signin">Sign in</a>{/if}
-					· Built with <a href={PRODUCT_URL} rel="noreferrer">Storywell</a> · <a href={SOURCE_URL} rel="noreferrer">Source</a>
+					{#if data.viewer.signedIn}<a href="/account">{data.viewer.name}</a>{:else}<a href="/signin">{t('Sign in')}</a>{/if}
+					· <T of="Built with <a>Storywell</a>">{#snippet a(words)}<a href={PRODUCT_URL} rel="noreferrer">{words}</a>{/snippet}</T> · <a href={SOURCE_URL} rel="noreferrer">{t('Source')}</a>
 				</span>
 			</p>
 		</div>
@@ -325,6 +350,18 @@
 	}
 	#menu nav a[aria-current] {
 		color: var(--accent-text);
+	}
+	.unread {
+		font-size: 0.92rem;
+		color: var(--ink-2);
+		background: var(--wash);
+	}
+	.unread p {
+		margin-block: 0;
+		padding-block: 0.5rem;
+	}
+	.tongues {
+		grid-column: 1 / -1;
 	}
 	main {
 		min-height: 70vh;

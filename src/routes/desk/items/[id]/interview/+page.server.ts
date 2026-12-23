@@ -88,6 +88,7 @@ export const load: PageServerLoad = async (event) => {
 			note: interview.review_note,
 			contact: steward ? interview.narrator_contact : null,
 			reviewed_at: interview.reviewed_at,
+			shown_in: interview.shown_in,
 			linkMade: interview.review_token_hash !== null
 		},
 		terms,

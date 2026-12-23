@@ -9,6 +9,10 @@
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const story = $derived(data.story);
@@ -33,47 +37,47 @@
 
 <article class="page story">
 	{#if story.status !== 'published'}
-		<p class="notice banner">{story.status === 'review' ? 'Waiting for review. Not public yet.' : 'Draft. Only stewards can see this.'}{#if data.steward} <a href="/desk/stories/{story.id}">Edit</a>{/if}</p>
+		<p class="notice banner">{story.status === 'review' ? t('Waiting for review. Not public yet.') : t('Draft. Only stewards can see this.')}{#if data.steward} <a href="/desk/stories/{story.id}">{t('Edit')}</a>{/if}</p>
 	{/if}
 
 	<header class:pictured={data.cover?.thumb}>
 		<div>
-			<p class="over"><a href="/c/{data.collection.slug}/stories">Stories</a> from <a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
-			<h1>{story.title}</h1>
-			{#if story.summary}<p class="lede">{story.summary}</p>{/if}
-			{#if story.published_at}<p class="label">Published {formatDay(story.published_at)}</p>{/if}
+			<p class="over"><T of={'<a>Stories</a> from <a2>{title}</a2>'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="/c/{data.collection.slug}/stories">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}">{words}</a>{/snippet}</T></p>
+			<h1 lang={t.own()}>{story.title}</h1>
+			{#if story.summary}<p lang={t.own()} class="lede">{story.summary}</p>{/if}
+			{#if story.published_at}<p class="label">{t('Published {date}', { date: formatDay(story.published_at, t.lang) })}</p>{/if}
 		</div>
 		{#if data.cover?.thumb}
-			<a class="cover" href="/i/{data.cover.accession}" aria-label="Open {data.cover.title}{data.cover.alt ? `. ${data.cover.alt}` : ''}"><img src="/file/{data.cover.thumb}/cover?size=web" alt={data.cover.alt} /></a>
+			<a class="cover" href="/i/{data.cover.accession}" aria-label={t('Open {title}', { title: [data.cover.title, data.cover.alt].filter(Boolean).join('. ') })}><img src="/file/{data.cover.thumb}/cover?size=web" alt={data.cover.alt} /></a>
 		{/if}
 	</header>
 
 	<div class="flow">
 		{#each data.blocks as block, index (index)}
 			{#if block.kind === 'heading'}
-				<h2>{block.body}</h2>
+				<h2 lang={t.own()}>{block.body}</h2>
 			{:else if block.kind === 'text'}
 				<div class="text"><Markdown blocks={renderMarkdown(block.body)} /></div>
 			{:else if block.kind === 'item'}
 				<figure class="item come">
-					<a href="/i/{block.item.accession}" aria-label="Open {block.item.title}{block.item.alt ? `. ${block.item.alt}` : ''}" data-item={block.item.accession}>
+					<a href="/i/{block.item.accession}" aria-label={t('Open {title}', { title: [block.item.title, block.item.alt].filter(Boolean).join('. ') })} data-item={block.item.accession}>
 						{#if block.item.thumb}<span class="face"><img src="/file/{block.item.thumb}/thumb" alt={block.item.alt} loading="lazy" /></span>
 						{:else}<ItemThumb thumb={null} title={block.item.title} kind={block.item.kind} noted={block.item.noted} shape={1.7} />{/if}
 					</a>
 					<figcaption>
-						<a class="item-title" href="/i/{block.item.accession}">{block.item.title}</a>
-						<span class="label">{[kindLabel(block.item.kind), block.item.date_text].filter(Boolean).join(' · ')}</span>
-						{#if block.caption}<span class="caption">{block.caption}</span>{/if}
+						<a lang={t.own()} class="item-title" href="/i/{block.item.accession}">{block.item.title}</a>
+						<span class="label">{[t(kindLabel(block.item.kind)), block.item.date_text].filter(Boolean).join(' · ')}</span>
+						{#if block.caption}<span lang={t.own()} class="caption">{block.caption}</span>{/if}
 					</figcaption>
 				</figure>
 			{:else if block.kind === 'quote'}
 				<blockquote class="quote come">
-					<p>“{block.body}”</p>
+					<p lang={t.own()}>“{block.body}”</p>
 					<footer>
-						{#if block.attribution}<span class="who">{block.attribution}</span>{/if}
+						{#if block.attribution}<span lang={t.own()} class="who">{block.attribution}</span>{/if}
 						{#if block.item}
 							<a class:hear={block.at !== null} href="/i/{block.item.accession}{block.at !== null ? `?t=${block.at}` : ''}" onclick={(event) => hear(event, block)}>
-								{#if block.at !== null}<Icon name="play" size={18} />{/if} {block.at !== null ? `Listen from ${formatTime(block.at * 1000)}` : block.item.title}
+								{#if block.at !== null}<Icon name="play" size={18} />{/if} {block.at !== null ? t('Listen from {time}', { time: formatTime(block.at * 1000) }) : block.item.title}
 							</a>
 						{/if}
 					</footer>
@@ -82,19 +86,19 @@
 				<a class="place" href="/p/{block.place.id}">
 					<span class="pin"><Icon name="pin" size={26} /></span>
 					<span>
-						<span class="label">Place{block.place.point?.approximate ? ' · approximate' : block.place.point ? '' : ' · location not shown'}</span>
+						<span class="label">{t('Place')}{block.place.point?.approximate ? ` · ${t('approximate')}` : block.place.point ? '' : ` · ${t('location not shown')}`}</span>
 						<span class="place-name">{block.place.name}</span>
-						{#if block.caption || block.place.summary}<span class="muted">{block.caption || block.place.summary}</span>{/if}
+						{#if block.caption || block.place.summary}<span lang={t.own()} class="muted">{block.caption || block.place.summary}</span>{/if}
 					</span>
 				</a>
 			{/if}
 		{:else}
-			<p class="muted">This story has nothing in it yet.</p>
+			<p class="muted">{t('This story has nothing in it yet.')}</p>
 		{/each}
 	</div>
 
 	<footer class="end">
-		<p class="muted">Everything in this story is part of <a href="/c/{data.collection.slug}">{data.collection.title}</a>. <a href="/ask?collection={data.collection.slug}&kind=correction">Suggest a correction</a>.</p>
+		<p class="muted"><T of={'Everything in this story is part of <a>{title}</a>. <a2>Suggest a correction</a2>.'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="/c/{data.collection.slug}">{words}</a>{/snippet}{#snippet a2(words)}<a href="/ask?collection={data.collection.slug}&kind=correction">{words}</a>{/snippet}</T></p>
 	</footer>
 </article>
 

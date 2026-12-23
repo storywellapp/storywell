@@ -4,10 +4,13 @@
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import type { PageProps } from './$types';
 	import { kindLabel } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 
-	const matchLabel = { exact: 'Same spelling', spelling: 'Similar spelling', sound: 'Sounds alike' } as const;
+	const matchLabel = { exact: t('Same spelling'), spelling: t('Similar spelling'), sound: t('Sounds alike') } as const;
 	const itemHref = (accession: string, page: number | null, scope: string) =>
 		scope === 'cue'
 			? `/i/${accession}?t=${page ?? 0}`
@@ -15,17 +18,17 @@
 	/** A record is kept for searching one fact to a line. Shown in one row, the facts need something between them. */
 	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/([.?!])\s*\n\s*/g, '$1 ').replace(/\s*\n\s*/g, ' · ') : text);
 	const where = (page: number | null, scope: string) =>
-		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : scope === 'picture' ? 'from the picture itself' : page ? `page ${page}` : '';
+		scope === 'cue' ? t('at {time}', { time: formatTime((page ?? 0) * 1000) }) : scope === 'picture' ? t('from the picture itself') : page ? t('page {page}', { page }) : '';
 	/** One row for a record, where its best match stood, with its other pages or moments under it in their own order. */
 	const byRecord = (list: typeof data.hits) => {
 		const found = new Map<string, typeof data.hits>();
 		for (const hit of list) found.set(hit.accession, [...(found.get(hit.accession) ?? []), hit]);
 		return [...found.values()].map(([first, ...rest]) => ({ first, rest: rest.toSorted((a, b) => (a.page ?? 0) - (b.page ?? 0)) }));
 	};
-	const more = (rest: typeof data.hits) => {
-		const spoken = rest.every((hit) => hit.scope === 'cue');
-		return `${rest.length} more ${spoken ? (rest.length === 1 ? 'moment' : 'moments') : rest.length === 1 ? 'place' : 'places'} in this ${spoken ? 'recording' : 'record'}`;
-	};
+	const more = (rest: typeof data.hits) =>
+		rest.every((hit) => hit.scope === 'cue')
+			? t.n(rest.length, '{n} more moment in this recording', '{n} more moments in this recording')
+			: t.n(rest.length, '{n} more place in this record', '{n} more places in this record');
 </script>
 
 {#snippet said(hit: (typeof data.hits)[number])}{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}{/snippet}
@@ -37,18 +40,18 @@
 				<a class="hit" href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
-						<strong>{hit.title}</strong>
-						<span class="snippet">{@render said(hit)}</span>
-						<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
+						<strong lang={t.own()}>{hit.title}</strong>
+						<span class="snippet" lang={t.own()}>{@render said(hit)}</span>
+						<span class="label">{[where(hit.page, hit.scope), t(kindLabel(hit.kind)), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
-					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> Hear it</span>{/if}
+					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> {t('Hear it')}</span>{/if}
 				</a>
 				{#if rest.length}
 					<details>
 						<summary>{more(rest)}</summary>
 						<ul class="plain">
 							{#each rest as one, n (n)}
-								<li><a href={itemHref(one.accession, one.page, one.scope)}><span class="at">{where(one.page, one.scope).replace(/^at /, '') || 'the record'}</span> <span>{@render said(one)}</span></a></li>
+								<li><a href={itemHref(one.accession, one.page, one.scope)}><span class="at">{one.scope === 'cue' ? formatTime((one.page ?? 0) * 1000) : where(one.page, one.scope) || t('the record')}</span> <span>{@render said(one)}</span></a></li>
 							{/each}
 						</ul>
 					</details>
@@ -59,61 +62,61 @@
 {/snippet}
 
 <svelte:head>
-	<title>{data.query ? `${data.query} · Search` : 'Search'} · {data.site.name}</title>
+	<title>{data.query ? t('{query} · Search', { query: data.query }) : t('Search')} · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="page">
 	<header>
-		<h1 class="visually-hidden">{data.query ? `Search results for ${data.query}` : 'Search'}</h1>
+		<h1 class="visually-hidden">{data.query ? t('Search results for {query}', { query: data.query }) : t('Search')}</h1>
 		<form action="/search" role="search">
 			<Icon name="search" size={28} />
-			<input name="q" type="search" value={data.query} placeholder="A name, a place, a word" aria-label="Search the archive" autocomplete="off" />
-			<button class="btn">Search</button>
+			<input name="q" type="search" value={data.query} placeholder={t('A name, a place, a word')} aria-label={t('Search the archive')} autocomplete="off" />
+			<button class="btn">{t('Search')}</button>
 		</form>
-		{#if !data.query}<p class="muted">Put words in quotes to find them exactly, such as “second kitchen”.</p>{/if}
+		{#if !data.query}<p class="muted">{t('Put words in quotes to find them exactly, such as “second kitchen”.')}</p>{/if}
 	</header>
 
 	{#if data.names.length}
 		<section>
-			<h2>People</h2>
+			<h2>{t('People')}</h2>
 			<ul class="plain people">
 				{#each data.names as person (person.id)}
 					<li>
 						<a href="/n/{person.id}">
 							<strong>{person.name}</strong>
-							{#if person.born || person.died}<span class="label">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</span>{/if}
-							{#if person.summary}<span class="muted">{person.summary}</span>{/if}
-							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}, recorded as {person.matched}{/if}</span>
+							{#if person.born || person.died}<span class="label">{[person.born && t('born {year}', { year: person.born }), person.died && t('died {year}', { year: person.died })].filter(Boolean).join(', ')}</span>{/if}
+							{#if person.summary}<span lang={t.own()} class="muted">{person.summary}</span>{/if}
+							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}<br />{t('recorded as {matched}', { matched: person.matched })}{/if}</span>
 						</a>
 					</li>
 				{/each}
 			</ul>
-			<p class="label">A matching name is a lead. It does not prove a family connection.</p>
+			<p class="label">{t('A matching name is a lead. It does not prove a family connection.')}</p>
 		</section>
 	{/if}
 
 	{#if data.query}
 		<section>
-			<h2>{data.hits.length ? 'Records' : data.close.length ? 'No record has these words' : 'No records'}</h2>
+			<h2>{data.hits.length ? t('Records') : data.close.length ? t('No record has these words') : t('No records')}</h2>
 			{#if data.hits.length === 0 && data.close.length}
-				<p class="muted">Nothing here has the words “{data.query}”. The records below may be about it.</p>
+				<p class="muted">{t('Nothing here has the words “{query}”. The records below may be about it.', { query: data.query })}</p>
 			{:else if data.hits.length === 0}
-				<p class="muted">Nothing here matches “{data.query}”. Old records often spell names in different ways, so try another spelling or fewer words.</p>
+				<p class="muted">{t('Nothing here matches “{query}”. Old records often spell names in different ways, so try another spelling or fewer words.', { query: data.query })}</p>
 			{:else}
 				{@render rows(data.hits)}
 			{/if}
 			{#if data.page > 1 || data.hasMore}
-				<nav class="pager row" aria-label="Pages">
-					{#if data.page > 1}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page - 1}">Earlier results</a>{/if}
-					{#if data.hasMore}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page + 1}">More results</a>{/if}
+				<nav class="pager row" aria-label={t('Pages')}>
+					{#if data.page > 1}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page - 1}">{t('Earlier results')}</a>{/if}
+					{#if data.hasMore}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page + 1}">{t('More results')}</a>{/if}
 				</nav>
 			{/if}
 		</section>
 		{#if data.close.length}
 			<section class="close">
-				<h2>Close in meaning</h2>
-				<p class="muted">Software chose these because they seem to be about the same thing. Your words may not be in them, and nobody has checked the choice.</p>
+				<h2>{t('Close in meaning')}</h2>
+				<p class="muted">{t('Software chose these because they seem to be about the same thing. Your words may not be in them, and nobody has checked the choice.')}</p>
 				{@render rows(data.close)}
 			</section>
 		{/if}

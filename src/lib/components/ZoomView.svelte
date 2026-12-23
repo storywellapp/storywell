@@ -3,6 +3,10 @@
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { browsersShow } from '#lib/shared/photo.ts';
 	import Icon from './Icon.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	export interface Picture {
 		id: string;
@@ -347,7 +351,7 @@
 		class:moving
 		bind:this={stage}
 		role="group"
-		aria-label={ready ? 'Picture. Press plus or minus to go closer or further, the arrow keys to move, R to turn it, and F for the full screen.' : undefined}
+		aria-label={ready ? t('Picture. Press plus or minus to go closer or further, the arrow keys to move, R to turn it, and F for the full screen.') : undefined}
 		tabindex={ready ? 0 : undefined}
 		{onwheel}
 		{onpointerdown}
@@ -358,9 +362,9 @@
 	>
 		{#if failed || (!drawn && !web)}
 			{#if picture.held && !web}
-				<p class="muted">This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.</p>
+				<p class="muted">{t('This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.')}</p>
 			{:else}
-				<p class="muted">Browsers cannot show this picture. <a href={address(picture, 'download')} onclick={(event) => event.stopPropagation()}>Download it to open it on your computer</a></p>
+				<p class="muted"><T of="Browsers cannot show this picture. <a>Download it to open it on your computer</a>">{#snippet a(words)}<a href={address(picture, 'download')} onclick={(event) => event.stopPropagation()}>{words}</a>{/snippet}</T></p>
 			{/if}
 		{:else}
 			{#key picture.id}
@@ -384,29 +388,29 @@
 	</div>
 
 	{#if ready && !failed && (drawn || web)}
-		<div class="tools" role="group" aria-label="Size">
-			<button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomTo(zoom / 1.6)} disabled={!zoomed}><Icon name="minus" /></button>
-			<button type="button" class="size" onclick={() => (zoomed ? fit() : zoomTo(actual()))} aria-label={`${percent || 100}%. ${zoomed ? 'Fit the picture to the page' : 'Show it at actual size'}`} title={zoomed ? 'Fit' : 'Actual size'}>{percent || 100}%</button>
-			<button type="button" aria-label="Zoom in" title="Zoom in" onclick={() => zoomTo(zoom * 1.6)}><Icon name="plus" /></button>
+		<div class="tools" role="group" aria-label={t('Size')}>
+			<button type="button" aria-label={t('Zoom out')} title={t('Zoom out')} onclick={() => zoomTo(zoom / 1.6)} disabled={!zoomed}><Icon name="minus" /></button>
+			<button type="button" class="size" onclick={() => (zoomed ? fit() : zoomTo(actual()))} aria-label={`${percent || 100}%. ${zoomed ? 'Fit the picture to the page' : 'Show it at actual size'}`} title={zoomed ? t('Fit') : t('Actual size')}>{percent || 100}%</button>
+			<button type="button" aria-label={t('Zoom in')} title={t('Zoom in')} onclick={() => zoomTo(zoom * 1.6)}><Icon name="plus" /></button>
 			<span class="split" aria-hidden="true"></span>
-			<button type="button" aria-label="Turn" title="Turn" onclick={rotate}><Icon name="turn" /></button>
-			<button type="button" aria-label={full ? 'Close' : 'Full screen'} title={full ? 'Close' : 'Full screen'} onclick={toggleFull}><Icon name={full ? 'close' : 'full'} /></button>
+			<button type="button" aria-label={t('Turn')} title={t('Turn')} onclick={rotate}><Icon name="turn" /></button>
+			<button type="button" aria-label={full ? t('Close') : t('Full screen')} title={full ? t('Close') : t('Full screen')} onclick={toggleFull}><Icon name={full ? 'close' : 'full'} /></button>
 		</div>
-		<p class="busy" class:on={loading} aria-live="polite">{#if loading}Fetching the full picture{/if}</p>
+		<p class="busy" class:on={loading} aria-live="polite">{#if loading}{t('Fetching the full picture')}{/if}</p>
 	{/if}
 	{#if pictures.length > 1}
-		{#if pictures[index - 1]}<a class="round side back" href="{path}?page={pictures[index - 1].page}" onclick={(event) => choose(event, index - 1)} data-sveltekit-noscroll aria-label="Previous picture"><Icon name="left" /></a>{/if}
-		{#if pictures[index + 1]}<a class="round side on" href="{path}?page={pictures[index + 1].page}" onclick={(event) => choose(event, index + 1)} data-sveltekit-noscroll aria-label="Next picture"><Icon name="right" /></a>{/if}
+		{#if pictures[index - 1]}<a class="round side back" href="{path}?page={pictures[index - 1].page}" onclick={(event) => choose(event, index - 1)} data-sveltekit-noscroll aria-label={t('Previous picture')}><Icon name="left" /></a>{/if}
+		{#if pictures[index + 1]}<a class="round side on" href="{path}?page={pictures[index + 1].page}" onclick={(event) => choose(event, index + 1)} data-sveltekit-noscroll aria-label={t('Next picture')}><Icon name="right" /></a>{/if}
 	{/if}
 	</div>
 
 	{#if pictures.length > 1}
-		<p class="count" aria-live="polite">Picture {index + 1} of {pictures.length}</p>
-		<nav class="strip" aria-label="Pictures in this item">
+		<p class="count" aria-live="polite">{t('Picture {n} of {total}', { n: index + 1, total: pictures.length })}</p>
+		<nav class="strip" aria-label={t('Pictures in this item')}>
 			<ol class="plain">
 				{#each pictures as other, number (other.id)}
 					<li>
-						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label="Picture {number + 1} of {pictures.length}" onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
+						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label={t('Picture {n} of {total}', { n: number + 1, total: pictures.length })} onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
 							{#if other.web || (!other.held && browsersShow(other.mime) && other.size < 600_000)}
 								<img src={address(other, other.web ? 'size=web' : '')} alt="" width={other.web?.width ?? other.width} height={other.web?.height ?? other.height} loading="lazy" decoding="async" />
 							{/if}
@@ -421,7 +425,7 @@
 	{#if !full}
 		<p class="file label">
 			{#if !picture.held || web}
-				<a href={address(picture, 'download')}>{picture.held ? 'Download this picture' : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} ·&#32;{/if}{formatBytes(picture.size)}
+				<a href={address(picture, 'download')}>{picture.held ? t('Download this picture') : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} ·&#32;{/if}{formatBytes(picture.size)}
 			{/if}
 		</p>
 	{/if}

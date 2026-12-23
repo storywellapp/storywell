@@ -1,3 +1,4 @@
+import { phrase } from '../i18n/say.ts';
 import { error, json } from '@sveltejs/kit';
 import { one, randomToken, run } from './db.ts';
 import {
@@ -41,13 +42,13 @@ export async function handleUpload(
 
 	if (step === 'single' || step === 'create') {
 		const sha256 = url.searchParams.get('sha256') ?? '';
-		if (!isSha256(sha256)) error(400, 'That is not a valid file hash.');
+		if (!isSha256(sha256)) error(400, phrase('That is not a valid file hash.'));
 		const mime = cleanMime(url.searchParams.get('mime'));
 
 		if (step === 'single') {
 			const size = Number(request.headers.get('content-length'));
 			if (!size || size > Math.min(SINGLE_UPLOAD_LIMIT, maxBytes) || !request.body) {
-				error(413, 'That file is too large to send in one go.');
+				error(413, phrase('That file is too large to send in one go.'));
 			}
 			await storeUpload(env, sha256, mime, request.body, size);
 			await recordProof(env.DB, sha256, owner);
@@ -55,8 +56,8 @@ export async function handleUpload(
 		}
 
 		const size = Number(url.searchParams.get('size'));
-		if (!Number.isSafeInteger(size) || size <= SINGLE_UPLOAD_LIMIT) error(400, 'Send files this small in one go.');
-		if (size > maxBytes) error(413, 'That file is too large.');
+		if (!Number.isSafeInteger(size) || size <= SINGLE_UPLOAD_LIMIT) error(400, phrase('Send files this small in one go.'));
+		if (size > maxBytes) error(413, phrase('That file is too large.'));
 		const objectKey = `pending/${randomToken(16)}`;
 		const upload = await env.FILES.createMultipartUpload(objectKey, { httpMetadata: { contentType: mime } });
 		await run(
@@ -73,7 +74,7 @@ export async function handleUpload(
 		'SELECT * FROM pending_upload WHERE upload_id = ? AND owner = ?',
 		[url.searchParams.get('uploadId') ?? '', owner]
 	);
-	if (!pending) error(404, 'We could not find that upload.');
+	if (!pending) error(404, phrase('We could not find that upload.'));
 	const upload = env.FILES.resumeMultipartUpload(pending.object_key, pending.upload_id);
 
 	if (step === 'part') {
@@ -81,9 +82,9 @@ export async function handleUpload(
 		const parts = Math.ceil(pending.size / PART_SIZE);
 		const length = Number(request.headers.get('content-length'));
 		if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > parts || !request.body) {
-			error(400, 'That part is not valid.');
+			error(400, phrase('That part is not valid.'));
 		}
-		if (!length || length > PART_SIZE) error(413, 'That part is too large.');
+		if (!length || length > PART_SIZE) error(413, phrase('That part is too large.'));
 		return json(await upload.uploadPart(partNumber, request.body));
 	}
 
@@ -96,10 +97,10 @@ export async function handleUpload(
 		};
 		if (assembled.size !== pending.size) {
 			await finish();
-			error(422, 'The file did not arrive whole. Please try again.');
+			error(422, phrase('The file did not arrive whole. Please try again.'));
 		}
 		const stored = await env.FILES.get(pending.object_key);
-		if (!stored) error(422, 'The file did not arrive whole. Please try again.');
+		if (!stored) error(422, phrase('The file did not arrive whole. Please try again.'));
 		try {
 			await env.FILES.put(blobKey(pending.sha256), stored.body, {
 				sha256: pending.sha256,
@@ -107,7 +108,7 @@ export async function handleUpload(
 			});
 		} catch {
 			await finish();
-			error(422, 'The file changed on the way here. Please try again.');
+			error(422, phrase('The file changed on the way here. Please try again.'));
 		}
 		await finish();
 		await rememberBlob(env.DB, pending.sha256, pending.size, pending.mime);
@@ -115,5 +116,5 @@ export async function handleUpload(
 		return json({ ok: true });
 	}
 
-	error(400, 'Unknown upload step.');
+	error(400, phrase('Unknown upload step.'));
 }

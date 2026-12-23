@@ -2,6 +2,9 @@
 	import type { Entry, ExhibitPlace } from '#lib/exhibit/types.ts';
 	import type { MapSource } from '#lib/server/basemap.ts';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** The places of an exhibit on the archive's own street map. A place and its entry in the list beside it light up together. */
 	let { places, source }: { places: Entry<ExhibitPlace>[]; source: MapSource } = $props();
@@ -34,4 +37,4 @@
 	}
 </script>
 
-<div class="sw-streets" bind:this={holder}><ArchiveMap {points} {source} {current} height="100%" label="Places in this part of the exhibit" onselect={choose} /></div>
+<div class="sw-streets" bind:this={holder}><ArchiveMap {points} {source} {current} height="100%" label={t('Places in this part of the exhibit')} onselect={choose} /></div>

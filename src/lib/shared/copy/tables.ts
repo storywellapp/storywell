@@ -140,6 +140,7 @@ export const COPY_TABLES: CopyTable[] = [
 /** Tables a copy does not hold, and why. */
 export const NOT_COPIED: Record<string, string> = {
 	setting: 'The name, tagline and colors go in the copy by themselves. The rest belongs to one installation.',
+	wording: 'The owner’s corrections to translated pages belong to one installation, as the settings do.',
 	schema_version: 'Belongs to one installation.',
 	member: 'People sign in to one archive. The copy lists the names of the team.',
 	passkey: 'A way to sign in to one archive.',

@@ -6,6 +6,9 @@
 	import { enhance } from '#lib/exhibit/enhance.js';
 	import ExhibitMap from './ExhibitMap.svelte';
 	import ExhibitView from '#lib/exhibit/ExhibitView.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** An exhibit on the archive's own pages: the shared view, its styles, and what it gains with JavaScript. */
 	let { exhibit, filePath, roomPath, source = null }: { exhibit: ShownExhibit; filePath?: string; roomPath?: string; source?: MapSource | null } = $props();
@@ -14,7 +17,7 @@
 	$effect(() => {
 		// Set up again if the page turns to a different exhibit.
 		void exhibit;
-		return enhance(holder);
+		return enhance(holder, t);
 	});
 </script>
 

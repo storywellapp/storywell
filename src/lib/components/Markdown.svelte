@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { Block, Inline } from '#lib/shared/markdown.ts';
+	import { translator } from '#lib/i18n/context.ts';
 
-	let { blocks, headings = true }: { blocks: Block[]; headings?: boolean } = $props();
+	const t = translator();
+
+	/** `language` is that of the record the words belong to, when it has one. */
+	let { blocks, headings = true, language = '' }: { blocks: Block[]; headings?: boolean; language?: string } = $props();
+	const lang = $derived(t.own(language));
 </script>
 
 {#snippet spans(nodes: Inline[])}
@@ -17,24 +22,24 @@
 
 {#each blocks as block, index (index)}
 	{#if block.type === 'heading' && headings}
-		{#if block.level === 2}<h2 id={block.id}>{@render spans(block.c)}</h2>
-		{:else if block.level === 3}<h3 id={block.id}>{@render spans(block.c)}</h3>
-		{:else}<h4 id={block.id}>{@render spans(block.c)}</h4>{/if}
+		{#if block.level === 2}<h2 {lang} id={block.id}>{@render spans(block.c)}</h2>
+		{:else if block.level === 3}<h3 {lang} id={block.id}>{@render spans(block.c)}</h3>
+		{:else}<h4 {lang} id={block.id}>{@render spans(block.c)}</h4>{/if}
 	{:else if block.type === 'paragraph'}
-		<p>{@render spans(block.c)}</p>
+		<p {lang}>{@render spans(block.c)}</p>
 	{:else if block.type === 'list'}
 		{#if block.ordered}
-			<ol>{#each block.items as item, n (n)}<li>{@render spans(item)}</li>{/each}</ol>
+			<ol {lang}>{#each block.items as item, n (n)}<li>{@render spans(item)}</li>{/each}</ol>
 		{:else}
-			<ul>{#each block.items as item, n (n)}<li>{@render spans(item)}</li>{/each}</ul>
+			<ul {lang}>{#each block.items as item, n (n)}<li>{@render spans(item)}</li>{/each}</ul>
 		{/if}
 	{:else if block.type === 'quote'}
-		<blockquote><p>{@render spans(block.c)}</p></blockquote>
+		<blockquote {lang}><p>{@render spans(block.c)}</p></blockquote>
 	{:else if block.type === 'code'}
 		<pre><code>{block.v}</code></pre>
 	{:else if block.type === 'table'}
 		<div class="scroll-x">
-			<table>
+			<table {lang}>
 				<thead><tr>{#each block.head as cell, n (n)}<th>{@render spans(cell)}</th>{/each}</tr></thead>
 				<tbody>{#each block.rows as row, r (r)}<tr>{#each row as cell, n (n)}<td>{@render spans(cell)}</td>{/each}</tr>{/each}</tbody>
 			</table>

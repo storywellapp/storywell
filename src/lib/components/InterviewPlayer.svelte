@@ -3,6 +3,9 @@
 	import { dock } from '#lib/client/dock.svelte.ts';
 	import { formatTime, type Line } from '#lib/shared/transcript.ts';
 	import Icon from './Icon.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	interface Recording {
 		src: string | null;
@@ -19,7 +22,9 @@
 		who = '',
 		href = '',
 		still = null
-	}: { recording: Recording; startAt?: number; title: string; who?: string; href?: string; still?: string | null } = $props();
+	,
+		language = ''
+	}: { recording: Recording; startAt?: number; title: string; who?: string; href?: string; still?: string | null; language?: string } = $props();
 
 	let media = $state<HTMLMediaElement>();
 	let list = $state<HTMLOListElement>();
@@ -109,7 +114,7 @@
 			copied = true;
 			setTimeout(() => (copied = false), 2000);
 		} catch {
-			prompt('Copy this link', url.href);
+			prompt(t('Copy this link'), url.href);
 		}
 	}
 
@@ -174,7 +179,7 @@
 				onpause={() => (playing = false)}
 				onclick={toggle}
 			>
-				{#if recording.captions}<track kind="captions" src={recording.captions} srclang="en" label="Transcript" default />{/if}
+				{#if recording.captions}<track kind="captions" src={recording.captions} srclang="en" label={t('Transcript')} default />{/if}
 			</video>
 		{:else}
 			<audio
@@ -186,7 +191,7 @@
 				onplay={() => (playing = true)}
 				onpause={() => (playing = false)}
 			>
-				{#if recording.captions}<track kind="captions" src={recording.captions} srclang="en" label="Transcript" default />{/if}
+				{#if recording.captions}<track kind="captions" src={recording.captions} srclang="en" label={t('Transcript')} default />{/if}
 			</audio>
 		{/if}
 
@@ -198,14 +203,14 @@
 				</div>
 			{/if}
 			<div class="controls">
-				<button class="play" type="button" onclick={toggle} aria-label={playing ? 'Pause' : `Play ${title}`}><Icon name={playing ? 'pause' : 'play'} size={28} /></button>
+				<button class="play" type="button" onclick={toggle} aria-label={playing ? t('Pause') : t('Play {title}', { title })}><Icon name={playing ? 'pause' : 'play'} size={28} /></button>
 				<div class="track">
 					<div class="bar">
 						{#each stretches as part (part.start)}
 							<span class="stretch s{part.who % 3}" class:past={part.start <= time * 1000} style:left="{(part.start / longest) * 100}%" style:width="{Math.max(0.25, ((part.end - part.start) / longest) * 100)}%"></span>
 						{/each}
 						{#each gaps as gap (gap.start_ms)}
-							<span class="gap-mark" title="Kept private" style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
+							<span class="gap-mark" title={t('Kept private')} style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
 						{/each}
 						<div class="fill" style:width="{duration ? (time / duration) * 100 : 0}%"></div>
 						<input
@@ -214,8 +219,8 @@
 							max={duration || 1}
 							step="0.1"
 							value={time}
-							aria-label="Position in the recording"
-							aria-valuetext="{formatTime(time * 1000, withHours)} of {formatTime(duration * 1000, withHours)}"
+							aria-label={t('Position in the recording')}
+							aria-valuetext={t('{time} of {time2}', { time: formatTime(time * 1000, withHours), time2: formatTime(duration * 1000, withHours) })}
 							oninput={(event) => seek(Number(event.currentTarget.value) * 1000, false)}
 						/>
 					</div>
@@ -226,27 +231,27 @@
 					</div>
 				</div>
 				<div class="tools">
-					<button class="tool" type="button" onclick={() => seek(Math.max(0, time - 10) * 1000, playing)} aria-label="Back ten seconds"><Icon name="back" size={22} /></button>
-					<button class="tool" type="button" onclick={cycleRate} aria-label="Playback speed, {rate} times">{rate}×</button>
+					<button class="tool" type="button" onclick={() => seek(Math.max(0, time - 10) * 1000, playing)} aria-label={t('Back ten seconds')}><Icon name="back" size={22} /></button>
+					<button class="tool" type="button" onclick={cycleRate} aria-label={t('Playback speed, {rate} times', { rate })}>{rate}×</button>
 				</div>
 			</div>
 		</div>
 	{:else}
 		<div class="not-online">
-			<p>The recording is not online yet.</p>
-			<p class="muted">Some of it is private, and the stewards have not yet made a copy without those parts. The open lines of the transcript are below.</p>
+			<p>{t('The recording is not online yet.')}</p>
+			<p class="muted">{t('Some of it is private, and the stewards have not yet made a copy without those parts. The open lines of the transcript are below.')}</p>
 		</div>
 	{/if}
 
 	{#if lines.length}
 		<div class="transcript-head">
-			<p class="label">Transcript</p>
+			<p class="label">{t('Transcript')}</p>
 			<div class="find">
-				<input type="search" bind:value={query} placeholder="Find in the transcript" aria-label="Find in the transcript" />
-				{#if needle}<span class="label count" aria-live="polite">{matches} {matches === 1 ? 'line' : 'lines'}</span>{/if}
+				<input type="search" bind:value={query} placeholder={t('Find in the transcript')} aria-label={t('Find in the transcript')} />
+				{#if needle}<span class="label count" aria-live="polite">{t.n(matches, '{n} line', '{n} lines')}</span>{/if}
 			</div>
 			{#if recording.src}
-				<button class="link-btn moment" type="button" onclick={copyMoment}>{copied ? 'Link copied' : 'Copy a link to this moment'}</button>
+				<button class="link-btn moment" type="button" onclick={copyMoment}>{copied ? t('Link copied') : t('Copy a link to this moment')}</button>
 			{/if}
 		</div>
 		<ol class="transcript" bind:this={list} onscroll={() => (lastScroll = Date.now())} onwheel={() => (lastScroll = Date.now())}>
@@ -254,27 +259,27 @@
 				{#if line.kind === 'gap'}
 					<li class="gap">
 						<span class="time number">{formatTime(line.start_ms, withHours)}</span>
-						<span class="muted">A part kept private, until {formatTime(line.end_ms, withHours)}</span>
+						<span class="muted">{t('A part kept private, until {time}', { time: formatTime(line.end_ms, withHours) })}</span>
 					</li>
 				{:else}
 					{@const previous = lines[index - 1]}
 					{@const showSpeaker = line.speaker && !(previous?.kind === 'line' && previous.speaker === line.speaker)}
 					<li class:current={index === current} class:dim={needle && !line.body.toLowerCase().includes(needle)} aria-current={index === current ? 'true' : undefined}>
 						{#if recording.src}
-							<button class="time number" onclick={() => seek(line.start_ms)} aria-label="Play from {formatTime(line.start_ms, withHours)}">{formatTime(line.start_ms, withHours)}</button>
+							<button class="time number" onclick={() => seek(line.start_ms)} aria-label={t('Play from {time}', { time: formatTime(line.start_ms, withHours) })}>{formatTime(line.start_ms, withHours)}</button>
 						{:else}
 							<span class="time number">{formatTime(line.start_ms, withHours)}</span>
 						{/if}
 						<div class="words">
 							{#if showSpeaker}<span class="speaker">{line.speaker}</span>{/if}
-							<p>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
+							<p lang={t.own(language)}>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark lang={t.own()}>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
 						</div>
 					</li>
 				{/if}
 			{/each}
 		</ol>
 	{:else if recording.src}
-		<p class="muted no-text">There is no transcript yet.</p>
+		<p class="muted no-text">{t('There is no transcript yet.')}</p>
 	{/if}
 </div>
 

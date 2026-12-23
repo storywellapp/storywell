@@ -8,6 +8,9 @@
 	import Voices from '#lib/components/front/Voices.svelte';
 	import Years from '#lib/components/front/Years.svelte';
 	import Wall from '#lib/components/Wall.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const front = $derived(data.front);
@@ -27,7 +30,7 @@
 
 <Opening kind={front.opening} name={data.site.name} line={data.site.tagline} pictures={front.pictures} {browse} />
 
-{#if !front.total}<p class="page empty muted">Nothing has been published yet.</p>{/if}
+{#if !front.total}<p class="page empty muted">{t('Nothing has been published yet.')}</p>{/if}
 
 {#each front.parts as part (part.kind)}
 	{#if part.kind === 'voices'}
@@ -35,36 +38,36 @@
 	{:else}
 		<section class="page part {part.kind}" data-part={part.kind}>
 			{#if part.kind === 'find'}
-				<h2 class="visually-hidden">Names and subjects to start from</h2>
+				<h2 class="visually-hidden">{t('Names and subjects to start from')}</h2>
 				<ul class="chips big">
 					{#each part.data.names as name (name.id)}<li><a class="chip" href="/n/{name.id}">{name.name}</a></li>{/each}
 					{#each part.data.subjects as subject (subject.subject)}<li><a class="chip" href="{browse}?subject={encodeURIComponent(subject.subject)}">{subject.subject} <small>{subject.n}</small></a></li>{/each}
 				</ul>
 			{:else if part.kind === 'exhibits'}
-				{@render head('Exhibits', part.data.length > 1 ? all : undefined, 'All exhibits')}
+				{@render head(t('Exhibits'), part.data.length > 1 ? all : undefined, t('All exhibits'))}
 				<ExhibitCovers exhibits={part.data} heading="h3" lead />
 			{:else if part.kind === 'tours'}
-				{@render head(part.data.length === 1 ? 'Take a walk' : 'Walking tours')}
+				{@render head(part.data.length === 1 ? t('Take a walk') : t('Walking tours'))}
 				<TourCards tours={part.data} />
 			{:else if part.kind === 'newest'}
-				{@render head('Newest', browse, `See all ${front.total}`)}
+				{@render head(t('Newest'), browse, t('See all {total}', { total: front.total }))}
 				<Wall items={part.data} heading="h3" />
 			{:else if part.kind === 'collections'}
-				{@render head('Collections')}
+				{@render head(t('Collections'))}
 				<CollectionCards cards={part.data} />
 			{:else if part.kind === 'years'}
-				{@render head('Year by year', `${browse}?view=time`, 'Open the timeline')}
+				{@render head(t('Year by year'), `${browse}?view=time`, t('Open the timeline'))}
 				<Years years={part.data} {browse} />
 			{:else if part.kind === 'today'}
-				{@render head('This week in the past')}
+				{@render head(t('This week in the past'))}
 				<Wall items={part.data} heading="h3" />
 			{:else if part.kind === 'stories'}
-				{@render head('Stories')}
+				{@render head(t('Stories'))}
 				<StoryCards stories={part.data} />
 			{:else if part.kind === 'words'}
 				<div class="own">
-					{#if front.words.title}<h2>{front.words.title}</h2>{/if}
-					{#if front.words.body}<p>{front.words.body}</p>{/if}
+					{#if front.words.title}<h2 lang={t.own()}>{front.words.title}</h2>{/if}
+					{#if front.words.body}<p lang={t.own()}>{front.words.body}</p>{/if}
 					{#if front.words.button && front.words.link}<p class="act"><a class="btn" href={front.words.link}>{front.words.button}</a></p>{/if}
 				</div>
 			{/if}

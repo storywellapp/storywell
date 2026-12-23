@@ -39,6 +39,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		title: item.title,
 		accession: item.accession,
+		language: item.language,
 		content_note: item.content_note,
 		alt: item.alt_text,
 		scans,

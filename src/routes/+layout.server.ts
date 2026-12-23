@@ -16,6 +16,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 	const listed = collections.map((collection) => ({ ...collection, features: readFeatures(collection.features) }));
 	return {
 		site,
+		speech: locals.speech,
 		collections: listed,
 		menu: await menu(db, viewer, listed),
 		viewer: {

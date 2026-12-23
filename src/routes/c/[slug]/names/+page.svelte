@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { listedUnder } from '#lib/shared/names.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	/** Everyone, under the first letter of the family name. */
@@ -13,36 +16,36 @@
 		}
 		return [...groups];
 	});
-	const matchLabel = { exact: 'Same spelling', spelling: 'Similar spelling', sound: 'Sounds alike' } as const;
+	const matchLabel = { exact: t('Same spelling'), spelling: t('Similar spelling'), sound: t('Sounds alike') } as const;
 </script>
 
-<svelte:head><title>Names · {data.collection.title}</title></svelte:head>
+<svelte:head><title>{t('Names')} · {data.collection.title}</title></svelte:head>
 
 <div class="page">
 	<header>
-		<h1>Names</h1>
-		<p class="lede">People named in these records. Spellings changed from record to record, so the search also looks for names that sound alike.</p>
+		<h1>{t('Names')}</h1>
+		<p class="lede">{t('People named in these records. Spellings changed from record to record, so the search also looks for names that sound alike.')}</p>
 		<form class="find">
-			<label class="visually-hidden" for="name">Search for a name</label>
-			<input id="name" name="q" type="search" value={data.query} placeholder="Search for a name" />
-			<button class="btn quiet">Search</button>
+			<label class="visually-hidden" for="name">{t('Search for a name')}</label>
+			<input id="name" name="q" type="search" value={data.query} placeholder={t('Search for a name')} />
+			<button class="btn quiet">{t('Search')}</button>
 		</form>
-		<p class="muted small">A matching name is a lead. It does not prove a family connection.</p>
+		<p class="muted small">{t('A matching name is a lead. It does not prove a family connection.')}</p>
 	</header>
 
 	{#if data.query}
 		<section class="ledger">
-			<div class="margin label">Matches for “{data.query}”</div>
+			<div class="margin label">{t('Matches for “{query}”', { query: data.query })}</div>
 			<div class="body">
 				{#if data.matches.length === 0}
-					<p class="muted">No names match. Try a shorter spelling.</p>
+					<p class="muted">{t('No names match. Try a shorter spelling.')}</p>
 				{:else}
 					<ul class="rows">
 						{#each data.matches as person (person.id)}
 							<li>
 								<a class="name" href="/n/{person.id}">{person.name}</a>
 								<span class="tag">{matchLabel[person.match]}</span>
-								{#if person.matched !== person.name}<span class="muted small">recorded as {person.matched}</span>{/if}
+								{#if person.matched !== person.name}<span class="muted small">{t('recorded as {matched}', { matched: person.matched })}</span>{/if}
 							</li>
 						{/each}
 					</ul>
@@ -52,19 +55,19 @@
 	{/if}
 
 	{#if letters.length > 5}
-		<nav class="jump" aria-label="Letters">{#each letters as [letter] (letter)}<a href="#letter-{letter}">{letter}</a>{/each}</nav>
+		<nav class="jump" aria-label={t('Letters')}>{#each letters as [letter] (letter)}<a href="#letter-{letter}">{letter}</a>{/each}</nav>
 	{/if}
 	{#each letters as [letter, people] (letter)}
 		<section class="letter" id="letter-{letter}">
 			<h2>{letter}</h2>
 			<ul class="plain">
 				{#each people as { person } (person.id)}
-					<li><a href="/n/{person.id}">{person.name}</a>{#if person.mentions}<small title="{person.mentions} {person.mentions === 1 ? 'record' : 'records'}">{person.mentions}</small>{/if}</li>
+					<li><a href="/n/{person.id}">{person.name}</a>{#if person.mentions}<small title={t.n(person.mentions, '{n} record', '{n} records')}>{person.mentions}</small>{/if}</li>
 				{/each}
 			</ul>
 		</section>
 	{:else}
-		<p class="muted">No names have been published yet.</p>
+		<p class="muted">{t('No names have been published yet.')}</p>
 	{/each}
 </div>
 

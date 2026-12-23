@@ -5,6 +5,9 @@
 	 * under it, when there are some, are kept in the archive itself.
 	 */
 	import { layStreets, type Streets } from '#lib/shared/streets.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	interface Spot {
 		id: string;
@@ -24,7 +27,7 @@
 		streets = null,
 		height = 360,
 		full = false,
-		label = 'Map'
+		label = t('Map')
 	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; /** As high as asked, however narrow it is. */ full?: boolean; label?: string } = $props();
 
 	const uid = $props.id();
@@ -66,7 +69,7 @@
 		const target = span / 4;
 		const steps = [25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000, 100000];
 		const meters = steps.reduce((best, step) => (Math.abs(step - target) < Math.abs(best - target) ? step : best), steps[0]);
-		const barLabel = meters >= 1609 ? `${(meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1)} mi` : `${Math.round((meters * 3.28084) / 50) * 50} ft`;
+		const barLabel = meters >= 1609 ? t('{n} mi', { n: (meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1) }) : t('{n} ft', { n: Math.round((meters * 3.28084) / 50) * 50 });
 		return { project, scale, bar: meters * scale, barLabel, grid: meters * scale };
 	});
 
@@ -154,7 +157,7 @@
 
 		{#each placed as p (p.id)}
 			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate}>
-				<title>{p.n ? `${p.n}. ` : ''}{p.name}{p.approximate ? ' (approximate)' : ''}</title>
+				<title>{p.n ? `${p.n}. ` : ''}{p.name}{p.approximate ? t('(approximate)') : ''}</title>
 				{#if p.approximate}
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} class="area" />
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} fill="url(#hatch-{uid})" />
@@ -177,7 +180,7 @@
 		{#if me}
 			<circle cx={me.x} cy={me.y} r="14" class="you-halo" />
 			<circle cx={me.x} cy={me.y} r="6" class="you" />
-			<text x={me.x + 12} y={me.y + 18} class="you-label">You</text>
+			<text x={me.x + 12} y={me.y + 18} class="you-label">{t('You')}</text>
 		{/if}
 
 		<g transform="translate(20, {tall - 20})" class="scale">
@@ -191,7 +194,7 @@
 			<text x="0" y="22">N</text>
 		</g>
 	</svg>
-	{#if under}<p class="credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">Streets © OpenStreetMap contributors</a></p>{/if}
+	{#if under}<p class="credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">{t('Streets © OpenStreetMap contributors')}</a></p>{/if}
 {/if}
 </div>
 

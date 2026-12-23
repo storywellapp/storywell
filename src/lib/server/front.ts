@@ -1,3 +1,4 @@
+import { english, phrase, type Translate } from '../i18n/say.ts';
 import { itemsFor } from './stories.ts';
 import { entityClause, fileClause, recordClause, type Viewer } from './access.ts';
 import { all, one, placeholders } from './db.ts';
@@ -300,25 +301,25 @@ export interface WayIn {
 }
 
 /** What a person can start with in one collection: its newest exhibits, walking tours and stories. */
-export async function waysIn(db: D1Database, viewer: Viewer, collection: Listed): Promise<WayIn[]> {
+export async function waysIn(db: D1Database, viewer: Viewer, collection: Listed, t: Translate = english): Promise<WayIn[]> {
 	const [exhibits, tours, stories] = await Promise.all([frontExhibitList(db, viewer, [collection], 3), frontTours(db, viewer, [collection], 2), frontStories(db, viewer, [collection], 2)]);
 	const root = `/c/${collection.slug}`;
 	return [
 		...exhibits.map((one): WayIn => ({
-			kind: 'Exhibit',
+			kind: phrase('Exhibit'),
 			href: `${root}/exhibits/${one.slug}`,
 			title: one.title,
 			line: one.subtitle || one.summary,
 			picture: one.cover?.image && !one.cover.content_note ? one.cover.image.id : null
 		})),
 		...tours.map((one): WayIn => ({
-			kind: 'Walking tour',
+			kind: phrase('Walking tour'),
 			href: `${root}/tours/${one.slug}`,
 			title: one.title,
-			line: [one.length_note, `${one.stops} ${one.stops === 1 ? 'stop' : 'stops'}`].filter(Boolean).join(', '),
+			line: [one.length_note, t.n(one.stops, '{n} stop', '{n} stops')].filter(Boolean).join(', '),
 			picture: one.picture?.id ?? null
 		})),
-		...stories.map((one): WayIn => ({ kind: 'Story', href: `${root}/stories/${one.slug}`, title: one.title, line: one.summary, picture: one.picture }))
+		...stories.map((one): WayIn => ({ kind: phrase('Story'), href: `${root}/stories/${one.slug}`, title: one.title, line: one.summary, picture: one.picture }))
 	];
 }
 

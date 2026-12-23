@@ -4,6 +4,9 @@
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import Icon from './Icon.svelte';
 	import ItemThumb from './ItemThumb.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	interface Found {
 		items: { accession: string; title: string; kind: string; date_text: string; thumb: string | null; noted: number; page: number | null; scope: string; segments: Segment[] }[];
@@ -87,7 +90,7 @@
 <svelte:window onkeydown={shortcut} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} aria-label="Search the archive" onclick={(event) => event.target === dialog && close()}>
+<dialog bind:this={dialog} aria-label={t('Search the archive')} onclick={(event) => event.target === dialog && close()}>
 	<form action="/search" role="search" onsubmit={close}>
 		<Icon name="search" size={24} />
 		<input
@@ -95,8 +98,8 @@
 			bind:value={query}
 			name="q"
 			type="search"
-			placeholder="A name, a place, a word"
-			aria-label="Search the archive"
+			placeholder={t('A name, a place, a word')}
+			aria-label={t('Search the archive')}
 			autocomplete="off"
 			role="combobox"
 			aria-expanded={links.length > 0}
@@ -105,26 +108,26 @@
 			oninput={typed}
 			onkeydown={keys}
 		/>
-		<button class="round" type="button" onclick={close} aria-label="Close search"><Icon name="close" /></button>
+		<button class="round" type="button" onclick={close} aria-label={t('Close search')}><Icon name="close" /></button>
 	</form>
-	<p class="visually-hidden" role="status">{found ? (none ? 'Nothing found yet' : `${links.length} found so far`) : ''}</p>
+	<p class="visually-hidden" role="status">{found ? (none ? t('Nothing found yet') : t.n(links.length, '{n} found so far', '{n} found so far')) : ''}</p>
 	{#if found}
-		<div class="found" id="found" role="listbox" aria-label="Found so far">
+		<div class="found" id="found" role="listbox" aria-label={t('Found so far')}>
 			{#if none}
-				<p class="muted none">Nothing found for “{asked}” yet. {found.meaning ? 'The search page can also look for records about the same thing.' : 'Try a shorter word, or another spelling.'}</p>
-				{#if found.meaning}<a class="all" href="/search?q={encodeURIComponent(query)}" onclick={close}>Search for what is close in meaning <Icon name="arrow" /></a>{/if}
+				<p class="muted none">{t('Nothing found for “{asked}” yet.', { asked })} {found.meaning ? t('The search page can also look for records about the same thing.') : t('Try a shorter word, or another spelling.')}</p>
+				{#if found.meaning}<a class="all" href="/search?q={encodeURIComponent(query)}" onclick={close}>{t('Search for what is close in meaning')} <Icon name="arrow" /></a>{/if}
 			{/if}
 			{#each found.names as name, at (name.id)}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="sign"><Icon name="person" /></span>
-					<span><strong>{name.name}</strong><small>{[name.born, name.died].filter(Boolean).join(' to ') || 'Name'}</small></span>
+					<span><strong>{name.name}</strong><small>{(name.born && name.died ? t('{born} to {died}', { born: name.born, died: name.died }) : name.born || name.died) || t('Name')}</small></span>
 				</a>
 			{/each}
 			{#each found.exhibits as exhibit, n (exhibit.collection + exhibit.slug)}
 				{@const at = found.names.length + n}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="sign"><Icon name="wall" /></span>
-					<span><strong>{exhibit.title}</strong><small>Exhibit</small></span>
+					<span><strong lang={t.own()}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
 				</a>
 			{/each}
 			{#each found.items as item, n (item.accession)}
@@ -132,15 +135,15 @@
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 					<span>
-						<strong>{item.title}</strong>
+						<strong lang={t.own()}>{item.title}</strong>
 						<small>
-							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
-							{:else}{[kindLabel(item.kind), item.date_text].filter(Boolean).join(' · ')}{/if}
+							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark lang={t.own()}>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
+							{:else}{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}{/if}
 						</small>
 					</span>
 				</a>
 			{/each}
-			{#if !none}<a class="all" href="/search?q={encodeURIComponent(query)}" onclick={close}>See everything for “{query}” <Icon name="arrow" /></a>{/if}
+			{#if !none}<a class="all" href="/search?q={encodeURIComponent(query)}" onclick={close}>{t('See everything for “{query}”', { query })} <Icon name="arrow" /></a>{/if}
 		</div>
 	{/if}
 </dialog>

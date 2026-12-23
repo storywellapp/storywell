@@ -3,6 +3,9 @@
 	import type { ExhibitItem } from '#lib/exhibit/types.ts';
 	import type { Opening } from '#lib/shared/front.ts';
 	import Icon from '../Icon.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { kind, name, line, pictures, browse }: { kind: Opening; name: string; line: string; pictures: ExhibitItem[]; browse: string } = $props();
 	const shape = $derived(pictures.length ? (kind === 'wall' && pictures.length < 6 ? 'slides' : kind) : 'words');
@@ -35,12 +38,12 @@
 	<div class="words">
 		<h1>{name}</h1>
 		{#if line}<p class="line">{line}</p>{/if}
-		<p class="row go"><a class="btn bright" href={browse}>Look around <Icon name="arrow" size={18} /></a></p>
+		<p class="row go"><a class="btn bright" href={browse}>{t('Look around')} <Icon name="arrow" size={18} /></a></p>
 	</div>
 {/snippet}
 
 {#if shape === 'slides'}
-	<section class="page slides" aria-roledescription="carousel" aria-label={name}>
+	<section class="page slides" aria-roledescription={t('carousel')} aria-label={name}>
 		<div class="frame">
 			{#each pictures as item, index (item.accession)}
 				<img class:on={index === at} class:drift={moving} src={index === 0 || index === at || index === (at + 1) % pictures.length ? src(item) : undefined} alt={index === at ? item.image!.alt || item.title : ''} aria-hidden={index !== at} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" style:object-position={from(item)} />
@@ -48,12 +51,12 @@
 			<div class="shade"></div>
 			{@render words()}
 			<div class="foot">
-				<a class="what" href="/i/{current.accession}"><strong>{current.title}</strong> <span>{[current.creator, current.date_text].filter(Boolean).join(', ')}</span></a>
+				<a class="what" href="/i/{current.accession}"><strong lang={t.own()}>{current.title}</strong> <span>{[current.creator, current.date_text].filter(Boolean).join(', ')}</span></a>
 				{#if pictures.length > 1}
 					<div class="turn">
-						<button type="button" onclick={() => (moving = !moving)} aria-label={moving ? 'Stop changing the picture' : 'Change the picture every few seconds'}><Icon name={moving ? 'pause' : 'play'} size={18} /></button>
-						<button type="button" onclick={() => go(-1)} aria-label="Previous picture"><Icon name="left" size={18} /></button>
-						<button type="button" onclick={() => go(1)} aria-label="Next picture"><Icon name="right" size={18} /></button>
+						<button type="button" onclick={() => (moving = !moving)} aria-label={moving ? t('Stop changing the picture') : t('Change the picture every few seconds')}><Icon name={moving ? 'pause' : 'play'} size={18} /></button>
+						<button type="button" onclick={() => go(-1)} aria-label={t('Previous picture')}><Icon name="left" size={18} /></button>
+						<button type="button" onclick={() => go(1)} aria-label={t('Next picture')}><Icon name="right" size={18} /></button>
 					</div>
 				{/if}
 			</div>
@@ -69,12 +72,12 @@
 			{/each}
 		</div>
 		<div class="page"><div class="card">{@render words()}</div></div>
-		<button class="round stop" type="button" onclick={() => (moving = !moving)} aria-label={moving ? 'Stop the pictures' : 'Let the pictures move'}><Icon name={moving ? 'pause' : 'play'} size={18} /></button>
+		<button class="round stop" type="button" onclick={() => (moving = !moving)} aria-label={moving ? t('Stop the pictures') : t('Let the pictures move')}><Icon name={moving ? 'pause' : 'play'} size={18} /></button>
 	</section>
 {:else if shape === 'split'}
 	<section class="page split">
 		{@render words()}
-		<a class="one" href="/i/{pictures[0].accession}"><img src={src(pictures[0])} alt={pictures[0].image!.alt || pictures[0].title} width={pictures[0].image!.width} height={pictures[0].image!.height} fetchpriority="high" /><span class="label">{pictures[0].title}</span></a>
+		<a class="one" href="/i/{pictures[0].accession}"><img src={src(pictures[0])} alt={pictures[0].image!.alt || pictures[0].title} width={pictures[0].image!.width} height={pictures[0].image!.height} fetchpriority="high" /><span lang={t.own()} class="label">{pictures[0].title}</span></a>
 	</section>
 {:else}
 	<section class="page plain-words">{@render words()}</section>

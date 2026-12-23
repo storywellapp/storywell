@@ -1,5 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 import type { Viewer } from '#lib/server/access.ts';
+import type { Translate } from '#lib/i18n/say.ts';
+import type { Speech } from '#lib/server/speech-of-page.ts';
 import type { Site } from '#lib/server/site.ts';
 
 declare global {
@@ -9,6 +11,10 @@ declare global {
 			db: D1Database;
 			site: Site;
 			viewer: Viewer;
+			/** The language of this answer. Never kept outside the request, because one copy of the program answers many people. */
+			t: Translate;
+			/** What the page needs to say the same words in the browser. */
+			speech: Speech;
 			sessionHash: string | null;
 			sessionVerifiedAt: number | null;
 		}

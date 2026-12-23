@@ -3,6 +3,9 @@
 	import { pictureShape } from '#lib/shared/tile.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import ItemThumb from './ItemThumb.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** Items by their pictures. The look decides whether they stand in rows, columns or squares. */
 	let { items, heading, big = false }: { items: ListedItem[]; heading?: 'h2' | 'h3'; big?: boolean } = $props();
@@ -14,8 +17,8 @@
 		<li style="--s: {shapeOf(item).toFixed(3)}; --i: {Math.min(index, 14)}">
 			<a href="/i/{item.accession}" data-item={item.accession}>
 				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={shapeOf(item)} eager={index < 4} />
-				<svelte:element this={heading ?? 'span'} class="title">{item.title}</svelte:element>
-				<span class="meta">{[item.date_text, item.thumb ? kindLabel(item.kind) : ''].filter(Boolean).join(' · ')}</span>
+				<svelte:element this={heading ?? 'span'} lang={t.own()} class="title">{item.title}</svelte:element>
+				<span class="meta">{[item.date_text, item.thumb ? t(kindLabel(item.kind)) : ''].filter(Boolean).join(' · ')}</span>
 			</a>
 		</li>
 	{/each}

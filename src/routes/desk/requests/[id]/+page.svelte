@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -31,6 +32,7 @@
 	<div class="body">
 		<p>{request.name || 'No name given'}{#if request.relation}, {request.relation}{/if}</p>
 		{#if request.contact}<p>{request.contact}</p>{:else}<p class="muted">No contact details.</p>{/if}
+		{#if request.shown_in !== 'en'}<p class="label">The page was in {LANGUAGE_IN_ENGLISH[request.shown_in] ?? request.shown_in} when they wrote.</p>{/if}
 		<p class="label">Received {formatDay(request.created_at)}</p>
 	</div>
 </section>

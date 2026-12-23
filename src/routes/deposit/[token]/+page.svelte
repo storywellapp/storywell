@@ -5,7 +5,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Guest from '#lib/components/Guest.svelte';
 	import Part from '#lib/components/Part.svelte';
+	import { DEPOSIT_AGREED, DEPOSIT_CHOICES } from '#lib/shared/choices.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+	import { phrase } from '#lib/i18n/say.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 
@@ -40,7 +46,7 @@
 	const ready = $derived(entries.length > 0 && entries.every((entry) => entry.prepared || entry.problem));
 	const usable = $derived(entries.filter((entry) => entry.prepared));
 	let over = $state(false);
-	const missing = $derived([usable.length ? '' : 'a file', name.trim() ? '' : 'your name', agreed ? '' : 'your agreement'].filter(Boolean).join(', '));
+	const missing = $derived([usable.length ? '' : t('a file'), name.trim() ? '' : t('your name'), agreed ? '' : t('your agreement')]	.filter(Boolean));
 
 	async function add(files: FileList) {
 		const added = [...files].map((file) =>
@@ -50,7 +56,7 @@
 					file,
 					title: titleFromFileName(file.name),
 					date_text: '',
-					stage: 'Waiting',
+					stage: phrase('Waiting'),
 					fraction: 0,
 					prepared: null,
 					problem: ''
@@ -63,9 +69,9 @@
 					entry.stage = stage;
 					entry.fraction = fraction;
 				});
-				entry.stage = 'Ready';
+				entry.stage = phrase('Ready');
 			} catch {
-				entry.problem = 'This file could not be read.';
+				entry.problem = phrase('This file could not be read.');
 			}
 		}
 	}
@@ -86,7 +92,7 @@
 				if (prepared.thumb && prepared.thumbSha256) {
 					await uploadBlob(endpoint, prepared.thumb, prepared.thumbSha256, prepared.thumb.type);
 				}
-				entry.stage = 'Sent';
+				entry.stage = phrase('Sent');
 			}
 			const response = await fetch(`/deposit/${data.token}/submit`, {
 				method: 'POST',
@@ -111,7 +117,7 @@
 			if (!response.ok) throw new Error(result.message);
 			await goto(result.receipt);
 		} catch (error) {
-			problem = (error as Error).message || 'That did not work. Please try again.';
+			problem = (error as Error).message || phrase('That did not work. Please try again.');
 		} finally {
 			busy = false;
 		}
@@ -119,73 +125,74 @@
 </script>
 
 <svelte:head>
-	<title>Share what you have · {data.site.name}</title>
+	<title>{t('Share what you have')} · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 {#if !data.open}
-	<Guest title="This link has ended" icon="lock" tone={2}>
-		<p class="lede">A link for giving works for a limited time. Ask the person who sent it for a new one.</p>
-		<p><a class="btn quiet" href="/">Go to the archive</a></p>
+	<Guest title={t('This link has ended')} icon="lock" tone={2}>
+		<p class="lede"><T of="A link for giving works for a limited time. Ask the person who sent it for a new one." both /></p>
+		<p><a class="btn quiet" href="/">{t('Go to the archive')}</a></p>
 	</Guest>
 {:else}
-	<Guest title="Share what you have" label={data.collectionTitle} icon="hand" tone={3}>
+	<Guest title={t('Share what you have')} label={data.collectionTitle} icon="hand" tone={3}>
 		{#snippet words()}
-			{#if data.note}<p class="note">{data.note}</p>{/if}
-			<p>Photographs, papers, recordings: send them here. You do not need an account. The stewards, who look after this collection, read what you send, and nothing becomes public until they have.</p>
+			{#if data.note}<p class="note" lang={t.own()}>{data.note}</p>{/if}
+			<p><T of="Photographs, papers, recordings: send them here. You do not need an account. The stewards, who look after this collection, read what you send, and nothing becomes public until they have." both /></p>
 		{/snippet}
 
 		<form onsubmit={send}>
-			<Part n={1} title="Your files">
+			<Part n={1} title={t('Your files')}>
 				<label class="drop" class:over ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={(event) => { event.preventDefault(); over = false; if (event.dataTransfer?.files.length) void add(event.dataTransfer.files); }}>
 					<input class="visually-hidden" type="file" multiple onchange={(event) => event.currentTarget.files && add(event.currentTarget.files)} />
-					<span class="big">{entries.length ? 'Add more' : 'Choose files'}</span>
-					<span class="muted">Or drop them here. Any kind of file will do.</span>
+					<span class="big">{entries.length ? t('Add more') : t('Choose files')}</span>
+					<span class="muted">{t('Or drop them here. Any kind of file will do.')}</span>
 				</label>
 				{#each entries as entry (entry.key)}
 					<div class="entry">
 						{#if entry.problem}
-							<p class="notice">{entry.file.name}: {entry.problem}</p>
+							<p class="notice">{entry.file.name}: {t(entry.problem)}</p>
 						{:else}
 							<div class="picture">{#if entry.prepared?.thumb}<img src={picture(entry)} alt="" />{:else}<Icon name="paper" size={28} />{/if}</div>
 							<div class="about">
-								<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
-								<div class="field"><label for="d{entry.key}">Date <span class="muted">(if you know it)</span></label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="1954, or about 1950" /></div>
-								<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
-								{#if entry.fraction > 0 && entry.fraction < 1}<progress value={entry.fraction} aria-label="How much has been sent"></progress>{/if}
-								{#if entry.prepared?.location}<p class="muted small">This file may carry the place where it was made. The stewards keep it exactly as you send it, and {entry.prepared.web ? 'visitors get a copy without the place' : 'visitors cannot open it unless a steward decides they may'}.</p>{/if}
+								<div class="field"><label for="t{entry.key}">{t('Title')}</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
+								<div class="field"><label for="d{entry.key}">{t('Date')} <span class="muted">{t('(if you know it)')}</span></label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder={t('1954, or about 1950')} /></div>
+								<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {t(entry.stage)}</p>
+								{#if entry.fraction > 0 && entry.fraction < 1}<progress value={entry.fraction} aria-label={t('How much has been sent')}></progress>{/if}
+								{#if entry.prepared?.location}<p class="muted small">{#if entry.prepared.web}<T of="This file may carry the place where it was made. The stewards keep it exactly as you send it, and visitors get a copy without the place." both />{:else}<T of="This file may carry the place where it was made. The stewards keep it exactly as you send it, and visitors cannot open it unless a steward decides they may." both />{/if}</p>{/if}
 							</div>
 						{/if}
 					</div>
 				{/each}
 			</Part>
 
-			<Part n={2} title="About you">
-				<div class="field"><label for="name">Your name</label><input id="name" type="text" bind:value={name} required autocomplete="name" /><span class="hint">It stays with what you send, so that you are credited.</span></div>
-				<div class="field"><label for="relation">Your connection to it <span class="muted">(optional)</span></label><input id="relation" type="text" bind:value={relation} placeholder="Granddaughter, neighbor, graduate student" /></div>
-				<div class="field"><label for="contact">How can the stewards reach you? <span class="muted">(optional)</span></label><input id="contact" type="text" bind:value={contact} /><span class="hint">Email or phone. Deleted 30 days after they decide.</span></div>
-				<div class="field"><label for="message">Anything they should know? <span class="muted">(optional)</span></label><textarea id="message" bind:value={message} rows="3"></textarea></div>
+			<Part n={2} title={t('About you')}>
+				<div class="field"><label for="name">{t('Your name')}</label><input id="name" type="text" bind:value={name} required autocomplete="name" /><span class="hint"><T of="It stays with what you send, so that you are credited." both /></span></div>
+				<div class="field"><label for="relation"><T of="Your connection to it" both /> <span class="muted">{t('(optional)')}</span></label><input id="relation" type="text" bind:value={relation} placeholder={t('Granddaughter, neighbor, graduate student')} /></div>
+				<div class="field"><label for="contact"><T of="How can the stewards reach you?" both /> <span class="muted">{t('(optional)')}</span></label><input id="contact" type="text" bind:value={contact} /><span class="hint"><T of="Email or phone. Deleted 30 days after they decide." both /></span></div>
+				<div class="field"><label for="message"><T of="Anything they should know?" both /> <span class="muted">{t('(optional)')}</span></label><textarea id="message" bind:value={message} rows="3"></textarea></div>
 			</Part>
 
-			<Part n={3} title="What may we do with it?">
-				<p class="muted">A safe copy is always kept. The rest is up to you, and you can change your mind.</p>
-				<label class="option"><input type="checkbox" bind:checked={terms.show_public} /> <span>Show it to the public</span></label>
-				<label class="option"><input type="checkbox" bind:checked={terms.allow_download} /> <span>Let people download it</span></label>
-				<label class="option"><input type="checkbox" bind:checked={terms.allow_search} /> <span>Let people search the words in it</span></label>
-				<label class="option"><input type="checkbox" bind:checked={terms.allow_ai} /> <span>Let AI tools process it<span class="muted">For example, to draft a transcript that a person then corrects. This is off unless you turn it on.</span></span></label>
+			<Part n={3} title={t('What may we do with it?')}>
+				<p class="muted"><T of="A safe copy is always kept. The rest is up to you, and you can change your mind." both /></p>
+				<label class="option"><input type="checkbox" bind:checked={terms.show_public} /> <span><T of={DEPOSIT_CHOICES.show_public} both /></span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_download} /> <span><T of={DEPOSIT_CHOICES.allow_download} both /></span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_search} /> <span><T of={DEPOSIT_CHOICES.allow_search} both /></span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_ai} /> <span><T of={DEPOSIT_CHOICES.allow_ai} both /><span class="muted"><T of="For example, to draft a transcript that a person then corrects. This is off unless you turn it on." both /></span></span></label>
 			</Part>
 
-			<Part n={4} title="The agreement">
+			<Part n={4} title={t('The agreement')}>
+				{#if t.own()}<p class="muted">{t('The archive wrote this agreement, and it is in {language}. If you would like to, read it with somebody you trust before you agree.', { language: new Intl.DisplayNames([t.lang], { type: 'language' }).of(data.speech.archive) })}</p>{/if}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div class="agreement" tabindex="0" role="region" aria-label="The agreement">{data.agreement?.body}</div>
-				<label class="option"><input type="checkbox" bind:checked={agreed} required /> <span>I have read this and I agree.</span></label>
+				<div class="agreement" lang={t.own()} tabindex="0" role="region" aria-label={t('The agreement')}>{data.agreement?.body}</div>
+				<label class="option"><input type="checkbox" bind:checked={agreed} required /> <span><T of={DEPOSIT_AGREED} both /></span></label>
 			</Part>
 
-			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+			{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 			<button class="btn bright send" disabled={busy || !ready || usable.length === 0 || !agreed || !name.trim()}>
-				{busy ? 'Sending' : 'Send to the stewards'}
+				{busy ? t('Sending') : t('Send to the stewards')}
 			</button>
-			{#if !busy && missing}<p class="hint">Still needed: {missing}.</p>{/if}
+			{#if !busy && missing.length}<p class="hint">{t('Still needed: {things}.', { things: t.list(missing) })}</p>{/if}
 		</form>
 	</Guest>
 {/if}

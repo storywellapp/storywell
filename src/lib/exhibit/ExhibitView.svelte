@@ -22,6 +22,10 @@
 	import type { Entry, ExhibitBlock, ExhibitPlace, ExhibitTour, ShownExhibit } from './types.ts';
 	import Way from './Way.svelte';
 	import Words from './Words.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let {
 		exhibit,
@@ -74,24 +78,24 @@
 
 {#snippet onward(tour: ExhibitTour)}
 	<p class="sw-walk">
-		<a class="sw-walk-first" href="{home}{exhibit.path}"><span>Open the full tour</span></a>
-		{#if tour.walk}<a href="{home}{tour.walk}">Walk it with your phone</a>{/if}
+		<a class="sw-walk-first" href="{home}{exhibit.path}"><span>{t('Open the full tour')}</span></a>
+		{#if tour.walk}<a href="{home}{tour.walk}">{t('Walk it with your phone')}</a>{/if}
 	</p>
 {/snippet}
 
 <article class={['sw-exhibit', exhibit.tour && 'sw-tour']} data-look={exhibit.look} data-part={exhibit.tour ? 'Stop' : undefined} aria-label={exhibit.title}>
 	<div class="sw-in">
 		<header class={['sw-opening', exhibit.cover?.image && `sw-opening-pictured sw-opening-${ratio(exhibit.cover) >= 1.3 ? 'broad' : 'tall'}`]} data-set>
-			<svelte:element this={`h${heading}`} class="sw-title">{typeset(exhibit.title)}</svelte:element>
+			<svelte:element this={`h${heading}`} lang={t.own()} class="sw-title">{typeset(exhibit.title)}</svelte:element>
 			<div class="sw-opening-words">
-				{#if exhibit.subtitle}<p class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
-				{#if exhibit.summary}<p class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
+				{#if exhibit.subtitle}<p lang={t.own()} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
+				{#if exhibit.summary}<p lang={t.own()} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
 				{#if exhibit.tour}
 					<p class="sw-part">{exhibit.tour.facts}</p>
-					{#if exhibit.tour.care}<p class="sw-part"><strong>Before you go.</strong> {typeset(exhibit.tour.care)}</p>{/if}
+					{#if exhibit.tour.care}<p class="sw-part"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{typeset(exhibit.tour.care)}</span></p>{/if}
 					{@render onward(exhibit.tour)}
 				{/if}
-				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>Walk through this exhibit</a></p>{/if}
+				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>{t('Walk through this exhibit')}</a></p>{/if}
 			</div>
 			{#if exhibit.cover?.image}<Figure entry={{ thing: exhibit.cover, caption: '' }} first />{/if}
 			{#if !exhibit.tour}<Rooms rooms={parts.rooms.map(({ section }) => section)} />{/if}
@@ -103,12 +107,12 @@
 		{#each parts.rooms as { section, blocks } (section.anchor)}
 			<section class="sw-room" id={section.anchor} aria-labelledby="{section.anchor}-title">
 				<div class={['sw-block sw-room-head', section.stop && 'sw-stop-head', section.layout === 'cover' && section.cover?.image && 'sw-room-pictured']} data-set>
-					{#if section.stop}<p class="sw-stop-n"><span class="sw-unseen">Stop </span>{section.stop.n}</p>{/if}
-					<svelte:element this={`h${heading + 1}`} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
+					{#if section.stop}<p class="sw-stop-n"><span class="sw-unseen">{t('Stop')} </span>{section.stop.n}</p>{/if}
+					<svelte:element this={`h${heading + 1}`} lang={t.own()} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
 					{#if section.stop && (section.stop.place || section.stop.landmark)}
 						<p class="sw-stop-place">
 							{#if section.stop.place}<a href="{home}/p/{encodeURIComponent(section.stop.place.id)}">{section.stop.place.name}</a>{/if}
-							{#if section.stop.landmark}<span>{typeset(section.stop.landmark)}</span>{/if}
+							{#if section.stop.landmark}<span lang={t.own()}>{typeset(section.stop.landmark)}</span>{/if}
 						</p>
 					{/if}
 					{#if section.body}<div class="sw-words sw-room-words"><Words source={section.body} level={heading + 2} /></div>{/if}
@@ -120,15 +124,19 @@
 
 		<footer class="sw-block sw-credits">
 			{#if exhibit.credits}
-				<svelte:element this={`h${heading + 1}`} class="sw-heading">Credits</svelte:element>
+				<svelte:element this={`h${heading + 1}`} class="sw-heading">{t('Credits')}</svelte:element>
 				<div class="sw-words"><Words source={exhibit.credits} level={heading + 2} /></div>
 			{/if}
 			{#if exhibit.tour}{@render onward(exhibit.tour)}{/if}
 			<p class="sw-kept">
 				{#if home}
-					This {exhibit.tour ? 'tour' : 'exhibit'} is kept by <a href="{home}{exhibit.path}">{exhibit.archive}</a>.
+					{#if exhibit.tour}
+						<T of={'This tour is kept by <a>{archive}</a>.'} values={{ archive: exhibit.archive }}>{#snippet a(words)}<a href="{home}{exhibit.path}">{words}</a>{/snippet}</T>
+					{:else}
+						<T of={'This exhibit is kept by <a>{archive}</a>.'} values={{ archive: exhibit.archive }}>{#snippet a(words)}<a href="{home}{exhibit.path}">{words}</a>{/snippet}</T>
+					{/if}
 				{:else if exhibit.collection.slug}
-					Everything here is from <a href="/c/{exhibit.collection.slug}">{exhibit.collection.title}</a>, kept by {exhibit.archive}.
+					<T of={'Everything here is from <a>{title}</a>, kept by {archive}.'} values={{ title: exhibit.collection.title, archive: exhibit.archive }}>{#snippet a(words)}<a href="/c/{exhibit.collection.slug}">{words}</a>{/snippet}</T>
 				{/if}
 			</p>
 		</footer>

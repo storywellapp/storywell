@@ -1,6 +1,9 @@
 <script lang="ts">
 	import ItemThumb from '../ItemThumb.svelte';
 	import type { ListedItem } from '#lib/server/items.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { cards, heading = 'h3' }: { cards: { slug: string; title: string; summary: string; count: number; items: ListedItem[] }[]; heading?: 'h2' | 'h3' } = $props();
 </script>
@@ -12,9 +15,9 @@
 				<span class="fan" class:few={card.items.length < 3} style="--tone: var(--tile-{(index % 4) + 1})">
 					{#each card.items.slice(0, card.items.length < 3 ? 1 : 3) as item (item.id)}<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} shape={1} />{/each}
 				</span>
-				<svelte:element this={heading} class="title">{card.title}</svelte:element>
-				{#if card.summary}<span class="muted">{card.summary}</span>{/if}
-				<span class="label">{card.count} {card.count === 1 ? 'item' : 'items'}</span>
+				<svelte:element this={heading} lang={t.own()} class="title">{card.title}</svelte:element>
+				{#if card.summary}<span lang={t.own()} class="muted">{card.summary}</span>{/if}
+				<span class="label">{t.n(card.count, '{n} item', '{n} items')}</span>
 			</a>
 		</li>
 	{/each}

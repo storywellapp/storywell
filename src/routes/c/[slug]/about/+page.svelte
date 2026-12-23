@@ -1,69 +1,71 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>About · {data.collection.title}</title></svelte:head>
+<svelte:head><title>{t('About')} · {data.collection.title}</title></svelte:head>
 
 <div class="page cards">
 	<header>
-		<h1>About this collection</h1>
+		<h1>{t('About this collection')}</h1>
 	</header>
 
 	{#if data.collection.statement}
 		<section class="ledger">
-			<div class="margin label">What this is</div>
-			<div class="body prose"><p>{data.collection.statement}</p></div>
+			<div class="margin label">{t('What this is')}</div>
+			<div class="body prose"><p lang={t.own()}>{data.collection.statement}</p></div>
 		</section>
 	{/if}
 
 	{#if data.collection.language_note}
 		<section class="ledger">
-			<div class="margin label">A note on language</div>
-			<div class="body prose"><p>{data.collection.language_note}</p></div>
+			<div class="margin label">{t('A note on language')}</div>
+			<div class="body prose"><p lang={t.own()}>{data.collection.language_note}</p></div>
 		</section>
 	{/if}
 
-	{#each [['Who the stewards answer to', data.collection.answers_to], ['What we collect', data.collection.collects], ['What we do not collect', data.collection.declines], ['How we decide', data.collection.decides]] as [label, value] (label)}
+	{#each [[t('Who the stewards answer to'), data.collection.answers_to], [t('What we collect'), data.collection.collects], [t('What we do not collect'), data.collection.declines], [t('How we decide'), data.collection.decides]] as [label, value] (label)}
 		{#if value}
 			<section class="ledger">
 				<div class="margin label">{label}</div>
-				<div class="body prose">{#each value.split(/\n{2,}/) as para, n (n)}<p>{para}</p>{/each}</div>
+				<div class="body prose">{#each value.split(/\n{2,}/) as para, n (n)}<p lang={t.own()}>{para}</p>{/each}</div>
 			</section>
 		{/if}
 	{/each}
 
 	<section class="ledger">
-		<div class="margin label">Who looks after it</div>
+		<div class="margin label">{t('Who looks after it')}</div>
 		<div class="body">
-			<p>{data.collection.keepers}</p>
+			<p lang={t.own()}>{data.collection.keepers}</p>
 			<p class="muted">
 				{#if data.collection.second_review}
-					Nothing is published until two stewards have looked at it.
+					{t('Nothing is published until two stewards have looked at it.')}
 				{:else}
-					One person can publish here. Each time, they answer four questions about rights, people, harm and accuracy.
+					{t('One person can publish here. Each time, they answer four questions about rights, people, harm and accuracy.')}
 				{/if}
 			</p>
 		</div>
 	</section>
 
 	<section class="ledger">
-		<div class="margin label">Look closer</div>
+		<div class="margin label">{t('Look closer')}</div>
 		<div class="body">
-			{#if data.guide}<p><a href="/c/{data.collection.slug}/guide">Guide to this collection</a>, with what it holds, series by series.</p>{/if}
+			{#if data.guide}<p><T of="<a>Guide to this collection</a>, with what it holds, series by series.">{#snippet a(words)}<a href="/c/{data.collection.slug}/guide">{words}</a>{/snippet}</T></p>{/if}
 			<p>
-				The public catalog as a spreadsheet: <a href="/c/{data.collection.slug}/catalog.csv">with plain headings</a>, or
-				<a href="/c/{data.collection.slug}/dublin-core.csv">with the headings libraries share</a> <span class="muted">(Dublin Core, which Omeka S can read)</span>.
+				<T of="The public catalog as a spreadsheet: <a>with plain headings</a>, or <a2>with the headings libraries share</a2> (Dublin Core, which Omeka S can read).">{#snippet a(words)}<a href="/c/{data.collection.slug}/catalog.csv">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}/dublin-core.csv">{words}</a>{/snippet}</T>
 			</p>
 		</div>
 	</section>
 
 	<section class="ledger">
-		<div class="margin label">Contact the stewards</div>
+		<div class="margin label">{t('Contact the stewards')}</div>
 		<div class="body">
 			<p>
-				<a href="/ask?collection={data.collection.slug}&kind=correction">Suggest a correction</a> or
-				<a href="/ask?collection={data.collection.slug}&kind=removal">ask for something to be removed</a>.
+				<T of="<a>Suggest a correction</a> or <a2>ask for something to be removed</a2>.">{#snippet a(words)}<a href="/ask?collection={data.collection.slug}&kind=correction">{words}</a>{/snippet}{#snippet a2(words)}<a href="/ask?collection={data.collection.slug}&kind=removal">{words}</a>{/snippet}</T>
 			</p>
 		</div>
 	</section>

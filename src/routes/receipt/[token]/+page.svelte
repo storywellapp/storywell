@@ -5,67 +5,71 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Part from '#lib/components/Part.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const stateWords: Record<string, string> = {
-		received: 'The stewards have what you sent, and will read it.',
-		accepted: 'The stewards have accepted what you sent, and are getting it ready.',
-		declined: 'The stewards decided not to add this to the collection.',
-		withdrawn: 'You withdrew this. Nobody outside the stewards can see it.'
+		received: t('The stewards have what you sent, and will read it.'),
+		accepted: t('The stewards have accepted what you sent, and are getting it ready.'),
+		declined: t('The stewards decided not to add this to the collection.'),
+		withdrawn: t('You withdrew this. Nobody outside the stewards can see it.')
 	};
 	const itemWords: Record<string, string> = {
-		draft: 'Private',
-		review: 'Being reviewed',
-		published: 'Published',
-		withdrawn: 'Withdrawn'
+		draft: t('Private'),
+		review: t('Being reviewed'),
+		published: t('Published'),
+		withdrawn: t('Withdrawn')
 	};
 	const shown = $derived(data.items.some((item) => item.status === 'published'));
 	const status = $derived(data.deposit.status);
 	const steps = $derived([
-		{ name: 'You sent it', done: true },
-		{ name: 'A steward accepted it', done: status === 'accepted' || shown },
-		{ name: 'It is in the archive', done: shown }
+		{ name: t('You sent it'), done: true },
+		{ name: t('A steward accepted it'), done: status === 'accepted' || shown },
+		{ name: t('It is in the archive'), done: shown }
 	]);
 </script>
 
 <svelte:head>
-	<title>Your receipt · {data.site.name}</title>
+	<title>{t('Your receipt')} · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<Guest title="Thank you, {data.deposit.depositor_name}" label="Received {formatDay(data.deposit.created_at)}" icon="check" tone={4}>
+<Guest title={t('Thank you, {depositor_name}', { depositor_name: data.deposit.depositor_name })} label={t('Received {date}', { date: formatDay(data.deposit.created_at, t.lang) })} icon="check" tone={4}>
 	{#snippet words()}
-		<p>{shown && status !== 'withdrawn' ? 'What you sent is in the archive.' : stateWords[status]}</p>
+		<p>{shown && status !== 'withdrawn' ? t('What you sent is in the archive.') : stateWords[status]}</p>
 	{/snippet}
 
 	{#if status === 'received' || status === 'accepted'}
 		<ol class="steps">
 			{#each steps as step (step.name)}
-				<li class:done={step.done}><span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>{step.name}<span class="visually-hidden">{step.done ? ': done' : ': not yet'}</span></li>
+				<li class:done={step.done}><span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>{step.name}<span class="visually-hidden">({step.done ? t('done') : t('not yet')})</span></li>
 			{/each}
 		</ol>
 	{/if}
 
-	<Part title="What you sent">
+	<Part title={t('What you sent')}>
 		<ul class="sent">
 			{#each data.items as item (item.accession)}
 				<li>
-					<span>{#if item.status === 'published'}<a href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
+					<span>{#if item.status === 'published'}<a lang={t.own()} href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
 					<span class="label">{item.accession} · {itemWords[item.status]}</span>
 				</li>
 			{/each}
 		</ul>
 	</Part>
 
-	<Part title="Keep the address of this page">
-		<p class="muted">Open it again to see how far things have come, or to change your mind. Anyone who has it can withdraw what you sent, so keep it to yourself.</p>
+	<Part title={t('Keep the address of this page')}>
+		<p class="muted"><T of="Open it again to see how far things have come, or to change your mind. Anyone who has it can withdraw what you sent, so keep it to yourself." both /></p>
 		<CopyLink value={data.url} hint="" />
 	</Part>
 
 	{#if status !== 'withdrawn'}
-		<Part title="Changed your mind?">
-			<p class="muted">You can withdraw at any time. The archive stops showing what you sent right away.</p>
-			<form method="POST" action="?/withdraw"><button class="btn danger">Withdraw what I sent</button></form>
+		<Part title={t('Changed your mind?')}>
+			<p class="muted"><T of="You can withdraw at any time. The archive stops showing what you sent right away." both /></p>
+			<form method="POST" action="?/withdraw"><button class="btn danger"><T of="Withdraw what I sent" both /></button></form>
 		</Part>
 	{/if}
 </Guest>

@@ -27,6 +27,13 @@ The database changes by itself when the new version starts. Your records stay as
 
 - A walking tour can now appear inside a page of your own website, like an exhibit: its picture, a drawn map with the numbered stops, and each stop with its pictures, words and recording. Buttons lead to the full tour and to the walk. The lines to copy are at the end of the tour's page in the Desk. The collection's list of websites applies, as before.
 
+**Other languages**
+
+- The pages that visitors, givers and people you interview see can be read in Spanish. The owner turns it on under Settings, then Languages. It is off to begin with.
+- Software made the translation. Until somebody who speaks Spanish has read it, the pages say so, and every question about consent, rights and removal shows the English below it.
+- You can correct any sentence yourself.
+- The history keeps the language in which somebody agreed to something, and what they agreed to in English.
+
 **Bringing in a catalog**
 
 - **Bring in a catalog** starts by asking what you have now: PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, Access, FileMaker, Omeka, ArchivesSpace, CONTENTdm, TMS, a folder of pictures, or a list on paper. For each one it shows how to get the list and the pictures out, and says when the maker has to help.

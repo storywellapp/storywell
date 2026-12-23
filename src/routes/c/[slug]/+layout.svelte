@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data, children }: LayoutProps = $props();
 	const root = $derived(`/c/${data.tabs.slug}`);
@@ -9,13 +12,13 @@
 	const tabs = $derived(
 		(
 			[
-				[root, 'Items', true],
-				[`${root}/exhibits`, 'Exhibits', data.tabs.exhibits],
-				[`${root}/stories`, 'Stories', data.tabs.stories],
-				[`${root}/places`, 'Places', data.tabs.map],
-				[`${root}/names`, 'Names', data.tabs.names],
-				[`${root}/findings`, 'Findings', data.tabs.findings],
-				[`${root}/about`, 'About', true]
+				[root, t('Items'), true],
+				[`${root}/exhibits`, t('Exhibits'), data.tabs.exhibits],
+				[`${root}/stories`, t('Stories'), data.tabs.stories],
+				[`${root}/places`, t('Places'), data.tabs.map],
+				[`${root}/names`, t('Names'), data.tabs.names],
+				[`${root}/findings`, t('Findings'), data.tabs.findings],
+				[`${root}/about`, t('About'), true]
 			] as [string, string, boolean][]
 		).filter(([, , on]) => on)
 	);
@@ -31,7 +34,7 @@
 
 {#if shown}
 	<div class="page top" class:home>
-		{#if home}<h1>{data.tabs.title}</h1>{:else}<p class="title"><a href={root}>{data.tabs.title}</a></p>{/if}
+		{#if home}<h1 lang={t.own()}>{data.tabs.title}</h1>{:else}<p class="title"><a lang={t.own()} href={root}>{data.tabs.title}</a></p>{/if}
 		<nav aria-label={data.tabs.title} bind:this={bar}>
 			{#each tabs as [href, label] (href)}<a {href} aria-current={(href === root ? home || page.url.pathname.startsWith(`${root}/series`) : page.url.pathname.startsWith(href)) ? 'page' : undefined}>{label}</a>{/each}
 		</nav>

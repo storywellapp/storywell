@@ -2,6 +2,9 @@
 	import type { FrontTour } from '#lib/server/front.ts';
 	import { fitted } from '#lib/tour/tell.ts';
 	import Icon from '../Icon.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { tours, heading = 'h3' }: { tours: Pick<FrontTour, 'collection' | 'slug' | 'title' | 'summary' | 'length_note' | 'stops' | 'picture' | 'points'>[]; heading?: 'h2' | 'h3' } = $props();
 </script>
@@ -21,9 +24,9 @@
 					{/if}
 				</span>
 				<span class="words">
-					<svelte:element this={heading} class="title">{tour.title}</svelte:element>
-					{#if tour.summary}<span class="muted">{tour.summary}</span>{/if}
-					<span class="facts"><Icon name="walk" size={18} /> {[tour.length_note, `${tour.stops} ${tour.stops === 1 ? 'stop' : 'stops'}`].filter(Boolean).join(' · ')}</span>
+					<svelte:element this={heading} lang={t.own()} class="title">{tour.title}</svelte:element>
+					{#if tour.summary}<span lang={t.own()} class="muted">{tour.summary}</span>{/if}
+					<span class="facts"><Icon name="walk" size={18} /> {[tour.length_note, t.n(tour.stops, '{n} stop', '{n} stops')].filter(Boolean).join(' · ')}</span>
 				</span>
 			</a>
 		</li>
