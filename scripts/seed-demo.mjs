@@ -444,7 +444,7 @@ const exhibitBlock = (exhibitId, sort, kind, fields = {}, entries = [], blockId 
 	});
 };
 const exhibitId = 'demoexhibit000000001';
-sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary, credits, look, cover_item_id, access, status, created_at, updated_at, published_at, room) VALUES (${[exhibitId, collection, 'fed-by-the-second-kitchen', 'Fed by the second kitchen', 'Alder Falls, 1912', 'How a church committee, and one front room on Canal Row, fed forty families through a strike.', 'Made by the Harbor Street Families Association for this sample archive.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.', 'paper', items.strike.id, 'public', 'published', now, now, now, 1].map(q).join(', ')});`);
+sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary, credits, look, cover_item_id, access, status, created_at, updated_at, published_at, room) VALUES (${[exhibitId, collection, 'fed-by-the-second-kitchen', 'Fed by the second kitchen', 'Alder Falls, 1912', 'How a church committee, and one front room on Canal Row, fed forty families through a strike.', 'Made by the Harbor Street Families Association for this sample archive.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.', 'paper', items.bobbin.id, 'public', 'published', now, now, now, 1].map(q).join(', ')});`);
 [
 	['section', { layout: 'plain', title: 'The walkout', body: 'On a Monday in September 1912, the spinning room did not go in.' }],
 	['item', { layout: 'beside-left', body: 'The handbill asked for ten hours and a fair count, and for no child under twelve in the rooms.\n\nThe company answered by closing the store’s credit to strikers. Flour and meal had always been bought against the next week’s wages. Now there were none.' }, [[items.strike, 'Printed by the spinning room workers']]],
@@ -612,9 +612,9 @@ if (archive) {
 } else {
 	const file = join(dir, 'seed.sql');
 	writeFileSync(file, sql.join('\n') + '\n');
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 	const bucket = process.env.R2_BUCKET;
 	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to seed a remote archive.');
+	// Files first, so no record ever points at a file that is not there yet.
 	for (const blob of blobs) {
 		execFileSync(
 			'npx',
@@ -622,6 +622,7 @@ if (archive) {
 			{ stdio: ['ignore', 'ignore', 'inherit'] }
 		);
 	}
+	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 rmSync(dir, { recursive: true, force: true });
 console.log('Sample archive ready. It is fictional.');
