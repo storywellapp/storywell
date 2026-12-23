@@ -72,6 +72,8 @@ test('sign-in: a challenge works only once', async () => {
 const SENTINELS = /SENTINEL-(TITLE|SUMMARY)|SENTINELQUOTE|appears only for|is not published yet|must not reach search|never forgave the Pruitts|12\.3456|45\.6789|0\.0049|0\.0023/;
 const hiddenItems = ['HS-0090', 'HS-0091', 'HS-0093'];
 const publicPaths = [
+	'/alerts/stop',
+	'/alerts/stop?t=nobody.0000',
 	'/',
 	'/c/harbor-street-mill',
 	'/c/harbor-street-mill?view=list',
@@ -127,14 +129,19 @@ const publicPaths = [
 	'/collections/__data.json',
 	'/search/quick?q=SENTINEL',
 	'/search/quick?q=Pruitt',
+	'/embed/v1/show?path=/c/harbor-street-mill/tours/canal-row-walk',
+	'/embed/frame?path=/c/harbor-street-mill/tours/canal-row-walk',
 	'/map/secretmap',
 	'/m/secretplace',
 	'/m/millgate'
 ];
 
 test('leaks: no public route ever shows restricted material', async () => {
+	// The address a steward gets email at is in no page, whoever's page it is.
+	sql("INSERT OR REPLACE INTO alert_choice (member_id, address, urgent) SELECT id, 'only-for-alerts@example.org', 1 FROM member LIMIT 1");
 	for (const path of publicPaths) {
 		const { body, status } = await visitor.text(path);
+		assert.doesNotMatch(body, /only-for-alerts/, `an email address at ${path}`);
 		assert.ok(status < 500, `${path} gave ${status}`);
 		assert.doesNotMatch(body, SENTINELS, `leak at ${path}`);
 	}

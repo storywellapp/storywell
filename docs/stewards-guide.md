@@ -339,13 +339,13 @@ If your collection asks for a second steward, then turning the room on or off, o
 
 ## Showing it on your own website
 
-An exhibit, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
+An exhibit, a walking tour, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
 
 No other website can show your collection until you allow it.
 
 1. Open **Settings** and find **Showing this on other websites**.
 2. Choose **Only the websites listed here**, write your website's address, and save.
-3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**.
+3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**. In a tour, it is at the end of the page.
 4. Press **Copy the lines** and paste them into your page. The Desk says where they go in WordPress, Squarespace, Wix, Shopify and Google Sites.
 
 Other websites only get what any visitor can see. Drafts, private lines and anything kept to a circle are never sent. To show a single item or a place, or if something does not appear, read [Showing your archive on your website](https://github.com/storywellapp/storywell/blob/main/docs/embedding.md).
@@ -410,6 +410,26 @@ A marker's address never changes. If what it points to is withdrawn, the code st
 ## When someone asks for something to be removed
 
 Take it seriously and act first. Open the request and press **Hide it now while you look into this**. The item leaves public view and search at once, and every story and exhibit it was in. Nothing is lost, so you can decide what to do with care. Then talk to the person, and to your fellow stewards.
+
+## Email alerts
+
+The archive can send a steward an email when something is waiting. It sends nothing until two people have turned it on: the owner, and each steward for themselves.
+
+**The owner** opens **Settings**, then **Email alerts**, and chooses how the archive sends email:
+
+- **A mailbox you already have.** For Gmail or Google Workspace, make an [app password](https://support.google.com/accounts/answer/185833), which works only for this. Other services give you the name of a mail server, a user name and a password. Microsoft [has announced](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) that it turns this kind of sign-in off at the end of December 2026, and that administrators can turn it on again for now.
+- **Cloudflare**, if the archive runs there and your web address does too. Cloudflare calls [the service](https://developers.cloudflare.com/email-service/) a beta. On the free plan it sends only to addresses you also confirm in the Cloudflare dashboard.
+
+Press **Send me a test**. The page shows what the mail service answered.
+
+**Each steward** opens their account page, types an address, and then types the code that arrives there. They choose one, both or neither:
+
+- **At once**, when someone asks to take something down, or corrects a record about them or their family.
+- **Once a day**, if anything new is waiting in the Queue.
+
+An email holds what kind of thing is waiting, how many there are, and a link to the Queue. Names, titles and what people wrote stay in the archive. Nobody is told twice about the same thing. Every email has a link that stops them without signing in.
+
+If an email cannot be sent, the Desk shows the reason, and the archive tries again every hour. An address is shown only to the person it belongs to, and copies of the archive do not hold it.
 
 ## Old words
 

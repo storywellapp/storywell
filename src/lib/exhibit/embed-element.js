@@ -283,6 +283,8 @@
 			const [title, words] = [type && lightness(type.color), lightness(own.color)];
 			const suits = title !== null && words !== null && (words < 0.18 ? title <= 0.3 : title >= 0.2);
 			set('--sw-heading-ink', theirs('--sw-heading-ink') || (suits && !alone ? type.color : ''));
+			// Words on a filled button stand on the page's own text color.
+			set('--_opposite', LOOKS.includes(this.getAttribute('look')) ? '' : words !== null && words > 0.4 ? '#000' : '#fff');
 
 			let link = '';
 			const sample = this.querySelector('a') ?? document.querySelector('main a, article a, p a');
@@ -336,9 +338,9 @@
 			}
 		}
 
-		/** Links to a room in the same exhibit. The browser cannot follow these inside an element. */
+		/** Links to a room in the same exhibit, or to a stop, from the list or from the drawn map. The browser cannot follow these inside an element. */
 		jump(event) {
-			const link = event.composedPath().find((part) => part instanceof HTMLAnchorElement);
+			const link = event.composedPath().find((part) => part.localName === 'a');
 			const href = link?.getAttribute('href');
 			if (!href?.startsWith('#') || href.length < 2 || event.defaultPrevented) return;
 			const target = this.root.getElementById(decodeURIComponent(href.slice(1)));

@@ -242,6 +242,8 @@ const checkDue = () => {
 	if (working) return;
 	(dueSince() > 23.5 * 3600000 ? nightly() : jobs('hourly')).catch(console.error);
 };
+// `kill -USR2` does the day's work now, for whoever would rather not wait.
+if (process.platform !== 'win32') process.on('SIGUSR2', () => void nightly().catch(console.error));
 setInterval(checkDue, 1800000).unref();
 setTimeout(checkDue, 60000).unref();
 

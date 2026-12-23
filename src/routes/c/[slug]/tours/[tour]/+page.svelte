@@ -7,6 +7,7 @@
 	import { onMount, tick } from 'svelte';
 	import type { PageProps } from './$types';
 	import { replaceState } from '$app/navigation';
+	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
@@ -268,6 +269,7 @@
 	{#if tour.summary}<meta name="description" content={tour.summary.slice(0, 200)} />{/if}
 	{#if tour.status !== 'published' || tour.access !== 'public'}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
+<EmbedDiscovery on={data.shareable} />
 <svelte:window onscroll={moved} onresize={moved} onwheel={taken} ontouchmove={taken} onkeydown={keys} />
 
 <p class="visually-hidden" role="status">{said}</p>

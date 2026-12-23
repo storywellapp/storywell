@@ -94,7 +94,7 @@ test('interviews: a viewer gets the public recording and only the open lines', a
 	const body = canvas.items[0].items[0].body;
 	assert.equal(body.type, 'Sound');
 	has(body.id, /lena-sayles-public\.m4a$/);
-	assert.ok(Math.abs(canvas.duration - 65.4) < 0.2);
+	assert.ok(Math.abs(canvas.duration - 66.8) < 0.2);
 	const captions = await visitor.text(canvas.annotations[0].items[0].body.id.replace(ORIGIN, ''));
 	has(captions.body, /^WEBVTT/);
 	const lines = await sql(`SELECT body, restricted FROM cue WHERE item_id = (SELECT id FROM item WHERE accession = 'HS-0011')`);

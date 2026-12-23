@@ -47,7 +47,7 @@
 		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
 		<a href="/desk/settings/helpers">Help from software</a>
-		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
+		{#if data.isOwner}<a href="/desk/settings/mail">Email alerts</a><a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
 	</nav>
 
 	<section class="ledger first" id="keeping">

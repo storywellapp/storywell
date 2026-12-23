@@ -17,12 +17,13 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 	headers.set('X-Content-Type-Options', 'nosniff');
 	// A narrator's link is a key, so it is never sent anywhere, even to this site.
 	headers.set('Referrer-Policy', url.pathname.startsWith('/narrator/') ? 'no-referrer' : 'same-origin');
-	if (url.pathname.startsWith('/narrator/')) headers.set('Cache-Control', 'private, no-store');
+	// The link that stops email alerts is a key too. It keeps the usual policy, because without a sender its form would be refused.
+	if (/^\/(narrator|alerts)\//.test(url.pathname)) headers.set('Cache-Control', 'private, no-store');
 	// Showing on other websites. Those routes check the website first and then open
 	// one answer at a time. The framed version is held by its frame-ancestors rule.
 	const elsewhere = url.pathname.startsWith('/embed/');
 	// The Look page of the Desk shows the archive's own pages in a frame, to the owner only. Nothing else may be framed.
-	const shownInLook = owner && !/^\/(desk|auth|account|recover|signin)/.test(url.pathname);
+	const shownInLook = owner && !/^\/(desk|auth|account|alerts|recover|signin)/.test(url.pathname);
 	if (!(url.pathname === '/embed/frame' && headers.has('Content-Security-Policy'))) {
 		headers.set('X-Frame-Options', shownInLook ? 'SAMEORIGIN' : 'DENY');
 		const policy = headers.get('Content-Security-Policy');

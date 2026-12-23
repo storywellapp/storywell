@@ -62,6 +62,9 @@
 				<label for="body">{about.field}</label>
 				<textarea id="body" name="body" required rows="7"></textarea>
 			</div>
+			{#if data.kind === 'correction'}
+				<label class="check"><input type="checkbox" name="about_me" /> <span>This is about me or someone in my family. It goes near the top of the stewards’ list.</span></label>
+			{/if}
 			<div class="field">
 				<label for="name">Your name <span class="muted">(optional)</span></label>
 				<input id="name" name="name" type="text" autocomplete="name" />

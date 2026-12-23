@@ -37,6 +37,9 @@
 
 <svelte:head><title>Queue · Desk</title></svelte:head>
 
+{#if data.mailTrouble}
+	<p class="notice" role="status">An email alert was not sent. {data.mailTrouble.reason} <a href={data.mailTrouble.href}>Look at email alerts</a></p>
+{/if}
 {#if data.queue}
 	{#if data.steps}
 		<section class="start" aria-labelledby="start-title">
@@ -125,7 +128,7 @@
 	{:else if data.tab === 'requests'}
 		{#if data.queue.requests.length}
 			<ul class="plain entries">
-				{#each data.queue.requests as request (request.id)}{@render row(`/desk/requests/${request.id}`, `${REQUEST_LABEL[request.kind]}${request.title ? `: ${request.title}` : ''}`, `${request.name || 'Someone'} · ${formatDay(request.created_at)}`, undefined, request.body)}{/each}
+				{#each data.queue.requests as request (request.id)}{@render row(`/desk/requests/${request.id}`, `${REQUEST_LABEL[request.kind]}${request.about_me ? ' from the person or their family' : ''}${request.title ? `: ${request.title}` : ''}`, `${request.name || 'Someone'} · ${formatDay(request.created_at)}`, undefined, request.body)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">No requests are open.</p>

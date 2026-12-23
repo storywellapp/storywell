@@ -13,7 +13,7 @@
 <svelte:head><title>Request · Desk</title></svelte:head>
 
 <p class="label"><a href="/desk?tab=requests">Requests</a> · {request.status}</p>
-<div class="page-head"><h1>{REQUEST_LABEL[request.kind]}</h1><HelpLink topic="when-someone-asks-for-something-to-be-removed" /></div>
+<div class="page-head"><h1>{REQUEST_LABEL[request.kind]}{request.about_me ? ' from the person or their family' : ''}</h1><HelpLink topic="when-someone-asks-for-something-to-be-removed" /></div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
 {#if form?.link}

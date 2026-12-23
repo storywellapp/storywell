@@ -32,5 +32,6 @@ export default defineConfig({
 			}
 		})
 	],
-	build: { target: 'es2022' }
+	// Part of Cloudflare's runtime. On a computer of its own, server/sockets.mjs takes its place.
+	build: { target: 'es2022', rolldownOptions: { external: ['cloudflare:sockets'] } }
 });

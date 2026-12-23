@@ -54,7 +54,7 @@ test('tours: no private stretch, hidden point or inner id is in any version of t
 
 test('tours: the numbered pages carry the new parts without JavaScript', async () => {
 	const { body } = await visitor.text(`${WALK}/3`);
-	assert.match(body, /<audio[^>]+#t=24,36/);
+	assert.match(body, /<audio[^>]+#t=26,38/);
 	for (const words of ['There is nothing left to see', 'Go on northeast to Bethel Church', 'the church kitchen was too small', 'href="/i/HS-0007"']) assert.ok(body.includes(words), words);
 	assert.equal((await visitor.text(`${WALK}/6`)).status, 404);
 	const paper = (await visitor.text(`${WALK}/paper`)).body;

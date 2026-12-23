@@ -413,28 +413,29 @@ sql.push(`INSERT INTO tour (id, collection_id, slug, title, summary, length_note
 		landmark: 'The walls of the picker house, which still stand.',
 		onward: 'Follow the river path northeast for about a thousand feet. It is unpaved, and it can be muddy.',
 		sources: 'HS-0002\nHS-0001',
-		voice: [54, 61]
+		voice: [60, 66]
 	}],
 	[places.row, 'Canal Row', 'Ninety cents a week, taken from wages. The stone steps of number one are all that is left of the row.', items.map, {
 		landmark: 'The stone steps of number one, by the river path.',
 		onward: 'Stay on the path. Number nine was farther along the row.',
 		sources: 'HS-0005\nHS-0011, for the end of the houses',
-		voice: [44, 54]
+		voice: [47, 57]
 	}],
 	[places.kitchen, 'The second kitchen', 'The church kitchen was too small, so the cooking moved here. Listen to Lena Sayles describe it.', items.interview, {
 		landmark: 'There is nothing left to see. The house is gone, and the map shows only the area.',
 		onward: 'Go on northeast to Bethel Church. It is about a thousand feet from the stone steps.',
 		sources: 'HS-0011\nHS-0007, where Dorothea Odom tells about the ledger',
-		voice: [24, 36],
-		at: 27
+		voice: [26, 38],
+		at: 29
 	}],
 	[places.church, 'Bethel Church', 'Strikers met here at seven in the morning. The minutes of the relief committee record forty-one families fed in a single week.', items.minutes, {
 		onward: 'The last stop is not marked on the map. If you would rather not go on, the walk can end here.',
 		sources: 'HS-0004\nHS-0003',
-		voice: [13, 24]
+		voice: [16, 26]
 	}],
 	[places.grave, 'Riverside Cemetery', 'Ruth Odom is buried here. Her family asks that her grave not be pointed out, so this stop has no map. Take a quiet moment at the gate.', null, { landmark: 'The cemetery gate.' }]
 ].forEach(([placeId, title, body, target, { landmark = '', onward = '', sources = '', voice = null, at = null }], index) => {
+	if (voice && sample.cues.some((cue) => cue.restricted && voice[0] * 1000 < cue.end_ms && voice[1] * 1000 > cue.start_ms)) throw new Error(`The recording at “${title}” runs into the private part.`);
 	sql.push(`INSERT INTO tour_stop (id, tour_id, sort, place_id, title, body, item_id, at, landmark, onward, sources, voice_item_id, voice_start_s, voice_end_s) VALUES (${[id('stop'), tourId, index, placeId, title, body, target?.id ?? null, at, landmark, onward, sources, voice && items.interview.id, voice?.[0] ?? null, voice?.[1] ?? null].map(q).join(', ')});`);
 });
 
@@ -503,7 +504,8 @@ sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary
 	['item', { layout: 'beside-right', body: 'A spinner kept a whole frame of these full, for ten hours and more. You can turn this one around.' }, [[items.bobbin, 'From the floor of a house on Canal Row']]],
 	['section', { layout: 'plain', title: 'A kitchen too small' }],
 	['text', { layout: 'large', body: 'The church kitchen could not cook for so many. So the committee opened a second one, in the front room of number nine.' }],
-	['recording', { layout: 'player', title: 'Whose idea it was', start: 24, end: 60 }, [[items.interview, 'Lena Sayles, whose grandparents lived at number nine']]],
+	// Runs across the line that is kept private, on purpose: the tests look for it here.
+	['recording', { layout: 'player', title: 'Whose idea it was', start: 26, end: 57 }, [[items.interview, 'Lena Sayles, whose grandparents lived at number nine']]],
 	['compare', { layout: 'side', title: 'Two accounts of one week', body: 'The minutes count the families. The granddaughter remembers why nobody else did.' }, [[items.minutes, 'The committee, October 1912'], [items.oral, 'Dorothea Odom, 1978']]],
 	['quote', { layout: 'large', body: 'She kept the ledger of who had eaten, and she burned it after, so nobody could be blamed for taking charity.', attribution: 'Dorothea Odom, 1978' }, [[items.oral]]],
 	['section', { layout: 'plain', title: 'Where it stood' }],

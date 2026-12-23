@@ -4,6 +4,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { createPasskey, usePasskey } from '#lib/client/passkey.ts';
+	import AlertChoice from '#lib/components/AlertChoice.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
@@ -58,6 +59,8 @@
 			{/if}
 		</div>
 	</section>
+
+	{#if data.alerts}<AlertChoice alerts={data.alerts} isOwner={data.viewer.isOwner} problem={form?.alertProblem} good={form?.alertGood} />{/if}
 
 	<section class="ledger">
 		<div class="margin label">Passkeys</div>

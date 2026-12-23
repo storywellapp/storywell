@@ -4,7 +4,7 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.4.0
 
-The database changes by itself when the new version starts.
+The database changes by itself when the new version starts. Your records stay as they are.
 
 **Help from software**
 
@@ -15,6 +15,17 @@ The database changes by itself when the new version starts.
 **Searching**
 
 - **Search by meaning**, if the owner turns it on, under Settings. Under the results for the words somebody typed, a second list shows records that are about the same thing in other words. It is off to begin with. The page says where the reading happens, what it costs, and in which languages it does not work.
+
+**Email alerts**
+
+- Stewards can get an email when something is waiting: at once when someone asks to take something down or corrects a record about themselves, or once a day for everything new. It is off until the owner chooses how the archive sends email, under **Settings**, **Email alerts**, and each steward adds an address on their account page.
+- An email holds what kind of thing is waiting and how many. It never holds names, titles or what people wrote.
+- It works with a mailbox you already have, or through Cloudflare.
+- Someone who asks for a correction can tick that the record is about them or their family.
+
+**On your own website**
+
+- A walking tour can now appear inside a page of your own website, like an exhibit: its picture, a drawn map with the numbered stops, and each stop with its pictures, words and recording. Buttons lead to the full tour and to the walk. The lines to copy are at the end of the tour's page in the Desk. The collection's list of websites applies, as before.
 
 **Bringing in a catalog**
 

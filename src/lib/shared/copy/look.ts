@@ -24,9 +24,11 @@ export async function readFonts(copy: Copy, get: (path: string) => Promise<Respo
 	const found = await Promise.all(
 		wanted.map(async (file) => {
 			const key = ([look.title, look.text, 'instrument'] as FontKey[]).find((one) => FONTS[one].file === file)!;
-			const response = await get(`/fonts/${file}`).catch(() => null);
-			if (!response?.ok) return [];
-			const bytes = new Uint8Array(await response.arrayBuffer());
+			// Whatever goes wrong here, the copy itself matters more.
+			const bytes = await Promise.resolve()
+				.then(() => get(`/fonts/${file}`))
+				.then(async (response) => new Uint8Array(response.ok ? await response.arrayBuffer() : 0))
+				.catch(() => new Uint8Array(0));
 			// "wOF2", and nothing else that an archive's address may have answered with.
 			return bytes.length > 4 && String.fromCharCode(...bytes.subarray(0, 4)) === 'wOF2' ? [{ family: FONTS[key].stack.split(',')[0].replaceAll("'", ''), data: base64(bytes) }] : [];
 		})

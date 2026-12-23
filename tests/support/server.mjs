@@ -41,7 +41,7 @@ export async function startServer({ port, state, speech = false }) {
 	for (let attempt = 0; ; attempt++) {
 		try {
 			await fetch(origin, { redirect: 'manual' });
-			return { origin, where, args, stop };
+			return { origin, where: { ...where, STORYWELL_SERVER_PID: String(server.pid) }, args, stop };
 		} catch {
 			if (attempt > 360 || server.exitCode !== null) throw new Error('The test server did not start. Its log is in .wrangler.');
 			await new Promise((resolve) => setTimeout(resolve, 500));

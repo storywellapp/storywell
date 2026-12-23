@@ -3,6 +3,7 @@
  * made. The exhibit page and other websites that show the exhibit use exactly
  * this, so nothing that is not already allowed for that reader may be put here.
  */
+import type { Streets } from '../shared/streets.ts';
 
 export const EXHIBIT_BLOCK_KINDS = ['section', 'text', 'quote', 'item', 'gallery', 'compare', 'recording', 'map', 'timeline'] as const;
 export type ExhibitBlockKind = (typeof EXHIBIT_BLOCK_KINDS)[number];
@@ -75,7 +76,16 @@ export interface Entry<T> {
 
 export type ExhibitBlock =
 	/** `cover` sets a picture behind or beside the room's title. */
-	| { kind: 'section'; anchor: string; layout: string; title: string; body: string; cover: ExhibitItem | null }
+	| {
+			kind: 'section';
+			anchor: string;
+			layout: string;
+			title: string;
+			body: string;
+			cover: ExhibitItem | null;
+			/** Only in a tour: its number, and where to stand. */
+			stop?: { n: number; place: { id: string; name: string } | null; landmark: string };
+	  }
 	| { kind: 'text'; layout: string; title: string; body: string }
 	| { kind: 'quote'; layout: string; body: string; attribution: string; item: ExhibitItem | null; start: number | null }
 	| { kind: 'item'; layout: string; title: string; body: string; item: Entry<ExhibitItem> }
@@ -84,6 +94,24 @@ export type ExhibitBlock =
 	| { kind: 'recording'; layout: string; title: string; body: string; item: Entry<ExhibitItem>; start: number | null; end: number | null }
 	| { kind: 'map'; layout: string; title: string; body: string; places: Entry<ExhibitPlace>[] }
 	| { kind: 'timeline'; layout: string; title: string; body: string; items: Entry<ExhibitItem>[] };
+
+/** What a walking tour has besides its blocks. Each stop is a section. */
+export interface ExhibitTour {
+	/** How many stops, how much there is to hear, how far it is. */
+	facts: string;
+	/** What to know before going. */
+	care: string;
+	/** Where the walk with a phone begins, for a tour that is walked. */
+	walk: string | null;
+	/** `point` is null where the place is kept off the map. */
+	stops: { n: number; name: string; point: { lat: number; lng: number; approximate: boolean } | null }[];
+	/** Longitude and latitude along the way, between the stops anyone may see exactly. */
+	route: [lng: number, lat: number][] | null;
+	/** Whether the drawing owes something to OpenStreetMap. */
+	from_streets: boolean;
+	/** Drawn under the way. Left out of the plain data. */
+	streets?: Streets | null;
+}
 
 export interface ShownExhibit {
 	/** Address on the archive, starting with a slash. */
@@ -100,4 +128,6 @@ export interface ShownExhibit {
 	blocks: ExhibitBlock[];
 	/** Offered as a room to walk through, with things larger than they are or at their real size. */
 	room?: 'larger' | 'real';
+	/** Set when this is a walking tour. */
+	tour?: ExhibitTour;
 }

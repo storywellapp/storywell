@@ -28,6 +28,8 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/` | Items, search, files, audit, auth, export |
 | `src/lib/server/interviews.ts` | Consent, the narrator's review and terms, transcripts |
 | `src/lib/server/transcripts.ts`, `speech.ts` | Drafting, checking and editing transcripts. `speech.ts` is the only place that sends sound to speech recognition |
+| `src/lib/server/alerts.ts` | Email alerts: what is waiting, who is told, and the row in `alert_sent` that is made before an email goes, so that nobody is told twice |
+| `src/lib/server/mail.ts`, `smtp.ts` | How an email leaves. `mail.ts` is the only place that sends one. `smtp.ts` speaks to a mail server over `cloudflare:sockets`, which `server/sockets.mjs` replaces on Node.js |
 | `src/lib/server/helpers.ts`, `helper-calls.ts` | Help from software: the switches, what an item allows, the monthly count and the drafts. `helper-calls.ts` is the only place that sends a picture or text to a model |
 | `src/lib/server/meaning.ts`, `item-words.ts` | Search by meaning: what may be read, reading it in portions, and finding what is close. `item-words.ts` gives it and the word search the same words. `shared/meaning.ts` is the arithmetic |
 | `server/meaning.mjs`, `meaning-worker.mjs` | The model for it on a computer of one's own: fetched when an owner turns it on, and run in a thread |
@@ -110,6 +112,8 @@ A GLB is known by its ending and first four bytes, and noted in `file_view`. Bef
 | `/embed/frame` | The same page for a frame, where scripts are not allowed |
 | `/embed/v1/pass` | Files for that frame, with a signed pass that lasts 12 hours |
 | `/embed/oembed` | Turns a pasted address into a frame, for WordPress and others |
+
+A tour is made into the same blocks as an exhibit (`showTour` in `embed.ts`), from what `loadTour` gives a stranger. `exhibit/way.ts` draws its map on the server.
 
 `collection.embed_sites` lists the websites that may ask. `["*"]` means any, and that is also what turns on `/iiif`. The list is checked against the `Origin` header, or by `frame-ancestors` for a frame. [Showing your archive on your website](embedding.md) has the details.
 

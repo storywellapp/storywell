@@ -10,6 +10,7 @@ import { chooseFiles } from './files.ts';
 import { stopsFor, type ShownStop, type TourRow } from './places.ts';
 import { streetsFor } from './streets.ts';
 import type { ExhibitItem } from '../exhibit/types.ts';
+import { readEmbedSites } from '../shared/embed.ts';
 import { ARRIVE, guessView, numbersIn, sourceLines, type View } from '../shared/walk.ts';
 
 export type PictureRole = 'picture' | 'then' | 'now' | 'around';
@@ -191,6 +192,7 @@ export async function loadTour(db: D1Database, viewer: Viewer, slug: string, tou
 		streets,
 		/** For ArchiveMap. Every part is null or empty when there is nothing this reader may see. */
 		map: { source, ...way, overlays },
-		steward: isSteward(viewer, collection.id)
+		steward: isSteward(viewer, collection.id),
+		shareable: tour.status === 'published' && tour.access === 'public' && readEmbedSites(collection.embed_sites).length > 0
 	};
 }

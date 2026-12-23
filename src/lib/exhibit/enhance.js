@@ -136,8 +136,9 @@ function rooms(exhibit, undo) {
 		now = at;
 		holder.classList.toggle('sw-on', at >= 0);
 		if (at < 0) return void (bar.open = false);
-		title.textContent = links[at]?.textContent ?? '';
-		count.textContent = `Part ${at + 1} of ${sections.length}`;
+		// A stop's link holds its number too, which the count already gives.
+		title.textContent = (links[at]?.lastElementChild ?? links[at])?.textContent ?? '';
+		count.textContent = `${exhibit.dataset.part ?? 'Part'} ${at + 1} of ${sections.length}`;
 		links.forEach((link, index) => (index === at ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current')));
 	};
 	const color = behind(exhibit);
