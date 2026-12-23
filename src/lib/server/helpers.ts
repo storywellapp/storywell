@@ -119,7 +119,7 @@ export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collect
 		targetType: 'collection',
 		targetId: collectionId,
 		collectionId,
-		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), choose: said(input.decide), pages_a_month: input.limit }
+		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), decide: said(input.decide), pages_a_month: input.limit }
 	});
 	return null;
 }

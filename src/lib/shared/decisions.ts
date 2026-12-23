@@ -53,6 +53,8 @@ const share = (value: unknown): number | null => (typeof value === 'number' && v
 
 /** At this much or more a suggestion is filled in, for a person to check. Below it, it is only offered. */
 export const SURE = 0.8;
+/** Below this it is a guess that helps nobody, and is not shown. In the test, nine in ten of those were wrong. */
+export const WORTH_SHOWING = 0.3;
 /** Columns, and sentences, that one request asks about. Each request counts as one page. */
 export const COLUMNS_AT_ONCE = 12;
 export const PARTS_AT_ONCE = 24;
@@ -107,7 +109,7 @@ export function readColumnAnswer(answers: Answers, places: ColumnPlace[]): Colum
 	const answer = answers.q as { choice?: unknown; confidence?: unknown } | undefined;
 	const place = places.find(({ label }) => label === answer?.choice);
 	const sure = share(answer?.confidence);
-	return place && sure !== null ? { key: place.key, sure } : null;
+	return place && sure !== null && sure >= WORTH_SHOWING ? { key: place.key, sure } : null;
 }
 
 /** Columns the app's own list of headings could not place. */

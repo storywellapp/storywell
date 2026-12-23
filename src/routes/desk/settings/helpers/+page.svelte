@@ -49,6 +49,7 @@
 	const tryOwn: SubmitFunction = async (input) => {
 		ownProblem = '';
 		await confirmFirst((message) => (ownProblem = message))(input);
+		if (ownProblem) return;
 		trying = true;
 		return async ({ update, result }) => {
 			trying = false;
@@ -60,6 +61,7 @@
 	const tryIt: SubmitFunction = async (input) => {
 		problem = '';
 		await confirmFirst((message) => (problem = message))(input);
+		if (problem) return;
 		trying = true;
 		return async ({ update, result }) => {
 			trying = false;
@@ -131,7 +133,7 @@
 				{/if}
 			</fieldset>
 			{#if !help.own && !help.cloudflare}<p class="muted">{data.selfHosted ? 'This needs a program on a computer of your own. It is free, and the steps are below.' : 'This needs your Cloudflare account to be connected to this archive.'}</p>{/if}
-			<p class="muted">Interviews go only to these two, and only when the narrator has said yes to software. It misses things, so it never takes the place of reading an item yourself.</p>
+			<p class="muted">Interviews are looked at only on your own computer or in your own Cloudflare account, and only when the narrator has said yes to software. The check for private details misses things, so it never takes the place of reading an item yourself.</p>
 		</div>
 	</section>
 	<section class="ledger">

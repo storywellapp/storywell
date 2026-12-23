@@ -44,3 +44,31 @@ export function pictureSaying(jpeg, note) {
 	head.writeUInt16BE(words.length + 2, 2);
 	return Buffer.concat([jpeg.subarray(0, 2), head, words, jpeg.subarray(2)]);
 }
+
+/**
+ * Stands in for a model that picks answers, in the form that Workers AI and
+ * llama.cpp share. What it answers depends on words in the text it is given.
+ */
+export function decide(input, model = 'clef-flash') {
+	const state = String(input.state);
+	if (state.includes('USED UP')) throw new Error('4006: you have used up your daily free allocation of 10,000 neurons');
+	const answers = {};
+	for (const [id, question] of Object.entries(input.questions)) {
+		if (question.type === 'noul') {
+			const yes = (/phone/.test(question.instructions) && /555-\d{4}/.test(state)) || (/illness/.test(question.instructions) && /diagnosed/.test(state));
+			answers[id] = { type: 'noul', noul: yes ? 0.93 : 0.02 };
+			continue;
+		}
+		const [heading, choice, confidence] = [
+			['Name of the artist', 'Made by', 0.97],
+			['Obj Maker', 'Made by', 0.95],
+			['Ht x W', 'Size', 0.9],
+			['Who is in it', 'Subjects', 0.4],
+			['RowGUID', 'Leave out', 0.99]
+		].find(([heading]) => state.includes(heading)) ?? ['', 'A field that does not exist', 1];
+		answers[id] = { type: 'choice', choice, confidence, probabilities: { [choice]: confidence }, heading };
+	}
+	// A model that leaves a question out, to see that this is never taken for a no.
+	if (state.includes('HALF AN ANSWER')) delete answers.grave;
+	return { model, answers, usage: { input_tokens: 1, output_tokens: 0 } };
+}
