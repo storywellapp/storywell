@@ -5,6 +5,7 @@
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
+	import ScanView from '#lib/components/ScanView.svelte';
 	import ZoomView from '#lib/components/ZoomView.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { rightsPage, rightsUse } from '#lib/shared/rights.ts';
@@ -115,7 +116,8 @@
 				{#key item.id}<ZoomView {pictures} start={data.startPage} path="/i/{item.accession}" />{/key}
 			{/if}
 			{#each others as file (file.id)}
-				<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={item.alt_text || item.title} />
+				{#if file.model}<ScanView {file} facing={file.model.facing} still={item.thumb_file_id} title={item.title} alt={item.alt_text} steward={data.steward} />
+				{:else}<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={item.alt_text || item.title} />{/if}
 			{/each}
 			{#if data.words.pages && !data.recording}
 				<p class="as-text">

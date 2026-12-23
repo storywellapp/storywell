@@ -7,7 +7,7 @@
  */
 import type { Entry, ExhibitItem, Look, ShownExhibit } from './types.ts';
 
-type Facts = Partial<ExhibitItem> & { size?: [number, number]; alt?: string };
+type Facts = Omit<Partial<ExhibitItem>, 'size'> & { size?: [number, number]; alt?: string };
 
 let next = 1;
 function record(id: string, title: string, facts: Facts = {}): ExhibitItem {

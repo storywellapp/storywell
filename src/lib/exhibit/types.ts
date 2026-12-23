@@ -55,6 +55,10 @@ export interface ExhibitItem {
 	/** Null when there is no picture, or this reader may not open it. */
 	image: ExhibitImage | null;
 	media: ExhibitMedia | null;
+	/** Millimeters, once a steward has confirmed them. Only in an exhibit offered as a room. */
+	size?: { height: number; width: number } | null;
+	/** A 3D scan this reader may open. Only in an exhibit offered as a room. */
+	model?: { id: string; bytes: number; facing: number } | null;
 }
 
 export interface ExhibitPlace {
@@ -94,4 +98,6 @@ export interface ShownExhibit {
 	archive: string;
 	collection: { slug: string; title: string };
 	blocks: ExhibitBlock[];
+	/** Offered as a room to walk through, with things larger than they are or at their real size. */
+	room?: 'larger' | 'real';
 }

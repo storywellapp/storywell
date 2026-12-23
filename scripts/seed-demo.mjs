@@ -407,6 +407,33 @@ sql.push(`INSERT INTO story (id, collection_id, slug, title, summary, cover_item
 sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('millgate', ${q(collection)}, 'tour', ${q(tourId)}, 'Sign at the mill gate', ${now});`);
 sql.push(`INSERT INTO marker (code, collection_id, target_type, target_id, label, created_at) VALUES ('canalrow', ${q(collection)}, 'place', ${q(places.row)}, 'Plaque by the stone steps', ${now});`);
 
+// A mill bobbin to turn around. It was modeled for this sample in Blender, from nothing, so nobody else's object is copied.
+items.bobbin = item(12, {
+	title: 'Spinning bobbin, with yarn',
+	kind: 'object',
+	summary: 'A turned wooden bobbin with cotton yarn still on it, from the spinning room.',
+	description: 'Found under the floor of number four Canal Row before the house came down. This object is a 3D scan. You can turn it around.',
+	date_text: 'About 1910',
+	date_sort: 19100101,
+	source: 'Given by the Sayles family',
+	alt_text: 'A slim wooden bobbin standing on its foot, wound with pale cotton yarn that has come loose at the bottom',
+	height_mm: 188,
+	width_mm: 39
+});
+{
+	const samples = new URL('../samples/harbor-street/', import.meta.url);
+	const scan = readFileSync(new URL('mill-bobbin.glb', samples));
+	const still = readFileSync(new URL('mill-bobbin.webp', samples));
+	sql.push(`INSERT INTO file (id, item_id, sha256, name, location, created_at) VALUES ('demofilebobbin000001', ${q(items.bobbin.id)}, ${q(storeBlob(scan, 'model/gltf-binary'))}, 'mill-bobbin.glb', 0, ${now});`);
+	sql.push(`INSERT INTO file_view (file_id, kind) VALUES ('demofilebobbin000001', 'model');`);
+	sql.push(`INSERT INTO file (id, item_id, sha256, name, role, sort, created_at) VALUES ('demothumbobbin000001', ${q(items.bobbin.id)}, ${q(storeBlob(still, 'image/webp'))}, 'thumbnail.webp', 'thumb', 999, ${now});`);
+	sql.push(`UPDATE item SET thumb_file_id = 'demothumbobbin000001' WHERE id = ${q(items.bobbin.id)};`);
+}
+// How large the papers are. A room to walk through hangs them by these.
+for (const [target, height, width] of [[items.wages, 356, 275], [items.flood, 267, 206], [items.strike, 305, 236], [items.minutes, 250, 193]]) {
+	sql.push(`UPDATE item SET height_mm = ${height}, width_mm = ${width} WHERE id = ${q(target.id)};`);
+}
+
 // An exhibit: the same strike as the story, told in rooms.
 const exhibitBlock = (exhibitId, sort, kind, fields = {}, entries = [], blockId = id('eblk')) => {
 	const { layout = '', title = '', body = '', attribution = '', start = null, end = null } = fields;
@@ -417,11 +444,12 @@ const exhibitBlock = (exhibitId, sort, kind, fields = {}, entries = [], blockId 
 	});
 };
 const exhibitId = 'demoexhibit000000001';
-sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary, credits, look, cover_item_id, access, status, created_at, updated_at, published_at) VALUES (${[exhibitId, collection, 'fed-by-the-second-kitchen', 'Fed by the second kitchen', 'Alder Falls, 1912', 'How a church committee, and one front room on Canal Row, fed forty families through a strike.', 'Made by the Harbor Street Families Association for this sample archive.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.', 'paper', items.strike.id, 'public', 'published', now, now, now].map(q).join(', ')});`);
+sql.push(`INSERT INTO exhibit (id, collection_id, slug, title, subtitle, summary, credits, look, cover_item_id, access, status, created_at, updated_at, published_at, room) VALUES (${[exhibitId, collection, 'fed-by-the-second-kitchen', 'Fed by the second kitchen', 'Alder Falls, 1912', 'How a church committee, and one front room on Canal Row, fed forty families through a strike.', 'Made by the Harbor Street Families Association for this sample archive.\n\nWith thanks to the Odom and Sayles families, who are invented, like everyone here.', 'paper', items.strike.id, 'public', 'published', now, now, now, 1].map(q).join(', ')});`);
 [
 	['section', { layout: 'plain', title: 'The walkout', body: 'On a Monday in September 1912, the spinning room did not go in.' }],
 	['item', { layout: 'beside-left', body: 'The handbill asked for ten hours and a fair count, and for no child under twelve in the rooms.\n\nThe company answered by closing the store’s credit to strikers. Flour and meal had always been bought against the next week’s wages. Now there were none.' }, [[items.strike, 'Printed by the spinning room workers']]],
 	['gallery', { layout: 'wall', title: 'What the mill wrote down', body: 'The company kept good books. Its workers’ names are spelled differently from one page to the next.' }, [[items.wages, 'Wages for sixty people, 1893'], [items.flood, 'The superintendent on the flood'], [items.map, 'Rent, 90 cents a week']]],
+	['item', { layout: 'beside-right', body: 'A spinner kept a whole frame of these full, for ten hours and more. You can turn this one around.' }, [[items.bobbin, 'From the floor of a house on Canal Row']]],
 	['section', { layout: 'plain', title: 'A kitchen too small' }],
 	['text', { layout: 'large', body: 'The church kitchen could not cook for so many. So the committee opened a second one, in the front room of number nine.' }],
 	['recording', { layout: 'player', title: 'Whose idea it was', start: 24, end: 60 }, [[items.interview, 'Lena Sayles, whose grandparents lived at number nine']]],

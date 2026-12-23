@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import ExhibitPage from '#lib/components/ExhibitPage.svelte';
 
@@ -30,6 +31,10 @@
 			<a href="/desk/exhibits/{data.editId}/preview">See it as a visitor</a> or <a href="/desk/exhibits/{data.editId}">edit it</a>.
 		</p>
 	</div>
+{/if}
+
+{#if page.url.searchParams.get('room') === 'no'}
+	<div class="page"><p class="notice" role="status">The room could not open in this browser. Everything in it is here on this page.</p></div>
 {/if}
 
 <ExhibitPage {exhibit} />

@@ -23,6 +23,8 @@ test('leaks: hidden items, places, private words and hidden exhibits never reach
 		'/c/harbor-street-mill/exhibits/__data.json',
 		OPEN,
 		`${OPEN}/__data.json`,
+		`${OPEN}/room`,
+		`${OPEN}/room/__data.json`,
 		'/sitemap.xml'
 	]) {
 		const { status, body } = await visitor.text(path);
@@ -63,7 +65,7 @@ test('hidden exhibits look exactly like ones that do not exist', async () => {
 		assert.equal(same(body), same(missing.body), slug);
 		assert.match((await visitor.text(`/c/harbor-street-mill/exhibits/${slug}/__data.json`)).body, /"status":404/);
 	}
-	for (const path of ['', '/pick', '/preview', '/preview/file/demofile000000000090/x']) {
+	for (const path of ['', '/pick', '/preview', '/preview/room', '/preview/file/demofile000000000090/x']) {
 		const { status, body } = await visitor.text(`/desk/exhibits/demoexhibit000000001${path}`);
 		assert.ok([303, 404].includes(status), `${path} gave ${status}`);
 		assert.doesNotMatch(body, SENTINELS);

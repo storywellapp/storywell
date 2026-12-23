@@ -9,6 +9,7 @@
 	import BlockEditor from '#lib/components/exhibit-desk/BlockEditor.svelte';
 	import ItemPicker, { type Ask } from '#lib/components/exhibit-desk/ItemPicker.svelte';
 	import LayoutChoice from '#lib/components/exhibit-desk/LayoutChoice.svelte';
+	import RoomPanel from '#lib/components/exhibit-desk/RoomPanel.svelte';
 	import Approve from '#lib/components/Approve.svelte';
 	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
@@ -33,10 +34,14 @@
 		access: from.exhibit.access as string,
 		circle: from.exhibit.circle_id ?? from.circles[0]?.id ?? '',
 		slug: from.exhibit.slug,
-		cover: from.cover
+		cover: from.cover,
+		room: from.exhibit.room === 1,
+		room_size: from.exhibit.room_size as string
 	});
+	/** Sizes typed or confirmed here, by number. What is not here is as the server has it. */
+	let sizes = $state<Record<string, { height: number | null; width: number | null }>>({});
 	let rooms = $state<DraftRoom[]>(toRooms(from.blocks));
-	const fields = $derived({ ...about, blocks: JSON.stringify(toBlocks(rooms)) });
+	const fields = $derived({ ...about, room: String(about.room), sizes: JSON.stringify(Object.entries(sizes).map(([accession, size]) => ({ accession, ...size }))), blocks: JSON.stringify(toBlocks(rooms)) });
 	const now = $derived(JSON.stringify(fields));
 	let saved = $state(untrack(() => now));
 	const dirty = $derived(now !== saved);
@@ -47,7 +52,7 @@
 	const places = $derived(new Map(data.places.map((place) => [place.id, place])));
 
 	// Someone who opens an exhibit that is waiting for approval came to approve it.
-	let panel = $state<number | 'opening' | 'credits' | 'publish'>(untrack(() => data.exhibit.status) === 'review' ? 'publish' : 'opening');
+	let panel = $state<number | 'opening' | 'credits' | 'walk' | 'publish'>(untrack(() => data.exhibit.status) === 'review' ? 'publish' : 'opening');
 	let outlineOpen = $state(false);
 	let spoken = $state('');
 	let picker: ItemPicker;
@@ -56,7 +61,7 @@
 	const room = $derived(rooms.find((one) => one.key === panel) ?? null);
 	const roomAt = $derived(room ? rooms.indexOf(room) : -1);
 	const nameOf = (one: DraftRoom) => (one.named ? one.title.trim() || 'Room with no name' : 'Before the first room');
-	const panelName = $derived(room ? nameOf(room) : panel === 'credits' ? 'Credits and access' : panel === 'publish' ? 'Check and publish' : 'Title and look');
+	const panelName = $derived(room ? nameOf(room) : panel === 'credits' ? 'Credits and access' : panel === 'walk' ? 'A room to walk through' : panel === 'publish' ? 'Check and publish' : 'Title and look');
 	const publicUrl = $derived(`/c/${data.collectionSlug}/exhibits/${exhibit.slug}`);
 	const hidesOnSave = $derived(exhibit.status === 'published' && data.secondReview);
 
@@ -228,6 +233,9 @@
 {#if form && 'movedToReview' in form && form.movedToReview}
 	<p class="notice" role="status">Saved. This exhibit has gone back for review, and it is hidden until a second steward approves the change.</p>
 {/if}
+{#if form && 'alsoHidden' in form && form.alsoHidden?.length}
+	<p class="notice" role="status">You changed a size that is also used in {form.alsoHidden.map((title) => `“${title}”`).join(' and ')}. That exhibit has gone back for review too, and it is hidden until a second steward approves it.</p>
+{/if}
 
 {#snippet problem(text: string)}<span class="flag">{text}</span>{/snippet}
 
@@ -252,6 +260,7 @@
 			</ol>
 			<button type="button" class="step add-room" onclick={addRoom}><span class="title">Add a room</span></button>
 			<button type="button" class="step" aria-current={panel === 'credits' ? 'step' : undefined} onclick={() => go('credits')}><span class="title">Credits and access</span></button>
+			<button type="button" class="step" aria-current={panel === 'walk' ? 'step' : undefined} onclick={() => go('walk')}><span class="title">A room to walk through</span></button>
 			<button type="button" class="step" aria-current={panel === 'publish' ? 'step' : undefined} onclick={() => go('publish')}><span class="title">Check and publish</span></button>
 		</div>
 	</nav>
@@ -391,6 +400,9 @@
 				<input id="slug" type="text" bind:value={about.slug} maxlength="80" />
 				<span class="hint">/c/{data.collectionSlug}/exhibits/{about.slug}{exhibit.status === 'published' && about.slug !== exhibit.slug ? '. Links to the old address will stop working. QR codes will not.' : ''}</span>
 			</div>
+		{:else if panel === 'walk'}
+			<h2 id="work-title" tabindex="-1">A room to walk through</h2>
+			<RoomPanel bind:on={about.room} bind:size={about.room_size} bind:sizes things={data.sizes} preview="/desk/exhibits/{exhibit.id}/preview/room" {dirty} saved={exhibit.room === 1} />
 		{:else}
 			<h2 id="work-title" tabindex="-1">Check and publish</h2>
 
