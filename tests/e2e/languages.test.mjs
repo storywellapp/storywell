@@ -197,7 +197,8 @@ test('a person who was interviewed can say no to AI in Spanish, with the English
 	const made = await ana.json('/desk/api/interviews', { collectionId: HARBOR, narrator: 'Marta Ruiz', interviewer: 'Ana', recorded_on: '2026-11-02', consent_method: 'recorded', duration_ms: 60000, file: { sha256: hash, name: 'x.m4a' } });
 	assert.equal(made.status, 200, JSON.stringify(made.data));
 	interviewId = made.data.id;
-	await ana.form('/desk/settings?/transcripts', { collection: HARBOR, machine_transcripts: 'on' });
+	// Not through the settings page: transcripts.test.mjs counts how often the history has that.
+	sql(`UPDATE collection SET machine_transcripts = 1 WHERE id = '${HARBOR}'`);
 	const link = await ana.form(`/desk/items/${interviewId}/interview?/reviewLink`);
 	narratorPath = `/narrator/${link.value.link.split('/narrator/')[1]}`;
 
@@ -220,9 +221,7 @@ test('a person who was interviewed can say no to AI in Spanish, with the English
 	const [event] = sql(`SELECT detail FROM event WHERE target_id = '${interviewId}' AND detail LIKE '%review link%' ORDER BY seq DESC LIMIT 1`);
 	assert.deepEqual(JSON.parse(event.detail).answers, ['No: Anyone, once the stewards publish it.', 'Yes: Only the stewards who look after the collection.', 'Yes: Let people find it by searching for words I said']);
 	assert.match((await ana.text(`/desk/items/${interviewId}/interview`)).body, /on the Spanish page/);
-	// The files that run after this one expect the switch as they found it.
-	await ana.form('/desk/settings?/transcripts', { collection: HARBOR });
-	assert.equal(sql(`SELECT machine_transcripts FROM collection WHERE id = '${HARBOR}'`)[0].machine_transcripts, 0);
+	sql(`UPDATE collection SET machine_transcripts = 0 WHERE id = '${HARBOR}'`);
 });
 
 test('the owner can correct a sentence, and go back to the one in the file', async () => {
