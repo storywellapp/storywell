@@ -31,11 +31,13 @@
 		moving = false;
 		at = (at + by + pictures.length) % pictures.length;
 	};
+	/** The title gets smaller when its longest word would not fit on a line. */
+	const longest = $derived(Math.max(...name.split(/[\s-]+/).map((word) => word.length)));
 	const rows = $derived([0, 1, 2].map((row) => pictures.filter((_, index) => index % 3 === row)));
 </script>
 
 {#snippet words()}
-	<div class="words">
+	<div class="words" style:--longest={longest}>
 		<h1>{name}</h1>
 		{#if line}<p class="line">{line}</p>{/if}
 		<p class="row go"><a class="btn bright" href={browse}>{t('Look around')} <Icon name="arrow" size={18} /></a></p>
@@ -85,7 +87,7 @@
 
 <style>
 	h1 {
-		font-size: calc(clamp(2.7rem, 7.2vw, 6.4rem) * var(--title-size));
+		font-size: calc(min(clamp(2.7rem, 7.2vw, 6.4rem), var(--wide, 88vw) / (var(--longest) * 0.6)) * var(--title-size));
 		max-width: 13ch;
 	}
 	.line {
@@ -161,7 +163,7 @@
 	.frame h1 {
 		grid-column: 1 / -1;
 		max-width: 22ch;
-		font-size: calc(clamp(2.4rem, 6vw, 5.4rem) * var(--title-size));
+		font-size: calc(min(clamp(2.4rem, 6vw, 5.4rem), 82vw / (var(--longest) * 0.6)) * var(--title-size));
 	}
 	.frame .line,
 	.frame .go {
@@ -266,7 +268,7 @@
 		box-shadow: var(--lift-2);
 	}
 	.card h1 {
-		font-size: calc(clamp(2.4rem, 5.4vw, 4.6rem) * var(--title-size));
+		font-size: calc(min(clamp(2.4rem, 5.4vw, 4.6rem), 76vw / (var(--longest) * 0.6)) * var(--title-size));
 	}
 	.stop {
 		position: absolute;
@@ -279,6 +281,10 @@
 		align-items: center;
 		gap: clamp(1.5rem, 5vw, 5rem);
 		padding-block: clamp(1.5rem, 4vw, 3.5rem);
+	}
+	.split .words {
+		--wide: 100cqi;
+		container-type: inline-size;
 	}
 	.one {
 		display: grid;

@@ -143,6 +143,8 @@ const steward = REMOTE
 const collection = 'democollection000001';
 const tagline = 'A sample archive. Harbor Street Mill, its town and its people are invented.';
 sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', ${q(tagline)});`);
+// An older copy of the sample goes first, so this can be run again.
+sql.push(...removalOf(collection));
 sql.push(`INSERT INTO collection (id, slug, prefix, title, summary, statement, language_note, created_at, next_number) VALUES (
 	${q(collection)}, 'harbor-street-mill', 'HS', 'Harbor Street Mill',
 	'Records of the workers and families of a cotton mill in Alder Falls, 1889 to 1931. This collection is fictional.',
