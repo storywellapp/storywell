@@ -3,34 +3,75 @@
 	import { goto } from '$app/navigation';
 	import type { PageProps } from './$types';
 	import { Refused, send } from '#lib/client/send.ts';
-	import { readCsv, type Letters, type Sheet } from '#lib/shared/csv.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { mimeOf } from '#lib/client/intake.ts';
+	import { carry } from '#lib/client/carried.ts';
+	import { gather, type Gathered, type Piece } from '#lib/shared/bring/gather.ts';
+	import { programFor, type ProgramKey } from '#lib/shared/bring/programs.ts';
+	import { FORMAT_NAMES, readList, readPasted, type ListTable, type ReadList } from '#lib/shared/bring/read-list.ts';
+	import type { Letters, Sheet } from '#lib/shared/csv.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import {
+		asLastTime,
 		buildPlan,
+		choicesFrom,
 		DEFAULT_CHOICES,
 		guessColumns,
 		inBatches,
 		MOST_FIELDS,
 		MOST_ROWS,
 		newFieldLabel,
+		rowId,
 		TARGETS,
-		targetLabel,
 		toSent,
 		type Choices,
 		type Column,
 		type Existing,
+		type LastTime,
 		type PlanRow
 	} from '#lib/shared/import.ts';
 	import { standardField } from '#lib/shared/standard-fields.ts';
-	import { KINDS, kindLabel, LICENSES, RIGHTS, rightsLabel } from '#lib/shared/vocab.ts';
+	import { KINDS, LICENSES, RIGHTS } from '#lib/shared/vocab.ts';
+	import Chooser from './Chooser.svelte';
+	import Pictures, { type About, type Ready } from './Pictures.svelte';
+	import Preview from './Preview.svelte';
+	import Program from './Program.svelte';
 
 	let { data }: PageProps = $props();
 
-	const STEPS = ['Choose the file', 'Match the columns', 'Check', 'Bring in'];
+	/** What is kept with an import, so that it can carry on, and so that the next one from the same program starts the same way. */
+	interface Saved extends LastTime {
+		program?: ProgramKey;
+		table?: string;
+		headed?: boolean;
+		letters?: Letters;
+		list?: string;
+		pictures?: { groups: number[]; about: About };
+	}
+	const saved = $derived((data.resume?.plan ?? null) as Saved | null);
+	const from = $derived<ProgramKey | null>(data.resume ? (saved?.program ?? 'other') : data.from);
+	const program = $derived(programFor(from));
+	const STEPS = $derived(['What you have', from === 'pictures' ? 'Choose the pictures' : 'Match the columns', 'Check', 'Bring in']);
 	let step = $state(0);
-	let file = $state.raw<File | null>(null);
+	/** Choosing the pictures is the second step, though it shares a page with the first. */
+	const at = $derived(from === 'pictures' && step === 0 ? 1 : step);
+	/** What the import will be called: the name of the file, or of the folder. */
+	let name = $state('');
 	let sheet = $state.raw<Sheet | null>(null);
+	let found = $state.raw<ReadList | null>(null);
+	let table = $state(0);
+	let lists = $state.raw<Piece[]>([]);
+	let list = $state(0);
+	let beside: Piece[] = [];
+	/** Pictures that came with the list, or the folder that is the list. */
+	let pictures = $state.raw<Piece[]>([]);
+	let folder = $state.raw<Ready | null>(null);
+	let headed = $state(true);
 	let letters = $state<Letters>('utf-8');
+	let read: ((options: { letters?: Letters; headed: boolean }) => Promise<ReadList>) | null = null;
+	let same = $state(0);
+	let useLast = $state(true);
+	let onlyPictures = $state(false);
 	let sheetHash = '';
 	let columns = $state<Column[]>([]);
 	let choices = $state<Choices>(structuredClone(DEFAULT_CHOICES));
@@ -54,6 +95,10 @@
 	const leftOut = $derived(columns.filter((column) => column.target === 'skip'));
 	const leftOutFilled = $derived(leftOut.filter((column) => column.filled > 0));
 	const newFields = $derived(columns.filter((column) => column.target === 'new'));
+	const filledColumns = $derived(columns.filter((column) => column.filled > 0));
+	/** The first rows as they will look with the choices as they stand. */
+	let look = $state(0);
+	const firstThree = $derived(sheet && step === 1 ? buildPlan({ ...sheet, rows: sheet.rows.slice(0, 3) }, columns, { ...choices, noTitle: 'stand-in', repeated: 'all' }, []).add : []);
 	const noTitleColumn = $derived(!columns.some((column) => column.target === 'title'));
 	const madeUp = $derived(newFields.filter((column) => !column.useStandard));
 	const tooMany = $derived(madeUp.length ? data.fields.filter((field) => !field.standard).length + new Set(madeUp.map((column) => newFieldLabel(column).toLowerCase())).size - MOST_FIELDS : 0);
@@ -81,53 +126,160 @@
 		return head + [...crypto.getRandomValues(new Uint8Array(12))].map((byte) => alphabet[byte % 32]).join('');
 	}
 
-	async function choose(chosen: File | undefined | null, forced?: Letters) {
-		if (!chosen) return;
-		file = chosen;
+	const trouble = (error: unknown, otherwise: string) => {
+		const said = (error as Error)?.message ?? '';
+		// What the browser says when a file goes missing is not written for people.
+		problem = said && !/^(Failed|The operation|A requested|Cannot|undefined|Unexpected|Invalid)/.test(said) ? said : otherwise;
+	};
+	const hashOf = async (bytes: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
+	async function choose(chosen: Piece[]) {
 		problem = '';
+		onlyPictures = false;
 		reading = true;
 		try {
-			const bytes = new Uint8Array(await chosen.arrayBuffer());
-			const digest = await crypto.subtle.digest('SHA-256', bytes);
-			sheetHash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-			let read: Sheet;
-			if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-				const { readXlsx } = await import('#lib/shared/xlsx.ts');
-				read = await readXlsx(bytes);
-				letters = 'utf-8';
-			} else if (bytes[0] === 0xd0 && bytes[1] === 0xcf) {
-				throw new Error('This is an older Excel file (.xls). Open it in Excel, choose Save As, pick “CSV UTF-8”, and choose the new file here.');
-			} else {
-				const csv = readCsv(bytes, forced);
-				read = csv;
-				letters = csv.letters;
+			const sorted: Gathered = await gather(chosen);
+			// One picture alone is not a list, though a file of an unknown kind might be.
+			if (sorted.lists.every((one) => /^(image|audio|video)\//.test(mimeOf({ name: one.name, type: '' })))) sorted.pictures.push(...sorted.lists.splice(0));
+			if (sorted.lists.length === 0) {
+				onlyPictures = sorted.pictures.length > 0;
+				throw new Error(onlyPictures ? 'These are pictures, and there is no list with them.' : 'No list was found in what you chose. Choose the file you saved from your program.');
 			}
-			if (read.headings.length === 0 || read.rows.length === 0) {
-				throw new Error('No rows were found in this file. The first row should hold the headings, with one item on each row below it.');
-			}
-			if (read.rows.length > MOST_ROWS) {
-				throw new Error(`This sheet has ${read.rows.length.toLocaleString('en-US')} rows. Up to ${MOST_ROWS.toLocaleString('en-US')} can come in at once, so please split it into parts.`);
-			}
-			if (data.resume && data.resume.sheet !== sheetHash) {
-				throw new Error(`This is not the same file as “${data.resume.name}”, or it has changed since. Choose the same file to carry on, or start a new import.`);
-			}
-			sheet = read;
-			columns = guessColumns(read, data.fields);
-			choices = structuredClone(DEFAULT_CHOICES);
-			importId = data.resume?.id ?? newImportId();
-			known = [];
-			if (data.resume) {
-				const saved = data.resume.plan as { columns: Partial<Column>[]; choices: Choices };
-				columns = columns.map((column, index) => ({ ...column, ...saved.columns[index] }));
-				choices = saved.choices;
-				await check();
-			} else await show(1);
+			lists = sorted.lists;
+			beside = sorted.beside;
+			pictures = sorted.pictures;
+			// Carrying on needs the same list, which may not be the first one in a ZIP.
+			const again = saved?.list ? lists.findIndex((one) => one.name === saved.list) : -1;
+			await openList(Math.max(0, again));
 		} catch (error) {
 			sheet = null;
-			problem = (error as Error).message || 'This file could not be read.';
+			trouble(error, 'This file could not be read. Export it again, and choose the new file.');
 		}
 		reading = false;
 	}
+
+	async function openList(which: number) {
+		const piece = lists[which];
+		const bytes = new Uint8Array(await (await piece.open()).arrayBuffer());
+		const partners = beside.map((one) => ({ name: one.name, bytes: async () => new Uint8Array(await (await one.open()).arrayBuffer()) }));
+		list = which;
+		name = piece.name;
+		await start(await hashOf(bytes), (options) => readList(piece.name, bytes, { ...options, beside: partners }));
+	}
+
+	async function paste(html: string, words: string) {
+		problem = '';
+		reading = true;
+		try {
+			lists = [];
+			pictures = [];
+			name = 'Pasted list';
+			await start(await hashOf(new TextEncoder().encode(words)), async (options) => readPasted(html, words, options.headed));
+		} catch (error) {
+			sheet = null;
+			trouble(error, 'What you pasted could not be read. Copy it again, and paste it here.');
+		}
+		reading = false;
+	}
+
+	async function start(hash: string, reader: typeof read & {}) {
+		sheetHash = hash;
+		if (data.resume && data.resume.sheet !== hash) {
+			throw new Error(`This is not the same list as “${data.resume.name}”, or it has changed since. Choose the same one to carry on, or start a new import.`);
+		}
+		read = reader;
+		headed = saved?.headed ?? true;
+		letters = saved?.letters ?? 'utf-8';
+		found = await reader({ headed, ...(saved?.letters && saved.letters !== 'utf-8' && { letters }) });
+		letters = found.letters;
+		importId = data.resume?.id ?? newImportId();
+		// Workbooks often begin with a page of notes, so the sheet with the most in it is tried first.
+		const size = (one: ListTable) => one.sheet.rows.length * one.sheet.headings.length;
+		const best = found.tables.reduce((most, one, index, all) => (size(one) > size(all[most]) ? index : most), 0);
+		const before = saved?.table ? found.tables.findIndex((one) => one.name === saved.table) : -1;
+		use(before === -1 ? best : before);
+		if (data.resume && saved) {
+			columns = columns.map((column, index) => ({ ...column, ...saved.columns[index] }));
+			choices = { ...structuredClone(DEFAULT_CHOICES), ...saved.choices };
+			await check();
+		} else await show(1);
+	}
+
+	function use(which: number) {
+		const next = found!.tables[which].sheet;
+		if (next.rows.length > MOST_ROWS) {
+			throw new Error(`This list has ${next.rows.length.toLocaleString('en-US')} rows. Up to ${MOST_ROWS.toLocaleString('en-US')} can come in at once, so please split it into parts.`);
+		}
+		table = which;
+		sheet = next;
+		known = [];
+		match();
+	}
+
+	/** Guesses where the columns go, or puts them where they went for the last list from the same program. */
+	function match() {
+		columns = guessColumns(sheet!, data.fields);
+		choices = structuredClone(DEFAULT_CHOICES);
+		// What an archive keeps in folders is nearly always paper.
+		if (found?.format === 'ead') choices.defaultKind = 'document';
+		same = 0;
+		if (!data.last || !useLast || data.resume) return;
+		const again = asLastTime(columns, data.last.plan, data.fields);
+		if (again.same === 0) return;
+		({ columns, same } = again);
+		choices = choicesFrom(data.last.plan);
+	}
+
+	async function reread(change: { letters?: Letters; headed?: boolean }) {
+		if (!read) return;
+		problem = '';
+		headed = change.headed ?? headed;
+		letters = change.letters ?? letters;
+		try {
+			found = await read({ headed, ...(letters !== 'utf-8' && letters !== 'utf-16' && { letters }) });
+			use(Math.min(table, found.tables.length - 1));
+		} catch (error) {
+			trouble(error, 'This file could not be read that way.');
+		}
+	}
+
+	const attempt = async (work: () => unknown) => {
+		problem = '';
+		try {
+			await work();
+		} catch (error) {
+			trouble(error, 'This could not be read. Choose another, or export it again.');
+		}
+	};
+
+	/** A folder of pictures becomes a list with one row for each thing, and is checked like any other. */
+	async function pictured(ready: Ready) {
+		folder = ready;
+		pictures = ready.pieces;
+		sheet = ready.sheet;
+		name = ready.name;
+		sheetHash = ready.hash;
+		importId = data.resume?.id ?? (importId || newImportId());
+		columns = guessColumns(ready.sheet, data.fields.filter((field) => field.standard)).map((column) => ({ ...column, target: column.target === 'skip' ? 'skip' : (TARGETS.find(([, label]) => label === column.heading)?.[0] ?? column.target), why: '' }));
+		const before = data.resume ? saved?.choices : undefined;
+		choices = { ...structuredClone(DEFAULT_CHOICES), ...before, defaultKind: before?.defaultKind ?? ready.kind };
+		await check();
+	}
+
+	const back = () => (folder ? show(0) : show(1));
+
+	// The browser's own Back button moves between the screens too.
+	afterNavigate(({ type, from: was, to }) => {
+		if (type === 'enter' || was?.url.search === to?.url.search) return;
+		step = 0;
+		problem = '';
+		onlyPictures = false;
+		sheet = null;
+		folder = null;
+		pictures = [];
+		useLast = true;
+		importId = '';
+	});
 
 	/** Asks which numbers are already here, then works out what every row will become. */
 	async function check() {
@@ -150,7 +302,7 @@
 	}
 
 	async function bringIn() {
-		if (!plan || !sheet || !data.active || !file) return;
+		if (!plan || !sheet || !data.active) return;
 		working = true;
 		stopped = false;
 		problem = '';
@@ -164,12 +316,14 @@
 					step: 'start',
 					importId,
 					collectionId: data.active.id,
-					name: file.name,
+					name,
 					total: plan.add.length + plan.fill.length,
 					sheet: sheetHash,
 					mapping: {
 						columns: columns.map(({ heading, target, newLabel, newShown, standard, useStandard }) => ({ heading, target, newLabel, newShown, standard, useStandard })),
-						choices: $state.snapshot(choices)
+						choices: $state.snapshot(choices),
+						program: from ?? 'other',
+						...(folder ? { pictures: { groups: folder.groups, about: folder.about } } : { table: found?.tables[table]?.name ?? '', headed, letters, list: lists[list]?.name ?? '' })
 					},
 					newFields: newFields.map((column) => ({ label: newFieldLabel(column), shown: column.newShown, standard: column.useStandard ? column.standard : '' }))
 				},
@@ -194,6 +348,12 @@
 				sent += batch.length;
 			}
 			await send('/desk/api/import', { step: 'finish', importId, filled }, wait);
+			if (folder) {
+				const settled = new Map<Piece, string>();
+				const byPath = new Map(folder.pieces.map((piece) => [piece.path, piece]));
+				for (const row of [...plan.add, ...plan.fill]) for (const path of row.files) settled.set(byPath.get(path)!, row.existing?.id ?? rowId(importId, row.n));
+				carry({ importId, pieces: folder.pieces.filter((piece) => settled.has(piece)), settled });
+			} else if (pictures.length) carry({ importId, pieces: pictures });
 			await goto(`/desk/import/${importId}`);
 		} catch (error) {
 			waiting = '';
@@ -206,37 +366,50 @@
 	const warn = (event: BeforeUnloadEvent) => {
 		if (working && step === 3) event.preventDefault();
 	};
-	const start = untrack(() => data.resume);
+	const stoppedBefore = untrack(() => data.resume);
 </script>
 
-<svelte:head><title>Bring in a spreadsheet · Desk</title></svelte:head>
+<svelte:head><title>Bring in a catalog · Desk</title></svelte:head>
 <svelte:window onbeforeunload={warn} />
 
 <div class="page-head">
-	<h1>Bring in a spreadsheet</h1>
-	<a class="help" href="/desk/import/guide">How to prepare your sheet and scans</a>
+	<h1>Bring in a catalog</h1>
+	<a class="help" href="/desk/import/guide">The whole guide, with file kinds</a>
 </div>
-<p class="lede">Each row becomes an item. Everything arrives as a private draft that only stewards can see.</p>
+<p class="lede">Bring what you already have: a list, a folder of pictures, or both. Everything arrives as private drafts that only stewards can see, and you can undo it.</p>
 
 <ol class="steps" aria-label="Steps">
 	{#each STEPS as name, index}
-		<li aria-current={step === index ? 'step' : undefined} class:done={index < step}>{index + 1}. {name}</li>
+		<li aria-current={at === index ? 'step' : undefined} class:done={index < at}>{index + 1}. {name}</li>
 	{/each}
 </ol>
 
-{#if problem}<p class="notice problem" role="alert">{problem}</p>{/if}
+{#if problem}
+	<div class="notice problem" role="alert">
+		<p>{problem}</p>
+		{#if onlyPictures}<p><a class="btn quiet" href="/desk/import?from=pictures">Go to “A folder of pictures and no list”</a></p>{/if}
+	</div>
+{/if}
+
+{#if from === 'pictures' && program}
+	<!-- Kept while the next steps are on the screen, so that going back loses nothing. -->
+	<div hidden={step !== 0}>
+		{#if stoppedBefore}<p class="notice">“{stoppedBefore.name}” stopped before the end. Choose the same folder again and it will carry on. Nothing is added twice.</p>{/if}
+		{#key data.resume?.id}
+			<Pictures {program} resume={data.resume && saved?.pictures ? { hash: data.resume.sheet, ...saved.pictures } : null} onready={pictured} />
+		{/key}
+	</div>
+{/if}
 
 {#if step === 0}
-	{#if start}
-		<p class="notice">“{start.name}” stopped before the end. Choose the same file again and it will carry on. Rows that already arrived are not added twice.</p>
+	{#if from !== 'pictures' && program}
+		{#if stoppedBefore}<p class="notice">“{stoppedBefore.name}” stopped before the end. Choose the same file again and it will carry on. Rows that already arrived are not added twice.</p>{/if}
+		<Program {program} {reading} onfiles={choose} onpaste={paste} />
+	{:else if !program}
+		<Chooser />
 	{/if}
-	<label class="drop" ondragover={(event) => event.preventDefault()} ondrop={(event) => (event.preventDefault(), choose(event.dataTransfer?.files[0]))}>
-		<input class="visually-hidden" type="file" accept=".csv,.tsv,.tab,.txt,.xlsx,.xls,text/csv,text/tab-separated-values" disabled={reading} onchange={(event) => choose(event.currentTarget.files?.[0])} />
-		<span class="big">{reading ? 'Reading' : 'Choose a CSV or Excel file'}</span>
-		<span class="muted">PastPerfect, CatalogIt, Airtable, Excel and Google Sheets can all save one. It is read here in your browser, and nothing is saved until you have checked it.</span>
-	</label>
 
-	{#if data.imports.length}
+	{#if data.imports.length && !program}
 		<h2 class="before">Brought in before</h2>
 		<ul class="rows">
 			{#each data.imports as batch (batch.id)}
@@ -251,19 +424,54 @@
 	{/if}
 {:else if step === 1 && sheet}
 	<h2 tabindex="-1" bind:this={heading}>Where does each column go?</h2>
-	<p>
-		{file?.name} has {many(sheet.rows.length, 'row')} and {many(sheet.headings.length, 'column')}. These are our guesses from the headings. Please check each one.
-		{#each sheet.notes as note}{' '}{note}{/each}
+	<p class="wide">
+		“{name}” is {found ? FORMAT_NAMES[found.format] : 'a list'}, with {many(sheet.rows.length, 'row')} and {many(sheet.headings.length, 'column')}.
+		{#each [...(found?.notes ?? []), ...sheet.notes] as note}{' '}{note}{/each}
 	</p>
-	{#if letters === 'windows-1252' || letters === 'macintosh'}
-		<div class="field letters">
-			<label for="letters">Do accents and quotation marks look right below?</label>
-			<select id="letters" value={letters} onchange={(event) => choose(file, event.currentTarget.value as Letters)}>
-				<option value="windows-1252">Read as Windows letters</option>
-				<option value="macintosh">Read as older Mac letters</option>
-			</select>
+	{#if pictures.length}<p class="wide">{many(pictures.length, 'other file')} came with it. After the rows are saved, you will see which item each belongs to.</p>{/if}
+
+	{#if lists.length > 1 || (found?.tables.length ?? 0) > 1 || letters === 'windows-1252' || letters === 'macintosh' || (found && ['csv', 'xlsx', 'html', 'word', 'pasted'].includes(found.format))}
+		<div class="reading">
+			{#if lists.length > 1}
+				<div class="field">
+					<label for="which-list">Which file holds the list?</label>
+					<select id="which-list" value={list} onchange={(event) => attempt(() => openList(Number(event.currentTarget.value)))}>{#each lists as one, index (one.path)}<option value={index}>{one.name}</option>{/each}</select>
+				</div>
+			{/if}
+			{#if found && found.tables.length > 1}
+				<div class="field">
+					<label for="which-table">{found.format === 'xlsx' ? 'Which sheet do you want?' : 'Which table do you want?'}</label>
+					<select id="which-table" value={table} onchange={(event) => attempt(() => use(Number(event.currentTarget.value)))}>{#each found.tables as one, index}<option value={index}>{one.name}, {many(one.sheet.rows.length, 'row')}</option>{/each}</select>
+					<p class="hint">Bring in the others afterwards, one at a time.</p>
+				</div>
+			{/if}
+			{#if letters === 'windows-1252' || letters === 'macintosh'}
+				<div class="field">
+					<label for="letters">Do accents and quotation marks look right below?</label>
+					<select id="letters" value={letters} onchange={(event) => reread({ letters: event.currentTarget.value as Letters })}>
+						<option value="windows-1252">Yes, or read as Windows letters</option>
+						<option value="macintosh">No, read as older Mac letters</option>
+					</select>
+				</div>
+			{/if}
+			{#if found && ['csv', 'xlsx', 'html', 'word', 'pasted'].includes(found.format) && !found.tables[table]?.headless}
+				<label class="check"><input type="checkbox" checked={headed} onchange={(event) => reread({ headed: event.currentTarget.checked })} /> <span>The first row holds the headings, such as Title and Date</span></label>
+			{/if}
 		</div>
 	{/if}
+
+	{#if data.last && same > 0}
+		<p class="notice">{many(same, 'column goes', 'columns go')} where {same === 1 ? 'it' : 'they'} went for “{data.last.name}” on {formatDay(data.last.at)}. <button class="link-btn" onclick={() => { useLast = false; match(); }}>Start again with our guesses</button></p>
+	{:else}
+		<p class="wide">We have guessed from the headings. Look at each one, and change what is wrong.</p>
+	{/if}
+	<p class="count" role="status">
+		<strong>{filledColumns.length - leftOutFilled.length} of {many(filledColumns.length, 'column')} {filledColumns.length - leftOutFilled.length === 1 ? 'has' : 'have'} a place.</strong>
+		{#if newFields.length}{many(newFields.length, 'column goes', 'columns go')} to a new field.{/if}
+		{#if leftOutFilled.length}{leftOutFilled.length === 1 ? 'One is' : `${leftOutFilled.length} are`} left out.{/if}
+	</p>
+	<div class="match">
+	<div>
 	<ul class="rows columns">
 		{#each columns as column, index}
 			<li>
@@ -316,15 +524,27 @@
 			<p>Every column with something in it is being brought in.</p>
 		{/if}
 	</div>
+	</div>
+	<aside aria-labelledby="first-three">
+		<h3 id="first-three">{firstThree.length === 1 ? 'How the first one will look' : `How the first ${firstThree.length === 2 ? 'two' : 'three'} will look`}</h3>
+		<p class="muted">This changes as you choose.</p>
+		{#if firstThree.length > 1}
+			<div class="row which" role="group" aria-label="Which one to show">
+				{#each firstThree as row, index (row.n)}<button class="btn quiet" aria-pressed={look === index} onclick={() => (look = index)}>{['First', 'Second', 'Third'][index]}</button>{/each}
+			</div>
+		{/if}
+		{#if firstThree.length}{@const row = firstThree[Math.min(look, firstThree.length - 1)]}<Preview {row} {columns} fields={data.fields} small />{/if}
+	</aside>
+	</div>
 	<div class="row">
-		<button class="btn" onclick={check} disabled={working || tooMany > 0}>{working ? 'Checking' : 'Check the rows'}</button>
+		<button class="btn" onclick={check} disabled={working || tooMany > 0}>{working ? 'Checking' : `Check ${many(sheet.rows.length, 'row')}`}</button>
 		<button class="btn quiet" onclick={() => show(0)}>Choose another file</button>
 	</div>
 {:else if step === 2 && plan}
 	<h2 tabindex="-1" bind:this={heading}>
-		{#if plan.add.length === 0 && plan.fill.length === 0}Nothing to bring in{:else if plan.fill.length === 0}{many(plan.add.length, 'new item')}{:else if plan.add.length === 0}{many(plan.fill.length, 'item')} to fill in{:else}{many(plan.add.length, 'new item')}, {many(plan.fill.length, 'item')} to fill in{/if}
+		{#if plan.add.length === 0 && plan.fill.length === 0}Nothing new to bring in{:else if plan.fill.length === 0}{many(plan.add.length, 'new item')}{:else if plan.add.length === 0}{many(plan.fill.length, 'item')} to fill in{:else}{many(plan.add.length, 'new item')}, {many(plan.fill.length, 'item')} to fill in{/if}
 	</h2>
-	<p>Nothing has been saved yet. Here is what we noticed.</p>
+	<p>{plan.add.length + plan.fill.length === 0 && plan.existing.length ? 'Everything in this list is already in the collection. If you want to fill boxes that are still empty, choose that here.' : 'Nothing has been saved yet. Here is what we noticed.'}</p>
 
 	<ul class="rows checks">
 		{#if known.length}
@@ -344,7 +564,7 @@
 		{#if plan.noTitle.length}
 			<li>
 				<h3>{many(plan.noTitle.length, 'row has', 'rows have')} no title</h3>
-				<p class="muted">In the sheet, {rowsList(plan.noTitle)}.</p>
+				<p class="muted">{folder ? 'They have a number for a name and no words inside them.' : `Look at ${rowsList(plan.noTitle)} in your list.`}</p>
 				<label class="check"><input type="radio" value="stand-in" bind:group={choices.noTitle} /> <span>Give them a stand-in, such as “Untitled, 1994.12.3”</span></label>
 				<label class="check"><input type="radio" value="leave-out" bind:group={choices.noTitle} /> <span>Leave those rows out</span></label>
 			</li>
@@ -366,8 +586,8 @@
 		{/if}
 		{#if plan.rights.length}
 			<li>
-				<h3>{many(plan.rights.length, 'rights phrase is', 'rights phrases are')} not a standard statement</h3>
-				<p>Storywell uses the statements from RightsStatements.org. Choose one for each phrase if you are sure. Your own words are kept in the rights note either way.</p>
+				<h3>{many(plan.rights.length, 'rights phrase is', 'rights phrases are')} not one of the standard statements</h3>
+				<p>Museums and libraries share a short list of statements about copyright, from RightsStatements.org. If you are sure which one your words mean, choose it here. If you are not, leave it. Your own words are kept in the rights note either way.</p>
 				<ul class="plain words">
 					{#each plan.rights.slice(0, 40) as phrase, index (phrase.text)}
 						<li>
@@ -384,7 +604,8 @@
 		{/if}
 		{#if plan.kinds.length}
 			<li>
-				<h3>{many(plan.kinds.length, 'word', 'words')} for kinds of things that Storywell does not use</h3>
+				<h3>{many(plan.kinds.length, 'word', 'words')} for kinds of things to look at</h3>
+				<p>Storywell has a short list of kinds. This is the nearest one for each of your words.</p>
 				<ul class="plain words">
 					{#each plan.kinds.slice(0, 40) as word, index (word.text)}
 						<li>
@@ -426,15 +647,15 @@
 			</li>
 		{/if}
 		<li>
-			<h3>Columns</h3>
-			<p>
+			{#if !folder}<h3>Columns</h3>{/if}
+			{#if !folder}<p>
 				{#if newFields.length}{many(newFields.length, 'new field')}: {newFields.map((column) => `${newFieldLabel(column)}${column.newShown ? ' (visitors may see it)' : ''}`).join(', ')}.{/if}
 				{#if newFields.some((column) => !column.newShown)}Fields without a note are for stewards only.{/if}
 				{leftOutFilled.length ? `Left out: ${leftOutFilled.map((column) => column.heading).join(', ')}.` : 'No column with anything in it is left out.'}
-			</p>
+			</p>{/if}
 			{#if plan.add.length && (plan.kinds.length || !columns.some((column) => column.target === 'kind') || plan.add.some((row) => row.values.kind === choices.defaultKind))}
 				<div class="field default-kind">
-					<label for="default-kind">When a row does not say what kind of thing it is, save it as</label>
+					<label for="default-kind">{folder ? 'Save the pictures as' : 'When a row does not say what kind of thing it is, save it as'}</label>
 					<select id="default-kind" bind:value={choices.defaultKind}>{#each KINDS as [value, label]}<option {value}>{label}</option>{/each}</select>
 				</div>
 			{/if}
@@ -444,42 +665,22 @@
 	{#if shown}
 		<section class="preview" aria-labelledby="preview-title">
 			<div class="spread">
-				<h3 id="preview-title">How row {shown.n} will look</h3>
+				<h3 id="preview-title">How {folder ? 'number' : 'row'} {shown.n} will look</h3>
 				<div class="row">
 					<button class="btn quiet" onclick={() => (shownAt = Math.max(0, shownAt - 1))} disabled={shownAt === 0}>Earlier</button>
 					<button class="btn quiet" onclick={() => (shownAt = Math.min(preview.length - 1, shownAt + 1))} disabled={shownAt >= preview.length - 1}>Next</button>
-					<button class="btn quiet" onclick={() => (shownAt = Math.floor(Math.random() * preview.length))}>Any row</button>
+					<button class="btn quiet" onclick={() => (shownAt = Math.floor(Math.random() * preview.length))}>{folder ? 'Any item' : 'Any row'}</button>
 				</div>
 			</div>
-			<article aria-live="polite">
-				<p class="number">{shown.existing ? `Fills in ${shown.existing.accession}` : 'New number'}{shown.values.local_id ? ` · ${shown.values.local_id}` : ''}</p>
-				<p class="shown-title">{shown.values.title ?? shown.existing?.title}</p>
-				{#if shown.values.summary}<p class="muted">{shown.values.summary}</p>{/if}
-				<dl>
-					{#each TARGETS.filter(([key]) => !['title', 'local_id', 'summary', 'accession', 'subjects', 'file'].includes(key)) as [key, label]}
-						{@const value = shown.values[key as keyof typeof shown.values]}
-						{#if value}<div><dt>{label}</dt><dd>{key === 'kind' ? kindLabel(value) : key === 'rights' ? rightsLabel(value) : value}</dd></div>{/if}
-					{/each}
-					{#if shown.subjects.length}<div><dt>Subjects</dt><dd>{shown.subjects.join('; ')}</dd></div>{/if}
-					{#each Object.entries(shown.fields) as [index, value]}
-						{@const column = columns[Number(index)]}
-						{@const own = data.fields.find((field) => `field:${field.id}` === column.target)}
-						<div>
-							<dt>{own?.label ?? newFieldLabel(column)}</dt>
-							<dd>{value} <span class="label">{(own ? own.shown : column.newShown) ? 'visitors may see this' : 'stewards only'}</span></dd>
-						</div>
-					{/each}
-					{#if shown.files.length}<div><dt>{targetLabel('file')}</dt><dd>{shown.files.join('; ')}</dd></div>{/if}
-				</dl>
-			</article>
+			<div class="shown" aria-live="polite"><Preview row={shown} {columns} fields={data.fields} /></div>
 		</section>
 	{/if}
 
 	<div class="row">
 		<button class="btn" onclick={bringIn} disabled={preview.length === 0}>
-			{plan.add.length === 0 && plan.fill.length > 0 ? `Fill in ${many(plan.fill.length, 'item')}` : `Bring in ${many(preview.length, 'row')} as private drafts`}
+			{plan.add.length === 0 && plan.fill.length > 0 ? `Fill in ${many(plan.fill.length, 'item')}` : `Bring in ${many(preview.length, folder ? 'item' : 'row')} as private drafts`}
 		</button>
-		<button class="btn quiet" onclick={() => show(1)}>Back to the columns</button>
+		<button class="btn quiet" onclick={back}>{folder ? 'Back to the pictures' : 'Back to the columns'}</button>
 	</div>
 	<p class="muted after">
 		{#if plan.add.length}You can undo this as long as nobody has worked on the new drafts.{/if}
@@ -493,7 +694,7 @@
 		<p>Rows that arrived are safe. Carrying on will not add anything twice.</p>
 		<button class="btn" onclick={bringIn}>Carry on</button>
 	{:else}
-		<p class="muted">Please keep this page open. If it closes, you can come back and carry on with the same file.</p>
+		<p class="muted">Please keep this page open. If it closes, you can come back and carry on with the same {folder ? 'folder' : 'file'}.</p>
 	{/if}
 {/if}
 
@@ -528,32 +729,6 @@
 	.problem {
 		margin-bottom: 1.25rem;
 	}
-	.drop {
-		display: grid;
-		gap: 0.4rem;
-		justify-items: center;
-		text-align: center;
-		margin-top: 1rem;
-		padding: clamp(2.25rem, 7vw, 4rem) 1.25rem;
-		border: 1px dashed var(--rule-2);
-		background: var(--raised);
-		cursor: pointer;
-	}
-	.drop:hover {
-		border-color: var(--accent-text);
-	}
-	.drop:focus-within {
-		outline: 2px solid var(--accent-text);
-		outline-offset: 2px;
-	}
-	.drop .muted {
-		max-width: 54ch;
-	}
-	.big {
-		font-family: var(--title);
-		font-weight: var(--title-weight);
-		font-size: clamp(1.4rem, 3vw, 1.85rem);
-	}
 	.before {
 		margin-top: 3rem;
 	}
@@ -566,12 +741,60 @@
 	.rows .label {
 		margin: 0.15rem 0 0;
 	}
-	.letters {
-		max-width: 28rem;
+	.wide {
+		max-width: 48rem;
+	}
+	.reading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0 2rem;
+		margin-bottom: 0.5rem;
+	}
+	.reading .field {
+		flex: 0 1 22rem;
+	}
+	.reading .check {
+		flex-basis: 100%;
+	}
+	.count {
+		margin-top: 1.25rem;
+	}
+	.match {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 21rem;
+		align-items: start;
+		gap: 2rem 3rem;
+		margin-bottom: 1.5rem;
+	}
+	.match aside {
+		position: sticky;
+		top: 1rem;
+		max-height: calc(100vh - 2rem);
+		overflow-y: auto;
+	}
+	.match aside h3 {
+		margin: 0;
+	}
+	.match aside .muted {
+		margin: 0.2rem 0 0.75rem;
+		font-size: 0.9rem;
+	}
+	.which {
+		gap: 0.4rem;
+		margin-bottom: 0.6rem;
+	}
+	.which .btn {
+		min-height: 2.75rem;
+		padding-inline: 0.9rem;
+	}
+	.which [aria-pressed='true'] {
+		border-color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--ink);
 	}
 	.columns > li {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
 		gap: 0.75rem 2rem;
 		padding-block: 1.1rem;
 	}
@@ -659,40 +882,8 @@
 	.preview {
 		margin-bottom: 2rem;
 	}
-	.preview article {
+	.shown {
 		margin-top: 1rem;
-		padding: clamp(1rem, 3vw, 1.75rem);
-		background: var(--raised);
-		border: 1px solid var(--rule);
-	}
-	.shown-title {
-		margin: 0.25rem 0 0.75rem;
-		font-family: var(--title);
-		font-weight: var(--title-weight);
-		font-size: clamp(1.5rem, 3vw, 2rem);
-		line-height: 1.15;
-		overflow-wrap: anywhere;
-	}
-	dl {
-		margin: 0;
-	}
-	dl > div {
-		display: grid;
-		grid-template-columns: 11rem minmax(0, 1fr);
-		gap: 0 1.25rem;
-		padding-block: 0.45rem;
-		border-top: 1px solid var(--rule);
-	}
-	dt {
-		color: var(--ink-3);
-		font-size: 0.9rem;
-	}
-	dd {
-		margin: 0;
-		max-height: 12rem;
-		overflow-y: auto;
-		white-space: pre-line;
-		overflow-wrap: anywhere;
 	}
 	.after {
 		margin-top: 1rem;
@@ -705,10 +896,18 @@
 		margin-bottom: 1.25rem;
 		accent-color: var(--accent);
 	}
+	@media (max-width: 68rem) {
+		.match {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.match aside {
+			position: static;
+			max-height: none;
+		}
+	}
 	@media (max-width: 44rem) {
 		.columns > li,
-		.words li,
-		dl > div {
+		.words li {
 			grid-template-columns: minmax(0, 1fr);
 		}
 	}

@@ -141,7 +141,7 @@
 		padding: clamp(1.25rem, 3vw, 2rem);
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 4px;
+		border-radius: var(--r);
 		animation: rise 0.5s var(--ease) both;
 	}
 	.start-head {
@@ -160,7 +160,7 @@
 		flex: 0 1 14rem;
 		height: 3px;
 		background: var(--wash);
-		border-radius: 2px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.meter span {

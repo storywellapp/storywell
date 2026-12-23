@@ -135,7 +135,7 @@
 	.box {
 		width: 100%;
 		height: min(60vh, 26rem);
-		border-radius: 4px;
+		border-radius: var(--r);
 		overflow: hidden;
 		background: var(--wash);
 	}

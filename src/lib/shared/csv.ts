@@ -11,6 +11,8 @@ export interface SheetRow {
 	/** The row number a person sees in Excel, counting the headings as a row. */
 	n: number;
 	cells: string[];
+	/** The files this row is about, when the list was made from a folder of files and not by a person. */
+	files?: string[];
 }
 
 export interface Sheet {
@@ -28,6 +30,12 @@ const windows = (text: string) => text.replace(/[\u0080-\u009f]/g, (letter) => W
 export function readLetters(bytes: Uint8Array, forced?: Letters): { text: string; letters: Letters } {
 	if (bytes[0] === 0xff && bytes[1] === 0xfe) return { text: new TextDecoder('utf-16le').decode(bytes), letters: 'utf-16' };
 	if (bytes[0] === 0xfe && bytes[1] === 0xff) return { text: new TextDecoder('utf-16be').decode(bytes), letters: 'utf-16' };
+	// Text with an empty byte beside every letter is the same thing without its mark.
+	const start = bytes.subarray(0, 400);
+	const empty = [0, 1].map((side) => start.filter((byte, index) => index % 2 === side && byte === 0).length);
+	if (start.length > 7 && Math.max(...empty) > start.length * 0.35 && Math.min(...empty) < start.length * 0.05) {
+		return { text: new TextDecoder(empty[1] > empty[0] ? 'utf-16le' : 'utf-16be').decode(bytes), letters: 'utf-16' };
+	}
 	if (forced && forced !== 'utf-8') {
 		const text = new TextDecoder(forced).decode(bytes);
 		return { text: forced === 'windows-1252' ? windows(text) : text, letters: forced };
@@ -129,11 +137,20 @@ export function columnLetter(index: number): string {
 
 const filled = (cells: string[]) => cells.filter((cell) => cell.trim() !== '').length;
 
-/** Finds the headings, gives every column its own name, and drops blank rows. */
-export function toSheet(records: string[][]): Sheet {
+/**
+ * Finds the headings, gives every column its own name, and drops blank rows.
+ * With `headed` off, the first row is a thing like the rest, and the columns
+ * are named by their letters.
+ */
+export function toSheet(records: string[][], headed = true): Sheet {
 	const notes: string[] = [];
 	let first = records.findIndex((record) => filled(record) > 0);
 	if (first === -1) return { headings: [], rows: [], notes };
+	if (!headed) {
+		records = [[], ...records.slice(first)];
+		const { headings, rows, notes: said } = named(records, 0);
+		return { headings, rows: rows.map((row) => ({ ...row, n: row.n + first - 1 })), notes: said };
+	}
 	// Many sheets start with a title such as "Collection inventory, 2019" above the headings.
 	const widest = Math.max(...records.slice(first, first + 30).map(filled));
 	const start = first;
@@ -149,13 +166,18 @@ export function toSheet(records: string[][]): Sheet {
 				: `Rows ${start + 1} to ${first} were left out because they look like a title above the headings.`
 		);
 	}
+	const sheet = named(records, first);
+	return { ...sheet, notes: [...notes, ...sheet.notes] };
+}
 
+function named(records: string[][], first: number): Sheet {
+	const notes: string[] = [];
 	const body = records.slice(first + 1).map((cells, index) => ({ n: first + index + 2, cells }));
 	const rows = body.filter((row) => filled(row.cells) > 0);
 	const blank = body.length - rows.length;
 	if (blank > 0) notes.push(blank === 1 ? 'One blank row was skipped.' : `${blank} blank rows were skipped.`);
 
-	const width = Math.max(records[first].length, ...rows.map((row) => row.cells.length));
+	const width = rows.reduce((most, row) => Math.max(most, row.cells.length), records[first].length);
 	const used = new Array<boolean>(width).fill(false);
 	for (const row of rows) for (let c = 0; c < row.cells.length; c++) if (!used[c] && row.cells[c].trim()) used[c] = true;
 
@@ -177,22 +199,26 @@ export function toSheet(records: string[][]): Sheet {
 	return { headings, rows: rows.map(({ n, cells }) => ({ n, cells: keep.map((c) => cells[c] ?? '') })), notes };
 }
 
-export function readCsv(bytes: Uint8Array, forced?: Letters): Sheet & { letters: Letters; separator: string } {
+export function readCsv(bytes: Uint8Array, forced?: Letters, headed = true): Sheet & { letters: Letters; separator: string } {
 	const read = readLetters(bytes, forced);
-	let text = read.text.replace(/^\uFEFF/, '');
+	return { ...readText(read.text, headed), letters: read.letters };
+}
+
+export function readText(whole: string, headed = true): Sheet & { separator: string } {
+	let text = whole.replace(/^\uFEFF/, '');
 	// Excel sometimes writes the separator it used on a line of its own.
 	const declared = text.match(/^"?sep=(.)"?\r?\n/i);
 	if (declared) text = text.slice(declared[0].length);
 	const separator = declared?.[1] ?? guessSeparator(text);
 	const { records, unclosed } = parseCells(text, separator);
-	const sheet = toSheet(records);
+	const sheet = toSheet(records, headed);
 	if (declared) for (const row of sheet.rows) row.n += 1;
 	if (unclosed) {
 		sheet.notes.push(
 			'A quotation mark opens a cell and never closes, so the end of the sheet may have run together. Check the last row, or save the sheet again from your spreadsheet program.'
 		);
 	}
-	return { ...sheet, letters: read.letters, separator };
+	return { ...sheet, separator };
 }
 
 /**

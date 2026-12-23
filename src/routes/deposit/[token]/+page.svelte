@@ -209,25 +209,6 @@
 	legend + * {
 		clear: both;
 	}
-	.drop {
-		display: grid;
-		gap: 0.2rem;
-		justify-items: center;
-		text-align: center;
-		padding: 2.25rem 1rem;
-		border: 1px dashed var(--rule-2);
-		background: var(--raised);
-		cursor: pointer;
-	}
-	.drop:hover,
-	.drop:focus-within {
-		border-color: var(--accent-text);
-	}
-	.big {
-		font-family: var(--title);
-		font-weight: var(--title-weight);
-		font-size: 1.5rem;
-	}
 	.preview {
 		display: block;
 		max-width: 100%;

@@ -97,7 +97,7 @@
 		width: min(100vw - 1.5rem, 40rem);
 		padding: 1.25rem;
 		border: 1px solid var(--rule);
-		border-radius: 8px;
+		border-radius: var(--r-2);
 		background: var(--ground);
 		color: var(--ink);
 	}

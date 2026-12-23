@@ -432,7 +432,7 @@
 		gap: 0.5rem;
 		padding: 1.4rem 1.3rem 1.5rem;
 		border: 1.5px solid var(--accent-text);
-		border-radius: 10px;
+		border-radius: var(--r-2);
 		background: var(--raised);
 		color: var(--ink);
 		font: inherit;
@@ -499,7 +499,7 @@
 		height: 3px;
 		margin: 0.6rem 0 1.5rem;
 		background: var(--wash);
-		border-radius: 2px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.progress span {

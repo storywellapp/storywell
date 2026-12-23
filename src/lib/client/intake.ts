@@ -123,7 +123,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 	const sha256 = await hashBlob(file, report);
 	// Some systems do not know what a TIFF or an iPhone picture is.
 	const model = isGlbName(file.name) && isGlb(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
-	const mime = model ? GLB_MIME : file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
+	const mime = model ? GLB_MIME : mimeOf(file);
 	let pages: number | null = null;
 	let textState: Prepared['textState'] = 'none';
 	let passages: Prepared['passages'] = [];
@@ -171,7 +171,13 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 	};
 }
 
-const UNNAMED: Record<string, string> = { tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif' };
+/** Files out of a ZIP come without their kind, and some systems do not know all of these. */
+const UNNAMED: Record<string, string> = {
+	tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
+	pdf: 'application/pdf', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
+};
+
+export const mimeOf = (file: { name: string; type: string }) => file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
 
 /** What the server needs to know about a file that has been sent. */
 export function describePrepared(prepared: Prepared) {

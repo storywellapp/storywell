@@ -57,7 +57,7 @@
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
 		background: var(--wash);
-		border-radius: 3px;
+		border-radius: var(--r);
 	}
 	.art img {
 		width: 100%;

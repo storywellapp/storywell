@@ -303,7 +303,7 @@
 		padding: clamp(1.25rem, 3vw, 2rem);
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 	}
 	.panel h2 {
 		margin: 0 0 1.25rem;
@@ -343,7 +343,7 @@
 		gap: 0.75rem;
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--rule);
-		border-radius: 5px;
+		border-radius: var(--r);
 		cursor: pointer;
 		transition: border-color 0.2s;
 	}
@@ -398,7 +398,7 @@
 	.progress .bar {
 		height: 3px;
 		background: var(--wash);
-		border-radius: 2px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.progress .bar span {

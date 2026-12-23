@@ -39,7 +39,7 @@
 		max-width: 100%;
 		height: auto;
 		max-height: 80vh;
-		border-radius: 4px;
+		border-radius: var(--r);
 	}
 	.small img {
 		max-height: 3in;
@@ -61,7 +61,7 @@
 		margin: 0;
 		padding: 1rem;
 		border: 1px solid var(--rule);
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--raised);
 	}
 	summary {

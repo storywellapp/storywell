@@ -57,7 +57,7 @@
 		margin: 0 0 1.75rem;
 		padding: 1rem;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;

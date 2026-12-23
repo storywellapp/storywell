@@ -229,7 +229,7 @@ function zip(parts: Record<string, string>): Uint8Array {
 	return new Uint8Array(Buffer.concat([...local, directory, end]));
 }
 
-test('xlsx: words, numbers, dates and gaps from the first sheet', async () => {
+test('xlsx: words, numbers, dates and gaps', async () => {
 	const book = zip({
 		'xl/workbook.xml': '<workbook><sheets><sheet name="Catalogue" sheetId="1" r:id="rId3"/><sheet name="Other" sheetId="2" r:id="rId4"/></sheets></workbook>',
 		'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId3" Target="worksheets/sheet7.xml"/></Relationships>',
@@ -240,12 +240,13 @@ test('xlsx: words, numbers, dates and gaps from the first sheet', async () => {
 			'<row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3" s="1"><v>34407</v></c><c r="C3" s="0"/><c r="D3"><v>0.30000000000000004</v></c></row>' +
 			'<row r="4"><c r="A4" t="str"><f>A3</f><v>Again</v></c><c r="B4" s="2"><v>34407</v></c></row></sheetData></worksheet>'
 	});
-	const sheet = await readXlsx(book);
+	const { tabs } = await readXlsx(book);
+	assert.deepEqual(tabs.map((tab) => tab.name), ['Catalogue']);
+	const sheet = toSheet(tabs[0].records);
 	assert.deepEqual(sheet.headings, ['Title', 'Date', 'Height']);
 	assert.deepEqual(sheet.rows, [
 		{ n: 3, cells: ['Moss & sons', '1994-03-14', '0.3'] },
 		{ n: 4, cells: ['Again', '1994-03', ''] }
 	]);
-	assert.match(sheet.notes[0], /2 sheets/);
 	await assert.rejects(readXlsx(bytes('not a workbook at all, just words')), /does not look like an Excel/);
 });

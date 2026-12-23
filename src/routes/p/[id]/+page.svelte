@@ -96,7 +96,7 @@
 	.unshown {
 		padding: 1.5rem;
 		border: 1px dashed var(--rule-2);
-		border-radius: 6px;
+		border-radius: var(--r);
 	}
 	.unshown p {
 		margin: 0.2rem 0;

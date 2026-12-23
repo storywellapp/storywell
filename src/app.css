@@ -721,3 +721,38 @@ a.tag:hover {
 		display: none !important;
 	}
 }
+
+/* The box that files are dropped into, or chosen with. */
+.drop {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	padding: clamp(2rem, 6vw, 4rem) 1.25rem;
+	text-align: center;
+	background: var(--wash);
+	border: 2px dashed var(--rule-2);
+	border-radius: var(--r-3);
+	cursor: pointer;
+	transition:
+		background-color 0.2s,
+		border-color 0.2s;
+}
+.drop:hover,
+.drop.over {
+	background: var(--tile-2);
+	border-color: var(--ink);
+}
+.drop:focus-within {
+	outline: 3px solid var(--accent-text);
+	outline-offset: 3px;
+}
+.drop .muted {
+	max-width: 54ch;
+}
+.drop .big {
+	font-family: var(--title);
+	font-weight: var(--title-weight);
+	font-stretch: var(--title-width);
+	font-size: calc(clamp(1.4rem, 3vw, 2rem) * var(--title-size));
+	line-height: calc(var(--title-lead) + 0.1);
+}

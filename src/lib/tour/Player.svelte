@@ -57,7 +57,7 @@
 		padding: 1.1rem 1.2rem 0.9rem;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 10px;
+		border-radius: var(--r-2);
 	}
 	.deck {
 		display: grid;

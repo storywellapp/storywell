@@ -357,7 +357,7 @@ test('starting points: for a museum, two people always start out agreeing', asyn
 	const [collection] = sql("SELECT * FROM collection WHERE title = 'Oona Museum'");
 	assert.equal(collection.second_review, 1);
 	const desk = (await owner.text(`/desk?c=${collection.id}`)).body;
-	assert.match(desk, /Bring in your spreadsheet/);
+	assert.match(desk, /Bring in your catalog/);
 	assert.match(desk, /Let your website show your exhibits/);
 	assert.match(desk, /Invite a second steward/);
 });

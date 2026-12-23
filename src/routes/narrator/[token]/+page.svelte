@@ -187,7 +187,7 @@
 		padding: clamp(1.25rem, 4vw, 2.25rem);
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 8px;
+		border-radius: var(--r-2);
 	}
 	.software {
 		margin-bottom: 1.5rem;
@@ -215,7 +215,7 @@
 		margin-bottom: 0.5rem;
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		cursor: pointer;
 	}
 	.option.on {

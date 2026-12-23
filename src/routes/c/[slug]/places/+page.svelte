@@ -77,7 +77,7 @@
 		padding: 1.1rem 1.2rem;
 		border: 1px solid var(--rule);
 		border-left: 3px solid var(--accent-text);
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;

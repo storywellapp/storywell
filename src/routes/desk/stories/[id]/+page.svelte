@@ -359,7 +359,7 @@
 		background: var(--raised);
 		border: 1px solid var(--rule);
 		border-left: 3px solid var(--rule-2);
-		border-radius: 4px;
+		border-radius: var(--r);
 		transition: border-color 0.2s;
 	}
 	.block:focus-within {
@@ -390,7 +390,7 @@
 		height: 1.9rem;
 		padding: 0;
 		border: 1px solid transparent;
-		border-radius: 3px;
+		border-radius: var(--r);
 		background: none;
 		color: var(--ink-2);
 		font-size: 1rem;

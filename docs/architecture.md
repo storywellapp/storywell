@@ -47,6 +47,7 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/room/` | Exhibits as rooms, and scanned objects. `hang.ts`, `size.ts` and `glb.ts` are plain functions with unit tests. `scene/` draws, with three.js |
 | `static/vendor/pannellum/` | Pannellum, unchanged, with its licence. Fetched only when a visitor looks around in a picture |
 | `src/lib/shared/` | Code used on both sides: dates, names, vocabularies, transcripts, geography, Markdown |
+| `src/lib/shared/bring/` | Reading what other programs export: XML, HTML, Word, DBF, JSON and ZIP files, the words inside pictures, and the steps for each program. It all runs in the browser and treats every file as hostile |
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
 | `src/lib/client/` | Browser-only work: passkeys, reading and uploading files, web copies, reading printed words |
 | `src/routes/` | Public pages, `/desk` for stewards, `/embed`, `/iiif`, `/oai`, `/api/export` |

@@ -63,7 +63,7 @@
 		position: relative;
 		overflow: hidden;
 		max-height: 80vh;
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--wash);
 		cursor: ew-resize;
 		/* A finger moving up or down still scrolls the page. */

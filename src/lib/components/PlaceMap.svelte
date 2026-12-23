@@ -202,7 +202,7 @@
 		width: 100%;
 		height: auto;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		font-family: var(--sans);
 	}
 	.ground {
