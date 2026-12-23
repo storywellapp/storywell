@@ -336,7 +336,7 @@
 
 {#snippet bar()}
 	<div class="look bar" data-tone="dark" class:solid={reading || stage === 'end'}>
-		<a class="back" href={base}><Icon name="left" size={18} /> <span lang={t.own()}>{tour.title}</span></a>
+		<a class="back" href={base}><Icon name="left" size={18} /> <span lang={t.own(tour.title)}>{tour.title}</span></a>
 		{#if stage === 'walk'}<button type="button" class="chip" onclick={() => options?.showModal()} aria-haspopup="dialog"><Icon name="list" size={18} /> <span>{t('{n} of {total}', { n: stop.n, total: stops.length })}</span></button>{/if}
 	</div>
 {/snippet}
@@ -370,8 +370,8 @@
 				<button type="button" class="btn big" disabled={!ready} onclick={() => start()}><Icon name="walk" size={20} /> {t('Start at stop {n}, {title}', { n: stops[0].n, title: stops[0].title })}</button>
 			{/if}
 			<ul class="plain know">
-				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;<span lang={t.own()}>{tour.length_note}</span>.{/if}</li>
-				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></li>{/if}
+				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;<span lang={t.own(tour.length_note)}>{tour.length_note}</span>.{/if}</li>
+				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> <span lang={t.own(tour.care_note)}>{tour.care_note}</span></li>{/if}
 				<li>{t('Your phone will ask to use your location. It stays on your phone: this site never receives it. If you say no, you can still take the walk and press a button at each stop.')}</li>
 				{#if size}<li><T of={'Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.'} values={{ size: megabytes(size + (data.map.source?.bytes ?? 0), t) }}>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T> {streamed ? t('Long recordings are not loaded first, and need a signal when you play them.') : ''}</li>{/if}
 			</ul>
@@ -416,8 +416,8 @@
 				{#if frames[0]}<img class="looks" src={keep.src(pictureUrl(frames[0].image.id))} alt="" />{/if}
 			</div>
 			{#if away}<p class="away">{away}</p>{:else if leg}<p class="away">{legWords(leg, t)}</p>{/if}
-			{#if before?.onward}<p lang={t.own()}>{before.onward}</p>{/if}
-			{#if stop.landmark}<p><strong>{t('Look for:')}</strong> <span lang={t.own()}>{stop.landmark}</span></p>{/if}
+			{#if before?.onward}<p lang={t.own(before.onward)}>{before.onward}</p>{/if}
+			{#if stop.landmark}<p><strong>{t('Look for:')}</strong> <span lang={t.own(stop.landmark)}>{stop.landmark}</span></p>{/if}
 			{#if !stop.place.point}<p>{t('This place is not shown on the map, out of respect for the people closest to it.')}</p>{/if}
 			<div class="act">
 				<button type="button" class="btn big" onclick={() => arrive('button')}>{t('I’m here')}</button>
@@ -439,12 +439,12 @@
 			<div class="over">
 				<div class="arrival">
 					<p class="n" aria-hidden="true">{stop.n}</p>
-					<h1 lang={t.own()} tabindex="-1" bind:this={heading}>{stop.title}</h1>
+					<h1 lang={t.own(stop.title)} tabindex="-1" bind:this={heading}>{stop.title}</h1>
 					{#if line && !reading}
-						<p class="spoken" aria-hidden="true">{#key line.at}<span lang={t.own()}>{line.text}</span>{/key}</p>
+						<p class="spoken" aria-hidden="true">{#key line.at}<span lang={t.own(line.text)}>{line.text}</span>{/key}</p>
 					{:else}
 						{#if stop.title !== stop.place.name}<p class="place"><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
-						{#if stop.voice?.note}<p class="place"><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{stop.voice.note}</span></p>{/if}
+						{#if stop.voice?.note}<p class="place"><strong>{t('Before you listen:')}</strong> <span lang={t.own(stop.voice.note)}>{stop.voice.note}</span></p>{/if}
 					{/if}
 					<button type="button" class="btn quiet down" onclick={readOn}>{t('Read and see more')} <Icon name="down" size={18} /></button>
 				</div>
@@ -475,7 +475,7 @@
 						<p class="number" aria-hidden="true">{t('{time} of {total}', { time: clock(sound.seconds - stop.voice.start), total: clock(ends - stop.voice.start) })}</p>
 					{/if}
 				</div>
-			{:else}<span lang={t.own()} class="time">{stop.title}</span>{/if}
+			{:else}<span lang={t.own(stop.title)} class="time">{stop.title}</span>{/if}
 			{#if after}<button type="button" class="btn on" class:calling={sound.done} onclick={() => go(at + 1)} aria-label={t('Go on to stop {n}, {title}', { n: after.n, title: after.title })}>{t('Next stop')} <Icon name="right" size={18} /></button>
 			{:else}<button type="button" class="btn on" class:calling={sound.done} onclick={finish}>{t('Finish')}</button>{/if}
 		</div>
@@ -505,7 +505,7 @@
 				<h1 tabindex="-1" bind:this={heading}>{t('The end of the walk')}</h1>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
-					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own()}>{item.credit}</span>{/if}</li>{/each}</ul>
+					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own(item.title)} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own(item.credit)}>{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
 				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">

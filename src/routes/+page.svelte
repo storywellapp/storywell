@@ -66,8 +66,8 @@
 				<StoryCards stories={part.data} />
 			{:else if part.kind === 'words'}
 				<div class="own">
-					{#if front.words.title}<h2 lang={t.own()}>{front.words.title}</h2>{/if}
-					{#if front.words.body}<p lang={t.own()}>{front.words.body}</p>{/if}
+					{#if front.words.title}<h2 lang={t.own(front.words.title)}>{front.words.title}</h2>{/if}
+					{#if front.words.body}<p lang={t.own(front.words.body)}>{front.words.body}</p>{/if}
 					{#if front.words.button && front.words.link}<p class="act"><a class="btn" href={front.words.link}>{front.words.button}</a></p>{/if}
 				</div>
 			{/if}

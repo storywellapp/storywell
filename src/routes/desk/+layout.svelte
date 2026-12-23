@@ -24,6 +24,7 @@
 				['/desk/interviews', 'Interviews', 'voice', data.isSteward && data.features.interviews],
 				['/desk/names', 'Names', 'person', data.isSteward && data.features.names],
 				['/desk/findings', 'Findings', 'scales', data.isSteward && data.features.findings],
+				['/desk/translations', 'Other languages', 'globe', data.canAdd && data.site.languages.offered.length > 1],
 				['/desk/deposits', 'Deposits', 'hand', data.isSteward]
 			] as Row[]
 		).filter((row) => row[3])

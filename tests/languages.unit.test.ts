@@ -92,7 +92,7 @@ test('the archive’s own words are marked when the page is in another language'
 	assert.equal(ownLang('', 'es'), undefined);
 	assert.equal(ownLang('" onclick="', 'es'), undefined);
 	const t = makeTranslator('es', {}, {}, true, 'en');
-	assert.deepEqual([t.own(), t.own('fr'), t.own('es')], ['en', 'fr', undefined]);
+	assert.deepEqual([t.own('x'), t.own('x', 'fr'), t.own('x', 'es')], ['en', 'fr', undefined]);
 });
 
 test('dates are written in the language of the page', () => {

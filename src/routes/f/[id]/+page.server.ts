@@ -4,9 +4,10 @@ import { all, one } from '#lib/server/db.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import { listItems } from '#lib/server/items.ts';
 import { hushWords } from '#lib/server/quotes.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { db, viewer } = locals;
 	const finding = await one<{
 		id: string;
@@ -59,5 +60,5 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		[finding.id]
 	);
 	const looks = Object.fromEntries(items.map((item) => [item.accession, { thumb: item.thumb, kind: item.kind, noted: Boolean(item.noted) }]));
-	return { finding, evidence, looks, hidden: Math.max(0, (total?.n ?? 0) - evidence.length) };
+	return inTheirLanguage({ locals, url }, { finding, evidence, looks, hidden: Math.max(0, (total?.n ?? 0) - evidence.length) });
 };

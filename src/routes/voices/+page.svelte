@@ -33,10 +33,10 @@
 			<li class="come" style="--tone: var(--tile-{(index % 4) + 1})">
 				<div class="face-of"><ItemThumb thumb={one.thumb} title={one.title} kind={one.kind} noted={one.noted} shape={1} /></div>
 				<div class="words">
-					{#if one.quote}<blockquote lang={t.own()}>“{one.quote.text}”</blockquote>{/if}
-					<h2><a lang={t.own()} href="/i/{one.accession}">{one.title}</a></h2>
+					{#if one.quote}<blockquote lang={t.own(one.quote.text)}>“{one.quote.text}”</blockquote>{/if}
+					<h2><a lang={t.own(one.title)} href="/i/{one.accession}">{one.title}</a></h2>
 					<p class="label">{[t(kindLabel(one.kind)), one.who, one.date_text].filter(Boolean).join(' · ')}</p>
-					{#if !one.quote && one.summary}<p lang={t.own()}>{one.summary}</p>{/if}
+					{#if !one.quote && one.summary}<p lang={t.own(one.summary)}>{one.summary}</p>{/if}
 				</div>
 				{#if one.media}
 					<a class="play" href={address(one)} onclick={(event) => press(event, one)} aria-label={mine(one) ? t('Pause {title}', { title: one.title }) : t('Play {title}', { title: one.title })}><Icon name={mine(one) ? 'pause' : 'play'} size={24} /></a>

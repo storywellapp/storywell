@@ -17,7 +17,8 @@
 
 	let { data, children }: LayoutProps = $props();
 	const inEnglish = $derived(/^\/(desk|account)(\/|$)/.test(page.url.pathname));
-	speak(() => (inEnglish ? english : data.t));
+	const translated = $derived(new Set<string>(inEnglish ? [] : [...(page.data.translated ?? []), ...(page.data.translated_tabs ?? []), ...data.translated_names]));
+	speak(() => (inEnglish ? english : data.t), () => translated);
 	const t = translator();
 	const offered = $derived(inEnglish ? [] : data.speech.offered);
 	/** Pages opened from inside the archive keep the document they began in, so its language is set again here. */
@@ -147,7 +148,7 @@
 			{#if !inDesk}
 				<div class="who">
 					<p class="big">{data.site.name}</p>
-					{#if data.site.tagline}<p lang={t.own()}>{data.site.tagline}</p>{/if}
+					{#if data.site.tagline}<p lang={t.own(data.site.tagline)}>{data.site.tagline}</p>{/if}
 				</div>
 				<nav aria-label={t('More')}>
 					{#each links as [href, label] (label)}<a {href}>{label}</a>{/each}

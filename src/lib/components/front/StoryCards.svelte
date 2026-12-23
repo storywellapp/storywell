@@ -14,8 +14,8 @@
 				{#if story.picture}<span class="art"><img src="/file/{story.picture}/cover?size=web" alt="" loading="lazy" decoding="async" /></span>{/if}
 				<span class="words">
 					{#if story.status !== 'published'}<span class="tag">{story.status === 'review' ? t('Waiting for review') : t('Draft')}</span>{/if}
-					<svelte:element this={heading} lang={t.own()} class="title">{story.title}</svelte:element>
-					{#if story.summary}<span lang={t.own()}>{story.summary}</span>{/if}
+					<svelte:element this={heading} lang={t.own(story.title)} class="title">{story.title}</svelte:element>
+					{#if story.summary}<span lang={t.own(story.summary)}>{story.summary}</span>{/if}
 					<span class="read">{t('Read the story')}</span>
 				</span>
 			</a>

@@ -1,5 +1,6 @@
 import { searchMeaning } from '#lib/server/meaning.ts';
 import { searchArchive, searchNames } from '#lib/server/search.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 const PAGE_SIZE = 30;
@@ -16,5 +17,5 @@ export const load: PageServerLoad = async ({ locals, url, getClientAddress }) =>
 		asks ? searchMeaning(locals.env, locals.viewer, query, { limit: PAGE_SIZE }) : []
 	]);
 	const shown = new Set(hits.map((hit) => hit.accession));
-	return { query, hits: hits.slice(0, PAGE_SIZE), names, close: close.filter((hit) => !shown.has(hit.accession)).slice(0, 8), page, hasMore: hits.length > PAGE_SIZE };
+	return inTheirLanguage({ locals, url }, { query, hits: hits.slice(0, PAGE_SIZE), names, close: close.filter((hit) => !shown.has(hit.accession)).slice(0, 8), page, hasMore: hits.length > PAGE_SIZE });
 };

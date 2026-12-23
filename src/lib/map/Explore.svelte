@@ -45,7 +45,7 @@
 <div class="explore" class:bare={!points.length && !words}>
 	<div class="side" bind:this={list}>
 		<header>
-			{#if !maps.length}<p class="label"><a lang={t.own()} href="/c/{data.collection.slug}">{data.collection.title}</a></p>{/if}
+			{#if !maps.length}<p class="label"><a lang={t.own(data.collection.title)} href="/c/{data.collection.slug}">{data.collection.title}</a></p>{/if}
 			<h1>{heading}</h1>
 			{#if maps.length > 1}
 				<ul class="plain picks">
@@ -62,12 +62,12 @@
 						<li>
 							<a class="walk" href="/c/{tour.collection}/tours/{tour.slug}">
 								{#if tour.picture}<img src="/file/{tour.picture.id}/cover?size=web" alt="" loading="lazy" decoding="async" />{/if}
-								<span lang={t.own()} class="name">{tour.title}</span>
+								<span lang={t.own(tour.title)} class="name">{tour.title}</span>
 								<span class="facts"><Icon name="walk" size={17} /> {[t.n(tour.stops, '{n} stop', '{n} stops'), tour.length_note].filter(Boolean).join(' · ')}</span>
 							</a>
 						</li>
 					{/each}
-					{#each data.drafts as tour (tour.slug)}<li><a lang={t.own()} href="/c/{data.collection.slug}/tours/{tour.slug}">{tour.title}</a> <span class="muted">{t('not public yet')}</span></li>{/each}
+					{#each data.drafts as tour (tour.slug)}<li><a lang={t.own(tour.title)} href="/c/{data.collection.slug}/tours/{tour.slug}">{tour.title}</a> <span class="muted">{t('not public yet')}</span></li>{/each}
 				</ul>
 			</section>
 		{/if}
@@ -84,7 +84,7 @@
 							<span class="face">{#if place.picture}<img src="/file/{place.picture.id}/thumb" alt="" loading="lazy" decoding="async" />{:else}<Icon name="pin" size={22} />{/if}</span>
 							<span class="about">
 								<a class="name" href="/p/{place.id}">{place.name}</a>
-								{#if place.summary}<span lang={t.own()} class="muted clip">{place.summary}</span>{/if}
+								{#if place.summary}<span lang={t.own(place.summary)} class="muted clip">{place.summary}</span>{/if}
 								{#if facts(place)}<span class="facts">{facts(place)}</span>{/if}
 							</span>
 							{#if place.point}<button type="button" class="round" onclick={() => choose(place.id)} aria-label={t('Show {name} on the map', { name: place.name })} aria-pressed={place.id === chosen}><Icon name="aim" size={18} /></button>{/if}
@@ -107,7 +107,7 @@
 					{#if card.picture}<img src="/file/{card.picture.id}/cover?size=web" alt={card.picture.alt} />{/if}
 					<div>
 						<h2>{card.name}</h2>
-						{#if card.summary}<p lang={t.own()} class="clip">{card.summary}</p>{/if}
+						{#if card.summary}<p lang={t.own(card.summary)} class="clip">{card.summary}</p>{/if}
 						<p class="row"><a class="btn" href="/p/{card.id}">{t('See this place')}</a>{#if card.items}<span class="muted">{records(card.items)}</span>{/if}</p>
 					</div>
 					<button type="button" class="round shut" onclick={close} aria-label={t('Close, and show every place')}><Icon name="close" size={18} /></button>

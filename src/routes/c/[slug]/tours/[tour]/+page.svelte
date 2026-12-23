@@ -4,6 +4,7 @@
 	 * filling the window and the words passing over it. Scrolling moves the camera
 	 * along the way from stop to stop. Without JavaScript it is all there to read.
 	 */
+	import Translated from '#lib/components/Translated.svelte';
 	import { onMount, tick } from 'svelte';
 	import type { PageProps } from './$types';
 	import { replaceState } from '$app/navigation';
@@ -280,7 +281,7 @@
 
 <div class="look tour" data-tone="dark" class:live>
 	<div class="bar" class:solid={reading || scene === 'end'}>
-		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span lang={t.own()}>{data.collection.title}</span></a>
+		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span lang={t.own(data.collection.title)}>{data.collection.title}</span></a>
 		<span class="grow"></span>
 		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span><T of="Walk it<more> with your phone</more>">{#snippet more(words)}<span class="more">{words}</span>{/snippet}</T></span></a>{/if}
 	</div>
@@ -305,8 +306,9 @@
 	<div class="over">
 		<header class="opening">
 			{#if tour.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/tours/{tour.id}">{t('Edit')}</a>{/if}</p>{/if}
-			<h1 lang={t.own()}>{tour.title}</h1>
-			{#if tour.summary}<p lang={t.own()} class="lede">{tour.summary}</p>{/if}
+			<h1 lang={t.own(tour.title)}>{tour.title}</h1>
+			{#if tour.summary}<p lang={t.own(tour.summary)} class="lede">{tour.summary}</p>{/if}
+			<Translated of={[tour.title, tour.summary, ...stops.map((stop) => stop.body)]} />
 			{#if stops.length}
 				<div class="ways">
 					{#if live}<button type="button" class="btn big" onclick={() => playAll(0)}><Icon name="play" size={20} /> {t('Play the tour')}</button>{/if}
@@ -321,7 +323,7 @@
 					stops.length ? t('{time} to play', { time: minutes(lasts, t) }) : ''
 				].filter(Boolean).join(' · ')}
 			</p>
-			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></p>{/if}
+			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own(tour.care_note)}>{tour.care_note}</span></p>{/if}
 		</header>
 		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label={t('The route')} /></div></noscript>{/if}
 
@@ -332,7 +334,7 @@
 						<div class="cue">
 							<p class="label">{i ? t('On to {title}', { title: one.title }) : t('The first stop is {title}', { title: one.title })}</p>
 							{#if legs[i]}<p class="far">{legWords(legs[i]!, t)}</p>{/if}
-							{#if i && stops[i - 1].onward}<p lang={t.own()}>{stops[i - 1].onward}</p>{/if}
+							{#if i && stops[i - 1].onward}<p lang={t.own(stops[i - 1].onward)}>{stops[i - 1].onward}</p>{/if}
 							{#if live && layer}
 								<label class="fade"><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-label={layer.date ? t('From today’s streets to the map of {date}', { date: layer.date }) : t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
 							{/if}
@@ -343,9 +345,9 @@
 			<section class="stop" id="stop-{one.n}" bind:this={arrivals[i]} aria-labelledby="name-{one.n}">
 				<div class="arrival" class:telling={caption && i === at && !reading}>
 					<p class="n" aria-hidden="true">{one.n}</p>
-					<h2 lang={t.own()} id="name-{one.n}" tabindex="-1">{one.title}</h2>
+					<h2 lang={t.own(one.title)} id="name-{one.n}" tabindex="-1">{one.title}</h2>
 					{#if one.title !== one.place.name}<p class="place"><a href="/p/{one.place.id}">{one.place.name}</a></p>{/if}
-					{#if one.landmark}<p lang={t.own()} class="place">{one.landmark}</p>{/if}
+					{#if one.landmark}<p lang={t.own(one.landmark)} class="place">{one.landmark}</p>{/if}
 					{#if live && one.voice && !one.voice.note}
 						<button type="button" class="btn big hear" class:on={loaded === i && sound.playing} onclick={() => (auto ? halt() : hear(i))}>
 							<Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={20} />
@@ -357,7 +359,7 @@
 					<StopParts stop={one} wide>
 						{#if one.voice}
 							<div class="heard">
-								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{one.voice.note}</span></p>{/if}
+								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own(one.voice.note)}>{one.voice.note}</span></p>{/if}
 								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? t('Pause') : t('Listen')}</button>{/if}
 								<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
 								{#if one.voice.lines.length}
@@ -379,7 +381,7 @@
 				<h2 id="the-end">{onFoot ? t('The end of the walk') : t('The end of the tour')}</h2>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
-					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own()}>{item.credit}</span>{/if}</li>{/each}</ul>
+					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own(item.title)} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own(item.credit)}>{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
 				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">
@@ -418,7 +420,7 @@
 {#if sheetOpen}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<dialog class="sheet" bind:this={sheet} aria-label={t('The map of the tour')} onclose={() => (sheetOpen = false)} onclick={(event) => event.target === sheet && sheet?.close()}>
-		<div class="top"><h2 lang={t.own()}>{tour.title}</h2><button type="button" class="round" onclick={() => sheet?.close()} aria-label={t('Close the map')}><Icon name="close" /></button></div>
+		<div class="top"><h2 lang={t.own(tour.title)}>{tour.title}</h2><button type="button" class="round" onclick={() => sheet?.close()} aria-label={t('Close the map')}><Icon name="close" /></button></div>
 		<div class="both">
 			<ArchiveMap {points} route={data.map.route} walked={1} source={data.map.source} overlays={data.map.overlays} streets={data.streets} current={stop ? String(stop.n) : null} height="min(72svh, 46rem)" inPage={false} label={t('The map of the tour')} onselect={(id) => (sheet?.close(), go(stops.findIndex((one) => String(one.n) === id)))} />
 			<ol class="plain">

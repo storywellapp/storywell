@@ -40,7 +40,7 @@
 				<a class="hit" href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
-						<strong lang={t.own()}>{hit.title}</strong>
+						<strong lang={t.own(hit.title)}>{hit.title}</strong>
 						<span class="snippet" lang={t.own()}>{@render said(hit)}</span>
 						<span class="label">{[where(hit.page, hit.scope), t(kindLabel(hit.kind)), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
@@ -86,7 +86,7 @@
 						<a href="/n/{person.id}">
 							<strong>{person.name}</strong>
 							{#if person.born || person.died}<span class="label">{[person.born && t('born {year}', { year: person.born }), person.died && t('died {year}', { year: person.died })].filter(Boolean).join(', ')}</span>{/if}
-							{#if person.summary}<span lang={t.own()} class="muted">{person.summary}</span>{/if}
+							{#if person.summary}<span lang={t.own(person.summary)} class="muted">{person.summary}</span>{/if}
 							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}<br />{t('recorded as {matched}', { matched: person.matched })}{/if}</span>
 						</a>
 					</li>

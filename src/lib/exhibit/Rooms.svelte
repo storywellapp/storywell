@@ -10,7 +10,7 @@
 {#if rooms.length > 1}
 	<nav class="sw-rooms" aria-label={t('Parts of this exhibit')}>
 		<ol>
-			{#each rooms as room (room.anchor)}<li><a lang={t.own()} href="#{room.anchor}">{typeset(room.title)}</a></li>{/each}
+			{#each rooms as room (room.anchor)}<li><a lang={t.own(room.title)} href="#{room.anchor}">{typeset(room.title)}</a></li>{/each}
 		</ol>
 	</nav>
 {/if}

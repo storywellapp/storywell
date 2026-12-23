@@ -74,7 +74,7 @@
 
 	<header>
 		<p class="n" aria-hidden="true">{stop.n}</p>
-		<h1 lang={t.own()}>{stop.title}</h1>
+		<h1 lang={t.own(stop.title)}>{stop.title}</h1>
 		{#if stop.title !== stop.place.name}<p><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
 		{#if stop.landmark}<p class="find">{t('Look for: {landmark}', { landmark: stop.landmark })}</p>{/if}
 	</header>
@@ -82,7 +82,7 @@
 	<StopParts {stop} wide>
 		{#if stop.voice}
 			<section class="voice" aria-label={t('The recording at this stop')}>
-				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{stop.voice.note}</span></p>{/if}
+				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own(stop.voice.note)}>{stop.voice.note}</span></p>{/if}
 				<!-- The part to play is in the address, which browsers understand without any help. -->
 				<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
 				{#if stop.voice.lines.length}
@@ -118,11 +118,11 @@
 				{#if status}<p class="muted">{status}</p>{/if}
 				{#if !stop.place.point.approximate}<p><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">{t('Directions in OpenStreetMap')}</a></p>{/if}
 				<p class="muted small">{t('Your location stays on your phone.')}</p>
-				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own()}>{stop.onward}</p>{/if}
+				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own(stop.onward)}>{stop.onward}</p>{/if}
 			</div>
 		</div>
 	{:else if stop.onward && next}
-		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own()}>{stop.onward}</p></div>
+		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own(stop.onward)}>{stop.onward}</p></div>
 	{/if}
 
 	<nav class="steps" aria-label={t('Stops')}>

@@ -17,7 +17,7 @@ import { pipeline } from "node:stream/promises";
 const own = (name) => `${name} WHERE ${name}.collection_id = ?1`;
 const under = (name, column, parent) => `${name} JOIN ${parent} ON ${parent}.id = ${name}.${column} WHERE ${parent}.collection_id = ?1`;
 const underFile = (name) => `${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
-own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), under("import_names", "item_id", "item"), under("item_link", "item_id", "item"), own("finding_aid"), own("series_note"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("street_map"), under("tour_route", "tour_id", "tour"), own("old_map"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("marker"), own("request"), own("safekeeping_copy"), own("event"), own("earlier_event");
+own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), under("import_names", "item_id", "item"), under("item_link", "item_id", "item"), own("finding_aid"), own("series_note"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("street_map"), under("tour_route", "tour_id", "tour"), own("old_map"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("translation"), under("translation_part", "translation_id", "translation"), own("marker"), own("request"), own("safekeeping_copy"), own("event"), own("earlier_event");
 const rows = (copy, key) => Array.isArray(copy[key]) ? copy[key] : [];
 /**
 * Every stored file in a copy, in one list: the originals and small pictures,
@@ -1255,7 +1255,17 @@ function wholeLook(chosen) {
 	};
 }
 /** The variables for one page, as the value of a style attribute. Every part of it comes from this file or has been checked to be a plain color. */
-function lookStyle(chosen) {
+/** These have no Vietnamese letters. A page in Vietnamese is set in the closest one that has, so that no word is made of two typefaces. */
+const VIETNAMESE = {
+	instrument: "hanken",
+	atkinson: "hanken",
+	parkinsans: "familjen",
+	caprasimo: "familjen",
+	baskerville: "newsreader"
+};
+const inLanguage = (font, lang) => lang === "vi" && VIETNAMESE[font] || font;
+/** `lang` is the language of the page. A letter with marks above and below it needs more room between lines, and letters that are not Latin need no squeezing. */
+function lookStyle(chosen, lang = "en") {
 	const look = wholeLook(chosen);
 	const out = [];
 	const put = (name, value) => out.push(`--${name}:${value}`);
@@ -1283,15 +1293,21 @@ function lookStyle(chosen) {
 		put(`${letter}-band-link`, look.band === 1 ? writingOn(accent) : readable(accent, band));
 		look.colors.forEach((color, at) => put(`${letter}-tile-${at + 1}`, mix(color, shades.ground, letter === "l" ? .26 : .34)));
 	}
-	const title = FONTS[look.title];
+	const others = [
+		"am",
+		"ko",
+		"zh-Hans"
+	].includes(lang);
+	const title = FONTS[inLanguage(look.title, lang)];
 	put("title", title.stack);
-	put("title-weight", title.weight);
-	put("title-track", title.track);
-	put("title-lead", title.lead);
-	put("title-size", title.size);
+	put("title-weight", others ? 700 : title.weight);
+	put("title-track", others ? "0em" : title.track);
+	put("title-lead", others ? 1.24 : lang === "vi" ? Math.max(title.lead, 1.16) : title.lead);
+	put("title-size", others ? .92 : title.size);
 	put("title-width", look.title === "archivo" ? "118%" : "100%");
-	put("read", FONTS[look.text].stack);
-	put("sans", FONTS[look.text === "newsreader" || look.text === "baskerville" ? "instrument" : look.text].stack);
+	const text = inLanguage(look.text, lang);
+	put("read", FONTS[text].stack);
+	put("sans", FONTS[inLanguage(text === "newsreader" || text === "baskerville" ? "instrument" : text, lang)].stack);
 	CORNERS[look.corner].forEach((size, at) => put([
 		"r",
 		"r-2",
@@ -1300,7 +1316,10 @@ function lookStyle(chosen) {
 	return `${out.join(";")};`.replaceAll("\"", "'");
 }
 /** The typeface files worth asking for before the page is read. */
-const lookFonts = (chosen) => [.../* @__PURE__ */ new Set([FONTS[wholeLook(chosen).title].file, FONTS[wholeLook(chosen).text].file])];
+const lookFonts = (chosen, lang = "en") => {
+	const { title, text } = wholeLook(chosen);
+	return [...new Set([title, text].map((font) => FONTS[inLanguage(font, lang)].file))];
+};
 // src/lib/shared/copy/look.ts
 /** Copies made before there were looks have one color and nothing else. */
 const lookOf = (copy) => readLook(copy.site.look ?? { accent: copy.site.accent });

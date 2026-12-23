@@ -20,6 +20,7 @@ export const actions: Actions = {
 			describe: text(form, 'describe', 20),
 			suggest: text(form, 'suggest', 20),
 			decide: text(form, 'decide', 20),
+			translate: text(form, 'translate', 20),
 			onReview: form.get('on_review') === 'on',
 			limit: Number(text(form, 'limit', 10) || NaN)
 		});

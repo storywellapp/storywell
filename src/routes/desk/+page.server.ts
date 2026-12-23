@@ -6,6 +6,7 @@ import { featureOn } from '#lib/server/features.ts';
 import { countKeptBack } from '#lib/server/scans.ts';
 import { alertsFor } from '#lib/server/alerts.ts';
 import { mailFor } from '#lib/server/mail.ts';
+import { waitingTranslations } from '#lib/server/translations.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
@@ -13,7 +14,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!active) return { queue: null, mailTrouble: null };
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
-	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides] = await Promise.all([
+	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides, translations] = await Promise.all([
 		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number; submitted_by: string | null; submitter: string | null }>(
 			db,
 			`SELECT item.id, item.accession, item.title, item.kind, item.thumb_file_id AS thumb, item.updated_at, item.submitted_by, member.name AS submitter
@@ -69,9 +70,10 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			`SELECT 'finding_aid' AS kind, finding_aid.id, 'Guide to this collection' AS title, finding_aid.updated_at, member.name AS submitter, '' AS collection_slug
 			 FROM finding_aid LEFT JOIN member ON member.id = finding_aid.submitted_by WHERE finding_aid.collection_id = ? AND finding_aid.status = 'review'`,
 			[active.id]
-		)
+		),
+		waitingTranslations(db, active.id)
 	]);
-	const others = [...entities, ...guides].sort((a, b) => a.updated_at - b.updated_at);
+	const others: { kind: string; id: string; title: string; updated_at: number; submitter: string | null; collection_slug: string; href?: string }[] = [...entities, ...guides, ...translations].sort((a, b) => a.updated_at - b.updated_at);
 	const tabs = ['review', 'deposits', 'requests', 'drafts'] as const;
 	const counts = { review: review.length + others.length, deposits: deposits.length, requests: requests.length, drafts: drafts.length };
 	const chosen = tabs.find((tab) => tab === url.searchParams.get('tab'));

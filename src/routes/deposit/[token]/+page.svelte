@@ -138,7 +138,7 @@
 {:else}
 	<Guest title={t('Share what you have')} label={data.collectionTitle} icon="hand" tone={3}>
 		{#snippet words()}
-			{#if data.note}<p class="note" lang={t.own()}>{data.note}</p>{/if}
+			{#if data.note}<p class="note" lang={t.own(data.note)}>{data.note}</p>{/if}
 			<p><T of="Photographs, papers, recordings: send them here. You do not need an account. The stewards, who look after this collection, read what you send, and nothing becomes public until they have." both /></p>
 		{/snippet}
 
@@ -185,7 +185,7 @@
 			<Part n={4} title={t('The agreement')}>
 				{#if t.own()}<p class="muted">{t('The archive wrote this agreement, and it is in {language}. If you would like to, read it with somebody you trust before you agree.', { language: languageName(data.speech.archive, t.lang) })}</p>{/if}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<div class="agreement" lang={t.own()} tabindex="0" role="region" aria-label={t('The agreement')}>{data.agreement?.body}</div>
+				<div class="agreement" lang={t.own(data.agreement?.body)} tabindex="0" role="region" aria-label={t('The agreement')}>{data.agreement?.body}</div>
 				<label class="option"><input type="checkbox" bind:checked={agreed} required /> <span><T of={DEPOSIT_AGREED} both /></span></label>
 			</Part>
 

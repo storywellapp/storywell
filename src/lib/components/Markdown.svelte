@@ -4,9 +4,9 @@
 
 	const t = translator();
 
-	/** `language` is that of the record the words belong to, when it has one. */
-	let { blocks, headings = true, language = '' }: { blocks: Block[]; headings?: boolean; language?: string } = $props();
-	const lang = $derived(t.own(language));
+	/** `words` is what the blocks were made from, and `language` that of the record it belongs to, when it has one. */
+	let { blocks, words = '', headings = true, language = '' }: { blocks: Block[]; words?: string; headings?: boolean; language?: string } = $props();
+	const lang = $derived(t.own(words, language));
 </script>
 
 {#snippet spans(nodes: Inline[])}

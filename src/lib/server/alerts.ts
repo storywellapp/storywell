@@ -34,7 +34,8 @@ const IN_REVIEW: [table: string, feature: Parameters<typeof featureOn>[1] | null
 	['story', 'stories'],
 	['place', 'places'],
 	['tour', 'places'],
-	['exhibit', 'exhibits']
+	['exhibit', 'exhibits'],
+	['translation', null]
 ];
 
 /** What waits in the Queues of these collections: the same rows as the Desk's first page, without drafts. */

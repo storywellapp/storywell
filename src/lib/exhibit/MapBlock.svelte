@@ -25,7 +25,7 @@
 				<li class="sw-place" data-place={thing.id}>
 					<span class="sw-place-number" aria-hidden="true">{index + 1}</span>
 					<p class="sw-label-title"><a href={placeUrl(thing.id)}>{thing.name}</a></p>
-					{#if thing.summary}<p lang={t.own()} class="sw-label-made">{typeset(thing.summary)}</p>{/if}
+					{#if thing.summary}<p lang={t.own(thing.summary)} class="sw-label-made">{typeset(thing.summary)}</p>{/if}
 					{#if caption}<p class="sw-label-caption"><Spans nodes={inline(caption)} /></p>{/if}
 					{#if !thing.point}
 						<p class="sw-label-credit">{t('Not drawn on the map.')}</p>

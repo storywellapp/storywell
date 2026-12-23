@@ -43,6 +43,13 @@
 			text: 'A list taken from an item’s own text, each with the words it came from. You use, change or ignore each one.',
 			sends: 'The text of the item',
 			free: 'About a tenth of a cent a page, after the free daily allowance.'
+		},
+		{
+			key: 'translate' as const,
+			title: 'Draft a translation',
+			text: 'A first draft of your own words in another language: a title, a description, a tour, an exhibit. Somebody who reads that language checks it, and only then can visitors see it. Agreements and what people say in interviews are never translated this way.',
+			sends: 'The words you wrote',
+			free: 'At most a cent for a page of text, after the free daily allowance.'
 		}
 	]);
 
@@ -75,7 +82,7 @@
 
 <p><a href="/desk/settings">Settings</a></p>
 <div class="page-head"><h1>Help from software</h1><HelpLink topic="help-from-software" /></div>
-<p class="lede">Software can draft a reading of handwriting, describe a picture, pick out names and dates, match the columns of a list, and mark what may be private. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
+<p class="lede">Software can draft a reading of handwriting, describe a picture, pick out names and dates, match the columns of a list, mark what may be private, and draft a translation. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
 {#if form?.ownAdded}<p class="notice good" role="status">The program on your own computer answered. Now choose below what it may do.</p>{/if}

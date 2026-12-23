@@ -27,8 +27,8 @@
 				{#if picture}<img src="/file/{picture.id}/cover?size=web" alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" />{/if}
 				<span class="words">
 					{#if STANDING[exhibit.status]}<span class="standing">{STANDING[exhibit.status]}</span>{/if}
-					<svelte:element this={heading} lang={t.own()} class="title">{exhibit.title}</svelte:element>
-					{#if exhibit.subtitle}<span lang={t.own()} class="subtitle">{exhibit.subtitle}</span>{:else if exhibit.summary}<span lang={t.own()} class="subtitle summary">{exhibit.summary}</span>{/if}
+					<svelte:element this={heading} lang={t.own(exhibit.title)} class="title">{exhibit.title}</svelte:element>
+					{#if exhibit.subtitle}<span lang={t.own(exhibit.subtitle)} class="subtitle">{exhibit.subtitle}</span>{:else if exhibit.summary}<span lang={t.own(exhibit.summary)} class="subtitle summary">{exhibit.summary}</span>{/if}
 				</span>
 			</a>
 		</li>

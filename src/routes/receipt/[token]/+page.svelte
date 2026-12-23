@@ -54,7 +54,7 @@
 		<ul class="sent">
 			{#each data.items as item (item.accession)}
 				<li>
-					<span>{#if item.status === 'published'}<a lang={t.own()} href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
+					<span>{#if item.status === 'published'}<a lang={t.own(item.title)} href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
 					<span class="label">{item.accession} · {itemWords[item.status]}</span>
 				</li>
 			{/each}

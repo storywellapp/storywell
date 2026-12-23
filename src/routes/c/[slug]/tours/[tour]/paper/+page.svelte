@@ -28,11 +28,11 @@
 
 	<div class="opening">
 		<div>
-			<p lang={t.own()} class="label">{data.collection.title}</p>
-			<h1 lang={t.own()}>{tour.title}</h1>
-			{#if tour.summary}<p lang={t.own()} class="lede">{tour.summary}</p>{/if}
+			<p lang={t.own(data.collection.title)} class="label">{data.collection.title}</p>
+			<h1 lang={t.own(tour.title)}>{tour.title}</h1>
+			{#if tour.summary}<p lang={t.own(tour.summary)} class="lede">{tour.summary}</p>{/if}
 			<p>{t.n(data.stops.length, '{n} stop', '{n} stops')}{tour.length_note ? `. ${tour.length_note}` : ''}.</p>
-			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></p>{/if}
+			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own(tour.care_note)}>{tour.care_note}</span></p>{/if}
 		</div>
 		<div class="code">
 			<svg viewBox="-2 -2 {data.qr.size + 4} {data.qr.size + 4}" role="img" aria-label={t('QR code for {address}', { address: data.address })} shape-rendering="crispEdges">
@@ -48,14 +48,14 @@
 	{#each data.stops as stop (stop.n)}
 		<section>
 			<h2><span class="n number">{stop.n}</span> {stop.title}</h2>
-			{#if stop.landmark}<p class="find"><strong>{t('Look for:')}</strong> <span lang={t.own()}>{stop.landmark}</span></p>{/if}
-			{#if stop.body}<Markdown blocks={renderMarkdown(stop.body)} />{/if}
+			{#if stop.landmark}<p class="find"><strong>{t('Look for:')}</strong> <span lang={t.own(stop.landmark)}>{stop.landmark}</span></p>{/if}
+			{#if stop.body}<Markdown words={stop.body} blocks={renderMarkdown(stop.body)} />{/if}
 			{#if stop.voice?.lines.length}
 				<blockquote>{#each stop.voice.lines as line, i (line.at)}<p lang={t.own()}>{#if line.speaker && line.speaker !== stop.voice.lines[i - 1]?.speaker}<strong>{line.speaker}:</strong>{/if} {line.text}</p>{/each}</blockquote>
 			{/if}
 			<div class="pictures">{#each [...(stop.pair ? [stop.pair.then, stop.pair.now] : []), ...stop.pictures, ...(stop.around ? [stop.around] : [])] as picture (picture.accession)}<Shown {picture} small />{/each}</div>
 			{#if stop.sources.length}<div class="sources">{#each stop.sources as line, i (i)}<Markdown blocks={renderMarkdown(line)} />{/each}</div>{/if}
-			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>{t('To stop {n}:', { n: stop.n + 1 })}</strong> <span lang={t.own()}>{stop.onward}</span></p>{/if}
+			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>{t('To stop {n}:', { n: stop.n + 1 })}</strong> <span lang={t.own(stop.onward)}>{stop.onward}</span></p>{/if}
 		</section>
 	{/each}
 	{#if tour.credits}<section class="sources"><Markdown blocks={renderMarkdown(tour.credits)} /></section>{/if}

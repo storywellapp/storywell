@@ -167,7 +167,7 @@
 	<section class="panel" aria-label={t('What you are looking at')} bind:this={panel}>
 		<header>
 			{#if preview}<p class="small"><T of="<strong>Preview.</strong> Anything visitors may not see is left out. <a>Back to editing</a>">{#snippet strong(words)}<strong>{words}</strong>{/snippet}{#snippet a(words)}<a href={preview}>{words}</a>{/snippet}</T></p>{/if}
-			<h1><a lang={t.own()} href={page}>{typeset(exhibit.title)}</a></h1>
+			<h1><a lang={t.own(exhibit.title)} href={page}>{typeset(exhibit.title)}</a></h1>
 		</header>
 
 		<p class="visually-hidden" aria-live="polite">{started ? heard : ''}</p>
@@ -176,24 +176,24 @@
 			<p class="where">{place}{#if thing.room && thing.kind !== 'room'}{' · '}{room.title}{/if}</p>
 
 			{#if thing.kind === 'room'}
-				<h2 lang={t.own()}>{typeset(room.title)}</h2>
+				<h2 lang={t.own(room.title)}>{typeset(room.title)}</h2>
 				{#if !thing.room}
-					{#if exhibit.subtitle}<p lang={t.own()} class="second">{typeset(exhibit.subtitle)}</p>{/if}
-					{#if exhibit.summary}<p lang={t.own()}>{typeset(exhibit.summary)}</p>{/if}
+					{#if exhibit.subtitle}<p lang={t.own(exhibit.subtitle)} class="second">{typeset(exhibit.subtitle)}</p>{/if}
+					{#if exhibit.summary}<p lang={t.own(exhibit.summary)}>{typeset(exhibit.summary)}</p>{/if}
 					<p class="small">{touch ? t('Tap Next to walk through, or tap a picture to go up to it. Drag to look around.') : t('Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.')}</p>
 				{:else if holds}<p>{holds}</p>{/if}
 			{:else if item && thing.kind !== 'quote'}
-				<h2><a lang={t.own()} href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
+				<h2><a lang={t.own(item.title)} href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
 				{#if item.creator || item.date_text}<p class="second">{[item.creator, item.date_text].filter(Boolean).join(', ')}</p>{/if}
 				{#if covered}
 					<div class="asks">
-						<p><strong>{t('Before you look.')}</strong> <span lang={t.own()}>{item.content_note}</span></p>
+						<p><strong>{t('Before you look.')}</strong> <span lang={t.own(item.content_note)}>{item.content_note}</span></p>
 						<button type="button" class="btn" onclick={uncover}>{t('Take off the cover')}</button>
 					</div>
 				{:else}
-					{#if thing.title}<p lang={t.own()} class="lead">{typeset(thing.title)}</p>{/if}
+					{#if thing.title}<p lang={t.own(thing.title)} class="lead">{typeset(thing.title)}</p>{/if}
 					{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
-					{#if thing.entry?.caption}<p lang={t.own()}>{typeset(thing.entry.caption)}</p>{/if}
+					{#if thing.entry?.caption}<p lang={t.own(thing.entry.caption)}>{typeset(thing.entry.caption)}</p>{/if}
 					{#if thing.kind === 'recording'}
 						<p><button type="button" class="btn" onclick={listen}>{item.media?.type === 'video' ? t('Watch, with the transcript') : t('Listen, with the transcript')}</button></p>
 					{:else if thing.kind === 'object'}
@@ -208,14 +208,14 @@
 				{/if}
 				<p class="small">
 					{#if thing.shown}{sayShown(thing.shown, t)}{#if item.size}{' '}{t('It is {size}.', { size: saySize(item.size) })}{/if}<br />{/if}
-					<span lang={t.own()}>{item.credit}</span>
+					<span lang={t.own(item.credit)}>{item.credit}</span>
 				</p>
 			{:else if thing.kind === 'quote'}
-				<blockquote><p lang={t.own()}>{typeset(thing.body)}</p></blockquote>
-				{#if thing.attribution}<p lang={t.own()} class="second">{thing.attribution}</p>{/if}
+				<blockquote><p lang={t.own(thing.body)}>{typeset(thing.body)}</p></blockquote>
+				{#if thing.attribution}<p lang={t.own(thing.attribution)} class="second">{thing.attribution}</p>{/if}
 				{#if item}<p class="small"><T of={'From <a>{title}</a>. {credit}'} values={{ title: typeset(item.title), credit: item.credit }}>{#snippet a(words)}<a href={recordUrl(site, item, thing.block?.kind === 'quote' ? thing.block.start : null)}>{words}</a>{/snippet}</T></p>{/if}
 			{:else}
-				{#if thing.title}<h2 lang={t.own()}>{typeset(thing.title)}</h2>{/if}
+				{#if thing.title}<h2 lang={t.own(thing.title)}>{typeset(thing.title)}</h2>{/if}
 				{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
 				{#if thing.kind === 'pointer'}<p><a class="btn quiet" href="{page}{thing.anchor ? `#${thing.anchor}` : ''}">{thing.block?.kind === 'map' ? t('See the map') : t('See the timeline')}</a></p>{/if}
 			{/if}

@@ -24,8 +24,8 @@
 					{/if}
 				</span>
 				<span class="words">
-					<svelte:element this={heading} lang={t.own()} class="title">{tour.title}</svelte:element>
-					{#if tour.summary}<span lang={t.own()} class="muted">{tour.summary}</span>{/if}
+					<svelte:element this={heading} lang={t.own(tour.title)} class="title">{tour.title}</svelte:element>
+					{#if tour.summary}<span lang={t.own(tour.summary)} class="muted">{tour.summary}</span>{/if}
 					<span class="facts"><Icon name="walk" size={18} /> {[tour.length_note, t.n(tour.stops, '{n} stop', '{n} stops')].filter(Boolean).join(' · ')}</span>
 				</span>
 			</a>

@@ -14,8 +14,8 @@
 	<section class="dock" aria-label={t('Now playing')}>
 		<button class="play" type="button" onclick={() => dock.toggle()} aria-label={dock.playing ? t('Pause') : t('Play')}><Icon name={dock.playing ? 'pause' : 'play'} /></button>
 		<a href={dock.now.href}>
-			<strong lang={t.own()}>{dock.now.title}</strong>
-			<span lang={t.own()}>{dock.now.line}</span>
+			<strong lang={t.own(dock.now.title)}>{dock.now.title}</strong>
+			<span lang={t.own(dock.now.line)}>{dock.now.line}</span>
 		</a>
 		<span class="time">{formatTime(dock.seconds * 1000, long)}</span>
 		<button class="round" type="button" onclick={() => dock.seek(dock.seconds - 10)} aria-label={t('Back ten seconds')}><Icon name="back" /></button>

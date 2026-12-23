@@ -17,14 +17,14 @@
 	{#if data.collection.statement}
 		<section class="ledger">
 			<div class="margin label">{t('What this is')}</div>
-			<div class="body prose"><p lang={t.own()}>{data.collection.statement}</p></div>
+			<div class="body prose"><p lang={t.own(data.collection.statement)}>{data.collection.statement}</p></div>
 		</section>
 	{/if}
 
 	{#if data.collection.language_note}
 		<section class="ledger">
 			<div class="margin label">{t('A note on language')}</div>
-			<div class="body prose"><p lang={t.own()}>{data.collection.language_note}</p></div>
+			<div class="body prose"><p lang={t.own(data.collection.language_note)}>{data.collection.language_note}</p></div>
 		</section>
 	{/if}
 
@@ -32,7 +32,7 @@
 		{#if value}
 			<section class="ledger">
 				<div class="margin label">{label}</div>
-				<div class="body prose">{#each value.split(/\n{2,}/) as para, n (n)}<p lang={t.own()}>{para}</p>{/each}</div>
+				<div class="body prose">{#each value.split(/\n{2,}/) as para, n (n)}<p lang={t.own(para)}>{para}</p>{/each}</div>
 			</section>
 		{/if}
 	{/each}
@@ -40,7 +40,7 @@
 	<section class="ledger">
 		<div class="margin label">{t('Who looks after it')}</div>
 		<div class="body">
-			<p lang={t.own()}>{data.collection.keepers}</p>
+			<p lang={t.own(data.collection.keepers)}>{data.collection.keepers}</p>
 			<p class="muted">
 				{#if data.collection.second_review}
 					{t('Nothing is published until two stewards have looked at it.')}

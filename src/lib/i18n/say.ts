@@ -32,8 +32,11 @@ export interface Translate {
 	list(things: string[]): string;
 	number(value: number, options?: Intl.NumberFormatOptions): string;
 	lang: string;
-	/** `lang` for words the archive wrote itself, when they are not in the language of the page. Give a record's own language if it has one. */
-	own(language?: string | null): string | undefined;
+	/**
+	 * `lang` for words the archive wrote itself, when they are not in the language of the page.
+	 * Give the words, because the archive may have translated them, and a record's own language if it has one.
+	 */
+	own(words?: string | null, language?: string | null): string | undefined;
 	/** True when software made the translation and nobody in the archive has said they read it. */
 	unread: boolean;
 }
@@ -87,7 +90,7 @@ export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, 
 	t.pieces = (english, values) => cut(sentence(english)).map((piece) => ({ ...piece, text: fill(piece.text, values) }));
 	t.list = (things) => (BETWEEN[lang] ? things.join(BETWEEN[lang]) : new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(things));
 	t.number = number;
-	t.own = (language) => ownLang(language || archive, lang);
+	t.own = (_words, language) => ownLang(language || archive, lang);
 	t.lang = lang;
 	t.unread = lang !== 'en' && !read;
 	return t;

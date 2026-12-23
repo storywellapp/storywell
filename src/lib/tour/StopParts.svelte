@@ -22,7 +22,7 @@
 	{#if stop.pair}<ThenNow then={stop.pair.then} now={stop.pair.now} {src} />{/if}
 {/snippet}
 {#snippet told()}
-	{#if stop.body}<div class="text"><Markdown blocks={renderMarkdown(stop.body)} /></div>{/if}
+	{#if stop.body}<div class="text"><Markdown words={stop.body} blocks={renderMarkdown(stop.body)} /></div>{/if}
 	{@render children?.()}
 {/snippet}
 {#snippet more()}
@@ -38,7 +38,7 @@
 			</span>
 			<span class="words">
 				<span class="label">{stop.at !== null ? t('Listen') : t('From the archive')} · {item.accession}</span>
-				<span lang={t.own()} class="item-title">{item.title}</span>
+				<span lang={t.own(item.title)} class="item-title">{item.title}</span>
 				{#if stop.at !== null}<span class="listen">{t('▶ Play from {time}', { time: formatTime(stop.at * 1000) })}</span>{/if}
 			</span>
 		</a>

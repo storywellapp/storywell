@@ -3,6 +3,7 @@ import { collectionBySlug } from '#lib/server/collections.ts';
 import { all } from '#lib/server/db.ts';
 import { personClause, searchNames } from '#lib/server/search.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -24,5 +25,5 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			[...visible.params, collection.id, ...access.params]
 		)
 	]);
-	return { collection: { slug: collection.slug, title: collection.title }, query, matches, people };
+	return inTheirLanguage({ locals, url }, { collection: { slug: collection.slug, title: collection.title }, query, matches, people });
 };

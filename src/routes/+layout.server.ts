@@ -1,9 +1,10 @@
 import { all, placeholders } from '#lib/server/db.ts';
 import { menu } from '#lib/server/front.ts';
 import { readFeatures } from '#lib/shared/features.ts';
+import { translateInto } from '#lib/server/translations.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ locals }) => {
+export const load: LayoutServerLoad = async ({ locals, url }) => {
 	const { db, site, viewer } = locals;
 	const collections = site.ready
 		? await all<{ id: string; slug: string; title: string; summary: string; features: string }>(
@@ -14,8 +15,13 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 			)
 		: [];
 	const listed = collections.map((collection) => ({ ...collection, features: readFeatures(collection.features) }));
+	const front = { tagline: site.tagline };
+	// The Desk is where the originals are looked after, so nothing changes there.
+	const inside = /^\/(desk|account)(\/|$)/.test(url.pathname);
+	const translated_names = inside ? [] : await translateInto({ locals, url }, [front, listed]);
 	return {
-		site,
+		site: { ...site, ...front },
+		translated_names,
 		speech: locals.speech,
 		collections: listed,
 		menu: await menu(db, viewer, listed),

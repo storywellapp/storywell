@@ -4,7 +4,7 @@
  * says, an answer ends up here as plain text or as checked JSON, and nowhere else.
  */
 
-export type Job = 'read' | 'describe' | 'suggest' | 'decide';
+export type Job = 'read' | 'describe' | 'suggest' | 'decide' | 'translate';
 /** `own` is a program on the organization's own computer, and only picks answers. */
 export type Engine = '' | 'browser' | 'cloudflare' | 'service' | 'own';
 /** Whether what is sent leaves the archive's own computers. */

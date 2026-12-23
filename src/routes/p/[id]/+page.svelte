@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -35,9 +36,10 @@
 <div class="top" class:alone={!data.point}>
 	<header>
 		{#if place.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/{place.id}">{t('Edit')}</a>{/if}</p>{/if}
-		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a lang={t.own()} href={base}>{data.collection?.title}</a></p>
+		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a lang={t.own(data.collection?.title)} href={base}>{data.collection?.title}</a></p>
 		<h1>{place.name}</h1>
-		{#if place.summary}<div class="text"><Markdown blocks={renderMarkdown(place.summary)} /></div>{/if}
+		<Translated of={[place.summary]} />
+		{#if place.summary}<div class="text"><Markdown words={place.summary} blocks={renderMarkdown(place.summary)} /></div>{/if}
 		{#each data.tours as tour (tour.slug)}
 			<a class="btn quiet" href="{base}/tours/{tour.slug}#stop-{tour.n}"><Icon name="walk" size={18} /> {t('Stop {n} on {title}', { n: tour.n, title: tour.title })}</a>
 		{/each}
@@ -70,7 +72,7 @@
 			<h2 id="from">{t('From here')}</h2>
 			<Wall items={data.items} heading="h3" />
 			{#if data.notes.length}
-				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a lang={t.own()} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own()}>{one.note}</span></li>{/each}</ul>
+				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a lang={t.own(one.title)} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own(one.note)}>{one.note}</span></li>{/each}</ul>
 			{/if}
 		</section>
 	{/if}

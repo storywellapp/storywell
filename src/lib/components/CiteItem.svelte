@@ -23,7 +23,7 @@
 	{#each list as { style, runs } (style)}
 		<dt class="label">{style}</dt>
 		<dd>
-			<p>{#each runs as run}{#if run.italic}<i lang={t.own()}>{run.text}</i>{:else}{run.text}{/if}{/each}</p>
+			<p>{#each runs as run}{#if run.italic}<i lang={t.own(run.text)}>{run.text}</i>{:else}{run.text}{/if}{/each}</p>
 			<button type="button" class="link-btn" onclick={() => copy(style, plainText(runs))} aria-label={style === 'Link' ? t('Copy the link') : t('Copy the {style} citation', { style })}>{copied === style ? t('Copied') : t('Copy')}</button>
 		</dd>
 	{/each}

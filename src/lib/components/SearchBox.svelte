@@ -127,7 +127,7 @@
 				{@const at = found.names.length + n}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="sign"><Icon name="wall" /></span>
-					<span><strong lang={t.own()}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
+					<span><strong lang={t.own(exhibit.title)}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
 				</a>
 			{/each}
 			{#each found.items as item, n (item.accession)}
@@ -135,9 +135,9 @@
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 					<span>
-						<strong lang={t.own()}>{item.title}</strong>
+						<strong lang={t.own(item.title)}>{item.title}</strong>
 						<small>
-							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark lang={t.own()}>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
+							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark lang={t.own(segment.text)}>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
 							{:else}{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}{/if}
 						</small>
 					</span>

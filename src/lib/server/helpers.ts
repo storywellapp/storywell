@@ -51,6 +51,8 @@ export interface Help {
 	suggest: Engine;
 	/** Picks answers: where a column goes, and which sentences may be private. */
 	decide: Engine;
+	/** Drafts translations of the archive's own words. */
+	translate: Engine;
 	/** Whether private details are looked for as soon as a steward opens an item to approve it. */
 	onReview: boolean;
 	limit: number;
@@ -67,7 +69,7 @@ const monthNow = () => new Date().toISOString().slice(0, 7);
 
 export async function helpFor(db: D1Database, env: Env, collectionId: string): Promise<Help> {
 	const [set, service, use] = await Promise.all([
-		one<{ read_by: Engine; describe_by: Engine; suggest_by: Engine; decide_by: Engine; decide_address: string; decide_on_review: number; monthly_pages: number }>(db, 'SELECT read_by, describe_by, suggest_by, decide_by, decide_address, decide_on_review, monthly_pages FROM helper WHERE collection_id = ?', [collectionId]),
+		one<{ read_by: Engine; describe_by: Engine; suggest_by: Engine; decide_by: Engine; translate_by: Engine; decide_address: string; decide_on_review: number; monthly_pages: number }>(db, 'SELECT read_by, describe_by, suggest_by, decide_by, translate_by, decide_address, decide_on_review, monthly_pages FROM helper WHERE collection_id = ?', [collectionId]),
 		one<{ company: string; address: string; model: string; second_model: string; created_at: number; trusted: number }>(db, `SELECT company, address, model, second_model, created_at, ${makerIsSteward('helper_service')} AS trusted FROM helper_service WHERE collection_id = ?`, [collectionId]),
 		one<{ pages: number }>(db, 'SELECT pages FROM helper_use WHERE collection_id = ? AND month = ?', [collectionId, monthNow()])
 	]);
@@ -79,6 +81,7 @@ export async function helpFor(db: D1Database, env: Env, collectionId: string): P
 		describe: there(set?.describe_by),
 		suggest: there(set?.suggest_by),
 		decide: there(set?.decide_by),
+		translate: there(set?.translate_by),
 		onReview: set?.decide_on_review === 1,
 		own,
 		limit: set?.monthly_pages ?? MONTHLY_PAGES,
@@ -96,6 +99,7 @@ export interface HelpInput {
 	describe: string;
 	suggest: string;
 	decide: string;
+	translate: string;
 	onReview: boolean;
 	limit: number;
 }
@@ -103,14 +107,14 @@ export interface HelpInput {
 export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collectionId: string, input: HelpInput): Promise<string | null> {
 	const help = await helpFor(db, env, collectionId);
 	const may = (engine: string, job: Job) => engine === '' || (engine === 'browser' && job === 'read') || (engine === 'cloudflare' && help.cloudflare) || (engine === 'own' && job === 'decide' && help.own !== '') || (engine === 'service' && job !== 'decide' && help.service !== null && !help.service.stopped);
-	if (!may(input.read, 'read') || !may(input.describe, 'describe') || !may(input.suggest, 'suggest') || !may(input.decide, 'decide')) return 'That choice is not set up here yet.';
+	if (!may(input.read, 'read') || !may(input.describe, 'describe') || !may(input.suggest, 'suggest') || !may(input.decide, 'decide') || !may(input.translate, 'translate')) return 'That choice is not set up here yet.';
 	if (!Number.isInteger(input.limit) || input.limit < 0 || input.limit > 100_000) return 'The number of pages a month must be a whole number, up to 100,000.';
 	await run(
 		db,
-		`INSERT INTO helper (collection_id, read_by, describe_by, suggest_by, decide_by, decide_on_review, monthly_pages) VALUES (?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO helper (collection_id, read_by, describe_by, suggest_by, decide_by, translate_by, decide_on_review, monthly_pages) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (collection_id) DO UPDATE SET read_by = excluded.read_by, describe_by = excluded.describe_by, suggest_by = excluded.suggest_by,
-			decide_by = excluded.decide_by, decide_on_review = excluded.decide_on_review, monthly_pages = excluded.monthly_pages`,
-		[collectionId, input.read, input.describe, input.suggest, input.decide, input.onReview && input.decide ? 1 : 0, input.limit]
+			decide_by = excluded.decide_by, translate_by = excluded.translate_by, decide_on_review = excluded.decide_on_review, monthly_pages = excluded.monthly_pages`,
+		[collectionId, input.read, input.describe, input.suggest, input.decide, input.translate, input.onReview && input.decide ? 1 : 0, input.limit]
 	);
 	const said = (engine: string) => engineName(help, engine as Engine) || 'off';
 	await record(db, {
@@ -119,7 +123,7 @@ export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collect
 		targetType: 'collection',
 		targetId: collectionId,
 		collectionId,
-		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), decide: said(input.decide), pages_a_month: input.limit }
+		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), decide: said(input.decide), translate: said(input.translate), pages_a_month: input.limit }
 	});
 	return null;
 }
@@ -177,7 +181,7 @@ export async function saveService(env: Env, viewer: Viewer, collectionId: string
 export async function forgetService(db: D1Database, viewer: Viewer, collectionId: string) {
 	await db.batch([
 		stmt(db, 'DELETE FROM helper_service WHERE collection_id = ?', [collectionId]),
-		...['read_by', 'describe_by', 'suggest_by'].map((job) => stmt(db, `UPDATE helper SET ${job} = '' WHERE collection_id = ? AND ${job} = 'service'`, [collectionId]))
+		...['read_by', 'describe_by', 'suggest_by', 'translate_by'].map((job) => stmt(db, `UPDATE helper SET ${job} = '' WHERE collection_id = ? AND ${job} = 'service'`, [collectionId]))
 	]);
 	await record(db, { actor: viewer, action: 'collection.software_key_removed', targetType: 'collection', targetId: collectionId, collectionId });
 }
@@ -275,7 +279,7 @@ interface Reader {
 	ask(ask: Ask): Promise<string>;
 }
 
-async function readersFor(env: Env, collectionId: string, engine: Engine): Promise<Reader[]> {
+export async function readersFor(env: Env, collectionId: string, engine: Engine): Promise<Reader[]> {
 	if (engine === 'cloudflare') return [CLOUDFLARE_MODEL, CLOUDFLARE_SECOND].map((model) => ({ model, ask: (ask) => askCloudflare(env, model, ask) }));
 	const row = await one<Omit<Service, 'key'> & { second_model: string; key_box: string }>(env.DB, `SELECT company, address, model, second_model, key_box FROM helper_service WHERE collection_id = ? AND ${makerIsSteward('helper_service')}`, [collectionId]);
 	const key = row && (await openBox(env, purpose(collectionId), row.key_box));

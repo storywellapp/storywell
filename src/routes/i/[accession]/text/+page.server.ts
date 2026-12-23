@@ -4,9 +4,10 @@ import { all, one } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
 import { loadScans } from '#lib/server/scans.ts';
 import { numberPages, pagesBefore, wordsNote } from '#lib/shared/pages.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { db, viewer } = locals;
 	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE accession = ?', [params.accession]);
 	if (!item) error(404, 'We could not find that.');
@@ -36,7 +37,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		pages.sort((a, b) => a.page - b.page);
 	}
 	const notes = [...new Set(pages.map((page) => page.note).filter(Boolean))];
-	return {
+	return inTheirLanguage({ locals, url }, {
 		title: item.title,
 		accession: item.accession,
 		language: item.language,
@@ -46,5 +47,5 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		/** One sentence for the whole text, or null when it differs by page. */
 		note: notes.length === 1 ? notes[0] : null,
 		pages: pages.map((page) => ({ ...page, note: notes.length > 1 ? page.note : '' }))
-	};
+	});
 };

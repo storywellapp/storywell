@@ -29,7 +29,7 @@
 						<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 						<span class="words">
 							<span class="when">{item.date_text || t('Undated')}</span>
-							<span lang={t.own()} class="title">{item.title}</span>
+							<span lang={t.own(item.title)} class="title">{item.title}</span>
 							<span class="label">{t(kindLabel(item.kind))}</span>
 						</span>
 					</a>

@@ -27,7 +27,7 @@
 			] as [string, string, IconName, boolean][]
 		).filter((row) => row[3])
 	);
-	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'], finding_aid: ['Guide', '/desk/finding-aid#'] } as Record<
+	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'], finding_aid: ['Guide', '/desk/finding-aid#'], translation: ['Translation', ''] } as Record<
 		string,
 		[string, string]
 	>;
@@ -112,7 +112,7 @@
 			{/if}
 			<ul class="plain entries">
 				{#each data.queue.review.slice(0, 100) as item (item.id)}{@render row(`/desk/items/${item.id}`, item.title, `${item.accession} · sent by ${item.submitter ?? 'someone'} · ${formatDay(item.updated_at)}`, item)}{/each}
-				{#each data.queue.others as other (other.id)}{@render row(`${OTHER[other.kind][1]}${other.id}`, other.title, `${OTHER[other.kind][0]} · sent by ${other.submitter ?? 'someone'} · ${formatDay(other.updated_at)}`)}{/each}
+				{#each data.queue.others as other (other.id)}{@render row(other.href ?? `${OTHER[other.kind][1]}${other.id}`, other.title, `${OTHER[other.kind][0]} · sent by ${other.submitter ?? 'someone'} · ${formatDay(other.updated_at)}`)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">Nothing is waiting for review.</p>

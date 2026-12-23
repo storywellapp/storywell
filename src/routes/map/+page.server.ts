@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { entityClause } from '#lib/server/access.ts';
 import { all } from '#lib/server/db.ts';
 import { mapPage } from '#lib/server/map-page.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 /** The map of the whole archive. Collections can be a town or an ocean apart, so it shows one of them at a time. */
@@ -21,5 +22,5 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!maps.length) redirect(302, '/browse');
 	const wanted = url.searchParams.get('in');
 	const shown = maps.find(({ collection }) => collection.slug === wanted) ?? maps.toSorted((a, b) => b.n - a.n)[0];
-	return { ...(await mapPage(locals.db, locals.viewer, shown.collection)), maps: maps.map(({ collection, n }) => ({ slug: collection.slug, title: collection.title, n })) };
+	return inTheirLanguage({ locals, url }, { ...(await mapPage(locals.db, locals.viewer, shown.collection)), maps: maps.map(({ collection, n }) => ({ slug: collection.slug, title: collection.title, n })) });
 };

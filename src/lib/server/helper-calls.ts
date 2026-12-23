@@ -43,6 +43,8 @@ export interface Ask {
 	picture?: Uint8Array;
 	/** The JSON schema of the answer, when it is not plain text. */
 	shape?: object;
+	/** The longest answer there may be, in tokens, where the usual is too short. */
+	room?: number;
 }
 
 export interface Service {
@@ -86,7 +88,7 @@ export async function askCloudflare(env: Env, model: string, ask: Ask): Promise<
 	return fromChat(
 		(await runCloudflare(env, model, {
 			messages: [{ role: 'user', content: ask.picture ? [{ type: 'text', text: ask.words }, { type: 'image_url', image_url: { url: dataUrl(ask.picture) } }] : ask.words }],
-			max_completion_tokens: 3000,
+			max_completion_tokens: ask.room ?? 3000,
 			temperature: 0,
 			chat_template_kwargs: { enable_thinking: false },
 			...(ask.shape ? jsonShape(ask.shape) : {})

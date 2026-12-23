@@ -52,7 +52,7 @@
 		</div>
 		<figcaption>
 			{#each [then, now] as one, i (i)}
-				<p>{#if one.caption && !(i ? after : before).includes(one.caption)}<span lang={t.own()}>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a lang={t.own()} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own()}>{one.credit}</span></p>
+				<p>{#if one.caption && !(i ? after : before).includes(one.caption)}<span lang={t.own(one.caption)}>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a lang={t.own(one.title)} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own(one.credit)}>{one.credit}</span></p>
 			{/each}
 		</figcaption>
 	</figure>

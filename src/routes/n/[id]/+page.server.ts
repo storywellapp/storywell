@@ -4,9 +4,10 @@ import { all, one } from '#lib/server/db.ts';
 import { listItems } from '#lib/server/items.ts';
 import { hushWords } from '#lib/server/quotes.ts';
 import { personClause } from '#lib/server/search.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const { db, viewer } = locals;
 	const access = personClause(viewer);
 	const person = await one<{
@@ -59,5 +60,5 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		)
 	]);
 	const records = (isSteward(viewer, person.collection_id) ? found : await hushWords(db, found, ['as_written', 'note'])).map(({ item_id: _item, ...row }) => row);
-	return { person, spellings: names.map((n) => n.name).filter((n) => n !== person.name), records, items, company };
+	return inTheirLanguage({ locals, url }, { person, spellings: names.map((n) => n.name).filter((n) => n !== person.name), records, items, company });
 };

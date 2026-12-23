@@ -16,14 +16,14 @@
 <div class="page">
 	<header>
 		<p class="over"><a href="/c/{data.finding.slug}/findings">{t('Findings in {title}', { title: data.finding.title })}</a></p>
-		<h1 lang={t.own()}>{data.finding.statement}</h1>
+		<h1 lang={t.own(data.finding.statement)}>{data.finding.statement}</h1>
 		<p class="certainty"><Certainty certainty={data.finding.certainty} meaning /></p>
 	</header>
 
 	{#if data.finding.note}
 		<section class="note prose">
 			<h2>{t('Stewards’ note')}</h2>
-			<p lang={t.own()}>{data.finding.note}</p>
+			<p lang={t.own(data.finding.note)}>{data.finding.note}</p>
 		</section>
 	{/if}
 
@@ -37,7 +37,7 @@
 						<span class="picture"><ItemThumb thumb={look?.thumb ?? null} title={source.item_title} kind={look?.kind ?? 'document'} noted={look?.noted} shape={1} /></span>
 						<span class="words">
 							<span class="label">{t(SUPPORT_LABEL[source.support])}</span>
-							{#if source.quote}<q lang={t.own()}>{source.quote}</q>{/if}
+							{#if source.quote}<q lang={t.own(source.quote)}>{source.quote}</q>{/if}
 							<strong>{source.item_title}</strong>
 							<span class="label">{[source.date_text, source.page && t('page {page}', { page: source.page })].filter(Boolean).join(' · ')}</span>
 						</span>

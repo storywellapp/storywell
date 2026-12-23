@@ -51,7 +51,7 @@
 			<div class="shade"></div>
 			{@render words()}
 			<div class="foot">
-				<a class="what" href="/i/{current.accession}"><strong lang={t.own()}>{current.title}</strong> <span>{[current.creator, current.date_text].filter(Boolean).join(', ')}</span></a>
+				<a class="what" href="/i/{current.accession}"><strong lang={t.own(current.title)}>{current.title}</strong> <span>{[current.creator, current.date_text].filter(Boolean).join(', ')}</span></a>
 				{#if pictures.length > 1}
 					<div class="turn">
 						<button type="button" onclick={() => (moving = !moving)} aria-label={moving ? t('Stop changing the picture') : t('Change the picture every few seconds')}><Icon name={moving ? 'pause' : 'play'} size={18} /></button>
@@ -77,7 +77,7 @@
 {:else if shape === 'split'}
 	<section class="page split">
 		{@render words()}
-		<a class="one" href="/i/{pictures[0].accession}"><img src={src(pictures[0])} alt={pictures[0].image!.alt || pictures[0].title} width={pictures[0].image!.width} height={pictures[0].image!.height} fetchpriority="high" /><span lang={t.own()} class="label">{pictures[0].title}</span></a>
+		<a class="one" href="/i/{pictures[0].accession}"><img src={src(pictures[0])} alt={pictures[0].image!.alt || pictures[0].title} width={pictures[0].image!.width} height={pictures[0].image!.height} fetchpriority="high" /><span lang={t.own(pictures[0].title)} class="label">{pictures[0].title}</span></a>
 	</section>
 {:else}
 	<section class="page plain-words">{@render words()}</section>

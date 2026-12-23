@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
 	import Browse from '#lib/components/Browse.svelte';
 	import WaysIn from '#lib/components/front/WaysIn.svelte';
@@ -17,8 +18,9 @@
 
 <div class="page">
 	<section class="intro">
-		{#if !several}<h1 lang={t.own()}>{data.collection.title}</h1>{/if}
-		{#if data.collection.summary}<p lang={t.own()} class="lede">{data.collection.summary}</p>{/if}
+		{#if !several}<h1 lang={t.own(data.collection.title)}>{data.collection.title}</h1>{/if}
+		{#if data.collection.summary}<p lang={t.own(data.collection.summary)} class="lede">{data.collection.summary}</p>{/if}
+		<Translated of={[data.collection.summary]} />
 		<p class="links">
 			<span>{t.n(data.found.total, '{n} item', '{n} items')}</span>
 			{#if data.found.choices.series.length > 1}<a href="/c/{data.collection.slug}/series">{data.collection.seriesWord === 'Series' ? t('All series') : t('All: {name}', { name: data.collection.seriesWord })}</a>{/if}

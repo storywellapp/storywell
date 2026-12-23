@@ -24,6 +24,8 @@ export interface Site {
 	meaning: boolean;
 	/** What the archive writes in, and the languages visitors may choose. */
 	languages: Languages;
+	/** The languages in which something of the archive's own has been published. */
+	translated: string[];
 }
 
 export interface Logo {
@@ -59,11 +61,15 @@ const DEFAULTS: Site = {
 	front: 'wall',
 	timeZone: '',
 	meaning: false,
-	languages: readLanguages(null)
+	languages: readLanguages(null),
+	translated: []
 };
 
 export async function loadSite(db: D1Database): Promise<Site> {
-	const rows = await all<{ key: string; value: string }>(db, 'SELECT key, value FROM setting');
+	const [rows, translated] = await Promise.all([
+		all<{ key: string; value: string }>(db, 'SELECT key, value FROM setting'),
+		all<{ lang: string }>(db, "SELECT DISTINCT lang FROM translation WHERE status = 'published'")
+	]);
 	const map = new Map(rows.map((row) => [row.key, row.value]));
 	// Before there were looks, an archive had one color. It keeps it, unless it was the one everybody had.
 	const old = validAccent(map.get('accent'));
@@ -83,7 +89,8 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		front: map.get('front') ?? DEFAULTS.front,
 		timeZone: map.get('time_zone') ?? DEFAULTS.timeZone,
 		meaning: map.has('meaning'),
-		languages: readLanguages(map.get('languages'))
+		languages: readLanguages(map.get('languages')),
+		translated: translated.map((row) => row.lang)
 	};
 }
 

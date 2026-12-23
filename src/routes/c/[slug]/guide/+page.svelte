@@ -27,7 +27,7 @@
 {#snippet list(rows: { accession: string; number: string; title: string; date: string }[])}
 	<ul class="plain items">
 		{#each rows as row (row.accession)}
-			<li><span class="number">{row.number}</span> <a lang={t.own()} href="/i/{row.accession}">{row.title}</a>{#if row.date}<span class="muted when">{row.date}</span>{/if}</li>
+			<li><span class="number">{row.number}</span> <a lang={t.own(row.title)} href="/i/{row.accession}">{row.title}</a>{#if row.date}<span class="muted when">{row.date}</span>{/if}</li>
 		{/each}
 	</ul>
 {/snippet}
@@ -35,7 +35,7 @@
 <div class="page">
 	<!-- Not a header element: those are left off paper, and this is the title of the document. -->
 	<div class="head">
-		<p class="label"><a lang={t.own()} href="/c/{data.collection.slug}">{data.collection.title}</a></p>
+		<p class="label"><a lang={t.own(data.collection.title)} href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>{t('Guide to {title}', { title: words.title })}</h1>
 		{#if words.abstract}<p class="lede">{words.abstract}</p>{/if}
 		{#if !data.published}<p class="notice screen"><T of="Only stewards can see this page until the guide is published. <a>Work on the guide</a>.">{#snippet a(words)}<a href="/desk/finding-aid">{words}</a>{/snippet}</T></p>{/if}

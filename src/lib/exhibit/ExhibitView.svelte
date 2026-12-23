@@ -86,13 +86,13 @@
 <article class={['sw-exhibit', exhibit.tour && 'sw-tour']} data-look={exhibit.look} data-part={exhibit.tour ? 'Stop' : undefined} aria-label={exhibit.title}>
 	<div class="sw-in">
 		<header class={['sw-opening', exhibit.cover?.image && `sw-opening-pictured sw-opening-${ratio(exhibit.cover) >= 1.3 ? 'broad' : 'tall'}`]} data-set>
-			<svelte:element this={`h${heading}`} lang={t.own()} class="sw-title">{typeset(exhibit.title)}</svelte:element>
+			<svelte:element this={`h${heading}`} lang={t.own(exhibit.title)} class="sw-title">{typeset(exhibit.title)}</svelte:element>
 			<div class="sw-opening-words">
-				{#if exhibit.subtitle}<p lang={t.own()} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
-				{#if exhibit.summary}<p lang={t.own()} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
+				{#if exhibit.subtitle}<p lang={t.own(exhibit.subtitle)} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
+				{#if exhibit.summary}<p lang={t.own(exhibit.summary)} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
 				{#if exhibit.tour}
 					<p class="sw-part">{exhibit.tour.facts}</p>
-					{#if exhibit.tour.care}<p class="sw-part"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{typeset(exhibit.tour.care)}</span></p>{/if}
+					{#if exhibit.tour.care}<p class="sw-part"><strong>{t('Before you go.')}</strong> <span lang={t.own(exhibit.tour.care)}>{typeset(exhibit.tour.care)}</span></p>{/if}
 					{@render onward(exhibit.tour)}
 				{/if}
 				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>{t('Walk through this exhibit')}</a></p>{/if}
@@ -108,11 +108,11 @@
 			<section class="sw-room" id={section.anchor} aria-labelledby="{section.anchor}-title">
 				<div class={['sw-block sw-room-head', section.stop && 'sw-stop-head', section.layout === 'cover' && section.cover?.image && 'sw-room-pictured']} data-set>
 					{#if section.stop}<p class="sw-stop-n"><span class="sw-unseen">{t('Stop')} </span>{section.stop.n}</p>{/if}
-					<svelte:element this={`h${heading + 1}`} lang={t.own()} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
+					<svelte:element this={`h${heading + 1}`} lang={t.own(section.title)} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
 					{#if section.stop && (section.stop.place || section.stop.landmark)}
 						<p class="sw-stop-place">
 							{#if section.stop.place}<a href="{home}/p/{encodeURIComponent(section.stop.place.id)}">{section.stop.place.name}</a>{/if}
-							{#if section.stop.landmark}<span lang={t.own()}>{typeset(section.stop.landmark)}</span>{/if}
+							{#if section.stop.landmark}<span lang={t.own(section.stop.landmark)}>{typeset(section.stop.landmark)}</span>{/if}
 						</p>
 					{/if}
 					{#if section.body}<div class="sw-words sw-room-words"><Words source={section.body} level={heading + 2} /></div>{/if}

@@ -19,8 +19,8 @@
 				</span>
 				<span class="words">
 					<span class="label">{t(way.kind)}</span>
-					<strong lang={t.own()}>{way.title}</strong>
-					{#if way.line}<span lang={t.own()} class="line">{way.line}</span>{/if}
+					<strong lang={t.own(way.title)}>{way.title}</strong>
+					{#if way.line}<span lang={t.own(way.line)} class="line">{way.line}</span>{/if}
 				</span>
 			</a>
 		</li>

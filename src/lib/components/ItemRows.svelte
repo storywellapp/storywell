@@ -15,8 +15,8 @@
 			<a href="/i/{item.accession}" data-item={item.accession}>
 				<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 				<span class="words">
-					<span lang={t.own()} class="title">{item.title}</span>
-					{#if item.summary}<span lang={t.own()} class="muted summary">{item.summary}</span>{/if}
+					<span lang={t.own(item.title)} class="title">{item.title}</span>
+					{#if item.summary}<span lang={t.own(item.summary)} class="muted summary">{item.summary}</span>{/if}
 				</span>
 				<span class="facts"><span>{item.date_text}</span><span>{t(kindLabel(item.kind))}</span></span>
 				<span class="number">{item.local_id || item.accession}</span>

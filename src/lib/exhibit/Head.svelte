@@ -11,7 +11,7 @@
 
 {#if title || body}
 	<div class="sw-head">
-		{#if title}<svelte:element this={`h${level}`} lang={t.own()} class="sw-heading">{typeset(title)}</svelte:element>{/if}
+		{#if title}<svelte:element this={`h${level}`} lang={t.own(title)} class="sw-heading">{typeset(title)}</svelte:element>{/if}
 		{#if body}<div class="sw-words"><Words source={body} level={level + 1} /></div>{/if}
 	</div>
 {/if}

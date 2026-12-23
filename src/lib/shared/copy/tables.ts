@@ -32,7 +32,7 @@ const underFile = (name: string) =>
 	`${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
 
 /** Lists whose rows have a standing. They arrive as drafts, and get it back once everything is there. */
-export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'tours', 'guides'];
+export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'tours', 'guides', 'translations'];
 
 export const COPY_TABLES: CopyTable[] = [
 	{ name: 'collection', key: 'collection', from: 'collection WHERE collection.id = ?1' },
@@ -124,6 +124,14 @@ export const COPY_TABLES: CopyTable[] = [
 			JOIN exhibit ON exhibit.id = exhibit_block.exhibit_id WHERE exhibit.collection_id = ?1`,
 		refs: { block_id: 'exhibit_block', item_id: 'item', place_id: 'place' }
 	},
+	{
+		name: 'translation',
+		key: 'translations',
+		from: own('translation'),
+		people: ['created_by', 'submitted_by'],
+		refs: { item_id: 'item', tour_id: 'tour', exhibit_id: 'exhibit', story_id: 'story', place_id: 'place' }
+	},
+	{ name: 'translation_part', key: 'translation_parts', from: under('translation_part', 'translation_id', 'translation'), refs: { translation_id: 'translation' } },
 	{ name: 'marker', key: 'markers', from: own('marker'), people: ['created_by'] },
 	{
 		name: 'request',

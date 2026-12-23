@@ -32,6 +32,6 @@
 	<!-- With no picture to show, the item hangs as a catalog slip. Its label repeats the words. -->
 	<div class="sw-slip" aria-hidden="true">
 		<span class="sw-slip-kind">{t(kindLabel(item.kind))}</span>
-		<span lang={t.own()} class="sw-slip-title">{item.title}</span>
+		<span lang={t.own(item.title)} class="sw-slip-title">{item.title}</span>
 	</div>
 {/if}

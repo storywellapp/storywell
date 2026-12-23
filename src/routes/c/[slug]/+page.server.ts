@@ -3,6 +3,7 @@ import { collectionBySlug, readFeatures } from '#lib/server/collections.ts';
 import { guideIsPublic } from '#lib/server/finding-aids.ts';
 import { waysIn } from '#lib/server/front.ts';
 import { startingPoint } from '#lib/shared/starting-points.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		// Somebody who has chosen a kind, a subject or a year is already looking for something else.
 		url.search ? [] : waysIn(db, viewer, { ...collection, features }, locals.t)
 	]);
-	return {
+	return inTheirLanguage({ locals, url }, {
 		collection: {
 			slug: collection.slug,
 			title: collection.title,
@@ -26,5 +27,5 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		found,
 		guide,
 		ways
-	};
+	});
 };

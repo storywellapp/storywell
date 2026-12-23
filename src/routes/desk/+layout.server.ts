@@ -4,6 +4,7 @@ import { all, one, placeholders } from '#lib/server/db.ts';
 import { requireMember } from '#lib/server/guards.ts';
 import { readFeatures } from '#lib/server/collections.ts';
 import { waitingFor } from '#lib/server/safe-key.ts';
+import { isTranslated } from '#lib/shared/translation.ts';
 import type { LayoutServerLoad } from './$types';
 
 const COOKIE = 'sw_desk_collection';
@@ -25,8 +26,10 @@ export const load: LayoutServerLoad = async (event) => {
 		ids
 	);
 
-	const table = ABOUT_ONE[/^\/desk\/(.+?)\/\[id\]/.exec(event.route.id ?? '')?.[1] ?? ''];
-	const home = table && (await one<{ collection_id: string }>(event.locals.db, `SELECT collection_id FROM ${table} WHERE id = ?`, [(event.params as { id?: string }).id!]));
+	const params = event.params as { id?: string; kind?: string };
+	const translating = event.route.id === '/desk/translations/[kind]/[id]' && isTranslated(params.kind ?? '') ? params.kind! : '';
+	const table = translating || ABOUT_ONE[/^\/desk\/(.+?)\/\[id\]/.exec(event.route.id ?? '')?.[1] ?? ''];
+	const home = table && (await one<{ collection_id: string }>(event.locals.db, `SELECT ${table === 'collection' ? 'id' : 'collection_id'} AS collection_id FROM ${table} WHERE id = ?`, [params.id!]));
 	const wanted = (home && home.collection_id) || (event.url.searchParams.get('c') ?? event.cookies.get(COOKIE));
 	const active = mine.find((c) => c.id === wanted) ?? mine[0] ?? null;
 	if (active && active.id !== event.cookies.get(COOKIE)) {

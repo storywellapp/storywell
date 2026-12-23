@@ -8,25 +8,26 @@
 
 	let { source, level = 4 }: { source: string; level?: number } = $props();
 	const blocks = $derived(renderMarkdown(source));
+	const lang = $derived(t.own(source));
 	const tag = $derived(`h${Math.min(6, level)}`);
 </script>
 
 {#each blocks as block, index (index)}
 	{#if block.type === 'title' || block.type === 'heading'}
-		<svelte:element this={tag} lang={t.own()} class="sw-minor"><Spans nodes={block.c} /></svelte:element>
+		<svelte:element this={tag} {lang} class="sw-minor"><Spans nodes={block.c} /></svelte:element>
 	{:else if block.type === 'paragraph'}
-		<p lang={t.own()}><Spans nodes={block.c} /></p>
+		<p {lang}><Spans nodes={block.c} /></p>
 	{:else if block.type === 'list'}
-		<svelte:element this={block.ordered ? 'ol' : 'ul'} lang={t.own()} class="sw-list">
+		<svelte:element this={block.ordered ? 'ol' : 'ul'} {lang} class="sw-list">
 			{#each block.items as item, n (n)}<li><Spans nodes={item} /></li>{/each}
 		</svelte:element>
 	{:else if block.type === 'quote'}
-		<blockquote lang={t.own()}><p><Spans nodes={block.c} /></p></blockquote>
+		<blockquote {lang}><p><Spans nodes={block.c} /></p></blockquote>
 	{:else if block.type === 'code'}
 		<pre class="sw-typed">{block.v}</pre>
 	{:else if block.type === 'table'}
 		<div class="sw-table">
-			<table lang={t.own()}>
+			<table {lang}>
 				<thead><tr>{#each block.head as cell, n (n)}<th scope="col"><Spans nodes={cell} /></th>{/each}</tr></thead>
 				<tbody>{#each block.rows as row, r (r)}<tr>{#each row as cell, n (n)}<td><Spans nodes={cell} /></td>{/each}</tr>{/each}</tbody>
 			</table>

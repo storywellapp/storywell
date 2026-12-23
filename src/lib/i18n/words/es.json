@@ -1151,5 +1151,8 @@
 	"This browser cannot play this kind of recording. You can download it instead.": "Este navegador no puede reproducir este tipo de grabación. Puede descargarla.",
 	"Browsers cannot play this kind of recording. You can download it instead.": "Los navegadores no pueden reproducir este tipo de grabación. Puede descargarla.",
 	"This browser cannot play this kind of film. You can download it instead.": "Este navegador no puede reproducir este tipo de video. Puede descargarlo.",
-	"Browsers cannot play this kind of film. You can download it instead.": "Los navegadores no pueden reproducir este tipo de video. Puede descargarlo."
+	"Browsers cannot play this kind of film. You can download it instead.": "Los navegadores no pueden reproducir este tipo de video. Puede descargarlo.",
+	"Translated by the archive from {language}.": "Traducido por el archivo. Idioma original: {language}.",
+	"See the original": "Ver el original",
+	"See the translation": "Ver la traducción"
 }

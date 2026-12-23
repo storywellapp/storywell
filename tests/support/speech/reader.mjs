@@ -9,6 +9,12 @@ export function chat(which, input) {
 	const content = input.messages[0].content;
 	const answer = (text, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { role: 'assistant', content: text } }] });
 	if (typeof content === 'string') {
+		if (content.startsWith('You are translating')) {
+			// Says each text again with a mark in front, leaves out the one that asks for it, and would answer an instruction if it followed one.
+			const texts = JSON.parse(content.split('TEXTS:\n')[1]);
+			if (texts.some(({ words }) => words.includes('BADJSON'))) return answer('Voici: {texts');
+			return answer(JSON.stringify({ texts: texts.filter(({ words }) => !words.includes('LEAVE THIS OUT')).map(({ n, words }) => ({ n, words: `ES ${words}` })) }));
+		}
 		const text = content.split('TEXT:\n')[1] ?? '';
 		if (text.includes('BADJSON')) return answer('Here you are: {people');
 		if (!input.response_format?.json_schema?.schema) throw new Error('5006: response_format is missing');

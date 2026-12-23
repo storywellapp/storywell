@@ -104,7 +104,7 @@ test('the nightly copy: what was deleted leaves after a month, and nothing goes 
 	assert.equal(letterThere(), false, 'on a quiet night too, when nothing else has changed');
 
 	add('helper_service', { collection_id: 'c1', company: 'other', address: 'http://their.example/v1', model: 'm', key_box: '', created_by: 'leaver' });
-	const read = { read: 'service', describe: '', suggest: '', decide: '', onReview: false, limit: 10 };
+	const read = { read: 'service', describe: '', suggest: '', decide: '', translate: '', onReview: false, limit: 10 };
 	assert.equal(await saveHelp(db, env, person('stayer', { steward: ['c1'] }), 'c1', read), null);
 	assert.equal((await helpFor(db, env, 'c1')).read, 'service');
 

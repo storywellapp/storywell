@@ -16,6 +16,7 @@ import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
 import { linksFor } from '#lib/server/links.ts';
 import { beside, related } from '#lib/server/near.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -161,7 +162,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 
 	const subjectNames = subjects.map((s) => s.subject);
 
-	return {
+	return inTheirLanguage({ locals, url }, {
 		item: shown,
 		collection: collection && { slug: collection.slug, title: collection.title },
 		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name, subjects.filter((row) => row.uri))),
@@ -194,6 +195,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		recording,
 		sealedUntil: item.sealed_until && item.sealed_until > Date.now() ? item.sealed_until : null,
 		query: url.searchParams.get('q') ?? ''
-	};
+	});
 };
 

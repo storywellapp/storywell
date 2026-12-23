@@ -12,7 +12,7 @@
 </svelte:head>
 
 <div class="page gone">
-	<p lang={t.own()} class="label">{data.collection?.title ?? data.site.name}</p>
+	<p lang={t.own(data.collection?.title)} class="label">{data.collection?.title ?? data.site.name}</p>
 	<h1>{data.retired ? t('This sign is out of date') : data.known ? t('This is not available right now') : t('We could not find this code')}</h1>
 	<p class="lede">
 		{#if data.retired}{t('The stewards have retired this marker.')}{:else if data.known}{t('What this code opens has been taken down, or is not public. The stewards may have withdrawn it at someone’s request.')}{:else}{t('Check that the whole code was scanned.')}{/if}

@@ -23,7 +23,7 @@
 	</blockquote>
 	{#if block.attribution || block.item}
 		<figcaption class="sw-label">
-			{#if block.attribution}<p lang={t.own()} class="sw-label-title">{typeset(block.attribution)}</p>{/if}
+			{#if block.attribution}<p lang={t.own(block.attribution)} class="sw-label-title">{typeset(block.attribution)}</p>{/if}
 			{#if block.item}
 				<p class="sw-label-made">{t('From {title}', { title: [block.item.title, block.item.date_text].filter(Boolean).join(', ') })}</p>
 				<p class="sw-label-link">

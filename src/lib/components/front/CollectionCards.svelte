@@ -15,8 +15,8 @@
 				<span class="fan" class:few={card.items.length < 3} style="--tone: var(--tile-{(index % 4) + 1})">
 					{#each card.items.slice(0, card.items.length < 3 ? 1 : 3) as item (item.id)}<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} shape={1} />{/each}
 				</span>
-				<svelte:element this={heading} lang={t.own()} class="title">{card.title}</svelte:element>
-				{#if card.summary}<span lang={t.own()} class="muted">{card.summary}</span>{/if}
+				<svelte:element this={heading} lang={t.own(card.title)} class="title">{card.title}</svelte:element>
+				{#if card.summary}<span lang={t.own(card.summary)} class="muted">{card.summary}</span>{/if}
 				<span class="label">{t.n(card.count, '{n} item', '{n} items')}</span>
 			</a>
 		</li>
