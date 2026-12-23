@@ -137,7 +137,7 @@
 
 			<Part n={bringing ? 4 : 5} title={t('Your passkey')}>
 				<p class="muted">{t('There is no password. Your device makes a passkey, and from then on you sign in with your face, your fingerprint or your screen lock.')}</p>
-				{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+				{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 				<button class="btn bright go" disabled={busy || !ready}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 				{#if !ready}
 					<p class="notice late">

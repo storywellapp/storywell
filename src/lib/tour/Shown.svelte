@@ -27,8 +27,8 @@
 		</details>
 	{:else}{@render itself()}{/if}
 	<figcaption>
-		{#if picture.caption}<span>{picture.caption}</span>{/if}
-		<a href="/i/{picture.accession}">{picture.title}</a>{picture.date ? `, ${picture.date}` : ''}. {picture.credit}
+		{#if picture.caption}<span lang={t.own()}>{picture.caption}</span>{/if}
+		<a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>{picture.date ? `, ${picture.date}` : ''}. {picture.credit}
 	</figcaption>
 </figure>
 

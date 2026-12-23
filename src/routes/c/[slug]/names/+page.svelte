@@ -62,7 +62,7 @@
 			<h2>{letter}</h2>
 			<ul class="plain">
 				{#each people as { person } (person.id)}
-					<li><a href="/n/{person.id}">{person.name}</a>{#if person.mentions}<small title="{person.mentions} {person.mentions === 1 ? 'record' : 'records'}">{person.mentions}</small>{/if}</li>
+					<li><a href="/n/{person.id}">{person.name}</a>{#if person.mentions}<small title={t.n(person.mentions, '{n} record', '{n} records')}>{person.mentions}</small>{/if}</li>
 				{/each}
 			</ul>
 		</section>

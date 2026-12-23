@@ -2,6 +2,9 @@
 	import type { ListedItem } from '#lib/server/items.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import ItemThumb from './ItemThumb.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { items }: { items: ListedItem[] } = $props();
 </script>
@@ -12,10 +15,10 @@
 			<a href="/i/{item.accession}" data-item={item.accession}>
 				<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 				<span class="words">
-					<span class="title">{item.title}</span>
-					{#if item.summary}<span class="muted summary">{item.summary}</span>{/if}
+					<span lang={t.own()} class="title">{item.title}</span>
+					{#if item.summary}<span lang={t.own()} class="muted summary">{item.summary}</span>{/if}
 				</span>
-				<span class="facts"><span>{item.date_text}</span><span>{kindLabel(item.kind)}</span></span>
+				<span class="facts"><span>{item.date_text}</span><span>{t(kindLabel(item.kind))}</span></span>
 				<span class="number">{item.local_id || item.accession}</span>
 			</a>
 		</li>

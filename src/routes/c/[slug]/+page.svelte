@@ -17,11 +17,11 @@
 
 <div class="page">
 	<section class="intro">
-		{#if !several}<h1>{data.collection.title}</h1>{/if}
-		{#if data.collection.summary}<p class="lede">{data.collection.summary}</p>{/if}
+		{#if !several}<h1 lang={t.own()}>{data.collection.title}</h1>{/if}
+		{#if data.collection.summary}<p lang={t.own()} class="lede">{data.collection.summary}</p>{/if}
 		<p class="links">
 			<span>{t.n(data.found.total, '{n} item', '{n} items')}</span>
-			{#if data.found.choices.series.length > 1}<a href="/c/{data.collection.slug}/series">{t('All {x}', { x: data.collection.seriesWord.toLowerCase() })}</a>{/if}
+			{#if data.found.choices.series.length > 1}<a href="/c/{data.collection.slug}/series">{data.collection.seriesWord === 'Series' ? t('All series') : t('All: {name}', { name: data.collection.seriesWord })}</a>{/if}
 			{#if data.guide}<a href="/c/{data.collection.slug}/guide">{t('Guide to this collection')}</a>{/if}
 		</p>
 	</section>

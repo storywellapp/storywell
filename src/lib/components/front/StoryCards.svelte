@@ -15,7 +15,7 @@
 				<span class="words">
 					{#if story.status !== 'published'}<span class="tag">{story.status === 'review' ? t('Waiting for review') : t('Draft')}</span>{/if}
 					<svelte:element this={heading} class="title">{story.title}</svelte:element>
-					{#if story.summary}<span>{story.summary}</span>{/if}
+					{#if story.summary}<span lang={t.own()}>{story.summary}</span>{/if}
 					<span class="read">{t('Read the story')}</span>
 				</span>
 			</a>

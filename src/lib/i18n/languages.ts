@@ -28,6 +28,9 @@ export const LANGUAGE_IN_ENGLISH: Record<string, string> = {
 const LOCALES: Record<string, string> = { en: 'en-US', es: 'es-US', pt: 'pt-BR' };
 export const localeOf = (lang: string): string => LOCALES[lang] ?? lang;
 
+/** The languages that have a file in words/. A test fails when this list and the folder differ. */
+export const WRITTEN = ['es'];
+
 export interface Offered {
 	code: string;
 	/** A person has read the translation and says it is right. */
@@ -57,7 +60,7 @@ export function keptLanguages(value: string | null | undefined): KeptLanguages {
 }
 
 /** `known` are the languages this version has a file for. A file that has gone takes its language with it. */
-export function readLanguages(value: string | null | undefined, known: string[]): Languages {
+export function readLanguages(value: string | null | undefined, known: string[] = WRITTEN): Languages {
 	const kept = keptLanguages(value);
 	const offered = Object.entries(kept.offered ?? {})
 		.filter(([code]) => known.includes(code))

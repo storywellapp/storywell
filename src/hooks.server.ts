@@ -6,6 +6,8 @@ import { readSession, sessionCookieName } from '#lib/server/auth.ts';
 import { readSome } from '#lib/server/meaning.ts';
 import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
+import { phrase } from '#lib/i18n/say.ts';
+import { LANGUAGE_COOKIE, speechFor } from '#lib/server/speech-of-page.ts';
 import { readFront } from '#lib/shared/front.ts';
 import { lookAttributes, lookFonts, readLook, type ChosenLook } from '#lib/shared/looks.ts';
 
@@ -53,6 +55,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.db = db;
 	event.locals.site = await loadSite(db);
 	event.locals.viewer = ANONYMOUS;
+	// A link pointed at with the mouse is fetched before it is pressed, so only a whole page may change the language.
+	const spoken = await speechFor(db, event.locals.site, url.pathname, {
+		address: event.isDataRequest ? null : url.searchParams.get('lang'),
+		cookie: cookies.get(LANGUAGE_COOKIE),
+		browser: request.headers.get('accept-language')
+	});
+	event.locals.t = spoken.t;
+	event.locals.speech = spoken.speech;
+	if (spoken.chosen && spoken.chosen !== cookies.get(LANGUAGE_COOKIE)) {
+		cookies.set(LANGUAGE_COOKIE, spoken.chosen, { path: '/', maxAge: 31536000, sameSite: 'lax', httpOnly: true, secure: url.protocol === 'https:' });
+	}
 	event.locals.sessionHash = null;
 	event.locals.sessionVerifiedAt = null;
 
@@ -61,7 +74,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (unsafe && JSON_ROUTES.some((route) => url.pathname.startsWith(route))) {
 		const origin = request.headers.get('origin');
 		if (origin && origin !== url.origin && origin !== env.PUBLIC_ORIGIN) {
-			error(403, 'This request came from another site.');
+			error(403, phrase('This request came from another site.'));
 		}
 	}
 
@@ -88,11 +101,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) =>
-			html.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look)).replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
+			html
+				.replace('%sw.lang%', () => event.locals.speech.lang)
+				.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look))
+				.replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
 	});
 
 	// Whatever was just saved can be found by its meaning a moment later. The Desk page for it does its own reading.
 	if (unsafe && event.locals.site.meaning && url.pathname !== '/desk/api/meaning') waitUntil(readSome(env, { steps: 2, changes: true }).catch((problem) => console.error(problem)));
+
+	// The same address can answer in several languages, so no cache in between may keep one visitor's page for another.
+	if (spoken.varies && /^(text\/html|application\/json|text\/sveltekit-data)/.test(response.headers.get('Content-Type') ?? '')) {
+		response.headers.append('Vary', 'Cookie, Accept-Language');
+		response.headers.set('Content-Language', spoken.speech.lang);
+		if (!/no-store|private/.test(response.headers.get('Cache-Control') ?? '')) response.headers.set('Cache-Control', 'private, no-cache');
+	}
 
 	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null, event.locals.viewer.isOwner);
 	if (env.DEMO_MODE === '1') response.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -100,9 +123,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 };
 
 export const handleError: HandleServerError = ({ kind, error }) => {
-	if (kind === 'framework' && error.status === 404) return { message: 'We could not find that.' };
+	if (kind === 'framework' && error.status === 404) return { message: phrase('We could not find that.') };
 	if (kind === 'unknown') {
 		console.error(error);
-		return { message: 'Something went wrong on our side. Please try again.' };
+		return { message: phrase('Something went wrong on our side. Please try again.') };
 	}
 };

@@ -1,3 +1,6 @@
+import { localeOf } from '../i18n/languages.ts';
+import { english, type Translate } from '../i18n/say.ts';
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** Whole words only, so that "maybe 1893" is not in May. */
 const MONTH = /(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])/;
@@ -44,6 +47,9 @@ export function decade(sort: number | null): string | null {
 	return `${Math.floor(sort / 100000) * 10}s`;
 }
 
+/** "1950s" in the language of the page. */
+export const decadeWords = (year: number | string, t: Translate = english): string => t('{year}s', { year });
+
 // One installation is one archive, so its time zone can be kept here for every page.
 let zone = 'UTC';
 
@@ -61,26 +67,26 @@ export function useTimeZone(name: string) {
 	zone = knownTimeZone(name) || 'UTC';
 }
 
-const day = (ms: number, timeZone: string) => new Date(ms).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone });
+const day = (ms: number, timeZone: string, lang: string) => new Date(ms).toLocaleDateString(localeOf(lang), { year: 'numeric', month: 'long', day: 'numeric', timeZone });
 
 /** The day something happened, where the archive is. */
-export function formatDay(ms: number): string {
-	return day(ms, zone);
+export function formatDay(ms: number, lang = 'en'): string {
+	return day(ms, zone, lang);
 }
 
 /** A day that someone chose from a calendar. It is kept as midnight UTC and is the same day everywhere. */
-export function formatChosenDay(ms: number): string {
-	return day(ms, 'UTC');
+export function formatChosenDay(ms: number, lang = 'en'): string {
+	return day(ms, 'UTC', lang);
 }
 
 /** "2026-10-12" as a person would write it. Anything else stays as it was typed. */
-export function spokenDate(text: string): string {
+export function spokenDate(text: string, lang = 'en'): string {
 	const [, y, m, d] = text.match(/^(\d{4})-(\d\d)-(\d\d)$/) ?? [];
-	return y ? formatChosenDay(Date.UTC(+y, +m - 1, +d)) : text;
+	return y ? formatChosenDay(Date.UTC(+y, +m - 1, +d), lang) : text;
 }
 
-export function formatMoment(ms: number): string {
-	return new Date(ms).toLocaleString('en-US', {
+export function formatMoment(ms: number, lang = 'en'): string {
+	return new Date(ms).toLocaleString(localeOf(lang), {
 		year: 'numeric',
 		month: 'short',
 		day: 'numeric',

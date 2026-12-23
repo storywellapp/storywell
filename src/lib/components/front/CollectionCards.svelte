@@ -16,7 +16,7 @@
 					{#each card.items.slice(0, card.items.length < 3 ? 1 : 3) as item (item.id)}<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} shape={1} />{/each}
 				</span>
 				<svelte:element this={heading} class="title">{card.title}</svelte:element>
-				{#if card.summary}<span class="muted">{card.summary}</span>{/if}
+				{#if card.summary}<span lang={t.own()} class="muted">{card.summary}</span>{/if}
 				<span class="label">{t.n(card.count, '{n} item', '{n} items')}</span>
 			</a>
 		</li>

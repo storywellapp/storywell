@@ -2,6 +2,7 @@
  * The arithmetic behind an exhibit's layout. All of it runs on the server, so a
  * page arrives already hung, with no measuring in the browser.
  */
+import { english, type Translate } from '../i18n/say.ts';
 import type { Entry, ExhibitItem, ExhibitPlace } from './types.ts';
 
 /** Width over height. Pictures of unknown size are treated as a little wide. */
@@ -115,7 +116,7 @@ export interface Spot {
  * Places drawn on a plain grid, in percentages, so the drawing keeps its line
  * weights and lettering at any size. Null when no place has a point.
  */
-export function drawMap(places: Entry<ExhibitPlace>[]): { spots: Spot[]; across: number[]; down: number[]; bar: number; barLabel: string } | null {
+export function drawMap(places: Entry<ExhibitPlace>[], t: Translate = english): { spots: Spot[]; across: number[]; down: number[]; bar: number; barLabel: string } | null {
 	const points = places.flatMap(({ thing }, index) => (thing.point ? [{ id: thing.id, name: thing.name, n: index + 1, ...thing.point }] : []));
 	if (!points.length) return null;
 	const midLat = points.reduce((sum, p) => sum + p.lat, 0) / points.length;
@@ -135,7 +136,7 @@ export function drawMap(places: Entry<ExhibitPlace>[]): { spots: Spot[]; across:
 	const steps = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000, 2000000];
 	const metres = steps.reduce((best, step) => (Math.abs(step * 1.609 - width / 6) < Math.abs(best * 1.609 - width / 6) ? step : best), steps[0]) * 1.609344;
 	const miles = metres / 1609.344;
-	const barLabel = miles >= 0.5 ? `${round(miles, 1)} ${miles === 1 ? 'mile' : 'miles'}` : `${Math.round((metres * 3.28084) / 50) * 50} feet`;
+	const barLabel = miles >= 0.5 ? (miles === 1 ? t('1 mile') : t('{n} miles', { n: t.number(round(miles, 1)) })) : t('{n} feet', { n: t.number(Math.round((metres * 3.28084) / 50) * 50) });
 	const bar = (metres / width) * 100;
 	const lines = (step: number) => Array.from({ length: Math.max(0, Math.ceil(100 / step) - 1) }, (_, i) => round((i + 1) * step, 2));
 

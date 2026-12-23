@@ -17,7 +17,7 @@
 	{#if data.collection.statement}
 		<section class="ledger">
 			<div class="margin label">{t('What this is')}</div>
-			<div class="body prose"><p>{data.collection.statement}</p></div>
+			<div class="body prose"><p lang={t.own()}>{data.collection.statement}</p></div>
 		</section>
 	{/if}
 

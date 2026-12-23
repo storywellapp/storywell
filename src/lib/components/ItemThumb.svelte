@@ -45,7 +45,7 @@
 				<path class="line" d="M84 30h32M88 30v14c0 12-22 18-22 42 0 16 14 28 34 28s34-12 34-28c0-24-22-30-22-42V30M69 78h62" />
 			{/if}
 		</svg>
-		<span class="kind">{noted ? t('Read the note first') : kindLabel(kind)}</span>
+		<span class="kind">{noted ? t('Read the note first') : t(kindLabel(kind))}</span>
 	{/if}
 </span>
 

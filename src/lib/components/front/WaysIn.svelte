@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { WayIn } from '#lib/server/front.ts';
 	import Icon, { type IconName } from '../Icon.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** Exhibits, tours and stories in one row, above the items of a collection. */
 	let { ways }: { ways: WayIn[] } = $props();
@@ -15,9 +18,9 @@
 					{#if way.picture}<img src="/file/{way.picture}/cover?size=web" alt="" loading="lazy" decoding="async" />{:else}<Icon name={SIGN[way.kind]} size={34} />{/if}
 				</span>
 				<span class="words">
-					<span class="label">{way.kind}</span>
-					<strong>{way.title}</strong>
-					{#if way.line}<span class="line">{way.line}</span>{/if}
+					<span class="label">{t(way.kind)}</span>
+					<strong lang={t.own()}>{way.title}</strong>
+					{#if way.line}<span lang={t.own()} class="line">{way.line}</span>{/if}
 				</span>
 			</a>
 		</li>

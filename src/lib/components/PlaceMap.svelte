@@ -69,7 +69,7 @@
 		const target = span / 4;
 		const steps = [25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000, 100000];
 		const meters = steps.reduce((best, step) => (Math.abs(step - target) < Math.abs(best - target) ? step : best), steps[0]);
-		const barLabel = meters >= 1609 ? t('{x} mi', { x: (meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1) }) : t('{x} ft', { x: Math.round((meters * 3.28084) / 50) * 50 });
+		const barLabel = meters >= 1609 ? t('{n} mi', { n: (meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1) }) : t('{n} ft', { n: Math.round((meters * 3.28084) / 50) * 50 });
 		return { project, scale, bar: meters * scale, barLabel, grid: meters * scale };
 	});
 

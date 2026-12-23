@@ -80,8 +80,8 @@
 		<header class={['sw-opening', exhibit.cover?.image && `sw-opening-pictured sw-opening-${ratio(exhibit.cover) >= 1.3 ? 'broad' : 'tall'}`]} data-set>
 			<svelte:element this={`h${heading}`} class="sw-title">{typeset(exhibit.title)}</svelte:element>
 			<div class="sw-opening-words">
-				{#if exhibit.subtitle}<p class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
-				{#if exhibit.summary}<p class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
+				{#if exhibit.subtitle}<p lang={t.own()} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
+				{#if exhibit.summary}<p lang={t.own()} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
 				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>{t('Walk through this exhibit')}</a></p>{/if}
 			</div>
 			{#if exhibit.cover?.image}<Figure entry={{ thing: exhibit.cover, caption: '' }} first />{/if}

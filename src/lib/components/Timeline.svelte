@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { ListedItem } from '#lib/server/items.ts';
-	import { decade } from '#lib/shared/dates.ts';
+	import { decade, decadeWords } from '#lib/shared/dates.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import ItemThumb from './ItemThumb.svelte';
 	import { translator } from '#lib/i18n/context.ts';
@@ -12,7 +12,7 @@
 	const groups = $derived.by(() => {
 		const map = new Map<string, ListedItem[]>();
 		for (const item of items) {
-			const key = decade(item.date_sort) ?? t('Undated');
+			const key = decade(item.date_sort)?.replace(/s$/, '') ?? '';
 			map.set(key, [...(map.get(key) ?? []), item]);
 		}
 		return [...map.entries()];
@@ -21,7 +21,7 @@
 
 {#each groups as [label, group] (label)}
 	<section class="decade">
-		<h2>{label}</h2>
+		<h2>{label ? decadeWords(label, t) : t('Undated')}</h2>
 		<ol class="plain">
 			{#each group as item (item.id)}
 				<li class="come">
@@ -29,8 +29,8 @@
 						<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 						<span class="words">
 							<span class="when">{item.date_text || t('Undated')}</span>
-							<span class="title">{item.title}</span>
-							<span class="label">{kindLabel(item.kind)}</span>
+							<span lang={t.own()} class="title">{item.title}</span>
+							<span class="label">{t(kindLabel(item.kind))}</span>
 						</span>
 					</a>
 				</li>

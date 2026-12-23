@@ -27,7 +27,7 @@
 	const site = { base: '', get filePath() { return filePath; } };
 	setSite(site);
 
-	const hall = $derived(hang(exhibit));
+	const hall = $derived(hang(exhibit, t));
 	let at = $state(0);
 	const thing = $derived(hall.things[at]);
 	const room = $derived(hall.rooms[thing.room]);
@@ -40,8 +40,8 @@
 
 	const NAMES: Record<Exclude<Thing['kind'], 'picture' | 'room'>, string> = { text: t('Words on the wall'), quote: t('A quote'), slip: t('No picture'), recording: t('A recording'), object: t('An object'), pointer: '' };
 	const place = $derived.by(() => {
-		if (thing.kind === 'picture') return t('Picture {number} of {pictures}', { number: thing.number, pictures: hall.pictures });
-		if (thing.kind === 'room') return thing.room ? t('Room {room} of {x}', { room: thing.room, x: hall.rooms.length - 1 }) : t('The entrance');
+		if (thing.kind === 'picture') return t('Picture {n} of {total}', { n: thing.number, total: hall.pictures });
+		if (thing.kind === 'room') return thing.room ? t('Room {n} of {total}', { n: thing.room, total: hall.rooms.length - 1 }) : t('The entrance');
 		if (thing.kind === 'pointer') return thing.block?.kind === 'map' ? t('A map') : t('A timeline');
 		return NAMES[thing.kind];
 	});
@@ -54,12 +54,19 @@
 
 	/** "In this room: 6 pictures, a recording and an object." */
 	const holds = $derived.by(() => {
-		const counted: [Thing['kind'], string, string][] = [['picture', t('a picture'), 'pictures'], ['object', t('an object'), 'objects'], ['recording', t('a recording'), 'recordings'], ['quote', t('a quote'), 'quotes'], ['slip', t('a record with no picture'), t('records with no picture')], ['pointer', t('a map or timeline'), t('maps and timelines')]];
-		const parts = counted.flatMap(([kind, one, more]) => {
-			const count = room.things.filter((other) => other.kind === kind).length;
-			return count ? [count === 1 ? one : `${count} ${more}`] : [];
-		});
-		return parts.length ? `In this room: ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.` : '';
+		const count = (kind: Thing['kind']) => room.things.filter((other) => other.kind === kind).length;
+		const said = (n: number, words: string) => (n ? [words] : []);
+		const n = { picture: count('picture'), object: count('object'), recording: count('recording'), quote: count('quote'), slip: count('slip'), pointer: count('pointer') };
+		const parts = [
+			...said(n.picture, t.n(n.picture, 'a picture', '{n} pictures')),
+			...said(n.object, t.n(n.object, 'an object', '{n} objects')),
+			...said(n.recording, t.n(n.recording, 'a recording', '{n} recordings')),
+			...said(n.quote, t.n(n.quote, 'a quote', '{n} quotes')),
+			...said(n.slip, t.n(n.slip, 'a record with no picture', '{n} records with no picture')),
+			...said(n.pointer, t.n(n.pointer, 'a map or timeline', '{n} maps and timelines'))
+		];
+		if (!parts.length) return '';
+		return parts.length > 1 ? t('In this room: {things} and {last}.', { things: parts.slice(0, -1).join(', '), last: parts.at(-1) }) : t('In this room: {things}.', { things: parts[0] });
 	});
 
 	let canvas: HTMLCanvasElement;
@@ -88,6 +95,7 @@
 					canvas,
 					hall,
 					look: exhibit.look,
+					t,
 					src: (one) => imageUrl(site, one.entry!.thing.image!),
 					scan: (one) => `${filePath}${encodeURIComponent(one.entry!.thing.model!.id)}/scan.glb?copy=1`,
 					still,
@@ -131,7 +139,7 @@
 		dialog?.showModal();
 	}
 	// The same player as on the exhibit's page, set up the same way.
-	$effect(() => (listening && holder ? enhance(holder) : undefined));
+	$effect(() => (listening && holder ? enhance(holder, t) : undefined));
 
 	function keys(event: KeyboardEvent) {
 		if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || listening) return;
@@ -159,7 +167,7 @@
 	<section class="panel" aria-label={t('What you are looking at')} bind:this={panel}>
 		<header>
 			{#if preview}<p class="small"><T of="<strong>Preview.</strong> Anything visitors may not see is left out. <a>Back to editing</a>">{#snippet strong(words)}<strong>{words}</strong>{/snippet}{#snippet a(words)}<a href={preview}>{words}</a>{/snippet}</T></p>{/if}
-			<h1><a href={page}>{typeset(exhibit.title)}</a></h1>
+			<h1><a lang={t.own()} href={page}>{typeset(exhibit.title)}</a></h1>
 		</header>
 
 		<p class="visually-hidden" aria-live="polite">{started ? heard : ''}</p>
@@ -168,14 +176,14 @@
 			<p class="where">{place}{#if thing.room && thing.kind !== 'room'}{' · '}{room.title}{/if}</p>
 
 			{#if thing.kind === 'room'}
-				<h2>{typeset(room.title)}</h2>
+				<h2 lang={t.own()}>{typeset(room.title)}</h2>
 				{#if !thing.room}
-					{#if exhibit.subtitle}<p class="second">{typeset(exhibit.subtitle)}</p>{/if}
-					{#if exhibit.summary}<p>{typeset(exhibit.summary)}</p>{/if}
+					{#if exhibit.subtitle}<p lang={t.own()} class="second">{typeset(exhibit.subtitle)}</p>{/if}
+					{#if exhibit.summary}<p lang={t.own()}>{typeset(exhibit.summary)}</p>{/if}
 					<p class="small">{touch ? t('Tap Next to walk through, or tap a picture to go up to it. Drag to look around.') : t('Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.')}</p>
 				{:else if holds}<p>{holds}</p>{/if}
 			{:else if item && thing.kind !== 'quote'}
-				<h2><a href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
+				<h2><a lang={t.own()} href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
 				{#if item.creator || item.date_text}<p class="second">{[item.creator, item.date_text].filter(Boolean).join(', ')}</p>{/if}
 				{#if covered}
 					<div class="asks">
@@ -183,9 +191,9 @@
 						<button type="button" class="btn" onclick={uncover}>{t('Take off the cover')}</button>
 					</div>
 				{:else}
-					{#if thing.title}<p class="lead">{typeset(thing.title)}</p>{/if}
+					{#if thing.title}<p lang={t.own()} class="lead">{typeset(thing.title)}</p>{/if}
 					{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
-					{#if thing.entry?.caption}<p>{typeset(thing.entry.caption)}</p>{/if}
+					{#if thing.entry?.caption}<p lang={t.own()}>{typeset(thing.entry.caption)}</p>{/if}
 					{#if thing.kind === 'recording'}
 						<p><button type="button" class="btn" onclick={listen}>{item.media?.type === 'video' ? t('Watch, with the transcript') : t('Listen, with the transcript')}</button></p>
 					{:else if thing.kind === 'object'}
@@ -199,15 +207,15 @@
 					{#if needsAsking(thing)}<p><button type="button" class="link-btn" onclick={cover}>{t('Cover it again')}</button></p>{/if}
 				{/if}
 				<p class="small">
-					{#if thing.shown}{sayShown(thing.shown)}{#if item.size}{t('It is {size}.', { size: saySize(item.size) })}{/if}<br />{/if}
+					{#if thing.shown}{sayShown(thing.shown, t)}{#if item.size}{' '}{t('It is {size}.', { size: saySize(item.size) })}{/if}<br />{/if}
 					{item.credit}
 				</p>
 			{:else if thing.kind === 'quote'}
-				<blockquote><p>{typeset(thing.body)}</p></blockquote>
-				{#if thing.attribution}<p class="second">{thing.attribution}</p>{/if}
+				<blockquote><p lang={t.own()}>{typeset(thing.body)}</p></blockquote>
+				{#if thing.attribution}<p lang={t.own()} class="second">{thing.attribution}</p>{/if}
 				{#if item}<p class="small"><T of={'From <a>{title}</a>. {credit}'} values={{ title: typeset(item.title), credit: item.credit }}>{#snippet a(words)}<a href={recordUrl(site, item, thing.block?.kind === 'quote' ? thing.block.start : null)}>{words}</a>{/snippet}</T></p>{/if}
 			{:else}
-				{#if thing.title}<h2>{typeset(thing.title)}</h2>{/if}
+				{#if thing.title}<h2 lang={t.own()}>{typeset(thing.title)}</h2>{/if}
 				{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
 				{#if thing.kind === 'pointer'}<p><a class="btn quiet" href="{page}{thing.anchor ? `#${thing.anchor}` : ''}">{thing.block?.kind === 'map' ? t('See the map') : t('See the timeline')}</a></p>{/if}
 			{/if}

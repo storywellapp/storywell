@@ -16,7 +16,7 @@
 <div class="page">
 	<header>
 		<p class="over"><a href="/c/{data.finding.slug}/findings">{t('Findings in {title}', { title: data.finding.title })}</a></p>
-		<h1>{data.finding.statement}</h1>
+		<h1 lang={t.own()}>{data.finding.statement}</h1>
 		<p class="certainty"><Certainty certainty={data.finding.certainty} meaning /></p>
 	</header>
 
@@ -36,10 +36,10 @@
 					<a href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}" data-item={source.accession}>
 						<span class="picture"><ItemThumb thumb={look?.thumb ?? null} title={source.item_title} kind={look?.kind ?? 'document'} noted={look?.noted} shape={1} /></span>
 						<span class="words">
-							<span class="label">{SUPPORT_LABEL[source.support]}</span>
+							<span class="label">{t(SUPPORT_LABEL[source.support])}</span>
 							{#if source.quote}<q>{source.quote}</q>{/if}
 							<strong>{source.item_title}</strong>
-							<span class="label">{[source.date_text, source.page && `page ${source.page}`].filter(Boolean).join(' · ')}</span>
+							<span class="label">{[source.date_text, source.page && t('page {page}', { page: source.page })].filter(Boolean).join(' · ')}</span>
 						</span>
 					</a>
 				</li>
@@ -50,7 +50,7 @@
 		{/if}
 	</section>
 
-	<p class="label updated">{t('Last changed {date}', { date: formatDay(data.finding.updated_at) })}</p>
+	<p class="label updated">{t('Last changed {date}', { date: formatDay(data.finding.updated_at, t.lang) })}</p>
 </div>
 
 <style>

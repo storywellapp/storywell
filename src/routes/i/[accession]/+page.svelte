@@ -26,7 +26,7 @@
 	const item = $derived(data.item);
 	/** Pages are numbered straight through all the files of an item. */
 	const before = $derived(pagesBefore(data.files ?? []));
-	const certaintyLabel = (key: string) => CERTAINTY.find(([value]) => value === key)?.[1] ?? key;
+	const certaintyLabel = (key: string) => t(CERTAINTY.find(([value]) => value === key)?.[1] ?? key);
 
 	const pictures = $derived(
 		(data.files ?? [])
@@ -34,7 +34,7 @@
 			.map((file, index, all) => ({
 				...file,
 				page: (before.get(file.id) ?? 0) + 1,
-				alt: `${item?.alt_text || item?.title}${all.length > 1 ? t(', picture {x} of {n}', { x: index + 1, n: all.length }) : ''}`
+				alt: all.length > 1 ? t('{title}, picture {n} of {total}', { title: item?.alt_text || item?.title, n: index + 1, total: all.length }) : `${item?.alt_text || item?.title}`
 			}))
 	);
 	const others = $derived((data.files ?? []).filter((file) => file.id !== data.recording?.fileId && !pictures.some((picture) => picture.id === file.id)));
@@ -115,9 +115,9 @@
 
 		{#snippet heading()}
 			<header class="head">
-				<p class="over">{[kindLabel(item.kind), item.date_text].filter(Boolean).join(' · ')}</p>
-				<h1 class:long={item.title.length > 44} class:longer={item.title.length > 90}>{item.title}</h1>
-				{#if item.summary}<p class="lede">{item.summary}</p>{/if}
+				<p class="over">{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}</p>
+				<h1 lang={t.own(item?.language)} class:long={item.title.length > 44} class:longer={item.title.length > 90}>{item.title}</h1>
+				{#if item.summary}<p lang={t.own(item?.language)} class="lede">{item.summary}</p>{/if}
 				<p class="row acts">
 					<ShareButton title={item.title} url={data.address ?? ''} />
 					{#if data.steward}<a class="btn quiet" href="/desk/items/{item.id}">{t('Edit this item')}</a>{/if}
@@ -148,7 +148,7 @@
 			{#if item.content_note}
 				<div class="notice content-note">
 					<p class="label">{t('Before you look')}</p>
-					<p>{item.content_note}</p>
+					<p lang={t.own(item?.language)}>{item.content_note}</p>
 				</div>
 				<details class="veil">
 					<summary class="btn quiet"><span class="closed-word">{t('Show this item')}</span><span class="open-word">{t('Hide this item')}</span></summary>
@@ -161,18 +161,18 @@
 
 		{#snippet facts()}
 			<dl class="facts">
-				<div><dt class="label">{t('Kind')}</dt><dd>{kindLabel(item.kind)}</dd></div>
+				<div><dt class="label">{t('Kind')}</dt><dd>{t(kindLabel(item.kind))}</dd></div>
 				{#if data.interview}
 					<div><dt class="label">{t('Narrator')}</dt><dd>{data.interview.narrator}</dd></div>
 					{#if data.interview.interviewer}<div><dt class="label">{t('Interviewer')}</dt><dd>{data.interview.interviewer}</dd></div>{/if}
 				{:else if item.creator}<div><dt class="label">{t('By')}</dt><dd>{item.creator}</dd></div>{/if}
 				{#if item.date_text}<div><dt class="label">{t('Date')}</dt><dd>{item.date_text}</dd></div>{/if}
 				{#if item.series}<div><dt class="label">{t('Part of')}</dt><dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd></div>{/if}
-				{#each beside as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}
+				{#each beside as fact (fact.key)}<div><dt class="label">{t(fact.label)}</dt><dd lang={t.own(item?.language)} class="own">{fact.value}</dd></div>{/each}
 				{#if item.publisher}<div><dt class="label">{t('Publisher')}</dt><dd>{item.publisher}</dd></div>{/if}
 				{#if item.place}<div><dt class="label">{t('Place')}</dt><dd>{item.place}</dd></div>{/if}
 				{#if item.title_as_found}<div><dt class="label">{t('Title as found')}</dt><dd>{item.title_as_found}</dd></div>{/if}
-				{#if item.source}<div><dt class="label">{t('Where it came from')}</dt><dd>{item.source}</dd></div>{/if}
+				{#if item.source}<div><dt class="label">{t('Where it came from')}</dt><dd lang={t.own(item?.language)}>{item.source}</dd></div>{/if}
 				{#if data.interview?.reviewed}
 					<div>
 						<dt class="label">{t('Consent')}</dt>
@@ -184,16 +184,16 @@
 					<div><dt class="label">{t('Permanent number')}</dt><dd>{item.accession}</dd></div>
 				{:else}<div><dt class="label">{t('Number')}</dt><dd>{item.accession}</dd></div>
 				{/if}
-				<div><dt class="label">{t('Collection')}</dt><dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
+				<div><dt class="label">{t('Collection')}</dt><dd><a lang={t.own(item?.language)} href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
 				<div>
 					<dt class="label">{t('Rights')}</dt>
 					<dd>
-						<a href="#use">{rightsLabel(item.rights)}</a>
+						<a href="#use">{t(rightsLabel(item.rights))}</a>
 						{#if item.rights_holder}<br />{item.rights_holder}{/if}
 					</dd>
 				</div>
 				{#if data.steward}
-					<div><dt class="label">{t('Who can see it')}</dt><dd>{t('Record: {x}', { x: ACCESS_LABEL[item.record_access] })}<br />{t('Files: {x}', { x: ACCESS_LABEL[item.file_access] })}</dd></div>
+					<div><dt class="label">{t('Who can see it')}</dt><dd>{t('Record: {who}', { who: t(ACCESS_LABEL[item.record_access]) })}<br />{t('Files: {who}', { who: t(ACCESS_LABEL[item.file_access]) })}</dd></div>
 				{/if}
 			</dl>
 			{#if data.subjects.length}
@@ -215,11 +215,11 @@
 						<div class="sign"><ItemThumb thumb={null} title={item.title} kind={item.kind} /></div>
 						<div>
 							{#if !data.canOpen && data.sealedUntil}
-								<p class="why">{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
+								<p class="why">{data.interview ? t('This interview is closed until {year}, as the narrator asked.', { year: new Date(data.sealedUntil).getUTCFullYear() }) : t('This is closed until {year}.', { year: new Date(data.sealedUntil).getUTCFullYear() })}</p>
 								<p>{t('The record stays here so people know it exists.')}</p>
 							{:else if data.canOpen || item.file_access === 'none'}
 								<p class="why">{t('There is no copy of this here.')}</p>
-								{#if item.source}<p>{item.source}</p>{/if}
+								{#if item.source}<p lang={t.own(item?.language)}>{item.source}</p>{/if}
 							{:else}
 								<p class="why">{t('The file is not open to everyone. Stewards can tell you more.')}</p>
 								<p><a class="btn" href="/ask?item={item.accession}&kind=access">{t('Ask for access')}</a></p>
@@ -235,7 +235,7 @@
 			{#if item.description}
 				<section class="part">
 					<h2>{t('Description')}</h2>
-					<div class="prose"><p>{item.description}</p></div>
+					<div class="prose"><p lang={t.own(item?.language)}>{item.description}</p></div>
 				</section>
 			{/if}
 
@@ -244,8 +244,8 @@
 					<h2>{t('More details')}</h2>
 					<div class="body">
 						{#each further as group (group.label)}
-							{#if further.length > 1}<h3 class="group">{group.label}</h3>{/if}
-							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}</dl>
+							{#if further.length > 1}<h3 class="group">{t(group.label)}</h3>{/if}
+							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{t(fact.label)}</dt><dd lang={t.own(item?.language)} class="own">{fact.value}</dd></div>{/each}</dl>
 						{/each}
 					</div>
 				</section>
@@ -257,7 +257,7 @@
 					<div class="body">
 						<ul class="rows">
 							{#each data.links as link (link.link)}
-								<li><span class="label">{link.label}</span><br /><a class="statement" href="/i/{link.accession}">{link.title}</a></li>
+								<li><span class="label">{t(link.label)}</span><br /><a lang={t.own(item?.language)} class="statement" href="/i/{link.accession}">{link.title}</a></li>
 							{/each}
 						</ul>
 					</div>
@@ -271,9 +271,9 @@
 						<ul class="rows">
 							{#each data.findings as finding (finding.id)}
 								<li>
-									<a class="statement" href="/f/{finding.id}">{finding.statement}</a>
+									<a lang={t.own(item?.language)} class="statement" href="/f/{finding.id}">{finding.statement}</a>
 									<p class="label">
-										{certaintyLabel(finding.certainty)} · {SUPPORT_LABEL[finding.support]}{#if finding.page}{t('· page {page}', { page: finding.page })}{/if}
+										{certaintyLabel(finding.certainty)} · {t(SUPPORT_LABEL[finding.support])}{#if finding.page} · {t('page {page}', { page: finding.page })}{/if}
 									</p>
 								</li>
 							{/each}
@@ -307,8 +307,8 @@
 				<div class="body">
 					{#each data.voices as voice (voice.id)}
 						<figure class="voice">
-							<blockquote class="prose"><p>{voice.body}</p></blockquote>
-							<figcaption class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if} · {formatDay(voice.created_at)}</figcaption>
+							<blockquote class="prose"><p lang={t.own(item?.language)}>{voice.body}</p></blockquote>
+							<figcaption class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if} · {formatDay(voice.created_at, t.lang)}</figcaption>
 						</figure>
 					{:else}
 						<p class="muted">{t('No one has added an account of this item yet.')}</p>
@@ -320,10 +320,10 @@
 			<details class="fold">
 				<summary>{t('Use this')}</summary>
 				<div class="body use" id="use">
-					<p>{rightsUse(item.rights)}</p>
-					{#if item.rights_note}<p>{item.rights_note}</p>{/if}
+					<p>{t(rightsUse(item.rights))}</p>
+					{#if item.rights_note}<p lang={t.own(item?.language)}>{item.rights_note}</p>{/if}
 					<p class="muted">{t('Other rights, such as the privacy of the people shown, can still apply.')}</p>
-					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full {isLicense(item.rights) ? 'license' : 'statement'}: {rightsLabel(item.rights)}</a></p>
+					<p><a href={rightsPage(item.rights)} rel="noreferrer">{isLicense(item.rights) ? t('Read the full license: {name}', { name: t(rightsLabel(item.rights)) }) : t('Read the full statement: {name}', { name: t(rightsLabel(item.rights)) })}</a></p>
 				</div>
 			</details>
 
@@ -348,7 +348,7 @@
 			{#if about.length}
 				<details class="fold">
 					<summary>{t('About this description')}</summary>
-					<div class="body prose">{#each about as fact (fact.key)}<p class="own">{fact.value}</p>{/each}</div>
+					<div class="body prose">{#each about as fact (fact.key)}<p lang={t.own(item?.language)} class="own">{fact.value}</p>{/each}</div>
 				</details>
 			{/if}
 
@@ -356,7 +356,7 @@
 				<details class="fold">
 					<summary>{t('Open in another viewer')}</summary>
 					<div class="body">
-						<p><T of="Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a>IIIF address</a>.">{#snippet a(words)}<a href={data.facts.manifest}>{words}</a>{/snippet}</T></p>
+						<p><T of="Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a>IIIF address</a>.">{#snippet a(words)}<a href={data.facts!.manifest}>{words}</a>{/snippet}</T></p>
 					</div>
 				</details>
 			{/if}

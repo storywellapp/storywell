@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import { enhance } from '$app/forms';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -55,6 +56,7 @@
 				<li>{deposit.terms[key] ? 'Yes' : 'No'}: {label}</li>
 			{/each}
 		</ul>
+		{#if deposit.shown_in !== 'en'}<p class="label">The page was in {LANGUAGE_IN_ENGLISH[deposit.shown_in] ?? deposit.shown_in} when they chose this.</p>{/if}
 		{#if data.agreement}
 			<details>
 				<summary>Agreement version {data.agreement.version}</summary>

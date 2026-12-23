@@ -14,7 +14,7 @@
 		{#if page.status === 404}
 			{t('It may have moved, or you may need to sign in to see it.')}
 		{:else}
-			{page.error?.message}
+			{t(page.error?.message ?? '')}
 		{/if}
 	</p>
 	<p class="row"><a class="btn" href="/">{t('Back to the archive')}</a> {#if page.status === 404}<a class="btn quiet" href="/search">{t('Search')}</a>{/if}</p>

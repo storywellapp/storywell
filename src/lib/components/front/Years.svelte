@@ -1,6 +1,11 @@
 <script lang="ts">
+	import { translator } from '#lib/i18n/context.ts';
+	import { decadeWords } from '#lib/shared/dates.ts';
+
+	const t = translator();
+
 	/** One picture for each decade, side by side. Each opens what the archive has from those years. */
-	let { years, browse, noun = 'items' }: { years: { decade: number; n: number; thumb: string | null }[]; browse: string; noun?: string } = $props();
+	let { years, browse }: { years: { decade: number; n: number; thumb: string | null }[]; browse: string } = $props();
 </script>
 
 <ul class="plain years" tabindex="-1">
@@ -8,8 +13,8 @@
 		<li>
 			<a href="{browse}?decade={year.decade}" style="--tone: var(--tile-{(index % 4) + 1})">
 				{#if year.thumb}<img src="/file/{year.thumb}/thumb" alt="" loading="lazy" decoding="async" />{/if}
-				<span class="when">{year.decade}s</span>
-				<span class="count">{year.n} {year.n === 1 ? noun.replace(/s$/, '') : noun}</span>
+				<span class="when">{decadeWords(year.decade, t)}</span>
+				<span class="count">{t.n(year.n, '{n} item', '{n} items')}</span>
 			</a>
 		</li>
 	{/each}

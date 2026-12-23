@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { forScans } from '../room/scenery.ts';
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -50,7 +51,7 @@ export async function hashBlob(blob: Blob, report?: Report): Promise<string> {
 	for (let offset = 0; offset < blob.size; offset += CHUNK) {
 		const chunk = await blob.slice(offset, offset + CHUNK).arrayBuffer();
 		hasher.update(new Uint8Array(chunk));
-		report?.('Fingerprinting', Math.min(1, (offset + CHUNK) / blob.size));
+		report?.(phrase('Fingerprinting'), Math.min(1, (offset + CHUNK) / blob.size));
 	}
 	return hasher.digest('hex');
 }
@@ -93,7 +94,7 @@ async function readPdf(file: File, report: Report) {
 	const passages: { page: number; body: string }[] = [];
 	let characters = 0;
 	for (let number = 1; number <= document.numPages; number++) {
-		report('Reading pages', number / document.numPages);
+		report(phrase('Reading pages'), number / document.numPages);
 		const page = await document.getPage(number);
 		const content = await page.getTextContent();
 		const body = content.items
@@ -138,14 +139,14 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 			textState = 'needs_ocr';
 		}
 	} else if (model) {
-		report('Making a preview');
+		report(phrase('Making a preview'));
 		const bytes = await file.arrayBuffer();
 		const read = readGlb(bytes);
 		scan = { problem: read.ok ? '' : read.problem };
 		// Without its still picture it is still kept, and one can be made later on its page.
 		if (read.ok) thumb = await forScans().then(({ stillOf }) => stillOf(bytes)).catch(() => null);
 	} else if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
-		report('Making a preview');
+		report(phrase('Making a preview'));
 		picture = await preparePicture(file, mime);
 		thumb = picture.thumb;
 	}
@@ -208,7 +209,7 @@ export async function makeWebCopy(file: StoredPicture, chosen?: File, longSide?:
 	if (chosen) source = chosen;
 	else {
 		const response = await fetch(`/file/${file.id}/${encodeURIComponent(file.name)}`);
-		if (!response.ok) throw new Error('The original could not be opened. Please try again.');
+		if (!response.ok) throw new Error(phrase('The original could not be opened. Please try again.'));
 		source = await response.blob();
 	}
 	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen || longSide), longSide);
@@ -232,8 +233,8 @@ function put(url: string, body: Blob, report?: (fraction: number) => void): Prom
 		request.open('PUT', url);
 		request.upload.onprogress = (event) => report?.(event.loaded / event.total);
 		request.onload = () =>
-			request.status < 300 ? resolve(request.responseText) : reject(new Error(`This file could not be sent (${request.status}). Please try again.`));
-		request.onerror = () => reject(new Error('The connection dropped. Please try again.'));
+			request.status < 300 ? resolve(request.responseText) : reject(new Error(phrase('This file could not be sent. Please try again.')));
+		request.onerror = () => reject(new Error(phrase('The connection dropped. Please try again.')));
 		request.send(body);
 	});
 }
@@ -245,7 +246,7 @@ export async function post(url: string, body?: unknown) {
 		body: JSON.stringify(body ?? {})
 	});
 	const data = (await response.json().catch(() => ({}))) as { message?: string; uploadId?: string };
-	if (!response.ok) throw new Error(data.message ?? 'This could not be sent. Please try again.');
+	if (!response.ok) throw new Error(data.message ?? phrase('This could not be sent. Please try again.'));
 	return data;
 }
 
@@ -259,7 +260,7 @@ export async function uploadBlob(endpoint: string, blob: Blob, sha256: string, m
 		return url;
 	};
 	if (blob.size <= SINGLE_LIMIT) {
-		await put(query('single').href, blob, (fraction) => report?.('Sending', fraction));
+		await put(query('single').href, blob, (fraction) => report?.(phrase('Sending'), fraction));
 		return;
 	}
 	const create = query('create');
@@ -272,7 +273,7 @@ export async function uploadBlob(endpoint: string, blob: Blob, sha256: string, m
 		url.searchParams.set('uploadId', uploadId);
 		url.searchParams.set('part', String(index + 1));
 		const slice = blob.slice(index * PART_SIZE, (index + 1) * PART_SIZE);
-		const text = await put(url.href, slice, (fraction) => report?.('Sending', (index + fraction) / total));
+		const text = await put(url.href, slice, (fraction) => report?.(phrase('Sending'), (index + fraction) / total));
 		parts.push(JSON.parse(text));
 	}
 	const url = query('complete');

@@ -20,7 +20,7 @@
 </script>
 
 <svelte:element this={tag} class="sw-label">
-	<p class="sw-label-title">{item.title}</p>
+	<p lang={t.own()} class="sw-label-title">{item.title}</p>
 	{#if made}<p class="sw-label-made">{made}</p>{/if}
 	{#if entry.caption}<p class="sw-label-caption"><Spans nodes={inline(entry.caption)} /></p>{/if}
 	{#if item.credit}<p class={['sw-label-credit', shared && 'sw-label-shared']}>{item.credit}</p>{/if}

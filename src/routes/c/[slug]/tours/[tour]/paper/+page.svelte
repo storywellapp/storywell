@@ -28,10 +28,10 @@
 
 	<div class="opening">
 		<div>
-			<p class="label">{data.collection.title}</p>
-			<h1>{tour.title}</h1>
-			{#if tour.summary}<p class="lede">{tour.summary}</p>{/if}
-			<p>{t('{n} stops{x}.', { n: data.stops.length, x: tour.length_note ? `. ${tour.length_note}` : '' })}</p>
+			<p lang={t.own()} class="label">{data.collection.title}</p>
+			<h1 lang={t.own()}>{tour.title}</h1>
+			{#if tour.summary}<p lang={t.own()} class="lede">{tour.summary}</p>{/if}
+			<p>{t.n(data.stops.length, '{n} stop', '{n} stops')}{tour.length_note ? `. ${tour.length_note}` : ''}.</p>
 			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> {tour.care_note}</p>{/if}
 		</div>
 		<div class="code">
@@ -39,7 +39,7 @@
 				<rect x="-2" y="-2" width={data.qr.size + 4} height={data.qr.size + 4} fill="#fff" />
 				<path d={data.qr.d} fill="#111" />
 			</svg>
-			<p>{t('To hear the recordings: {x}', { x: data.address.replace(/^https?:\/\//, '') })}</p>
+			<p>{t('To hear the recordings: {address}', { address: data.address.replace(/^https?:\/\//, '') })}</p>
 		</div>
 	</div>
 
@@ -55,7 +55,7 @@
 			{/if}
 			<div class="pictures">{#each [...(stop.pair ? [stop.pair.then, stop.pair.now] : []), ...stop.pictures, ...(stop.around ? [stop.around] : [])] as picture (picture.accession)}<Shown {picture} small />{/each}</div>
 			{#if stop.sources.length}<div class="sources">{#each stop.sources as line, i (i)}<Markdown blocks={renderMarkdown(line)} />{/each}</div>{/if}
-			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>{t('To stop {x}:', { x: stop.n + 1 })}</strong> {stop.onward}</p>{/if}
+			{#if stop.onward && stop.n < data.stops.length}<p class="find onward"><strong>{t('To stop {n}:', { n: stop.n + 1 })}</strong> {stop.onward}</p>{/if}
 		</section>
 	{/each}
 	{#if tour.credits}<section class="sources"><Markdown blocks={renderMarkdown(tour.credits)} /></section>{/if}

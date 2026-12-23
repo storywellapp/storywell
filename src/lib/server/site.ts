@@ -1,4 +1,5 @@
 import { all, one, run } from './db.ts';
+import { readLanguages, type Languages } from '../i18n/languages.ts';
 import { readFront, type FrontPage } from '../shared/front.ts';
 import { DEFAULT_LOOK, readLook, wholeLook, type ChosenLook } from '../shared/looks.ts';
 
@@ -21,6 +22,8 @@ export interface Site {
 	timeZone: string;
 	/** Whether visitors can search by meaning. See meaning.ts. */
 	meaning: boolean;
+	/** What the archive writes in, and the languages visitors may choose. */
+	languages: Languages;
 }
 
 export interface Logo {
@@ -55,7 +58,8 @@ const DEFAULTS: Site = {
 	homeUrl: '',
 	front: 'wall',
 	timeZone: '',
-	meaning: false
+	meaning: false,
+	languages: readLanguages(null)
 };
 
 export async function loadSite(db: D1Database): Promise<Site> {
@@ -78,7 +82,8 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		homeUrl: map.get('home_url') ?? DEFAULTS.homeUrl,
 		front: map.get('front') ?? DEFAULTS.front,
 		timeZone: map.get('time_zone') ?? DEFAULTS.timeZone,
-		meaning: map.has('meaning')
+		meaning: map.has('meaning'),
+		languages: readLanguages(map.get('languages'))
 	};
 }
 

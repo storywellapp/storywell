@@ -7,14 +7,23 @@
 	import Mark from '#lib/components/Mark.svelte';
 	import PlayerDock from '#lib/components/PlayerDock.svelte';
 	import SearchBox from '#lib/components/SearchBox.svelte';
+	import LanguageChoice from '#lib/components/LanguageChoice.svelte';
+	import { speak } from '#lib/i18n/context.ts';
+	import { english } from '#lib/i18n/say.ts';
 	import { useTimeZone } from '#lib/shared/dates.ts';
 	import { PRODUCT_URL, SOURCE_URL } from '#lib/shared/product.ts';
 	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
-	const t = translator();
-
 	let { data, children }: LayoutProps = $props();
+	const inEnglish = $derived(/^\/(desk|account)(\/|$)/.test(page.url.pathname));
+	speak(() => (inEnglish ? english : data.t));
+	const t = translator();
+	const offered = $derived(inEnglish ? [] : data.speech.offered);
+	/** Pages opened from inside the archive keep the document they began in, so its language is set again here. */
+	$effect(() => {
+		document.documentElement.lang = t.lang;
+	});
 	// svelte-ignore state_referenced_locally
 	useTimeZone(data.site.timeZone);
 	const single = $derived(data.collections.length === 1 ? data.collections[0] : null);
@@ -110,9 +119,14 @@
 			<nav aria-label={t('Menu')}>
 				{#each links as [href, label] (label)}<a {href} aria-current={here(href) ? 'page' : undefined} onclick={() => document.getElementById('menu')?.hidePopover()}>{label}</a>{/each}
 			</nav>
+			<LanguageChoice {offered} />
 		</div>
 	{/if}
 	<SearchBox bind:this={search} />
+{/if}
+
+{#if t.unread}
+	<p class="unread"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p>
 {/if}
 
 <main id="main">
@@ -121,13 +135,15 @@
 
 <PlayerDock />
 
+{#if bare}<div class="page"><LanguageChoice {offered} /></div>{/if}
+
 {#if !bare && !filled}
 	<footer class="site" class:quiet={inDesk}>
 		<div class="page foot">
 			{#if !inDesk}
 				<div class="who">
 					<p class="big">{data.site.name}</p>
-					{#if data.site.tagline}<p>{data.site.tagline}</p>{/if}
+					{#if data.site.tagline}<p lang={t.own()}>{data.site.tagline}</p>{/if}
 				</div>
 				<nav aria-label={t('More')}>
 					{#each links as [href, label] (label)}<a {href}>{label}</a>{/each}
@@ -135,6 +151,7 @@
 					{#if data.site.homeUrl}<a href={data.site.homeUrl}>{homeHost}</a>{/if}
 				</nav>
 			{/if}
+			{#if offered.length > 1}<div class="tongues"><LanguageChoice {offered} /></div>{/if}
 			<p class="fine">
 				<span><T of="No visitor records and no trackers. <a>How this archive works</a>">{#snippet a(words)}<a href="/principles">{words}</a>{/snippet}</T></span>
 				<span>
@@ -329,6 +346,17 @@
 	}
 	#menu nav a[aria-current] {
 		color: var(--accent-text);
+	}
+	.unread {
+		max-width: none;
+		margin: 0;
+		padding: 0.5rem var(--gutter);
+		font-size: 0.92rem;
+		color: var(--ink-2);
+		background: var(--wash);
+	}
+	.tongues {
+		grid-column: 1 / -1;
 	}
 	main {
 		min-height: 70vh;

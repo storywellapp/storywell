@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { error, fail } from '@sveltejs/kit';
 import { canSeeRecord, loadItemCircles } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
@@ -27,7 +28,7 @@ async function resolveTarget(locals: App.Locals, accession: string | null, slug:
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const target = await resolveTarget(locals, url.searchParams.get('item'), url.searchParams.get('collection'));
-	if (!target) error(404, 'We could not find that.');
+	if (!target) error(404, phrase('We could not find that.'));
 	const kindParam = url.searchParams.get('kind') as Kind;
 	return {
 		kind: KINDS.includes(kindParam) ? kindParam : 'correction',
@@ -45,17 +46,17 @@ export const actions: Actions = {
 		if (text(form, 'website')) return { sent: true };
 
 		const target = await resolveTarget(event.locals, text(form, 'item', 40) || null, text(form, 'collection', 80) || null);
-		if (!target) return fail(404, { problem: 'We could not find that.' });
+		if (!target) return fail(404, { problem: phrase('We could not find that.') });
 		const kindValue = text(form, 'kind', 20) as Kind;
 		const kind = KINDS.includes(kindValue) ? kindValue : 'correction';
 		const body = text(form, 'body', 8000);
-		if (!body) return fail(400, { problem: 'Please write something first.' });
+		if (!body) return fail(400, { problem: phrase('Please write something first.') });
 
 		const id = newId();
 		await run(
 			event.locals.db,
-			`INSERT INTO request (id, collection_id, item_id, kind, name, contact, relation, body, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO request (id, collection_id, item_id, kind, name, contact, relation, body, shown_in, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			[
 				id,
 				target.collectionId,
@@ -65,6 +66,7 @@ export const actions: Actions = {
 				text(form, 'contact', 200) || null,
 				text(form, 'relation', 200),
 				body,
+				event.locals.t.lang,
 				Date.now()
 			]
 		);
@@ -73,7 +75,7 @@ export const actions: Actions = {
 			targetType: 'request',
 			targetId: id,
 			collectionId: target.collectionId,
-			detail: { kind }
+			detail: { kind, shown_in: event.locals.t.lang }
 		});
 		return { sent: true };
 	}

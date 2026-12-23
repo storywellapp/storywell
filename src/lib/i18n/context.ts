@@ -16,6 +16,7 @@ export function translator(): Translate {
 	t.n = (...args) => get().n(...args);
 	t.pieces = (...args) => get().pieces(...args);
 	t.list = (things) => get().list(things);
+	t.own = (language) => get().own(language);
 	t.number = (...args) => get().number(...args);
 	Object.defineProperties(t, { lang: { get: () => get().lang }, unread: { get: () => get().unread } });
 	return t;

@@ -1,4 +1,4 @@
-import { localeOf } from './languages.ts';
+import { localeOf, ownLang } from './languages.ts';
 
 /**
  * Words on the screen in another language. The English sentence itself is the
@@ -32,6 +32,8 @@ export interface Translate {
 	list(things: string[]): string;
 	number(value: number, options?: Intl.NumberFormatOptions): string;
 	lang: string;
+	/** `lang` for words the archive wrote itself, when they are not in the language of the page. Give a record's own language if it has one. */
+	own(language?: string | null): string | undefined;
 	/** True when software made the translation and nobody in the archive has said they read it. */
 	unread: boolean;
 }
@@ -48,6 +50,9 @@ export const phrase = <Sentence extends string>(english: Sentence): Sentence => 
 export const fill = (sentence: string, values: Values = {}): string =>
 	sentence.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name] ?? '') : whole));
 
+/** The {names} and <tags> in a sentence, in order of the alphabet. A translation has to have the same ones. */
+export const holes = (sentence: string): string => [...new Set(sentence.match(/\{\w+\}|<\/?\w+>/g) ?? [])].sort().join(' ');
+
 /** Cuts a sentence at its tags. This comes before the values go in, so a title with a < in it stays a title. */
 export function cut(sentence: string): Piece[] {
 	const pieces: Piece[] = [];
@@ -62,7 +67,7 @@ export function cut(sentence: string): Piece[] {
 }
 
 /** `words` is the language's file, and `own` holds what this archive has put in its place. */
-export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, read = true): Translate {
+export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, read = true, archive = 'en'): Translate {
 	const locale = localeOf(lang);
 	const find = (key: string): string | Forms | undefined => (Object.hasOwn(own, key) ? own[key] : Object.hasOwn(words, key) ? words[key] : undefined);
 	const sentence = (english: string): string => {
@@ -79,6 +84,7 @@ export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, 
 	t.pieces = (english, values) => cut(sentence(english)).map((piece) => ({ ...piece, text: fill(piece.text, values) }));
 	t.list = (things) => new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(things);
 	t.number = number;
+	t.own = (language) => ownLang(language || archive, lang);
 	t.lang = lang;
 	t.unread = lang !== 'en' && !read;
 	return t;

@@ -28,7 +28,7 @@
 				<span class="words">
 					{#if STANDING[exhibit.status]}<span class="standing">{STANDING[exhibit.status]}</span>{/if}
 					<svelte:element this={heading} class="title">{exhibit.title}</svelte:element>
-					{#if exhibit.subtitle}<span class="subtitle">{exhibit.subtitle}</span>{:else if exhibit.summary}<span class="subtitle summary">{exhibit.summary}</span>{/if}
+					{#if exhibit.subtitle}<span lang={t.own()} class="subtitle">{exhibit.subtitle}</span>{:else if exhibit.summary}<span lang={t.own()} class="subtitle summary">{exhibit.summary}</span>{/if}
 				</span>
 			</a>
 		</li>

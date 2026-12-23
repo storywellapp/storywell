@@ -32,7 +32,7 @@
 				{#each group.findings as finding (finding.id)}
 					<li class="come">
 						<a href="/f/{finding.id}">
-							<span class="statement">{finding.statement}</span>
+							<span lang={t.own()} class="statement">{finding.statement}</span>
 							<span class="label">{t.n(finding.sources, '{n} source', '{n} sources')}</span>
 						</a>
 					</li>

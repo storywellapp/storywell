@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
 export const passkeysSupported = () => browserSupportsWebAuthn();
@@ -9,24 +10,24 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 		body: JSON.stringify(body)
 	});
 	const data = (await response.json().catch(() => ({}))) as { message?: string };
-	if (!response.ok) throw new Error(data.message ?? 'Something went wrong. Please try again.');
+	if (!response.ok) throw new Error(data.message ?? phrase('Something went wrong. Please try again.'));
 	return data as T;
 }
 
 /** What a browser says about a passkey is written for programmers. These are the ones people meet. */
 const PLAIN: Record<string, string> = {
-	NotAllowedError: 'That was cancelled, or the time ran out. You can try again.',
-	AbortError: 'That was cancelled, or the time ran out. You can try again.',
-	InvalidStateError: 'This device already has a passkey for you here. Sign in with it, or use another device.',
-	SecurityError: 'Passkeys work only at the archive’s own address, and it has to begin with https.',
-	TypeError: 'The archive could not be reached. Check your connection and try again.'
+	NotAllowedError: phrase('That was cancelled, or the time ran out. You can try again.'),
+	AbortError: phrase('That was cancelled, or the time ran out. You can try again.'),
+	InvalidStateError: phrase('This device already has a passkey for you here. Sign in with it, or use another device.'),
+	SecurityError: phrase('Passkeys work only at the archive’s own address, and it has to begin with https.'),
+	TypeError: phrase('The archive could not be reached. Check your connection and try again.')
 };
 
 function explain(error: unknown): Error {
 	const name = (error as Error)?.name;
 	// What the archive itself says is already in plain words.
 	if (name === 'Error') return error as Error;
-	return new Error(PLAIN[name] ?? 'This browser could not use a passkey. Open the page in Safari, Chrome, Edge or Firefox, and try again.');
+	return new Error(PLAIN[name] ?? phrase('This browser could not use a passkey. Open the page in Safari, Chrome, Edge or Firefox, and try again.'));
 }
 
 /** Runs one create-a-passkey round against `url`, with `body` sent on both steps. */

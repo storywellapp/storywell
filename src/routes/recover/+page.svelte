@@ -17,7 +17,7 @@
 			<label for="code">{t('Code')}</label>
 			<input id="code" class="code" name="code" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" />
 		</div>
-		{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
+		{#if form?.problem}<p class="notice" role="alert">{t(form.problem)}</p>{/if}
 		<button class="btn go">{t('Continue')}</button>
 	</form>
 	<h2>{t('Which code do I have?')}</h2>

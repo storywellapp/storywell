@@ -4,6 +4,7 @@
 	import Guest from '#lib/components/Guest.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
+	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
@@ -54,27 +55,27 @@
 <svelte:head><title>{t('Join {name}', { name: data.site.name })}</title></svelte:head>
 
 {#if recoveryCode}
-	<Guest title={t('You are in, {x}', { x: name.split(/\s+/)[0] })} label={data.site.name} icon="check" tone={3}>
-		{#snippet words()}<p>{t('One last thing. It takes a minute, and it matters if you ever lose this device.')}</p>{/snippet}
+	<Guest title={t('You are in, {name}', { name: name.split(/\s+/)[0] })} label={data.site.name} icon="check" tone={3}>
+		{#snippet words()}<p><T of="One last thing. It takes a minute, and it matters if you ever lose this device." both /></p>{/snippet}
 		<RecoveryCode code={recoveryCode} next="/account" />
 	</Guest>
 {:else if !data.valid}
 	<Guest title={t('This link has ended')} icon="lock" tone={2}>
-		<p class="lede">{t('An invitation works once, and for a few days. Ask the person who sent it for a new one.')}</p>
+		<p class="lede"><T of="An invitation works once, and for a few days. Ask the person who sent it for a new one." both /></p>
 		<p><a class="btn quiet" href="/">{t('Go to the archive')}</a></p>
 	</Guest>
 {:else if data.recover}
 	<Guest title={t('Make a new passkey')} label={data.site.name} icon="lock">
-		{#snippet words()}<p>{t('You will be able to sign in from this device with your face, fingerprint or screen lock.')}</p>{/snippet}
+		{#snippet words()}<p><T of="You will be able to sign in from this device with your face, fingerprint or screen lock." both /></p>{/snippet}
 		<form onsubmit={join}>
-			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+			{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 			<button class="btn go" disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 		</form>
 	</Guest>
 {:else if data.viewer.signedIn}
 	<Guest title={t('Accept this invitation')} label={data.site.name} icon="people">
 		{#snippet words()}<p>{data.label || t('You have been invited to {name}.', { name: data.site.name })}</p>{/snippet}
-		{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+		{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 		<button class="btn go" onclick={accept} disabled={busy}>{t('Accept as {name}', { name: data.viewer.name })}</button>
 	</Guest>
 {:else}
@@ -84,10 +85,10 @@
 			<div class="field">
 				<label for="name">{t('Your name')}</label>
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
-				<span class="hint">{t('The stewards will see this.')}</span>
+				<span class="hint"><T of="The stewards will see this." both /></span>
 			</div>
-			<p class="muted">{t('There is no password. Your device will make a passkey: from then on you sign in with your face, your fingerprint or your screen lock.')}</p>
-			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+			<p class="muted"><T of="There is no password. Your device will make a passkey: from then on you sign in with your face, your fingerprint or your screen lock." both /></p>
+			{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 			<button class="btn go" disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 		</form>
 	</Guest>

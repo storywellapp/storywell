@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 	import Icon from '#lib/components/Icon.svelte';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
-	import { bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
+	import { FAR, HERE, bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
 	import { soundUrl } from '#lib/tour/files.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
 	import T from '#lib/i18n/T.svelte';
@@ -24,10 +24,10 @@
 	const away = $derived.by(() => {
 		if (!you || !stop.place.point) return '';
 		const meters = distance(you, stop.place.point);
-		const words = describeDistance(meters);
-		if (words === 'here') return t('You are here.');
-		if (stop.place.point.approximate) return t('About {words} from you, roughly {you}.', { words, you: compass(bearing(you, stop.place.point)) });
-		return t('{x}{x2} {you} of you.', { x: words[0].toUpperCase(), x2: words.slice(1), you: compass(bearing(you, stop.place.point)) });
+		const words = describeDistance(meters, t);
+		if (meters < HERE) return t('You are here.');
+		if (stop.place.point.approximate) return t('About {distance} from you, roughly {direction}.', { distance: words, direction: compass(bearing(you, stop.place.point), t) });
+		return meters > FAR ? t('A long way from where you are.') : t('{distance} {direction} of you.', { distance: words, direction: compass(bearing(you, stop.place.point), t) });
 	});
 
 	function locate() {
@@ -74,7 +74,7 @@
 
 	<header>
 		<p class="n" aria-hidden="true">{stop.n}</p>
-		<h1>{stop.title}</h1>
+		<h1 lang={t.own()}>{stop.title}</h1>
 		{#if stop.title !== stop.place.name}<p><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
 		{#if stop.landmark}<p class="find">{t('Look for: {landmark}', { landmark: stop.landmark })}</p>{/if}
 	</header>
@@ -91,7 +91,7 @@
 						{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 					</details>
 				{/if}
-				<p class="muted small"><T of={'From <a>{title}</a>, {accession}'} values={{ title: stop.voice.title, accession: stop.voice.accession }}>{#snippet a(words)}<a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">{words}</a>{/snippet}</T></p>
+				<p class="muted small"><T of={'From <a>{title}</a>, {accession}'} values={{ title: stop.voice.title, accession: stop.voice.accession }}>{#snippet a(words)}<a href="/i/{stop.voice!.accession}{stop.voice!.start ? `?t=${stop.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
 			</section>
 		{/if}
 	</StopParts>
@@ -118,11 +118,11 @@
 				{#if status}<p class="muted">{status}</p>{/if}
 				{#if !stop.place.point.approximate}<p><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">{t('Directions in OpenStreetMap')}</a></p>{/if}
 				<p class="muted small">{t('Your location stays on your phone.')}</p>
-				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p>{stop.onward}</p>{/if}
+				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own()}>{stop.onward}</p>{/if}
 			</div>
 		</div>
 	{:else if stop.onward && next}
-		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p>{stop.onward}</p></div>
+		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own()}>{stop.onward}</p></div>
 	{/if}
 
 	<nav class="steps" aria-label={t('Stops')}>

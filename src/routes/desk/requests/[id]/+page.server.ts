@@ -15,6 +15,7 @@ interface RequestRow {
 	kind: string;
 	name: string;
 	contact: string | null;
+	shown_in: string;
 	relation: string;
 	body: string;
 	status: string;

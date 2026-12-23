@@ -1,3 +1,4 @@
+import { english, type Translate } from '../i18n/say.ts';
 import { plain, renderMarkdown, type Block } from '../shared/markdown.ts';
 import type { RouteLeg } from '../shared/route.ts';
 
@@ -47,16 +48,17 @@ export function captionsFrom(source: string): Caption[] {
 }
 
 /** A length in minutes, for the button that plays the whole tour. */
-export function minutes(seconds: number): string {
+export function minutes(seconds: number, t: Translate = english): string {
 	const whole = Math.max(1, Math.round(seconds / 60));
-	return whole === 1 ? 'about a minute' : `about ${whole} minutes`;
+	return t.n(whole, 'about a minute', 'about {n} minutes');
 }
 
 /** How far it is to walk, in the words people use for it. */
-export function legWords(leg: Pick<RouteLeg, 'meters' | 'minutes' | 'straight'>): string {
+export function legWords(leg: Pick<RouteLeg, 'meters' | 'minutes' | 'straight'>, t: Translate = english): string {
 	const feet = leg.meters * 3.28084;
-	const far = feet < 1000 ? `${Math.max(50, Math.round(feet / 50) * 50)} feet` : `${(leg.meters / 1609.34).toFixed(1)} miles`.replace('1.0 miles', '1 mile');
-	return leg.straight ? `${far} in a straight line` : `${far}, ${leg.minutes} ${leg.minutes === 1 ? 'minute' : 'minutes'} on foot`;
+	const miles = (leg.meters / 1609.34).toFixed(1);
+	const far = feet < 1000 ? t('{n} feet', { n: Math.max(50, Math.round(feet / 50) * 50) }) : miles === '1.0' ? t('1 mile') : t('{n} miles', { n: miles });
+	return leg.straight ? t('{far} in a straight line', { far }) : t.n(leg.minutes, '{far}, {n} minute on foot', '{far}, {n} minutes on foot', { far });
 }
 
 /** Points on a map of the world, drawn into a box of 100 by 100 with north up. */

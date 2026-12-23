@@ -28,9 +28,9 @@
 				<a href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
-						<strong>{hit.title}</strong>
+						<strong lang={t.own()}>{hit.title}</strong>
 						<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
-						<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
+						<span class="label">{[where(hit.page, hit.scope), t(kindLabel(hit.kind)), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
 					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> {t('Hear it')}</span>{/if}
 				</a>
@@ -63,8 +63,8 @@
 					<li>
 						<a href="/n/{person.id}">
 							<strong>{person.name}</strong>
-							{#if person.born || person.died}<span class="label">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</span>{/if}
-							{#if person.summary}<span class="muted">{person.summary}</span>{/if}
+							{#if person.born || person.died}<span class="label">{[person.born && t('born {year}', { year: person.born }), person.died && t('died {year}', { year: person.died })].filter(Boolean).join(', ')}</span>{/if}
+							{#if person.summary}<span lang={t.own()} class="muted">{person.summary}</span>{/if}
 							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}{t(', recorded as {matched}', { matched: person.matched })}{/if}</span>
 						</a>
 					</li>

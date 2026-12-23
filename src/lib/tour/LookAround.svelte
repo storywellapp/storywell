@@ -106,7 +106,7 @@
 
 <section class="around" aria-label={t('A picture to look around in')}>
 	{#if stage === 'open'}
-		{#if picture.caption}<p class="says">{picture.caption}</p>{/if}
+		{#if picture.caption}<p lang={t.own()} class="says">{picture.caption}</p>{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div class="box" bind:this={box} tabindex="0" role="application" aria-label={t('{alt}. Use the left and right arrow keys to turn, and plus and minus to look closer.', { alt: picture.image.alt })} onkeydown={key}></div>
 		<div class="buttons">
@@ -115,7 +115,7 @@
 			<button type="button" onclick={() => closer(15)}>{t('Closer')}</button>
 			<button type="button" onclick={() => closer(-15)}>{t('Wider')}</button>
 		</div>
-		<p class="muted small"><a href="/i/{picture.accession}">{picture.title}</a>. {picture.credit}</p>
+		<p class="muted small"><a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>. {picture.credit}</p>
 	{:else}
 		<Shown {picture} {src} />
 		{#if stage === 'failed'}<p class="muted small" role="status">{t('This browser cannot turn the picture. The whole of it is shown above.')}</p>

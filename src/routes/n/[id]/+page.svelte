@@ -23,9 +23,9 @@
 		<p class="over"><a href="/c/{person.slug}/names">{t('Names in {title}', { title: person.title })}</a></p>
 		<h1>{person.name}</h1>
 		{#if person.born || person.died}
-			<p class="dates">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</p>
+			<p class="dates">{[person.born && t('born {year}', { year: person.born }), person.died && t('died {year}', { year: person.died })].filter(Boolean).join(', ')}</p>
 		{/if}
-		{#if person.summary}<p class="lede">{person.summary}</p>{/if}
+		{#if person.summary}<p lang={t.own()} class="lede">{person.summary}</p>{/if}
 		{#if data.spellings.length}
 			<p class="also"><span class="muted">{t('Also written')}</span> {#each data.spellings as spelling (spelling)}<span class="tag">{spelling}</span> {/each}</p>
 		{/if}
@@ -42,8 +42,8 @@
 						<a href="/i/{item.accession}{places[0]?.page ? `?page=${places[0].page}` : ''}" data-item={item.accession}>
 							<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1.35} />
 							<span class="when">{item.date_text || t('Undated')}</span>
-							<strong>{item.title}</strong>
-							<span class="label">{kindLabel(item.kind)}</span>
+							<strong lang={t.own()}>{item.title}</strong>
+							<span class="label">{t(kindLabel(item.kind))}</span>
 						</a>
 						{#each places as place, n (n)}
 							{#if place.as_written || place.note || place.reading === 'uncertain'}

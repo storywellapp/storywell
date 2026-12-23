@@ -270,7 +270,7 @@
 						{/if}
 						<div class="words">
 							{#if showSpeaker}<span class="speaker">{line.speaker}</span>{/if}
-							<p>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
+							<p>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark lang={t.own()}>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
 						</div>
 					</li>
 				{/if}

@@ -405,12 +405,12 @@
 	</div>
 
 	{#if pictures.length > 1}
-		<p class="count" aria-live="polite">{t('Picture {x} of {n}', { x: index + 1, n: pictures.length })}</p>
+		<p class="count" aria-live="polite">{t('Picture {n} of {total}', { n: index + 1, total: pictures.length })}</p>
 		<nav class="strip" aria-label={t('Pictures in this item')}>
 			<ol class="plain">
 				{#each pictures as other, number (other.id)}
 					<li>
-						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label={t('Picture {x} of {n}', { x: number + 1, n: pictures.length })} onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
+						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label={t('Picture {n} of {total}', { n: number + 1, total: pictures.length })} onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
 							{#if other.web || (!other.held && browsersShow(other.mime) && other.size < 600_000)}
 								<img src={address(other, other.web ? 'size=web' : '')} alt="" width={other.web?.width ?? other.width} height={other.web?.height ?? other.height} loading="lazy" decoding="async" />
 							{/if}

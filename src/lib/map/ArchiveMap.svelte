@@ -335,8 +335,8 @@
 	}
 	const say = (group: Group) => {
 		const spots = group.ids.map((id) => byId.get(id)!);
-		const one = ({ n, name, approximate }: MapPoint) => `${n === undefined ? '' : `${n}. `}${name}${approximate ? ', approximate' : ''}`;
-		return spots.length > 1 ? `${spots.length === Number(group.text) ? `${spots.length} places` : group.text}: ${spots.map(one).join('; ')}. Come closer` : one(spots[0]);
+		const one = ({ n, name, approximate }: MapPoint) => `${n === undefined ? '' : `${n}. `}${approximate ? t('{name}, approximate', { name }) : name}`;
+		return spots.length > 1 ? t('{group}: {places}. Come closer', { group: spots.length === Number(group.text) ? t.n(spots.length, '{n} place', '{n} places') : group.text, places: spots.map(one).join('; ') }) : one(spots[0]);
 	};
 
 	onMount(() => {
@@ -547,11 +547,11 @@
 							onclick={(event: MouseEvent) => choose(group, event)}
 						>
 							{#if group.ids.length === 1 && point.thumb && !point.approximate}
-								<span class="face"><img src={point.thumb} alt="" loading="lazy" />{#if group.text}<b>{group.text}</b>{/if}</span>
+								<span class="face"><img src={point.thumb} alt="" loading="lazy" />{#if group.text}<b lang={t.own()}>{group.text}</b>{/if}</span>
 							{:else if group.ids.length === 1 && point.approximate}
 								<span class="face">{group.text || '≈'}</span>
 							{:else}
-								<span class="face" class:dot={!group.text}>{group.text}</span>
+								<span lang={t.own()} class="face" class:dot={!group.text}>{group.text}</span>
 							{/if}
 							{#if group.ids.length === 1}<span class="name {group.side ?? 'right'}" class:hush={!group.side} aria-hidden="true">{point.name}</span>{/if}
 						</svelte:element>
@@ -576,7 +576,7 @@
 			<div class="then">
 				{#if overlays.length > 1}
 					<select aria-label={t('Which old map')} value={layer.id} onchange={(event) => ((chosen = event.currentTarget.value), (sheer = null))}>{#each overlays as one (one.id)}<option value={one.id}>{one.date ? `${one.date}, ` : ''}{one.title}</option>{/each}</select>
-				{:else}<span class="title">{layer.title}</span>{/if}
+				{:else}<span lang={t.own()} class="title">{layer.title}</span>{/if}
 				{#if layer.note}<span class="note">{layer.note}</span>{/if}
 				<label><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" value={strength} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label={t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
 			</div>

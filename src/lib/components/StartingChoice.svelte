@@ -26,7 +26,7 @@
 		{#each STARTING_KEYS as key (key)}
 			<label class="option">
 				<input type="radio" name="kind" value={key} bind:group={kind} required />
-				<span><strong>{STARTING_POINTS[key].label}</strong><span class="muted">{STARTING_POINTS[key].hint}</span></span>
+				<span><strong>{t(STARTING_POINTS[key].label)}</strong><span class="muted">{t(STARTING_POINTS[key].hint)}</span></span>
 				<Icon name={ICONS[key]} size={24} />
 			</label>
 		{/each}

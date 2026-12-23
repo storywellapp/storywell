@@ -33,7 +33,7 @@
 	{#snippet words()}
 		<p>{t('This is for the people who look after the archive, and for those they have invited. Visitors do not need an account.')}</p>
 	{/snippet}
-	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
+	{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 	<button class="btn go" onclick={signIn} disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Sign in with your passkey')}</button>
 	<p class="muted">{t('Your device will ask for your face, your fingerprint or your screen lock.')}</p>
 	<div class="lost">

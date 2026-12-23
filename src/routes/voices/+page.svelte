@@ -17,7 +17,7 @@
 		if (!one.media || one.media.type === 'video') return;
 		event.preventDefault();
 		if (mine(one)) return dock.pause();
-		dock.play(`/file/${one.media.id}/recording`, one.quote?.at ?? 0, { title: one.title, line: one.who || kindLabel(one.kind), href: address(one) });
+		dock.play(`/file/${one.media.id}/recording`, one.quote?.at ?? 0, { title: one.title, line: one.who || t(kindLabel(one.kind)), href: address(one) });
 	}
 </script>
 
@@ -33,13 +33,13 @@
 			<li class="come" style="--tone: var(--tile-{(index % 4) + 1})">
 				<div class="face-of"><ItemThumb thumb={one.thumb} title={one.title} kind={one.kind} noted={one.noted} shape={1} /></div>
 				<div class="words">
-					{#if one.quote}<blockquote>“{one.quote.text}”</blockquote>{/if}
-					<h2><a href="/i/{one.accession}">{one.title}</a></h2>
-					<p class="label">{[kindLabel(one.kind), one.who, one.date_text].filter(Boolean).join(' · ')}</p>
-					{#if !one.quote && one.summary}<p>{one.summary}</p>{/if}
+					{#if one.quote}<blockquote lang={t.own()}>“{one.quote.text}”</blockquote>{/if}
+					<h2><a lang={t.own()} href="/i/{one.accession}">{one.title}</a></h2>
+					<p class="label">{[t(kindLabel(one.kind)), one.who, one.date_text].filter(Boolean).join(' · ')}</p>
+					{#if !one.quote && one.summary}<p lang={t.own()}>{one.summary}</p>{/if}
 				</div>
 				{#if one.media}
-					<a class="play" href={address(one)} onclick={(event) => press(event, one)} aria-label="{mine(one) ? 'Pause' : 'Play'} {one.title}"><Icon name={mine(one) ? 'pause' : 'play'} size={24} /></a>
+					<a class="play" href={address(one)} onclick={(event) => press(event, one)} aria-label={mine(one) ? t('Pause {title}', { title: one.title }) : t('Play {title}', { title: one.title })}><Icon name={mine(one) ? 'pause' : 'play'} size={24} /></a>
 				{/if}
 			</li>
 		{:else}

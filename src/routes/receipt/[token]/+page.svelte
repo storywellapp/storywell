@@ -5,6 +5,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Part from '#lib/components/Part.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
@@ -36,7 +37,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<Guest title={t('Thank you, {depositor_name}', { depositor_name: data.deposit.depositor_name })} label={t('Received {date}', { date: formatDay(data.deposit.created_at) })} icon="check" tone={4}>
+<Guest title={t('Thank you, {depositor_name}', { depositor_name: data.deposit.depositor_name })} label={t('Received {date}', { date: formatDay(data.deposit.created_at, t.lang) })} icon="check" tone={4}>
 	{#snippet words()}
 		<p>{shown && status !== 'withdrawn' ? t('What you sent is in the archive.') : stateWords[status]}</p>
 	{/snippet}
@@ -53,7 +54,7 @@
 		<ul class="sent">
 			{#each data.items as item (item.accession)}
 				<li>
-					<span>{#if item.status === 'published'}<a href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
+					<span>{#if item.status === 'published'}<a lang={t.own()} href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
 					<span class="label">{item.accession} · {itemWords[item.status]}</span>
 				</li>
 			{/each}
@@ -61,14 +62,14 @@
 	</Part>
 
 	<Part title={t('Keep the address of this page')}>
-		<p class="muted">{t('Open it again to see how far things have come, or to change your mind. Anyone who has it can withdraw what you sent, so keep it to yourself.')}</p>
+		<p class="muted"><T of="Open it again to see how far things have come, or to change your mind. Anyone who has it can withdraw what you sent, so keep it to yourself." both /></p>
 		<CopyLink value={data.url} hint="" />
 	</Part>
 
 	{#if status !== 'withdrawn'}
 		<Part title={t('Changed your mind?')}>
-			<p class="muted">{t('You can withdraw at any time. The archive stops showing what you sent right away.')}</p>
-			<form method="POST" action="?/withdraw"><button class="btn danger">{t('Withdraw what I sent')}</button></form>
+			<p class="muted"><T of="You can withdraw at any time. The archive stops showing what you sent right away." both /></p>
+			<form method="POST" action="?/withdraw"><button class="btn danger"><T of="Withdraw what I sent" both /></button></form>
 		</Part>
 	{/if}
 </Guest>

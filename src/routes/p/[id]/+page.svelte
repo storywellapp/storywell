@@ -5,7 +5,7 @@
 	import Markdown from '#lib/components/Markdown.svelte';
 	import Wall from '#lib/components/Wall.svelte';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
-	import { describeDistance } from '#lib/shared/geo.ts';
+	import { FAR, HERE, describeDistance } from '#lib/shared/geo.ts';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import { translator } from '#lib/i18n/context.ts';
 
@@ -20,8 +20,8 @@
 	]);
 	let map = $state<ArchiveMap>();
 	const near = (meters: number) => {
-		const words = describeDistance(meters);
-		return words === 'here' ? t('next to it') : words === 'far from here' ? '' : t('{words} away', { words });
+		const words = describeDistance(meters, t);
+		return meters < HERE ? t('next to it') : meters > FAR ? '' : t('{distance} away', { distance: words });
 	};
 </script>
 
@@ -35,7 +35,7 @@
 <div class="top" class:alone={!data.point}>
 	<header>
 		{#if place.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/{place.id}">{t('Edit')}</a>{/if}</p>{/if}
-		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a href={base}>{data.collection?.title}</a></p>
+		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a lang={t.own()} href={base}>{data.collection?.title}</a></p>
 		<h1>{place.name}</h1>
 		{#if place.summary}<div class="text"><Markdown blocks={renderMarkdown(place.summary)} /></div>{/if}
 		{#each data.tours as tour (tour.slug)}
@@ -70,7 +70,7 @@
 			<h2 id="from">{t('From here')}</h2>
 			<Wall items={data.items} heading="h3" />
 			{#if data.notes.length}
-				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a href="/i/{one.accession}">{one.title}</a>. {one.note}</li>{/each}</ul>
+				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a lang={t.own()} href="/i/{one.accession}">{one.title}</a>. {one.note}</li>{/each}</ul>
 			{/if}
 		</section>
 	{/if}

@@ -47,7 +47,7 @@
 		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
 		<a href="/desk/settings/helpers">Help from software</a>
-		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
+		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/languages">Languages</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
 	</nav>
 
 	<section class="ledger first" id="keeping">
@@ -186,6 +186,14 @@
 				<label class="check"><input type="checkbox" name="ai_crawlers" checked={data.site.aiCrawlers} /> <span>Let AI companies’ crawlers read public pages. Off by default. Respectful crawlers honor this; others can ignore it.</span></label>
 				<p><button class="btn quiet">Save</button></p>
 			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="languages">
+		<div class="margin label">Languages</div>
+		<div class="body">
+			<p class="muted">The pages visitors see can be read in {data.site.languages.offered.length > 1 ? `${data.site.languages.offered.length} languages` : 'English'}.</p>
+			<p><a class="btn quiet" href="/desk/settings/languages">Choose the languages</a></p>
 		</div>
 	</section>
 

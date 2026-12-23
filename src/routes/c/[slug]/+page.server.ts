@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		browse(db, viewer, [collection.id], url.searchParams),
 		guideIsPublic(db, collection.id),
 		// Somebody who has chosen a kind, a subject or a year is already looking for something else.
-		url.search ? [] : waysIn(db, viewer, { ...collection, features })
+		url.search ? [] : waysIn(db, viewer, { ...collection, features }, locals.t)
 	]);
 	return {
 		collection: {

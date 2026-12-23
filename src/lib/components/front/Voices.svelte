@@ -25,9 +25,9 @@
 	<div class="page in" class:pictured={voice.picture}>
 		{#if voice.picture}<img src="/file/{voice.picture.id}/cover?size=web" alt={voice.picture.alt} loading="lazy" decoding="async" />{/if}
 		<figure>
-			{#key at}<blockquote class:long={voice.text.length > 150}>“{voice.text}”</blockquote>{/key}
+			{#key at}<blockquote lang={t.own()} class:long={voice.text.length > 150}>“{voice.text}”</blockquote>{/key}
 			<figcaption>
-				<a class="play" href="/i/{voice.accession}?t={Math.floor(voice.at)}" onclick={press} aria-label={mine ? t('Pause') : t('Play {x}', { x: voice.speaker || voice.title })}><Icon name={mine ? 'pause' : 'play'} size={26} /></a>
+				<a class="play" href="/i/{voice.accession}?t={Math.floor(voice.at)}" onclick={press} aria-label={mine ? t('Pause') : t('Play {title}', { title: voice.speaker || voice.title })}><Icon name={mine ? 'pause' : 'play'} size={26} /></a>
 				<span><strong>{voice.speaker}</strong><br /><a href="/i/{voice.accession}?t={Math.floor(voice.at)}">{t('{title}, at {time}', { title: voice.title, time: formatTime(voice.at * 1000) })}</a></span>
 				{#if voices.length > 1}<button class="next" type="button" onclick={() => (at = (at + 1) % voices.length)}>{t('Another voice')} <Icon name="right" size={18} /></button>{/if}
 			</figcaption>

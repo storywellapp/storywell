@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { translator } from '#lib/i18n/context.ts';
 	import { CERTAINTY } from '#lib/shared/vocab.ts';
+
+	const t = translator();
 
 	/** How sure the stewards are, in words, with three bars that fill up as they grow surer. */
 	let { certainty, meaning = false }: { certainty: string; meaning?: boolean } = $props();
@@ -9,8 +12,8 @@
 
 <span class="sure" class:split={certainty === 'disputed'}>
 	<span class="bars" aria-hidden="true">{#each [1, 2, 3] as n (n)}<i class:on={n <= full}></i>{/each}</span>
-	<strong>{found?.[1]}</strong>
-	{#if meaning}<span class="muted">{found?.[2]}</span>{/if}
+	<strong>{t(found?.[1] ?? '')}</strong>
+	{#if meaning}<span class="muted">{t(found?.[2] ?? '')}</span>{/if}
 </span>
 
 <style>

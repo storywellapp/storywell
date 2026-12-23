@@ -116,7 +116,7 @@
 				bind:this={canvas}
 				tabindex="0"
 				role="application"
-				aria-label={t('{x}. Use the arrow keys to turn it, and plus and minus to look closer.', { x: alt || title })}
+				aria-label={t('{what}. Use the arrow keys to turn it, and plus and minus to look closer.', { what: alt || title })}
 				onkeydown={key}
 				onpointerdown={(event) => ((hold = { x: event.clientX, y: event.clientY }), canvas?.setPointerCapture(event.pointerId))}
 				onpointermove={drag}
@@ -140,7 +140,7 @@
 			<p class="small"><button type="button" class="link-btn" onclick={useThis} disabled={saving}>{saving ? t('Saving…') : t('Make this side the front, and use it as the still picture')}</button></p>
 		{/if}
 	{:else if phase === 'failed'}
-		<p class="small" role="status">{problem}</p>
+		<p class="small" role="status">{t(problem)}</p>
 	{:else if large}
 		<p class="small">{t('This scan is {size}, which is too large to show here. You can download it.', { size: formatBytes(file.size) })}</p>
 	{:else if !file.held || steward}

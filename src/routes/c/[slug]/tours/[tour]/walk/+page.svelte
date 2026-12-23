@@ -8,7 +8,7 @@
 	import Markdown from '#lib/components/Markdown.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
-	import { bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
+	import { FAR, HERE, bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import { lineAt, megabytes, nearness, readProgress, type Fix, type Phase, type Progress } from '#lib/shared/walk.ts';
@@ -88,12 +88,13 @@
 	const away = $derived.by(() => {
 		const point = stop.place.point;
 		if (!fix || !point || near === 'unknown' || near === 'lost') return '';
-		const words = describeDistance(distance(fix, point));
-		if (words === 'far from here') return t('A long way from where you are.');
-		if (words === 'here') return t('Within a few steps of you.');
-		const way = compass(bearing(fix, point));
-		if (point.approximate) return t('About {words} away, roughly {way}. The exact spot is not shown.', { words, way });
-		return t('{x}{x2} {way} of you.', { x: words[0].toUpperCase(), x2: words.slice(1), way });
+		const meters = distance(fix, point);
+		const words = describeDistance(meters, t);
+		if (meters > FAR) return t('A long way from where you are.');
+		if (meters < HERE) return t('Within a few steps of you.');
+		const way = compass(bearing(fix, point), t);
+		if (point.approximate) return t('About {distance} away, roughly {direction}. The exact spot is not shown.', { distance: words, direction: way });
+		return t('{distance} {direction} of you.', { distance: words, direction: way });
 	});
 	const you = $derived(fix && near !== 'lost' && stop.place.point && distance(fix, stop.place.point) < 3000 ? fix : null);
 	const points = $derived(
@@ -335,15 +336,15 @@
 
 {#snippet bar()}
 	<div class="look bar" data-tone="dark" class:solid={reading || stage === 'end'}>
-		<a class="back" href={base}><Icon name="left" size={18} /> <span>{tour.title}</span></a>
-		{#if stage === 'walk'}<button type="button" class="chip" onclick={() => options?.showModal()} aria-haspopup="dialog"><Icon name="list" size={18} /> <span>{t('{n} of {n2}', { n: stop.n, n2: stops.length })}</span></button>{/if}
+		<a class="back" href={base}><Icon name="left" size={18} /> <span lang={t.own()}>{tour.title}</span></a>
+		{#if stage === 'walk'}<button type="button" class="chip" onclick={() => options?.showModal()} aria-haspopup="dialog"><Icon name="list" size={18} /> <span>{t('{n} of {total}', { n: stop.n, total: stops.length })}</span></button>{/if}
 	</div>
 {/snippet}
 {#snippet loading()}
 	{#if keep.state === 'loading' && keep.total}
-		<p class="toast">{t('Loading {got} of {total}. You can go on while it loads.', { got: megabytes(keep.got), total: megabytes(keep.total) })}</p>
+		<p class="toast">{t('Loading {got} of {total}. You can go on while it loads.', { got: megabytes(keep.got, t), total: megabytes(keep.total, t) })}</p>
 	{:else if keep.state === 'short'}
-		<p class="toast">{keep.failed === 1 ? 'One picture or recording has' : `${keep.failed} pictures or recordings have`} not loaded. The words are all here. <button type="button" class="link-btn" onclick={keep.again}>{t('Try again')}</button></p>
+		<p class="toast">{t.n(keep.failed, 'One picture or recording has not loaded. The words are all here.', '{n} pictures or recordings have not loaded. The words are all here.')} <button type="button" class="link-btn" onclick={keep.again}>{t('Try again')}</button></p>
 	{:else if keep.state === 'ready' && at === 0 && phase === 'going'}
 		<p class="toast brief">{t('Everything is loaded. Keep this page open: if you close it where there is no signal, it cannot come back.')}</p>
 	{/if}
@@ -359,7 +360,7 @@
 		<div class="opening">
 			<h1>{tour.travel === 'drive' ? t('Go and see it') : t('Walk it')}</h1>
 			<p class="lede">
-				Your phone shows the way to each stop, and starts the story when you get there.{tour.travel === 'drive' ? ' Let a passenger hold it while you drive.' : ''}
+				{t('Your phone shows the way to each stop, and starts the story when you get there.')} {tour.travel === 'drive' ? t('Let a passenger hold it while you drive.') : ''}
 			</p>
 			{#if left}
 				{@const resume = left}
@@ -369,10 +370,10 @@
 				<button type="button" class="btn big" disabled={!ready} onclick={() => start()}><Icon name="walk" size={20} /> {t('Start at stop {n}, {title}', { n: stops[0].n, title: stops[0].title })}</button>
 			{/if}
 			<ul class="plain know">
-				<li>{stops.length} stops{voices ? `, ${voices} with something to hear` : ''}.{#if tour.length_note}&nbsp;{tour.length_note}.{/if}</li>
+				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;{tour.length_note}.{/if}</li>
 				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> {tour.care_note}</li>{/if}
 				<li>{t('Your phone will ask to use your location. It stays on your phone: this site never receives it. If you say no, you can still take the walk and press a button at each stop.')}</li>
-				{#if size}<li>Starting loads <strong>{megabytes(size + (data.map.source?.bytes ?? 0))}</strong> of pictures, sound and map, so the stops still work where the signal is weak.{streamed ? ' Long recordings are not loaded first, and need a signal when you play them.' : ''}</li>{/if}
+				{#if size}<li><T of={'Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.'} values={{ size: megabytes(size + (data.map.source?.bytes ?? 0), t) }}>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T> {streamed ? t('Long recordings are not loaded first, and need a signal when you play them.') : ''}</li>{/if}
 			</ul>
 			<noscript><p class="notice"><T of="This page needs JavaScript. <a>Take the walk one page at a time</a> instead.">{#snippet a(words)}<a href="{base}/1">{words}</a>{/snippet}</T></p></noscript>
 			<p class="other"><T of="Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.">{#snippet a(words)}<a href={base}>{words}</a>{/snippet}{#snippet a2(words)}<a href="{base}/paper">{words}</a>{/snippet}</T></p>
@@ -414,8 +415,8 @@
 				</div>
 				{#if frames[0]}<img class="looks" src={keep.src(pictureUrl(frames[0].image.id))} alt="" />{/if}
 			</div>
-			{#if away}<p class="away">{away}</p>{:else if leg}<p class="away">{legWords(leg)}</p>{/if}
-			{#if before?.onward}<p>{before.onward}</p>{/if}
+			{#if away}<p class="away">{away}</p>{:else if leg}<p class="away">{legWords(leg, t)}</p>{/if}
+			{#if before?.onward}<p lang={t.own()}>{before.onward}</p>{/if}
 			{#if stop.landmark}<p><strong>{t('Look for')}</strong> {stop.landmark[0].toLowerCase()}{stop.landmark.slice(1)}</p>{/if}
 			{#if !stop.place.point}<p>{t('This place is not shown on the map, out of respect for the people closest to it.')}</p>{/if}
 			<div class="act">
@@ -438,9 +439,9 @@
 			<div class="over">
 				<div class="arrival">
 					<p class="n" aria-hidden="true">{stop.n}</p>
-					<h1 tabindex="-1" bind:this={heading}>{stop.title}</h1>
+					<h1 lang={t.own()} tabindex="-1" bind:this={heading}>{stop.title}</h1>
 					{#if line && !reading}
-						<p class="spoken" aria-hidden="true">{#key line.at}<span>{line.text}</span>{/key}</p>
+						<p class="spoken" aria-hidden="true">{#key line.at}<span lang={t.own()}>{line.text}</span>{/key}</p>
 					{:else}
 						{#if stop.title !== stop.place.name}<p class="place"><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
 						{#if stop.voice?.note}<p class="place"><strong>{t('Before you listen:')}</strong> {stop.voice.note}</p>{/if}
@@ -457,7 +458,7 @@
 										{#each stop.voice.lines as one (one.at)}<p>{#if one.speaker}<span class="label">{one.speaker}</span>{/if}{one.text}</p>{/each}
 									</details>
 								{/if}
-								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: stop.voice.title, credit: stop.voice.credit }}>{#snippet a(words)}<a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">{words}</a>{/snippet}</T></p>
+								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: stop.voice.title, credit: stop.voice.credit }}>{#snippet a(words)}<a href="/i/{stop.voice!.accession}{stop.voice!.start ? `?t=${stop.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
 							</div>
 						{/if}
 					</StopParts>
@@ -466,15 +467,15 @@
 		</div>
 		<div class="look rail" data-tone="dark">
 			{#if stop.voice}
-				<button type="button" class="round play" onclick={sound.toggle} aria-label="{sound.playing ? 'Pause' : sound.done ? 'Play again' : 'Play'}: {stop.voice.title}"><Icon name={sound.playing ? 'pause' : 'play'} size={24} /></button>
+				<button type="button" class="round play" onclick={sound.toggle} aria-label="{sound.playing ? t('Pause') : sound.done ? t('Play again') : t('Play')}: {stop.voice.title}"><Icon name={sound.playing ? 'pause' : 'play'} size={24} /></button>
 				<div class="time">
 					{#if sound.trouble}<p role="alert">{t('This recording could not be played. The words are on the page.')}</p>
 					{:else if ends !== null}
-						<input type="range" min={stop.voice.start} max={ends} step="0.1" value={sound.seconds} oninput={(event) => sound.seek(Number(event.currentTarget.value))} aria-label={t('Place in the recording')} aria-valuetext={t('{x} of {x2}', { x: clock(sound.seconds - stop.voice.start), x2: clock(ends - stop.voice.start) })} />
-						<p class="number" aria-hidden="true">{t('{x} of {x2}', { x: clock(sound.seconds - stop.voice.start), x2: clock(ends - stop.voice.start) })}</p>
+						<input type="range" min={stop.voice.start} max={ends} step="0.1" value={sound.seconds} oninput={(event) => sound.seek(Number(event.currentTarget.value))} aria-label={t('Place in the recording')} aria-valuetext={t('{time} of {total}', { time: clock(sound.seconds - stop.voice.start), total: clock(ends - stop.voice.start) })} />
+						<p class="number" aria-hidden="true">{t('{time} of {total}', { time: clock(sound.seconds - stop.voice.start), total: clock(ends - stop.voice.start) })}</p>
 					{/if}
 				</div>
-			{:else}<span class="time">{stop.title}</span>{/if}
+			{:else}<span lang={t.own()} class="time">{stop.title}</span>{/if}
 			{#if after}<button type="button" class="btn on" class:calling={sound.done} onclick={() => go(at + 1)} aria-label={t('Go on to stop {n}, {title}', { n: after.n, title: after.title })}>{t('Next stop')} <Icon name="right" size={18} /></button>
 			{:else}<button type="button" class="btn on" class:calling={sound.done} onclick={finish}>{t('Finish')}</button>{/if}
 		</div>
@@ -504,7 +505,7 @@
 				<h1 tabindex="-1" bind:this={heading}>{t('The end of the walk')}</h1>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
-					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted">{item.credit}</span>{/if}</li>{/each}</ul>
+					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted">{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
 				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">
