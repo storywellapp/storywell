@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { gatherPictures, type Piece } from '../src/lib/shared/bring/gather.ts';
 import { readList } from '../src/lib/shared/bring/read-list.ts';
-import { buildPlan, DEFAULT_CHOICES, guessColumns } from '../src/lib/shared/import.ts';
+import { buildPlan, DEFAULT_CHOICES, FIELD_LIMIT, guessColumns, keepTogether, MOST_FIELDS, newFieldLabel, TOGETHER, toSent } from '../src/lib/shared/import.ts';
 import { findLocation, LOCATION, readerFor, whatItSays } from '../src/lib/shared/photo.ts';
 
 const real = (name: string) => new Uint8Array(readFileSync(new URL(`fixtures/import/real/${name}`, import.meta.url)));
@@ -149,4 +150,48 @@ test('places people type into a photograph count, and empty boxes and countries 
 	})) assert.equal(await look(blob), LOCATION.none, name);
 	assert.equal(await look(jpeg(iptc([90, 'Decatur']), xmp('exif:GPSLatitude="33,45N">'))), LOCATION.found, 'coordinates matter more');
 	assert.equal(whatItSays('image/jpeg', LOCATION.typed), 'Somebody typed a place into this picture, such as a city or an address.');
+});
+
+test('more columns than a collection can have fields: the emptiest go together, privately, each under its heading', () => {
+	const headings = ['Title', ...Array.from({ length: 90 }, (_, n) => `Box ${n}`)];
+	const sheet = { headings, rows: [1, 2, 3].map((n) => ({ n, cells: headings.map((heading, index) => (index === 0 ? `Cup ${n}` : index < 6 || n === 1 ? `${heading} words` : '')) })), notes: [] };
+	const columns = keepTogether(guessColumns(sheet, []), []);
+	const labels = new Set(columns.filter((column) => column.target === 'new').map(newFieldLabel));
+	assert.ok(labels.size <= MOST_FIELDS && labels.has(TOGETHER) && labels.has('Box 0'));
+	assert.equal(columns.some((column) => column.newLabel === TOGETHER && column.newShown), false);
+	assert.equal(columns.some((column) => column.target === 'skip'), false, 'nothing is lost');
+	const ids = Object.fromEntries(columns.flatMap((column, index) => (column.target === 'new' ? [[index, newFieldLabel(column)]] : [])));
+	const [first] = toSent(buildPlan(sheet, columns, DEFAULT_CHOICES, []).add, 'a'.repeat(22), ids, headings);
+	assert.match(first.fields[TOGETHER], /Box 88: Box 88 words; Box 89: Box 89 words/);
+	// The next list finds that field already there, and a full collection takes no more.
+	const own = [{ id: 'f1', label: TOGETHER, shown: 0 }, ...Array.from({ length: 30 }, (_, n) => ({ id: `g${n}`, label: `Old ${n}`, shown: 0 }))];
+	const next = keepTogether(guessColumns(sheet, own as never), own as never);
+	assert.equal(next.filter((column) => column.target === 'field:f1').length, 90 - 9);
+	assert.deepEqual(keepTogether(guessColumns({ ...sheet, headings: headings.slice(0, 10) }, []), []).some((column) => column.newLabel === TOGETHER), false, 'a short list is left as it is');
+	const long = { headings, rows: [{ n: 1, cells: headings.map(() => 'x'.repeat(300)) }], notes: [] };
+	const cut = buildPlan(long, keepTogether(guessColumns(long, []), []), DEFAULT_CHOICES, []).long;
+	assert.ok(cut.some((cell) => cell.heading === TOGETHER && cell.length > FIELD_LIMIT && !cell.moved), 'what will be cut short is said first');
+});
+
+/** A ZIP with its files packed as they are, which is enough to look inside one. */
+function zipOf(files: [string, Uint8Array][]): Uint8Array {
+	const parts: number[] = [], list: number[] = [];
+	const n = (value: number, size: number) => Array.from({ length: size }, (_, at) => Math.floor(value / 256 ** at) & 255);
+	for (const [name, data] of files) {
+		const words = [...bytes(name)];
+		const about = [...n(20, 2), ...n(0x800, 2), ...n(0, 2), ...n(0, 4), ...n(0, 4), ...n(data.length, 4), ...n(data.length, 4), ...n(words.length, 2), ...n(0, 2)];
+		list.push(...n(0x02014b50, 4), ...n(20, 2), ...about, ...n(0, 2), ...n(0, 2), ...n(0, 2), ...n(0, 4), ...n(parts.length, 4), ...words);
+		parts.push(...n(0x04034b50, 4), ...about, ...words, ...data);
+	}
+	return Uint8Array.from([...parts, ...list, ...n(0x06054b50, 4), ...n(0, 4), ...n(files.length, 2), ...n(files.length, 2), ...n(list.length, 4), ...n(parts.length, 4), ...n(0, 2)]);
+}
+
+test('a ZIP inside a ZIP is opened too, and system files are left out', async () => {
+	const inner = zipOf([['Porch/one.jpg', bytes('one')], ['Porch/two.jpg', bytes('two')]]);
+	const outer = new File([zipOf([['Box/Photo.JPG', bytes('A')], ['Box/photo.jpg', bytes('b')], ['Box/more.zip', inner], ['__MACOSX/Box/._Photo.JPG', bytes('x')], ['Box/Thumbs.db', bytes('x')]]) as Uint8Array<ArrayBuffer>], 'scans.zip');
+	const piece: Piece = { path: 'scans.zip', name: 'scans.zip', size: outer.size, open: async () => outer };
+	const { pictures } = await gatherPictures([piece]);
+	assert.deepEqual(pictures.map((one) => one.path), ['Box/Photo.JPG', 'Box/photo.jpg', 'Box/more/Porch/one.jpg', 'Box/more/Porch/two.jpg']);
+	assert.equal(await (await pictures[3].open()).text(), 'two');
+	assert.equal(await (await pictures[0].open()).text(), 'A', 'names that differ only in their capitals stay apart');
 });

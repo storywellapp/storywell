@@ -29,7 +29,7 @@ const MOST = 1024 * 1024;
 const MOST_KEYWORDS = 100;
 
 /** What cameras and programs write when nobody has written anything. */
-const NOT_WORDS = /^(olympus digital camera|minolta digital camera|konica minolta digital camera|digital camera|samsung( camera pictures)?|sony dsc|dcim.*|created with gimp|untitled|default|image description|exif_jpeg_picture|screenshot|n\/a|none|null|charset=\S*|lead technologies.*|picasa|unknown|user comments?|owner name|artist|photographer|\W*)$/i;
+const NOT_WORDS = /^(olympus digital camera|minolta digital camera|konica minolta digital camera|digital camera|samsung( camera pictures)?|sony dsc|dcim.*|created with gimp|file written by adobe photoshop.*|untitled|default|image description|exif_jpeg_picture|screenshot|n\/a|none|null|charset=\S*|lead technologies.*|picasa|unknown|user comments?|owner name|artist|photographer|\W*)$/i;
 const meant = (words: string, most: number) => {
 	const clean = tidyLines(words.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')).slice(0, most);
 	return NOT_WORDS.test(clean) ? '' : clean;

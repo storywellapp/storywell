@@ -619,6 +619,8 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 		})
 	);
 
+	const together = columns.flatMap((column, index) => (column.newLabel === TOGETHER && (column.target === 'new' || column.target.startsWith('field:')) ? [index] : []));
+
 	for (const row of sheet.rows) {
 		const gathered: Record<string, string[]> = {};
 		const line: PlanRow = { n: row.n, values: {}, subjects: [], fields: {}, files: [], existing: null };
@@ -636,6 +638,10 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 		});
 		const joined = (target: string) => [...new Set(gathered[target] ?? [])].join(JOIN[target] ?? '; ');
 
+		if (together.length) {
+			const length = together.reduce((sum, index) => sum + (line.fields[index] ? columns[index].heading.length + line.fields[index].length + 4 : 0), 0);
+			if (length > FIELD_LIMIT) plan.long.push({ n: row.n, heading: TOGETHER, length, limit: FIELD_LIMIT, moved: false });
+		}
 		const kindWords = joined('kind');
 		const subjects = joined('subjects')
 			.split(/[;|\n]/)
@@ -810,6 +816,31 @@ export function inBatches(rows: SentRow[]): SentRow[][] {
  * are joined. With `headings`, each part says which column it came from, so that
  * "Edition: Number" and "Edition: Total Pieces" stay clear in one box.
  */
+/** The one field that takes what is left when a list has more columns than a collection can have fields. */
+export const TOGETHER = 'Other details';
+/** With this many fields of its own from one list, a person can still find their way in them. */
+const APART = 20;
+
+/**
+ * PastPerfect and ArchivesSpace give a hundred columns and more, and a collection
+ * can have 40 fields of its own. The columns with the most in them get a field
+ * each. The others go into one field, for stewards only, each under its heading.
+ */
+export function keepTogether(columns: Column[], own: (OwnField & { standard?: string })[]): Column[] {
+	const alone = columns.filter((column) => column.target === 'new' && !column.useStandard && newFieldLabel(column) !== TOGETHER);
+	const mine = own.filter((field) => !field.standard);
+	const there = mine.find((field) => field.label === TOGETHER);
+	const all = new Set([...mine.map((field) => field.label.toLowerCase()), ...alone.map((column) => newFieldLabel(column).toLowerCase())]);
+	const room = MOST_FIELDS - mine.length - (there ? 0 : 1);
+	if (all.size <= MOST_FIELDS || room < 0) return columns;
+	const most = new Set([...alone].sort((a, b) => b.filled - a.filled).slice(0, Math.min(room, APART)));
+	return columns.map((column) =>
+		alone.includes(column) && !most.has(column)
+			? { ...column, target: there ? `field:${there.id}` : 'new', newLabel: TOGETHER, newShown: false, why: `This goes into one field with others, under its own heading. A collection can have ${MOST_FIELDS} fields of its own.` }
+			: column
+	);
+}
+
 export function toSent(rows: PlanRow[], importId: string, fieldIds: Record<number, string>, headings: string[] = []): SentRow[] {
 	const shared = new Set(Object.values(fieldIds).filter((id, index, all) => all.indexOf(id) !== index));
 	return rows.map((row) => {

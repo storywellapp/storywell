@@ -4,7 +4,7 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
-	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
+	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, UNOPENED } from '#lib/client/intake.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { byFileName } from '#lib/shared/pages.ts';
@@ -299,6 +299,7 @@
 	{:else if entry.prepared?.scan && entry.prepared.size > HEAVY_GLB}
 		<p class="notice about">This scan is {formatBytes(entry.prepared.size)}. It will open slowly on a phone. Under 10 MB is better, so if your scanning app offers a smaller size, try that.</p>
 	{/if}
+	{#if entry.prepared?.unopened}<p class="notice about">{UNOPENED}</p>{/if}
 	{#if entry.prepared && entry.prepared.inside > 1}
 		<p class="notice about">This file holds {entry.prepared.inside} pages, and visitors will see only the first. To show them all, save each page as its own picture and add those here together, as pages of one thing.</p>
 	{/if}

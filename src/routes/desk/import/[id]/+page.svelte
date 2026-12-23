@@ -30,6 +30,7 @@
 	let looking = $state(false);
 	let sending = $state(false);
 	let problem = $state('');
+	let unopened = $state<string[]>([]);
 	let sure = $state(false);
 	let undoing = $state(false);
 	let undone = $state<number | null>(null);
@@ -113,10 +114,11 @@
 				const [itemId, group] = next;
 				const ordered = inOrder(group);
 				for (const entry of ordered) entry.problem = '';
-				await sendFiles(data.batch.id, itemId, ordered.map((entry) => entry.file), (file, trouble) => {
+				await sendFiles(data.batch.id, itemId, ordered.map((entry) => entry.file), (file, trouble, note) => {
 					const entry = ordered.find((one) => one.file === file)!;
 					entry.state2 = trouble ? 'failed' : 'done';
 					entry.problem = trouble ?? '';
+					if (note) unopened.push(entry.name);
 				});
 			}
 		};
@@ -256,6 +258,13 @@
 						<div class="notice" role="alert">
 							<p>{many(failed.length, 'file')} could not be sent. The others are safe.</p>
 							<ul>{#each failed.slice(0, 50) as entry (entry.name)}<li><span class="name">{entry.name}</span>. {entry.problem}</li>{/each}</ul>
+						</div>
+					{/if}
+
+					{#if unopened.length}
+						<div class="notice" role="status">
+							<p>{unopened.length === 1 ? 'One file' : `${unopened.length.toLocaleString('en-US')} files`} did not open here, and may be damaged or cut short, or have a password. {unopened.length === 1 ? 'It is kept exactly as it is' : 'They are kept exactly as they are'}, but look for a better copy.</p>
+							<ul>{#each unopened.slice(0, 50) as name}<li><span class="name">{name}</span></li>{/each}</ul>
 						</div>
 					{/if}
 

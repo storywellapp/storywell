@@ -27,6 +27,8 @@ export interface Prepared {
 	web: WebCopy | null;
 	/** Whether the file says where it was made. */
 	location: Location;
+	/** True when a picture or a PDF did not open, though browsers can open its kind. */
+	unopened: boolean;
 	/** False for a picture that visitors will not be able to see without a JPEG copy. */
 	showable: boolean;
 	/** How many pages a picture file holds. Only a TIFF holds more than one, and the copies show the first. */
@@ -120,6 +122,7 @@ async function readPdf(file: File, report: Report) {
 }
 
 export async function prepareFile(file: File, report: Report): Promise<Prepared> {
+	if (file.size === 0) throw new Error('This file is empty, so there is nothing in it to keep. Look for another copy of it.');
 	const sha256 = await hashBlob(file, report);
 	// Some systems do not know what a TIFF or an iPhone picture is.
 	const model = isGlbName(file.name) && isGlb(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
@@ -130,12 +133,14 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 	let thumb: Blob | null = null;
 	let picture: PreparedPicture | null = null;
 	let scan: Prepared['scan'] = null;
+	let unopened = false;
 
 	if (mime === 'application/pdf') {
 		try {
 			({ pages, passages, textState, thumb } = await readPdf(file, report));
 		} catch {
 			textState = 'needs_ocr';
+			unopened = true;
 		}
 	} else if (model) {
 		report('Making a preview');
@@ -148,6 +153,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		report('Making a preview');
 		picture = await preparePicture(file, mime);
 		thumb = picture.thumb;
+		unopened = browsersShow(mime) && picture.width === null;
 	}
 
 	const thumbSha256 = thumb ? await hashBlob(thumb) : null;
@@ -167,6 +173,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		location: picture?.location ?? (await findLocation(readerFor(file), file.size)),
 		showable: picture?.showable ?? true,
 		inside: picture?.inside ?? 1,
+		unopened,
 		scan
 	};
 }
@@ -180,7 +187,15 @@ const UNNAMED: Record<string, string> = {
 	txt: 'text/plain', csv: 'text/csv', eml: 'message/rfc822', zip: 'application/zip', rtf: 'application/rtf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
 
-export const mimeOf = (file: { name: string; type: string }) => file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
+/** Browsers do not agree about these, and one calls a WMA recording a film. */
+const MISNAMED = new Set(['wma', 'wmv', 'amr', 'avi', 'mkv']);
+
+export const mimeOf = (file: { name: string; type: string }) => {
+	const ending = file.name.split('.').pop()?.toLowerCase() ?? '';
+	return (MISNAMED.has(ending) && UNNAMED[ending]) || file.type || UNNAMED[ending] || 'application/octet-stream';
+};
+
+export const UNOPENED = 'It did not open here. It may be damaged or cut short, or have a password. It is kept exactly as it is, but look for a better copy.';
 
 /** What the server needs to know about a file that has been sent. */
 export function describePrepared(prepared: Prepared) {
