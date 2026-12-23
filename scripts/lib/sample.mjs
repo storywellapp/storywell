@@ -1,8 +1,11 @@
 // What the sample collections share: the agreement each one starts with, and how
 // they are written into an archive and taken out again.
 
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { setTimeout as wait } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { DEFAULT_AGREEMENT } from '../../src/lib/shared/agreement.ts';
 
 const text = (value) => `'${String(value).replaceAll("'", "''")}'`;
@@ -52,4 +55,32 @@ export async function writeHere(archive, collection, sql, blobs) {
 		.bind(JSON.stringify(had.results.map((row) => row.sha256)))
 		.all();
 	for (const { sha256 } of unused.results) await FILES.delete(keyOf(sha256));
+}
+
+const run = promisify(execFile);
+
+/**
+ * Sends a sample to an archive on Cloudflare: four files at a time, and each one
+ * again if the connection drops. Files go first, so no record ever points at a
+ * picture that is not there yet.
+ */
+export async function writeOnline({ bucket, options, file, blobs }) {
+	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to add this to a published archive.');
+	const waiting = [...blobs];
+	const send = async () => {
+		for (let blob = waiting.shift(); blob; blob = waiting.shift()) {
+			const put = ['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options];
+			for (let time = 1; ; time++) {
+				try {
+					await run('npx', put);
+					break;
+				} catch (problem) {
+					if (time === 4) throw new Error(`A file could not be sent, four times over. Nothing in the archive was changed. Try again later.\n${problem.stderr ?? problem.message}`);
+					await wait(time * 2000);
+				}
+			}
+		}
+	};
+	await Promise.all([send(), send(), send(), send()]);
+	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 }

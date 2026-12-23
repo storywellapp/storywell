@@ -7,13 +7,12 @@
 //   --remote    into a published one (set R2_BUCKET and WRANGLER_ARGS)
 //   --remove    takes the collection out again
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './open-archive.mjs';
-import { agreementFor, removalOf, writeHere } from './sample.mjs';
+import { agreementFor, removalOf, writeHere, writeOnline } from './sample.mjs';
 
 const MIME = { jpg: 'image/jpeg', webp: 'image/webp', m4a: 'audio/mp4' };
 
@@ -193,12 +192,7 @@ export async function seedSample(FOLDER) {
 		const file = join(dir, 'sample.sql');
 		writeFileSync(file, sql.join('\n') + '\n');
 		const bucket = process.env.R2_BUCKET;
-		if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to add this to a published archive.');
-		// Files first, so no record ever points at a picture that is not there yet.
-		for (const blob of REMOVE ? [] : blobs) {
-			execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
-		}
-		execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
+		await writeOnline({ bucket, options, file, blobs: REMOVE ? [] : blobs });
 	} else {
 		const archive = await openArchive(options);
 		await writeHere(archive, COLLECTION, sql, REMOVE ? [] : blobs);

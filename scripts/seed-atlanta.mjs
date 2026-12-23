@@ -11,14 +11,13 @@
 // Descriptions say only what the catalogue record or the picture supports.
 // Change samples/atlanta-1900/records.json, not this file, to correct one.
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openArchive } from './lib/open-archive.mjs';
-import { agreementFor, removalOf, writeHere } from './lib/sample.mjs';
+import { agreementFor, removalOf, writeHere, writeOnline } from './lib/sample.mjs';
 
 
 const REMOTE = process.argv.includes('--remote');
@@ -174,12 +173,7 @@ if (REMOTE) {
 	const file = join(dir, 'atlanta.sql');
 	writeFileSync(file, sql.join('\n') + '\n');
 	const bucket = process.env.R2_BUCKET;
-	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to add this to a published archive.');
-	// Files first, so no record ever points at a picture that is not there yet.
-	for (const blob of REMOVE ? [] : blobs) {
-		execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
-	}
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
+	await writeOnline({ bucket, options, file, blobs: REMOVE ? [] : blobs });
 } else {
 	const archive = await openArchive(options);
 	await writeHere(archive, COLLECTION, sql, REMOVE ? [] : blobs);

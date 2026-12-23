@@ -12,7 +12,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './lib/open-archive.mjs';
-import { agreementFor, removalOf, writeHere } from './lib/sample.mjs';
+import { agreementFor, removalOf, writeHere, writeOnline } from './lib/sample.mjs';
 
 
 const TEST = process.argv.includes('--test');
@@ -673,16 +673,7 @@ if (archive) {
 	const file = join(dir, 'seed.sql');
 	writeFileSync(file, sql.join('\n') + '\n');
 	const bucket = process.env.R2_BUCKET;
-	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to seed a remote archive.');
-	// Files first, so no record ever points at a file that is not there yet.
-	for (const blob of blobs) {
-		execFileSync(
-			'npx',
-			['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options],
-			{ stdio: ['ignore', 'ignore', 'inherit'] }
-		);
-	}
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
+	await writeOnline({ bucket, options, file, blobs });
 }
 rmSync(dir, { recursive: true, force: true });
 console.log(REMOVE ? 'Harbor Street Mill is gone.' : 'Sample archive ready. It is fictional.');
