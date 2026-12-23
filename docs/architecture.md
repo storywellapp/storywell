@@ -80,7 +80,7 @@ A draft written by software is a file whose `text_source` is `machine` and whose
 
 ## Scans and photographs
 
-`rendition` holds the web copy of a picture. `file.location` says whether the file carries the place where it was taken: 0 for no, 1 for yes, 2 for could not tell, and empty when nobody has looked. `checkLocation` reads the stored bytes on the server, so the answer does not depend on the browser that sent them. Unless a steward sets `original_open`, visitors get the web copy of a file marked 1 or 2, or nothing.
+`rendition` holds the web copy of a picture. `file.location` says whether the file carries the place where it was taken: 0 for no, 1 for yes, 2 for could not tell, 3 for a city or an address that somebody typed, and empty when nobody has looked. `checkLocation` reads the stored bytes on the server, so the answer does not depend on the browser that sent them. Unless a steward sets `original_open`, visitors get the web copy of a file marked 1 or 2, or nothing.
 
 Printed words read by software are `passage` rows whose `source` is `machine`. Software never replaces words that a person typed. Drafts of handwriting are kept apart, in `helper_draft`, and become `passage` rows only when a person has checked them. [Help from software](helpers.md) has the rest.
 

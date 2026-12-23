@@ -207,7 +207,7 @@ export const actions: Actions = {
 		if (!isSha256(sha256) || !(await hasProof(db, sha256, `member:${viewer.memberId}`))) return fail(400, { problem: 'The copy has not arrived yet.' });
 		if (sha256 === file.sha256) return fail(400, { problem: 'That is the original recording. Upload the edited copy.' });
 		const place = await locationOf(event.locals.env, sha256);
-		if (place === LOCATION.found) return fail(400, { problem: 'That copy says where it was recorded. Save it again without the location, and upload the new one.' });
+		if (place === LOCATION.found || place === LOCATION.typed) return fail(400, { problem: 'That copy says where it was recorded. Save it again without the location, and upload the new one.' });
 		if (place !== LOCATION.none) return fail(400, { problem: 'Storywell cannot read this kind of file, so it cannot tell whether the copy says where it was recorded. Save it as MP3, M4A or MP4, and upload that.' });
 		const movedToReview = await reopen(db, item, viewer.memberId);
 		await run(

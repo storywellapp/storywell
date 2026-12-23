@@ -1,4 +1,5 @@
 import type { Viewer } from './access.ts';
+import { FIELD_LIMIT } from '../shared/import.ts';
 import { record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { reindexRecords } from './record-search.ts';
@@ -38,7 +39,7 @@ export interface OwnFact {
 
 /** How many a collection may make up itself. Standard fields are extra. */
 export const MOST_FIELDS = 40;
-export const LONGEST_VALUE = 2000;
+export const LONGEST_VALUE = FIELD_LIMIT;
 
 export const fieldsOf = (db: D1Database, collectionId: string) =>
 	all<FieldRow>(db, 'SELECT * FROM field WHERE collection_id = ? ORDER BY sort, label', [collectionId]);

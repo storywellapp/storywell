@@ -26,7 +26,7 @@ export interface Gathered {
 /** A picture or recording inside a ZIP may be as large as one upload is allowed to be in the browser's memory. */
 const LARGEST_INSIDE = 1024 * 1024 * 1024;
 
-const LISTS = ['xlsx', 'csv', 'tsv', 'tab', 'htm', 'html', 'xml', 'dbf', 'json', 'xls', 'docx', 'txt'];
+const LISTS = ['xlsx', 'csv', 'tsv', 'tab', 'htm', 'html', 'xml', 'dbf', 'json', 'jsonl', 'ndjson', 'mrc', 'marcxml', 'mer', 'xls', 'docx', 'txt'];
 const endingOf = (name: string) => name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
 const nameOf = (path: string) => path.split('/').pop() ?? path;
 

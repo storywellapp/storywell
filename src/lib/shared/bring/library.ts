@@ -30,6 +30,14 @@ function addNumbers(facts: Facts, numbers: string[]) {
 	addFact(facts, 'Web address', numbers.find(isAddress));
 }
 
+/** DSpace gives the moment a record arrived beside the date of the thing. The moment is only used when there is nothing else. */
+function settleDates(facts: Facts) {
+	const dates = facts.get('Date');
+	if (!dates) return;
+	const real = dates.filter((date) => !/T\d\d:\d\d/.test(date));
+	facts.set('Date', [...new Set(real.length ? real : dates.map((date) => date.replace(/T\d\d:\d\d.*$/, '')))]);
+}
+
 function dublinCore(record: XmlNode): Facts {
 	const facts: Facts = new Map();
 	const numbers: string[] = [];
@@ -40,6 +48,7 @@ function dublinCore(record: XmlNode): Facts {
 		else if (isDublinCore(child) || !elements(child).length) addFact(facts, spaced(child.name), words);
 	}
 	addNumbers(facts, numbers);
+	settleDates(facts);
 	return facts;
 }
 
@@ -71,7 +80,7 @@ function marc(record: XmlNode): Facts {
 		addFact(facts, 'Date', trimMarks(parts(field, 'c').join(' ')));
 	}
 	// Records for unpublished things often give the date with the title.
-	if (!facts.has('Date')) for (const field of of('245')) addFact(facts, 'Date', trimMarks(parts(field, 'fg').join(' ')));
+	if (!facts.has('Date')) for (const field of of('245')) addFact(facts, 'Date', parts(field, 'fg').map(trimMarks).join(', '));
 	const fixed = elements(record, 'controlfield').find((field) => attribute(field, 'tag') === '008');
 	const code = fixed ? fixed.children.join('') : '';
 	if (!facts.has('Date') && /^\d{4}$/.test(code.slice(7, 11))) addFact(facts, 'Date', code.slice(7, 11));
@@ -84,7 +93,8 @@ function marc(record: XmlNode): Facts {
 	add('Edition', ['250'], 'ab');
 	add('Series', ['490', '830', '773'], 'atvg');
 	for (const field of of('600', '610', '611', '630', '648', '650', '651', '653')) {
-		const main = trimMarks(parts(field, 'abcdnpqt').join(' '));
+		// Some records have the marks of the parts typed into the words: "Communism |z United States".
+		const main = trimMarks(parts(field, 'abcdnpqt').join(' ')).replace(/\s*[|‡][vxyz]\s*/g, '--');
 		addFact(facts, 'Subjects', [main, ...parts(field, 'vxyz').map(trimMarks)].filter(Boolean).join('--').replaceAll(';', ','));
 	}
 	add('Type', ['655'], 'a');
@@ -99,6 +109,52 @@ function marc(record: XmlNode): Facts {
 	add('Shelf location', ['852'], 'c');
 	for (const field of of('856')) addFact(facts, 'Web address', parts(field, 'u')[0]);
 	return facts;
+}
+
+/** Names and subjects have MARC records of their own, which describe no thing at all. */
+const isAuthority = (record: XmlNode) => wordsIn(element(record, 'leader') ?? { ...record, children: [] })[6] === 'z';
+
+function marcList(records: XmlNode[], from: string, notes: string[]): LibraryRead {
+	const things = records.filter((record) => !isAuthority(record));
+	const names = records.length - things.length;
+	if (things.length === 0) throw new Error('This file holds a library’s list of names or subjects, and not the things themselves. Export the catalog records, which some programs call bibliographic records, and choose that file.');
+	return { from, tables: [fromFacts('Records', things.map(marc))], notes: names ? [...notes, `${many(names, 'record was', 'records were')} left out, because ${names === 1 ? 'it is' : 'they are'} about a name or a subject and not a thing.`] : notes };
+}
+
+/**
+ * MARC as library programs pass it on, in files that end in .mrc. Each record
+ * starts with its length and a list of where its fields are:
+ * https://www.loc.gov/marc/specifications/specrecstruc.html
+ */
+export function packedMarc(bytes: Uint8Array): LibraryRead | null {
+	const letters = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+	if (!/^\d{5}[a-z ][a-z ]/.test(letters(0, 7)) || !/^\d{5}.{3}4500$/.test(letters(12, 24)) || bytes[Number(letters(0, 5)) - 1] !== 0x1d) return null;
+	const node = (name: string, attributes: Record<string, string>, children: (XmlNode | string)[]): XmlNode => ({ name, space: '', attributes, children });
+	const records: XmlNode[] = [];
+	let old = false;
+	for (let at = 0; at + 24 < bytes.length; ) {
+		const length = Number(letters(at, at + 5));
+		if (!(length > 24) || records.length >= 1_000_000) break;
+		const base = at + Number(letters(at + 12, at + 17));
+		// Records that are not marked as Unicode may be in the letters libraries used before it.
+		const unicode = bytes[at + 9] === 0x61;
+		const read = (from: number, to: number) => {
+			const part = bytes.subarray(from, to);
+			if (!unicode && part.some((byte) => byte > 127)) old = true;
+			return new TextDecoder().decode(part);
+		};
+		const children: XmlNode[] = [node('leader', {}, [letters(at, at + 24)])];
+		for (let entry = at + 24; entry + 12 <= base && bytes[entry] !== 0x1e; entry += 12) {
+			const tag = letters(entry, entry + 3);
+			const start = base + Number(letters(entry + 7, entry + 12));
+			const words = read(start, start + Number(letters(entry + 3, entry + 7)) - 1);
+			if (tag < '010') children.push(node('controlfield', { tag }, [words]));
+			else children.push(node('datafield', { tag }, words.split('\x1f').slice(1).map((part) => node('subfield', { code: part[0] ?? '' }, [part.slice(1)]))));
+		}
+		records.push(node('record', {}, children));
+		at += length;
+	}
+	return marcList(records, 'marc', old ? ['Some accents in this file are written the old library way and may look wrong. If they do, export the records as MARCXML.'] : []);
 }
 
 /** What Omeka gives when ?output=omeka-xml is added to an address: https://omeka.org/classic/docs/Technical/Output_Formats/ */
@@ -244,7 +300,7 @@ export function readLibraryXml(root: XmlNode): LibraryRead | null {
 		else children.forEach(walk);
 	};
 	scope.forEach(walk);
-	if (books.length) return { from: from || 'marc', tables: [fromFacts('Records', books.map(marc))], notes };
+	if (books.length) return marcList(books, from || 'marc', notes);
 	if (omeka.length) return { from: 'omeka', tables: [fromFacts('Items', omeka.map(omekaXml))], notes };
 	if (cores.length) return { from: from || 'dublin-core', tables: [fromFacts('Records', cores.map(dublinCore))], notes };
 	if (from) throw new Error('This file is from a library feed, but not in a form that can be read here. Open the address again with metadataPrefix=oai_dc in it, and save that.');

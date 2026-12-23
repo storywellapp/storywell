@@ -61,10 +61,10 @@ export async function checkLocations<Row extends Pick<ScanRow, 'sha256' | 'size'
 
 /** The place it was made stays with the stewards, so visitors get the web copy, or nothing. */
 export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy'>) =>
-	!file.original_open && !file.public_copy && (file.location === LOCATION.found || file.location === LOCATION.unsure);
+	!file.original_open && !file.public_copy && file.location !== null && file.location !== LOCATION.none;
 
 /** Published files that visitors would open, if they did not carry a place or might not. Nothing stands in for them. */
-const KEPT_BACK = `file.role = 'original' AND file.location IN (1, 2) AND file.original_open = 0 AND rendition.file_id IS NULL
+const KEPT_BACK = `file.role = 'original' AND file.location IN (1, 2, 3) AND file.original_open = 0 AND rendition.file_id IS NULL
 	AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AND item.status = 'published' AND item.file_access IN ('public', 'circle')`;
 
 export function listKeptBack(db: D1Database, collectionId: string): Promise<ListedScan[]> {
@@ -85,7 +85,7 @@ export async function countKeptBack(db: D1Database, collectionId: string): Promi
  * the original is held back.
  */
 const NEEDS_WEB_COPY = `file.role = 'original' AND blob.mime LIKE 'image/%' AND blob.mime != 'image/svg+xml' AND rendition.file_id IS NULL
-	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2) AND file.original_open = 0)
+	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2, 3) AND file.original_open = 0)
 		OR blob.mime NOT IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'))`;
 
 export interface ListedScan extends ScanRow {
