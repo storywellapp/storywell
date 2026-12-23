@@ -264,19 +264,29 @@
 		}
 	}
 
-	/** Keeps names inside the frame: on the other side of the pin if that is where the room is. */
+	/** Finds room for each name: on its own side of the pin, else on the other, else not until the pin is pointed at. A name never covers a pin or another name. */
 	function tidy() {
 		settle();
+		if (!map) return;
 		const edge = holder.clientWidth;
-		for (const el of pinLayer.children as HTMLCollectionOf<HTMLElement>) {
+		type Box = [left: number, top: number, right: number, bottom: number];
+		const pins = [...(pinLayer.children as HTMLCollectionOf<HTMLElement>)].filter((el) => el.dataset.lng).map((el) => {
+			const { x, y } = map!.project([Number(el.dataset.lng), Number(el.dataset.lat)]);
+			const pin = el.querySelector<HTMLElement>('.pin');
+			const half = (pin?.offsetWidth ?? 20) / 2;
 			const name = el.querySelector<HTMLElement>('.name');
-			if (!name || !map) continue;
-			const { x } = map.project([Number(el.dataset.lng), Number(el.dataset.lat)]);
-			const need = name.offsetWidth + 30;
-			const right = x + need < edge;
-			const left = x - need > 0;
+			return { x, y, half, name, first: el.classList.contains('top') };
+		});
+		const taken: Box[] = pins.map(({ x, y }) => [x - 14, y - 14, x + 14, y + 14]);
+		const free = (box: Box, but: number) => box[0] > 0 && box[2] < edge && taken.every((other, i) => i === but || box[0] >= other[2] || box[2] <= other[0] || box[1] >= other[3] || box[3] <= other[1]);
+		for (const [i, { x, y, half, name }] of [...pins.entries()].sort(([, p], [, q]) => Number(q.first) - Number(p.first))) {
+			if (!name || name.classList.contains('hush')) continue;
+			const wide = name.scrollWidth + 6;
+			const sides = { right: [x + half, y - 15, x + half + wide, y + 15], left: [x - half - wide, y - 15, x - half, y + 15] } as Record<string, Box>;
 			const wants = name.classList.contains('left') ? 'left' : 'right';
-			name.dataset.side = wants === 'right' ? (right || !left ? 'right' : 'left') : left || !right ? 'left' : 'right';
+			const side = [wants, wants === 'left' ? 'right' : 'left'].find((one) => free(sides[one], i)) ?? (pins[i].first ? wants : 'none');
+			name.dataset.side = side;
+			if (side !== 'none') taken.push(sides[side]);
 		}
 	}
 
@@ -608,12 +618,12 @@
 	.probes .label { color: var(--map-label, color-mix(in srgb, var(--ink) 66%, var(--ground))); }
 	.probes .accent { color: var(--map-accent, var(--accent-text)); }
 	@media (prefers-color-scheme: dark) {
-		.frame { background: var(--map-ground, color-mix(in srgb, var(--ground) 70%, #262d35)); }
-		.probes .ground { color: var(--map-ground, color-mix(in srgb, var(--ground) 70%, #262d35)); }
-		.probes .water { color: var(--map-water, #17394a); }
-		.probes .park { color: var(--map-park, color-mix(in srgb, var(--ground) 52%, #2f5138)); }
-		.probes .street { color: var(--map-street, color-mix(in srgb, var(--ground) 68%, #7d8590)); }
-		.probes .building { color: var(--map-building, color-mix(in srgb, var(--ground) 64%, #5f6774)); }
+		.frame { background: var(--map-ground, color-mix(in srgb, var(--ground) 45%, #2a323c)); }
+		.probes .ground { color: var(--map-ground, color-mix(in srgb, var(--ground) 45%, #2a323c)); }
+		.probes .water { color: var(--map-water, #1b4256); }
+		.probes .park { color: var(--map-park, color-mix(in srgb, var(--ground) 34%, #2f5340)); }
+		.probes .street { color: var(--map-street, color-mix(in srgb, var(--ground) 52%, #7f8894)); }
+		.probes .building { color: var(--map-building, color-mix(in srgb, var(--ground) 52%, #596270)); }
 		.probes .label { color: var(--map-label, color-mix(in srgb, var(--ink) 78%, var(--ground))); }
 	}
 
@@ -782,12 +792,12 @@
 	.pictured .name:global([data-side='left']) {
 		right: calc(100% + 6px);
 	}
-	.name.hush {
+	.name:is(.hush, :global([data-side='none'])) {
 		opacity: 0;
 		pointer-events: none;
 	}
-	.pin:hover .hush,
-	.pin:focus-visible .hush {
+	.pin:hover .name:is(.hush, :global([data-side='none'])),
+	.pin:focus-visible .name:is(.hush, :global([data-side='none'])) {
 		opacity: 1;
 	}
 	.you {
@@ -909,6 +919,7 @@
 		height: 32px;
 		margin: 0;
 		padding: 0;
+		border-radius: 6px;
 		accent-color: var(--accent-text);
 	}
 	/* On a phone the slider takes the foot of the map, and the credit moves above it. */

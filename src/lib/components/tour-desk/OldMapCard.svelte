@@ -30,6 +30,7 @@
 	let busy = $state(false);
 	let problem = $state('');
 	let good = $state('');
+	let view = $state.raw<ArchiveMap>();
 	let picker: ItemPicker;
 
 	const address = $derived(`/desk/api/old-map/${collection}`);
@@ -105,6 +106,13 @@
 		const frame = (event.currentTarget as HTMLElement).getBoundingClientRect();
 		waiting = [(event.clientX - frame.left) / frame.width, (event.clientY - frame.top) / frame.height];
 	}
+	// The map has half the room beside the picture, so everything is brought back into view.
+	$effect(() => {
+		void way;
+		if (!map) return;
+		const soon = setTimeout(() => view?.fit({ duration: 0 }), 80);
+		return () => clearTimeout(soon);
+	});
 	$effect(() => {
 		if (!map || way !== 'pairs') return;
 		const mapNow = map;
@@ -162,7 +170,7 @@
 				</div>
 			{/if}
 			<div class="under">
-				<ArchiveMap {points} {source} {overlay} height={480} names={false} label="The old map on today’s streets" onready={(ready) => (map = ready)} />
+				<ArchiveMap bind:this={view} {points} {source} {overlay} height={480} names={false} label="The old map on today’s streets" onready={(ready) => (map = ready)} />
 				{#if map}<Grips {map} {grips} onmove={move} />{/if}
 			</div>
 		</div>

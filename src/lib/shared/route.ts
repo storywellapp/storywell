@@ -52,9 +52,11 @@ export const walkMinutes = (meters: number): number => Math.max(1, Math.round(me
 
 const UNIT = 1e6;
 /** What a meter counts for. The middle of a quiet street is better than a sidewalk drawn beside it, because the line is then one with the street on the map. */
-const COST = { street: 1, road: 1.06, path: 1.02, lane: 1.2, steps: 1.3, sidewalk: 1.4 } as const;
+const COST = { street: 1, road: 1.06, path: 1.1, lane: 1.2, steps: 1.3, sidewalk: 1.6 } as const;
 type WayKind = keyof typeof COST;
 const WAY_KINDS = Object.keys(COST) as WayKind[];
+/** A stop belongs to its street, even when a path or a sidewalk is nearer: this many meters nearer still does not count. */
+const ASIDE = 35;
 /** What goes first when there is too much to keep. */
 const SPARE: WayKind[] = ['sidewalk', 'lane'];
 /** A stop further than this from any street, in meters, gets a line of its own to the street. */
@@ -207,9 +209,10 @@ export function toStreet({ spots, next, main }: Network, from: Spot): Snap | nul
 			const dy = spots[b][1] - from[1] - ay;
 			const share = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
 			const off = Math.hypot(ax + dx * share, ay + dy * share) * M_PER_DEG;
-			const weight = cost / meters;
-			if (off * weight >= least) continue;
-			least = off * weight;
+			const weight = Math.round((cost / meters) * 100) / 100;
+			const far = off + (weight > COST.road ? ASIDE : 0);
+			if (far >= least) continue;
+			least = far;
 			best = { a, b, share, meters, weight, off, spot: [spots[a][0] + (spots[b][0] - spots[a][0]) * share, spots[a][1] + (spots[b][1] - spots[a][1]) * share] };
 		}
 	}

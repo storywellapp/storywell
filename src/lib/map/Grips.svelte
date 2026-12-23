@@ -30,7 +30,28 @@
 		const mine = layer;
 		map.getCanvasContainer().appendChild(mine);
 		map.on('render', settle);
+		// Heard here, on the way up, so that the map underneath never hears of a press on a handle.
+		// Svelte's own handlers listen at the top of the page, which is too late for that.
+		const grip = (event: Event) => grips.find(({ id }) => id === (event.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id);
+		const hear: { [name: string]: (event: never) => void } = {
+			pointerdown: (event: PointerEvent) => down(event, grip(event)),
+			pointermove: move,
+			pointerup: up,
+			pointercancel: () => (held = null),
+			keydown: (event: KeyboardEvent) => key(event, grip(event)),
+			dblclick: (event: Event) => {
+				const found = grip(event);
+				if (found) onremove?.(found.id);
+			}
+		};
+		const names = [...Object.keys(hear), 'mousedown', 'touchstart', 'click'];
+		const listen = (event: Event) => {
+			event.stopPropagation();
+			hear[event.type]?.(event as never);
+		};
+		for (const name of names) mine.addEventListener(name, listen, { passive: name === 'touchstart' });
 		return () => {
+			for (const name of names) mine.removeEventListener(name, listen);
 			map.off('render', settle);
 			mine.remove();
 		};
@@ -45,13 +66,12 @@
 		const { lng, lat } = map.unproject([event.clientX - frame.left - held!.dx, event.clientY - frame.top - held!.dy]);
 		return [lng, lat];
 	};
-	function down(event: PointerEvent, grip: Grip) {
-		if (event.button) return;
-		event.stopPropagation();
+	function down(event: PointerEvent, grip: Grip | undefined) {
+		if (event.button || !grip) return;
 		const frame = map.getCanvasContainer().getBoundingClientRect();
 		const at = map.project(grip.spot);
 		held = { id: grip.id, dx: event.clientX - frame.left - at.x, dy: event.clientY - frame.top - at.y, moved: false };
-		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+		(event.target as HTMLElement).closest('button')?.setPointerCapture(event.pointerId);
 	}
 	function move(event: PointerEvent) {
 		if (!held) return;
@@ -66,7 +86,8 @@
 		if (moved) onmove(id, spot, true);
 	}
 	const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-	function key(event: KeyboardEvent, grip: Grip) {
+	function key(event: KeyboardEvent, grip: Grip | undefined) {
+		if (!grip) return;
 		if (onremove && (event.key === 'Delete' || event.key === 'Backspace')) {
 			event.preventDefault();
 			onremove(grip.id);
@@ -74,34 +95,17 @@
 		const step = STEPS[event.key];
 		if (!step) return;
 		event.preventDefault();
-		event.stopPropagation();
 		const far = event.shiftKey ? 40 : 8;
 		const at = map.project(grip.spot);
 		const { lng, lat } = map.unproject([at.x + step[0] * far, at.y + step[1] * far]);
 		onmove(grip.id, [lng, lat], true);
 	}
-	// The map moves when it is pressed, so it must not hear about presses on a handle.
-	const keep = (event: Event) => event.stopPropagation();
 </script>
 
 <div class="grips" bind:this={layer}>
 	{#each grips as grip (grip.id)}
 		<div class="at" data-lng={grip.spot[0]} data-lat={grip.spot[1]}>
-			<button
-				type="button"
-				class={grip.look}
-				aria-label={grip.label}
-				title={grip.label}
-				onpointerdown={(event) => down(event, grip)}
-				onpointermove={move}
-				onpointerup={up}
-				onpointercancel={() => (held = null)}
-				onmousedown={keep}
-				ontouchstart={keep}
-				onclick={keep}
-				ondblclick={(event) => (keep(event), onremove?.(grip.id))}
-				onkeydown={(event) => key(event, grip)}><span>{grip.text ?? ''}</span></button
-			>
+			<button type="button" class={grip.look} data-id={grip.id} aria-label={grip.label} title={grip.label}><span>{grip.text ?? ''}</span></button>
 		</div>
 	{/each}
 </div>

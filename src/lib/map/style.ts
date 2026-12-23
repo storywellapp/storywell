@@ -115,7 +115,7 @@ export function mapStyle(looks: Looks): StyleSpecification {
 	const { ground, water, park, street, building, ink, label, accent } = colors;
 	const dark = isDark(ground);
 	const casing = dark ? mix(ground, '#000000', 0.35) : mix(ground, ink, 0.15);
-	const highway = dark ? mix(street, ground, 0.3) : mix(mix(street, ground, 0.35), accent, 0.07);
+	const highway = dark ? mix(street, ground, 0.3) : mix(mix(street, ground, 0.4), accent, 0.035);
 	const halo = see(ground, 0.92);
 	const water2 = mix(water, ink, dark ? 0.45 : 0.55);
 	const park2 = mix(park, ink, dark ? 0.5 : 0.55);

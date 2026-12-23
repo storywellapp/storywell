@@ -53,6 +53,16 @@ test('route: a stop beside a street is brought to it, and one far away gets its 
 	assert.deepEqual(findWay(net, at(3, 0), at(1.5, 0)), [at(3, 0), at(2, 0), at(1.5, 0)]);
 });
 
+test('route: the way stays on the street when sidewalks and paths run beside it', () => {
+	const beside = [0.1, -0.1].map((y) => street({ highway: 'footway', footway: 'sidewalk' }, [0, y], [2, y]));
+	const across = [0, 1, 2].map((x) => street({ highway: 'footway', footway: 'crossing' }, [x, -0.1], [x, 0], [x, 0.1]));
+	const net = network(waysFrom({ elements: [...TOWN.elements, ...beside, ...across] }, BOX)!);
+	assert.deepEqual(findWay(net, at(0.4, 0.2), at(1.7, -0.2)), [at(0.4, 0), at(1, 0), at(1.7, 0)]);
+	// A path in a park, with no street near it, is used.
+	const park = network(waysFrom({ elements: [...TOWN.elements, street({ highway: 'path' }, [2, 0], [2, 2])] }, BOX)!);
+	assert.deepEqual(findWay(park, at(2.1, 1.5), at(1.5, 0)), [at(2, 1.5), at(2, 0), at(1.5, 0)]);
+});
+
 test('route: a leg can be pulled another way, and let go again', () => {
 	const net = town();
 	const [a, b] = [{ id: 'a', lat: 0.0001, lng: 0 }, { id: 'b', lat: 0.0002, lng: 0.001 }];
