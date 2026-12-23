@@ -812,7 +812,7 @@ test('headers: pages carry a strict security policy', async () => {
 
 test('headers: signed-in pages are never cached', async () => {
 	const { response } = await stewardA.text('/desk');
-	assert.equal(response.headers.get('cache-control'), 'private, no-store');
+	assert.equal(response.headers.get('cache-control'), 'private, no-store, no-transform');
 });
 
 test('files: uploads cannot run as pages on this site', async () => {
@@ -1306,4 +1306,21 @@ test('exports: interviews, places, stories and tours come along, without contact
 	assert.ok(manifest.places.length >= 2 && manifest.tours.length >= 1 && manifest.stories.length >= 1);
 	assert.ok(manifest.files.some((file) => file.sha256 === sha256(recording)), 'the original recording comes along');
 	assert.doesNotMatch(JSON.stringify(manifest), /nia@example|review_token_hash/);
+});
+
+test('pages: nobody may add to them on the way, and they travel packed for a browser that can unpack them', async () => {
+	for (const path of ['/', '/browse', '/signin']) {
+		const packed = await fetch(ORIGIN + path, { headers: { accept: 'text/html', 'accept-encoding': 'gzip' } });
+		assert.match(packed.headers.get('cache-control'), /\bno-transform\b/, `${path}: Cloudflare would add its visitor counter`);
+		assert.equal(packed.headers.get('content-encoding'), 'gzip', path);
+		assert.match(packed.headers.get('vary'), /accept-encoding/i);
+		const plain = await fetch(ORIGIN + path, { headers: { accept: 'text/html', 'accept-encoding': 'identity' } });
+		assert.equal(plain.headers.get('content-encoding'), null, path);
+		const [one, other] = await Promise.all([packed.text(), plain.text()]);
+		assert.match(one, /<\/html>\s*$/);
+		assert.ok(Math.abs(one.length - other.length) < 200, 'both are the whole page');
+		assert.doesNotMatch(one, /<script[^>]+src="(https?:)?\/\//, 'no program comes from another company');
+	}
+	const signedIn = await fetch(`${ORIGIN}/desk`, { headers: stewardA.headers({ accept: 'text/html' }) });
+	assert.equal(signedIn.headers.get('cache-control'), 'private, no-store, no-transform');
 });

@@ -43,7 +43,7 @@ export class ImportProblem extends Error {}
 export function reindexItems(db: D1Database, ids: string[]): D1PreparedStatement[] {
 	const list = JSON.stringify(ids);
 	return [
-		stmt(db, "DELETE FROM search WHERE scope IN ('record', 'desk') AND item_id IN (SELECT value FROM json_each(?))", [list]),
+		stmt(db, "DELETE FROM search WHERE scope IN ('record', 'desk', 'translation') AND item_id IN (SELECT value FROM json_each(?))", [list]),
 		...recordRows(db, 'item.id IN (SELECT value FROM json_each(?))', [list])
 	];
 }

@@ -16,13 +16,18 @@
 			? `/i/${accession}?t=${page ?? 0}`
 			: `/i/${accession}${page ? `?page=${page}&q=${encodeURIComponent(data.query)}` : ''}`;
 	/** A record is kept for searching one fact to a line. Shown in one row, the facts need something between them. */
-	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/([.?!])\s*\n\s*/g, '$1 ').replace(/\s*\n\s*/g, ' · ') : text);
+	const plain = (text: string, scope: string) => (scope === 'record' || scope === 'translation' ? text.replace(/([.?!])\s*\n\s*/g, '$1 ').replace(/\s*\n\s*/g, ' · ') : text);
 	const where = (page: number | null, scope: string) =>
 		scope === 'cue' ? t('at {time}', { time: formatTime((page ?? 0) * 1000) }) : scope === 'picture' ? t('from the picture itself') : page ? t('page {page}', { page }) : '';
 	/** One row for a record, where its best match stood, with its other pages or moments under it in their own order. */
 	const byRecord = (list: typeof data.hits) => {
 		const found = new Map<string, typeof data.hits>();
-		for (const hit of list) found.set(hit.accession, [...(found.get(hit.accession) ?? []), hit]);
+		const record = (hit: (typeof list)[number]) => hit.scope === 'record' || hit.scope === 'translation';
+		for (const hit of list) {
+			const had = found.get(hit.accession) ?? [];
+			// The words of a record and their translation are one place.
+			if (!(record(hit) && had.some(record))) found.set(hit.accession, [...had, hit]);
+		}
 		return [...found.values()].map(([first, ...rest]) => ({ first, rest: rest.toSorted((a, b) => (a.page ?? 0) - (b.page ?? 0)) }));
 	};
 	const more = (rest: typeof data.hits) =>
@@ -41,7 +46,7 @@
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
 						<strong lang={t.own(hit.title)}>{hit.title}</strong>
-						<span class="snippet" lang={t.own()}>{@render said(hit)}</span>
+						<span class="snippet" lang={hit.scope === 'translation' ? undefined : t.own()}>{@render said(hit)}</span>
 						<span class="label">{[where(hit.page, hit.scope), t(kindLabel(hit.kind)), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
 					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> {t('Hear it')}</span>{/if}

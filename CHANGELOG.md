@@ -4,6 +4,8 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.4.0
 
+**This version has a privacy fix.** If your archive has a web address of its own at Cloudflare, Cloudflare may have added its visitor counter to your pages without asking. It counts visits and page speed, sets no cookie, and shows the numbers only in your own Cloudflare account. Storywell promises that nobody is counted, so its pages now refuse the counter. You do not need to change anything. To throw away what was counted, open **Web Analytics** in Cloudflare.
+
 The database changes by itself when the new version starts. Your records stay as they are.
 
 **A new look, and yours to change**
@@ -57,7 +59,7 @@ The database changes by itself when the new version starts. Your records stay as
 - Software made these translations. Until somebody who speaks the language has read them, the pages say so, and every question about consent, rights and removal shows the English below it.
 - You can correct any sentence yourself.
 - The history keeps the language in which somebody agreed to something, and what they agreed to in English.
-- **What you wrote can be translated too**: titles, descriptions, tours, exhibits, stories and places. Write the translation beside the original, or let software write a first draft for somebody to check. If you change the original, its old translation disappears at once.
+- **What you wrote can be translated too**: titles, descriptions, tours, exhibits, stories and places. Write the translation beside the original, or let software write a first draft for somebody to check. If you change the original, its old translation disappears at once. Search finds an item by its translation, for visitors who read in that language.
 
 **Bringing in a catalog**
 

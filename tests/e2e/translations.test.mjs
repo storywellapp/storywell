@@ -84,7 +84,12 @@ test('translations: a draft is not seen, and a second steward publishes it', asy
 	assert.doesNotMatch(page.match(/<h1[^>]*>TITULO UNO/)[0], /lang=/, 'it is in the language of the page now');
 	assert.match(page, /RESUMEN UNO/);
 	assert.match(page, /Traducido por el archivo/);
-	assert.match(await inSpanish('/browse'), /TITULO UNO/, 'a list shows it too');
+	const finds = async (q) => (await inSpanish(`/search?q=${encodeURIComponent(q)}`)).includes(`data-item="${item.accession}"`);
+	assert.match(await inSpanish('/search?q=TITULO'), /<strong[^>]*>TITULO UNO<\/strong>/, 'a list shows it too');
+	assert.ok(await finds('título'), 'with or without the marks on its letters');
+	assert.ok(await finds('resumen'), 'and by the words of its summary');
+	assert.match(await inSpanish('/search/quick?q=resumen'), /"title":"TITULO UNO"/, 'and while typing');
+	assert.ok(!(await visitor.text('/search?q=resumen')).body.includes(`data-item="${item.accession}"`), 'an English visitor does not find words they would not see');
 	const original = await inSpanish(`/i/${item.accession}?words=original`);
 	assert.doesNotMatch(original, /TITULO UNO/);
 	assert.match(original, /Ver la traducción/);
@@ -96,6 +101,7 @@ test('translations: changing one takes it out of view, and a changed original le
 	const changed = await put(ada, 'save', 'item', item.id, { [item.title]: 'TITULO DOS' });
 	assert.equal(changed.value.movedToReview, true);
 	assert.doesNotMatch(await inSpanish(`/i/${item.accession}`), /TITULO/);
+	assert.ok(!(await inSpanish('/search?q=resumen')).includes(`data-item="${item.accession}"`), 'and search no longer finds it by them');
 	assert.equal((await put(ada, 'approve', 'item', item.id, {}, { seen: String(row('item_id', item.id).revision) })).type, 'failure', 'nobody approves their own change');
 	assert.equal((await put(ben, 'approve', 'item', item.id, {}, { seen: String(row('item_id', item.id).revision) })).type, 'success');
 	assert.match(await inSpanish(`/i/${item.accession}`), /TITULO DOS/);
@@ -109,9 +115,29 @@ test('translations: changing one takes it out of view, and a changed original le
 	sql(`UPDATE item SET summary = '${item.summary.replaceAll("'", "''")}' WHERE id = '${item.id}'`);
 });
 
+test('translations: Chinese is found from the middle of a phrase, and only by the words the record still has', async () => {
+	assert.equal((await owner.form('/desk/settings/languages?/offer', { offered: ['es', 'zh-Hans'], own: 'en' })).type, 'success');
+	const inChinese = async (q) => (await (await fetch(`${ORIGIN}/search?q=${encodeURIComponent(q)}`, { headers: { cookie: 'lang=zh-Hans' } })).text()).includes(`data-item="${item.accession}"`);
+	const words = { lang: 'zh-Hans' };
+	assert.equal((await put(ada, 'send', 'item', item.id, { [item.title]: '港口街工厂的工资簿', [item.summary]: '一八九三年的工人名单' }, words)).type, 'success');
+	assert.ok(!(await inChinese('工资')), 'not before it is published');
+	const [{ revision }] = sql(`SELECT revision FROM translation WHERE item_id = '${item.id}' AND lang = 'zh-Hans'`);
+	assert.equal((await put(ben, 'approve', 'item', item.id, {}, { ...words, seen: String(revision) })).type, 'success');
+	assert.ok(await inChinese('工资'));
+	assert.ok(await inChinese('工人名单'));
+	assert.ok(!(await inSpanish(`/search?q=${encodeURIComponent('工资')}`)).includes(`data-item="${item.accession}"`), 'only for those who read in it');
+	sql(`UPDATE item SET summary = 'Changed.' WHERE id = '${item.id}'`);
+	assert.ok(!(await inChinese('工人名单')), 'words that were taken out are not found by their translation');
+	sql(`UPDATE item SET summary = '${item.summary.replaceAll("'", "''")}', record_access = 'stewards', file_access = 'stewards' WHERE id = '${item.id}'`);
+	assert.ok(!(await inChinese('工资')), 'a closed record is not found');
+	sql(`UPDATE item SET record_access = '${item.record_access}', file_access = '${item.file_access}' WHERE id = '${item.id}'`);
+	assert.equal((await owner.form('/desk/settings/languages?/offer', { offered: ['es', 'fr'], own: 'en' })).type, 'success');
+});
+
 test('translations: a withdrawn or closed record says nothing, in any language', async () => {
 	for (const change of ["record_access = 'stewards', file_access = 'stewards'", "status = 'withdrawn'"]) {
 		sql(`UPDATE item SET ${change} WHERE id = '${item.id}'`);
+		assert.ok(!(await inSpanish('/search?q=resumen')).includes(`data-item="${item.accession}"`), `${change}: search does not find it`);
 		for (const path of [`/i/${item.accession}`, '/browse', '/', `/search?q=TITULO`]) assert.doesNotMatch(await inSpanish(path), /TITULO DOS|RESUMEN UNO/, `${change} at ${path}`);
 		sql(`UPDATE item SET record_access = '${item.record_access}', file_access = '${item.file_access}', status = 'published' WHERE id = '${item.id}'`);
 	}

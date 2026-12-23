@@ -14,6 +14,8 @@
 		exhibits: { slug: string; title: string; collection: string }[];
 		/** Whether the search page can also look for what is close in meaning. */
 		meaning: boolean;
+		/** Titles that are in the visitor's language because the archive translated them. */
+		translated: string[];
 	}
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
@@ -29,6 +31,7 @@
 		...(found?.exhibits ?? []).map((exhibit) => `/c/${exhibit.collection}/exhibits/${exhibit.slug}`),
 		...(found?.items ?? []).map((item) => `/i/${item.accession}${item.page && item.page > 1 ? `?page=${item.page}` : ''}`)
 	]);
+	const own = (title: string) => (found?.translated.includes(title) ? undefined : t.own(title));
 	const none = $derived(found !== null && links.length === 0);
 
 	export function open() {
@@ -127,7 +130,7 @@
 				{@const at = found.names.length + n}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="sign"><Icon name="wall" /></span>
-					<span><strong lang={t.own(exhibit.title)}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
+					<span><strong lang={own(exhibit.title)}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
 				</a>
 			{/each}
 			{#each found.items as item, n (item.accession)}
@@ -135,9 +138,9 @@
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 					<span>
-						<strong lang={t.own(item.title)}>{item.title}</strong>
+						<strong lang={own(item.title)}>{item.title}</strong>
 						<small>
-							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark lang={t.own(segment.text)}>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
+							{#if item.scope !== 'record'}{#each item.segments as segment, i (i)}{#if segment.hit}<mark lang={item.scope === 'translation' ? undefined : t.own(segment.text)}>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
 							{:else}{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}{/if}
 						</small>
 					</span>

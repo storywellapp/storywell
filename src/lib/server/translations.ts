@@ -7,6 +7,7 @@ import { counted, engineName, helpFor, mustBeAllowed, readersFor, whyNot, type A
 import { HelpError } from './helper-calls.ts';
 import type { ItemRow } from './items.ts';
 import type { StopRow, TourRow } from './places.ts';
+import { reindexTranslated } from './record-search.ts';
 import { approveFor, reopenFor, submitFor, unpublishFor, type ReviewedRow } from './review.ts';
 import type { StoryRow } from './stories.ts';
 import type { FrontPage } from '../shared/front.ts';
@@ -28,6 +29,9 @@ interface Asked {
 	locals: App.Locals;
 	url: URL;
 }
+
+/** The visitor's language, when something is translated into it. */
+export const readsIn = ({ t, site }: App.Locals) => (site.translated.includes(t.lang) ? t.lang : null);
 
 /** Puts published translations in a page's data, and answers with the words that are now in the visitor's language. */
 export async function translateInto({ locals, url }: Asked, data: unknown): Promise<string[]> {
@@ -263,6 +267,9 @@ const about = (viewer: Viewer, target: Target, row: { id: string; lang: string }
 	detail: { language: LANGUAGE_IN_ENGLISH[row.lang] ?? row.lang, of: target.title, ...detail }
 });
 
+/** Search goes by what visitors can read, so it follows whenever that may have changed. */
+const findable = async (db: D1Database, target: Target) => void (target.kind === 'item' && (await db.batch(reindexTranslated(db, target.id))));
+
 /** Keeps what a person typed. An empty box takes that stretch back to the original. */
 export async function saveTranslation(db: D1Database, viewer: Viewer, target: Target, lang: string, typed: Map<string, string>): Promise<{ changed: number; movedToReview: boolean }> {
 	const { row: before, parts } = await loadTranslation(db, target, lang);
@@ -283,6 +290,7 @@ export async function saveTranslation(db: D1Database, viewer: Viewer, target: Ta
 		]),
 		stmt(db, 'UPDATE translation SET updated_at = ? WHERE id = ?', [Date.now(), row.id])
 	]);
+	if (before?.status === 'published') await findable(db, target);
 	await record(db, about(viewer, target, row, 'edited', { parts: changes.length }));
 	return { changed: changes.length, movedToReview };
 }
@@ -297,8 +305,10 @@ export async function sendTranslation(db: D1Database, viewer: Viewer, target: Ta
 		stmt(db, 'DELETE FROM translation_part WHERE translation_id = ? AND original NOT IN (SELECT value FROM json_each(?))', [row.id, JSON.stringify([...there])]),
 		stmt(db, 'UPDATE translation_part SET unread = 0 WHERE translation_id = ?', [row.id])
 	]);
-	if (isSteward(viewer, target.collectionId)) await submitFor(db, viewer, 'translation', row);
-	else {
+	if (isSteward(viewer, target.collectionId)) {
+		await submitFor(db, viewer, 'translation', row);
+		await findable(db, target);
+	} else {
 		// Whoever is not a steward hands it over, whatever the collection asks of its stewards.
 		await run(db, "UPDATE translation SET status = 'review', submitted_by = ?, updated_at = ? WHERE id = ?", [viewer.memberId, Date.now(), row.id]);
 		await record(db, about(viewer, target, row, 'submitted'));
@@ -310,18 +320,22 @@ export async function approveTranslation(db: D1Database, viewer: Viewer, target:
 	const { row } = await loadTranslation(db, target, lang);
 	if (!row) return 'There is no translation to approve.';
 	const result = await approveFor(db, viewer, 'translation', row, seen);
+	if (result.ok) await findable(db, target);
 	return result.ok ? null : result.reason;
 }
 
 export async function takeDownTranslation(db: D1Database, viewer: Viewer, target: Target, lang: string) {
 	const { row } = await loadTranslation(db, target, lang);
-	if (row && row.status !== 'draft') await unpublishFor(db, viewer, 'translation', row);
+	if (!row || row.status === 'draft') return;
+	await unpublishFor(db, viewer, 'translation', row);
+	await findable(db, target);
 }
 
 export async function deleteTranslation(db: D1Database, viewer: Viewer, target: Target, lang: string) {
 	const { row } = await loadTranslation(db, target, lang);
 	if (!row) return;
 	await run(db, 'DELETE FROM translation WHERE id = ?', [row.id]);
+	await findable(db, target);
 	await record(db, about(viewer, target, row, 'deleted'));
 }
 
@@ -372,6 +386,7 @@ export async function draftTranslation(env: Env, viewer: Viewer, target: Target,
 		// What nobody has read is never public, also where one steward can publish alone.
 		stmt(db, "UPDATE translation SET drafted_by = ?, updated_at = ?, status = CASE WHEN status = 'published' THEN 'draft' ELSE status END WHERE id = ?", [reader.model, Date.now(), row.id])
 	]);
+	if (before?.status === 'published') await findable(db, target);
 	await record(db, about(viewer, target, row, 'drafted_by_software', { by: allowed.name, model: reader.model, parts: drafted.length }));
 	return { drafted: drafted.length, left: missing.length - drafted.length };
 }

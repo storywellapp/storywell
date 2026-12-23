@@ -62,6 +62,7 @@
 	.art {
 		position: relative;
 		display: block;
+		width: 100%;
 		min-height: 15rem;
 		aspect-ratio: 16 / 10;
 		overflow: hidden;

@@ -40,6 +40,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}
 	if (signedIn) headers.set('Cache-Control', 'private, no-store');
+	// Cloudflare adds its own visitor counter to the pages of a domain it looks after, unless a page says that nobody may change it on the way.
+	if (/^text\/html/.test(headers.get('Content-Type') ?? '')) headers.set('Cache-Control', [headers.get('Cache-Control'), 'no-transform'].filter(Boolean).join(', '));
 }
 
 const fontLinks = (look: ChosenLook, lang: string) =>

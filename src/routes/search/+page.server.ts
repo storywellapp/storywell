@@ -1,6 +1,6 @@
 import { searchMeaning } from '#lib/server/meaning.ts';
 import { searchArchive, searchNames } from '#lib/server/search.ts';
-import { inTheirLanguage } from '#lib/server/translations.ts';
+import { inTheirLanguage, readsIn } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 const PAGE_SIZE = 30;
@@ -12,7 +12,7 @@ export const load: PageServerLoad = async ({ locals, url, getClientAddress }) =>
 	// Each search by meaning asks a model, so one address gets only so many a minute.
 	const asks = page === 1 && locals.site.meaning && ((await locals.env.RL_GENERAL?.limit({ key: `meaning:${getClientAddress()}` }))?.success ?? true);
 	const [hits, names, close] = await Promise.all([
-		searchArchive(locals.db, locals.viewer, query, { limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE }),
+		searchArchive(locals.db, locals.viewer, query, { limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE, lang: readsIn(locals) }),
 		page === 1 ? searchNames(locals.db, locals.viewer, query) : Promise.resolve([]),
 		asks ? searchMeaning(locals.env, locals.viewer, query, { limit: PAGE_SIZE }) : []
 	]);

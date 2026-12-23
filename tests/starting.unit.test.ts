@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { toCsv, type CatalogRow } from '../src/lib/server/catalog.ts';
@@ -7,7 +7,7 @@ import { featureOn } from '../src/lib/server/features.ts';
 import { fieldKey } from '../src/lib/server/fields.ts';
 import { cleanHomeUrl, pictureType } from '../src/lib/server/look.ts';
 import { dublinCore } from '../src/lib/server/oai.ts';
-import { recordRows, reindexRecords } from '../src/lib/server/record-search.ts';
+import { recordRows, reindexRecords, reindexTranslated } from '../src/lib/server/record-search.ts';
 import { toMatch } from '../src/lib/server/search.ts';
 import { FEATURES } from '../src/lib/shared/features.ts';
 import { groupSeries, seriesSlug } from '../src/lib/shared/series.ts';
@@ -130,9 +130,8 @@ test('catalog: other libraries get the broad type, the object number and own fie
 /** Runs the app's own SQL on a real database. */
 function database() {
 	const db = new DatabaseSync(':memory:');
-	for (const name of ['0001_init', '0002_guides_interviews_stories_places', '0003_exhibits_embeds_import']) {
-		db.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
-	}
+	const folder = new URL('../migrations/', import.meta.url);
+	for (const name of readdirSync(folder).filter((one) => one.endsWith('.sql')).sort()) db.exec(readFileSync(new URL(name, folder), 'utf8'));
 	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c', 'c', 'C', 'C', 0);
 		INSERT INTO item (id, collection_id, accession, title, status, record_access, local_id, series, created_at, updated_at) VALUES ('i', 'c', 'C-1', 'Loom', 'published', 'public', '1994.12.3', 'Weave room', 0, 0);
 		INSERT INTO field (id, collection_id, key, label, shown) VALUES ('open', 'c', 'medium', 'Medium', 1), ('shut', 'c', 'shelf', 'Shelf', 0);
@@ -159,6 +158,31 @@ test('search table: private fields are kept apart from what visitors can find', 
 	reindexRecords(d1, 'c').forEach(run);
 	assert.deepEqual(scopes('iron'), ['desk']);
 	assert.deepEqual(scopes('loom').sort(), ['desk', 'record'], 'no row is left behind or doubled');
+});
+
+test('search table: a translation is found once it is published, and only while the record has the words it was made from', () => {
+	const { d1, run, scopes, db } = database();
+	db.exec(`UPDATE item SET summary = 'Used by Ruth Odom.' WHERE id = 'i';
+		INSERT INTO translation (id, collection_id, item_id, lang, status, created_at, updated_at) VALUES ('t', 'c', 'i', 'es', 'draft', 0, 0);
+		INSERT INTO translation_part (translation_id, original, words) VALUES ('t', 'Loom', 'Telar'), ('t', 'Used by Ruth Odom.', 'Lo usó Ruth Odom.'), ('t', 'Something older.', 'Algo secreto.');`);
+	const again = () => reindexTranslated(d1, 'i').forEach(run);
+	again();
+	assert.deepEqual(scopes('telar'), []);
+	db.exec("UPDATE translation SET status = 'published'");
+	again();
+	again();
+	assert.deepEqual(scopes('telar'), ['translation']);
+	assert.deepEqual(scopes('uso'), ['translation'], 'without the mark on the letter');
+	assert.deepEqual(scopes('secreto'), [], 'the record never had, or no longer has, those words');
+	assert.deepEqual({ ...db.prepare("SELECT title, page FROM search WHERE scope = 'translation'").get() }, { title: 'Telar', page: 'es' });
+
+	db.exec("UPDATE item SET summary = 'A name was taken out here.'");
+	reindexRecords(d1, 'c').forEach(run);
+	assert.deepEqual(scopes('telar'), ['translation']);
+	assert.deepEqual(scopes('uso'), []);
+	db.exec("UPDATE item SET status = 'withdrawn'");
+	reindexRecords(d1, 'c').forEach(run);
+	assert.deepEqual(scopes('telar'), []);
 });
 
 test('parts: a part is on unless it was turned off, even if the setting is unreadable', () => {

@@ -233,6 +233,8 @@ Contributors can write translations, and a steward publishes them.
 
 Visitors who read in that language see the translation, with a line that says so and a link to the original. Where a piece has no translation, they see what you wrote. If you change the original later, the old translation of that piece disappears at once, so that nothing you took out stays visible in another language. The page in the Desk keeps the old words for you to copy from.
 
+Search finds an item by the words of its translation as well, for visitors who read in that language.
+
 Other websites that show your exhibits and items show them as you wrote them.
 
 ## Inviting someone to share their work
