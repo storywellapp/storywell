@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import Approve from '#lib/components/Approve.svelte';
+	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import ItemPicker from '#lib/components/exhibit-desk/ItemPicker.svelte';
@@ -208,6 +209,13 @@
 				</form>
 			</details>
 		{/if}
+	</div>
+</section>
+
+<section class="ledger" id="your-website">
+	<div class="margin label">Other websites</div>
+	<div class="body">
+		<EmbedPanel what="tour" path="/c/{data.collectionSlug}/tours/{tour.slug}" collection={{ id: tour.collection_id, slug: data.collectionSlug }} published={tour.status === 'published' && tour.access === 'public'} />
 	</div>
 </section>
 
