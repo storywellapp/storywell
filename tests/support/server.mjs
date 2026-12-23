@@ -28,7 +28,7 @@ export async function startServer({ port, state, speech = false }) {
 			...process.env,
 			OVERPASS_URL: maps,
 			BASEMAP_URL: world,
-			...(selfHosted ? { ...where, SETUP_KEY: 'local-setup-key', RATE_LIMITS: 'off', ...(speech ? { STORYWELL_AI: resolve('tests/support/speech/answer.mjs') } : {}) } : {})
+			...(selfHosted ? { ...where, SETUP_KEY: 'local-setup-key', RATE_LIMITS: 'off', ...(speech ? { STORYWELL_AI: resolve('tests/support/speech/answer.mjs'), STORYWELL_MEANING: resolve('tests/support/speech/meaning.mjs') } : {}) } : {})
 		}
 	});
 	const stop = () => {

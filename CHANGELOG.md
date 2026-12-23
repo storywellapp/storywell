@@ -12,6 +12,10 @@ The database changes by itself when the new version starts.
 - Before you publish, it can mark sentences that may give away something private about a living person. It misses things, so please keep reading for yourself.
 - Both are off until a steward turns them on. They run in your own Cloudflare account or, if your archive runs on your own computer, on that computer. No other company is asked.
 
+**Searching**
+
+- **Search by meaning**, if the owner turns it on, under Settings. Under the results for the words somebody typed, a second list shows records that are about the same thing in other words. It is off to begin with. The page says where the reading happens, what it costs, and in which languages it does not work.
+
 **Bringing in a catalog**
 
 - **Bring in a catalog** starts by asking what you have now: PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, Access, FileMaker, Omeka, ArchivesSpace, CONTENTdm, TMS, a folder of pictures, or a list on paper. For each one it shows how to get the list and the pictures out, and says when the maker has to help.

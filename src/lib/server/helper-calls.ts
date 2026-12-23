@@ -1,5 +1,6 @@
 import type { Answers, Questions } from '../shared/decisions.ts';
 import { SERVICES } from '../shared/helpers.ts';
+import { NUMBERS, toBytes } from '../shared/meaning.ts';
 
 /**
  * The one place that sends a picture or a text to a model that reads. A model in
@@ -69,7 +70,7 @@ function fromChat(answer: Chat): string {
 }
 
 /** Runs a model in the organization's own Cloudflare account. */
-async function runCloudflare(env: Env, model: string, input: object): Promise<unknown> {
+async function runCloudflare(env: Env, model: string, input: Record<string, unknown>): Promise<unknown> {
 	if (!env.AI) throw new HelpError('missing');
 	try {
 		return await (env.AI as unknown as { run(model: string, input: object): Promise<unknown> }).run(model, input);
@@ -82,14 +83,47 @@ async function runCloudflare(env: Env, model: string, input: object): Promise<un
 }
 
 export async function askCloudflare(env: Env, model: string, ask: Ask): Promise<string> {
-	const answer = await runCloudflare(env, model, {
-		messages: [{ role: 'user', content: ask.picture ? [{ type: 'text', text: ask.words }, { type: 'image_url', image_url: { url: dataUrl(ask.picture) } }] : ask.words }],
-		max_completion_tokens: 3000,
-		temperature: 0,
-		chat_template_kwargs: { enable_thinking: false },
-		...(ask.shape ? jsonShape(ask.shape) : {})
-	});
-	return fromChat(answer as Chat);
+	return fromChat(
+		(await runCloudflare(env, model, {
+			messages: [{ role: 'user', content: ask.picture ? [{ type: 'text', text: ask.words }, { type: 'image_url', image_url: { url: dataUrl(ask.picture) } }] : ask.words }],
+			max_completion_tokens: 3000,
+			temperature: 0,
+			chat_template_kwargs: { enable_thinking: false },
+			...(ask.shape ? jsonShape(ask.shape) : {})
+		})) as Chat
+	);
+}
+
+// ---------------------------------------------------------- search by meaning
+
+/** Checked in December 2026: https://developers.cloudflare.com/workers-ai/models/embeddinggemma-2/ */
+export const MEANING_MODEL = '@cf/google/embeddinggemma-2';
+
+/** Texts or pictures in, and for each of them 256 small numbers out. */
+export async function readMeaning(env: Env, ask: { words: string[] } | { pictures: { mime: string; bytes: Uint8Array }[] }): Promise<Int8Array[]> {
+	const count = 'words' in ask ? ask.words.length : ask.pictures.length;
+	let lists: ArrayLike<number>[];
+	if (env.MEANING) {
+		if (!('words' in ask)) throw new HelpError('model');
+		lists = await env.MEANING.read(ask.words).catch((error) => {
+			throw new HelpError('busy', error);
+		});
+	} else {
+		const answer = (await runCloudflare(env, MEANING_MODEL, {
+			...('words' in ask
+				? { input: ask.words }
+				: { messages: ask.pictures.map(({ mime, bytes }) => [{ role: 'user', content: [{ type: 'image_url', image_url: { url: `data:${mime};base64,${base64(bytes)}` } }] }]) }),
+			dimensions: NUMBERS,
+			encoding_format: 'base64'
+		})) as { data?: { embedding?: unknown }[] };
+		lists = (answer?.data ?? []).map(({ embedding }) => (typeof embedding === 'string' ? new Float32Array(Uint8Array.from(Buffer.from(embedding, 'base64')).buffer) : ((embedding ?? []) as number[])));
+	}
+	try {
+		if (lists.length !== count) throw new Error('Some answers are missing.');
+		return lists.map(toBytes);
+	} catch (error) {
+		throw new HelpError('strange', error);
+	}
 }
 
 /** Reads an answer to its end, and gives up on one that does not end. */

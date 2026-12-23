@@ -183,6 +183,19 @@ On clear handwriting, software gets most words right. On faint, cramped or tabul
 
 **What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
 
+### Search by meaning
+
+A search normally finds the words that somebody typed. With this turned on, it can also list records that are about the same thing in other words. Somebody who types “women who worked in the laundry” can be shown “shirt ironers at the Harbor plant”.
+
+The owner of the archive turns it on, under **Settings**, then **Search by meaning**. The page says where the reading happens and what it costs. Turning it off deletes everything it made.
+
+- Results for words come first. The others stand under them, with the heading “Close in meaning”.
+- Put words in quotes to leave the second list out.
+- Some of those results will be wrong. A good description is still the best way to be found.
+- It never reads private notes, private parts of an interview, or fields that only stewards see. On Cloudflare it reads only what every visitor can see.
+- An interview is left out if the narrator said no to software. On Cloudflare it is also left out if nobody asked.
+- It works best in English. It failed in our tests in Amharic, Swahili and Yoruba.
+
 ### Describing a picture
 
 Under **What the picture shows**, say who and what is in it in a sentence or two. This is for people who cannot see the picture. Their screen reader says these words aloud.

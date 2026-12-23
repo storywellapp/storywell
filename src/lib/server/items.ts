@@ -2,11 +2,10 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
-import { pagesBefore } from '../shared/pages.ts';
 import { recordRows } from './record-search.ts';
 import { CHANGED_SINCE, reopenItem } from './review.ts';
 import { groupSeries } from '../shared/series.ts';
-import { shownCue } from './cues.ts';
+import { pagesOf, stretchesOf } from './item-words.ts';
 
 export interface ItemRow {
 	id: string;
@@ -315,66 +314,14 @@ export async function reindexItem(db: D1Database, itemId: string) {
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
 		statements.push(...recordRows(db, 'item.id = ?', [itemId]));
-		const [passages, files] = await Promise.all([
-			all<{ file_id: string; page: number; body: string }>(
-				db,
-				'SELECT file_id, page, body FROM passage WHERE item_id = ? ORDER BY page',
-				[itemId]
-			),
-			all<{ id: string; pages: number | null }>(
-				db,
-				"SELECT id, pages FROM file WHERE item_id = ? AND role = 'original' ORDER BY sort, created_at",
-				[itemId]
-			)
-		]);
-		// A hit on the third scan of a letter opens page 3 of the letter.
-		const before = pagesBefore(files);
-		for (const passage of passages) {
-			statements.push(
-				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'file', ?, ?)", [
-					itemId,
-					(before.get(passage.file_id) ?? 0) + passage.page,
-					item.title,
-					passage.body
-				])
-			);
-		}
-		// A transcript is searched in stretches of about a minute, and a hit opens
-		// the recording at that point. Private lines are never indexed, and neither is
-		// a software draft that nobody has checked.
-		const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
-		const searchable = interview ? JSON.parse(interview.terms || '{}').search !== false : true;
-		const cues = searchable
-			? await all<{ start_ms: number; speaker: string; body: string }>(
-					db,
-					`SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND ${shownCue()} ORDER BY start_ms`,
-					[itemId]
-				)
-			: [];
-		for (const stretch of stretches(cues)) {
-			statements.push(
-				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'cue', ?, ?)", [
-					itemId,
-					stretch.second,
-					item.title,
-					stretch.body
-				])
-			);
-		}
+		const add = (scope: 'file' | 'cue', { page, body }: { page: number; body: string }) =>
+			statements.push(stmt(db, `INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, '${scope}', ?, ?)`, [itemId, page, item.title, body]));
+		for (const page of await pagesOf(db, itemId)) add('file', page);
+		// A transcript is searched in stretches of about a minute, and a hit opens the recording at that point.
+		for (const stretch of await stretchesOf(db, itemId)) add('cue', stretch);
 	}
 	// D1 limits how much one batch can hold, so long documents go in groups.
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
-}
-
-function stretches(cues: { start_ms: number; speaker: string; body: string }[]) {
-	const out: { second: number; body: string }[] = [];
-	for (const cue of cues) {
-		const last = out[out.length - 1];
-		const line = cue.speaker ? `${cue.speaker}: ${cue.body}` : cue.body;
-		if (last && cue.start_ms / 1000 - last.second < 60) last.body += `\n${line}`;
-		else out.push({ second: Math.floor(cue.start_ms / 1000), body: line });
-	}
-	return out;
 }
 
 export interface ChecklistAnswers {

@@ -23,6 +23,13 @@ const BODY = [
 	line(own(1))
 ].join(' || ');
 
+/** What search by meaning reads of a record: the same, without numbers and names of files, which mean nothing by themselves. */
+export const RECORD_WORDS = `(${[
+	...['summary', 'description', 'title_as_found', 'creator', 'place', 'date_text', 'series'].map((column) => line(`item.${column}`)),
+	line('(SELECT group_concat(subject, char(10)) FROM item_subject WHERE item_subject.item_id = item.id)'),
+	line(own(1))
+].join(' || ')})`;
+
 /** `where` must be trusted SQL about `item`. Withdrawn items are never indexed. */
 export function recordRows(db: D1Database, where: string, params: string[]) {
 	return [

@@ -20,6 +20,14 @@ declare global {
 		ASSETS: Fetcher;
 		/** Speech recognition. Missing when an installation has taken it out. */
 		AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+		/** Search by meaning on a computer of one's own. See server/meaning.mjs. */
+		MEANING?: {
+			state(): { ready: boolean; got: number; of: number; problem: string };
+			/** Brings the model in, if it is not here yet. Comes back at once. */
+			fetch(): void;
+			read(words: string[]): Promise<ArrayLike<number>[]>;
+			forget(): Promise<void>;
+		};
 		SETUP_KEY?: string;
 		PUBLIC_ORIGIN?: string;
 		DEMO_MODE?: string;

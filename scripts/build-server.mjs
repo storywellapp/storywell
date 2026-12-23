@@ -21,7 +21,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const bundle = await rolldown({
-	input: { 'storywell-server': at('server/run.mjs') },
+	input: { 'storywell-server': at('server/run.mjs'), 'storywell-meaning': at('server/meaning-worker.mjs') },
 	platform: 'node',
 	resolve: { alias: { 'cloudflare:workers': at('server/env.mjs') } },
 	onLog(level, log, handler) {

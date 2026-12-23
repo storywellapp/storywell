@@ -9,7 +9,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ locals, url, setHeaders }) => {
 	const query = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
 	setHeaders({ 'cache-control': 'private, no-store' });
-	if (query.length < 2) return json({ items: [], names: [], exhibits: [] });
+	if (query.length < 2) return json({ items: [], names: [], exhibits: [], meaning: false });
 	const access = entityClause(locals.viewer, 'exhibit');
 	const like = `%${query.replace(/[\\%_]/g, (sign) => `\\${sign}`)}%`;
 	const [hits, names, exhibits] = await Promise.all([
@@ -27,6 +27,8 @@ export const GET: RequestHandler = async ({ locals, url, setHeaders }) => {
 	return json({
 		items: items.map(({ accession, title, kind, date_text, thumb, noted, page, scope, segments }) => ({ accession, title, kind, date_text, thumb, noted, page, scope, segments })),
 		names: names.map(({ id, name, born, died }) => ({ id, name, born, died })),
-		exhibits
+		exhibits,
+		// Not asked here, because a letter typed is not yet a question. The search page asks.
+		meaning: locals.site.meaning
 	});
 };

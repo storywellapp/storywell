@@ -3,6 +3,7 @@ import { all, run } from './db.ts';
 import { record } from './audit.ts';
 import { clearLostMaps } from './basemap.ts';
 import { blobKey, lookInside } from './files.ts';
+import { readSome, readUnsealed } from './meaning.ts';
 import { settleKeys } from './safe-key.ts';
 import { sendAllHomes } from './second-home.ts';
 
@@ -152,6 +153,9 @@ export async function runJobs(env: Env, daily: boolean) {
 		await each(() => clearLostMaps(env));
 		await each(() => settleDates(env.DB));
 	}
+	if (daily) await each(() => readUnsealed(env.DB));
+	// A free plan at Cloudflare allows 50 questions to the database in one go. A computer of one's own has time.
+	await each(() => readSome(env, env.MEANING ? { steps: Infinity, until: Date.now() + 8 * MINUTE } : { steps: 5 }));
 	await each(() => sendAllHomes(env, { files: 2000, bytes: 50 * 1024 * MB, until: Date.now() + 9 * MINUTE }, !daily));
 	if (daily) {
 		await each(() => lookInside(env, 100));

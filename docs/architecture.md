@@ -29,6 +29,8 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/interviews.ts` | Consent, the narrator's review and terms, transcripts |
 | `src/lib/server/transcripts.ts`, `speech.ts` | Drafting, checking and editing transcripts. `speech.ts` is the only place that sends sound to speech recognition |
 | `src/lib/server/helpers.ts`, `helper-calls.ts` | Help from software: the switches, what an item allows, the monthly count and the drafts. `helper-calls.ts` is the only place that sends a picture or text to a model |
+| `src/lib/server/meaning.ts`, `item-words.ts` | Search by meaning: what may be read, reading it in portions, and finding what is close. `item-words.ts` gives it and the word search the same words. `shared/meaning.ts` is the arithmetic |
+| `server/meaning.mjs`, `meaning-worker.mjs` | The model for it on a computer of one's own: fetched when an owner turns it on, and run in a thread |
 | `src/lib/server/review.ts` | Two-steward review for exhibits, stories, places and tours |
 | `src/lib/server/bulk.ts` | One decision about many items, up to 100 in a request, each under its own rules |
 | `src/lib/server/files.ts` | Which bytes a viewer gets, and the only way bytes leave storage |
@@ -140,6 +142,18 @@ The browser reads the spreadsheet and sends rows in batches. Each import is an `
 ## Search
 
 `search` is an FTS5 table with one row per item record, one per page of text, and one per minute or so of an interview's open transcript lines. Each row carries a scope: record rows obey record access, and page and transcript rows obey file access. A fourth scope, `desk`, holds private fields. Only the item list in the Desk reads it, and only for stewards. Private transcript lines and unchecked drafts are never indexed, and a narrator can keep their words out of search altogether. The query checks both, so a snippet the viewer may not read is never built. Names are matched separately, using normalized spellings, edit distance, and American Soundex.
+
+### Search by meaning
+
+Off until the owner turns it on at `/desk/settings/meaning`. EmbeddingGemma 2 turns a record, a page or a minute of talk into numbers. The first 256 are kept, one byte each, in `meaning`. `searchMeaning` finds the closest and puts them under the word search, never among it.
+
+**What is read.** Only words that the word search holds for the same audience, from `RECORD_WORDS`, `pagesOf` and `stretchesOf`. If private words were read, the order of the results would give them away, even with the text hidden. On Cloudflare the words leave the database, so only what an anonymous visitor can see is read there. On a computer of one's own every published item is read, and `recordClause` and `fileClause` decide who finds it. An interview's or a depositor's no to software counts, as in `helpers.ts`.
+
+**When words change.** Triggers in `0014_meaning.sql` delete the numbers in the same transaction and put the item in `meaning_todo` with a new mark. Numbers are kept only if the mark is still the one they were read under. A new table or column whose words are searched needs a trigger there. The hourly job, any save in the Desk and the open settings page work through the queue.
+
+**Speed.** `meaning_pack` holds one bit for each number, 1,024 rows in one, so a search over 20,000 texts reads 20 rows and not 20,000. The 200 closest by bits are then put in order by their bytes. In Node.js on an Apple M4, 20,000 rows took 2.2 ms of processor time and 60,000 took 5 ms. That leaves out drawing the page and the model.
+
+**Two homes.** The full model at Cloudflare and the smaller one here give numbers that are alike (0.989 on average, 0.976 at worst, on 56 sentences) but not the same. The setting `meaning` names the home, and an archive that moves reads everything again. Copies leave the numbers out.
 
 ## Tests
 

@@ -9,6 +9,8 @@
 		items: { accession: string; title: string; kind: string; date_text: string; thumb: string | null; noted: number; page: number | null; scope: string; segments: Segment[] }[];
 		names: { id: string; name: string; born: string; died: string }[];
 		exhibits: { slug: string; title: string; collection: string }[];
+		/** Whether the search page can also look for what is close in meaning. */
+		meaning: boolean;
 	}
 	let dialog = $state<HTMLDialogElement>();
 	let input = $state<HTMLInputElement>();
@@ -109,7 +111,8 @@
 	{#if found}
 		<div class="found" id="found" role="listbox" aria-label="Found so far">
 			{#if none}
-				<p class="muted none">Nothing found for “{asked}” yet. Try a shorter word, or another spelling.</p>
+				<p class="muted none">Nothing found for “{asked}” yet. {found.meaning ? 'The search page can also look for records about the same thing.' : 'Try a shorter word, or another spelling.'}</p>
+				{#if found.meaning}<a class="all" href="/search?q={encodeURIComponent(query)}" onclick={close}>Search for what is close in meaning <Icon name="arrow" /></a>{/if}
 			{/if}
 			{#each found.names as name, at (name.id)}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
