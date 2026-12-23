@@ -159,7 +159,7 @@ Object.assign(env, {
 	FILES: openStorage(join(data, 'files')),
 	ASSETS: {
 		async fetch(input) {
-			const asset = assetFor(new URL(typeof input === 'string' ? input : input.url).pathname);
+			const asset = assetFor(new URL(input.url ?? input).pathname);
 			return asset ? assetResponse(asset) : new Response('Not found', { status: 404 });
 		}
 	},
