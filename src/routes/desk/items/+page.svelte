@@ -70,7 +70,7 @@
 <div class="spread">
 	<div class="page-head"><h1>Items</h1><HelpLink topic="who-can-see-what" /></div>
 	<div class="row">
-		{#if data.isSteward}<a class="btn quiet" href="/desk/import">Bring in a spreadsheet</a>{/if}
+		{#if data.isSteward}<a class="btn quiet" href="/desk/import">Bring in a catalog</a>{/if}
 		<a class="btn" href="/desk/add">Add</a>
 	</div>
 </div>

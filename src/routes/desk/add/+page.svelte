@@ -252,7 +252,7 @@
 </a>
 {/if}
 
-<p class="many">Do you have a list already? <a href="/desk/import">Bring in a spreadsheet</a> with a row for each item, and the scans that go with it.</p>
+<p class="many">Do you have a list already? <a href="/desk/import">Bring in a catalog</a> from Excel, PastPerfect, CatalogIt, Omeka and others, or a whole folder of pictures.</p>
 
 <label
 	class="drop"

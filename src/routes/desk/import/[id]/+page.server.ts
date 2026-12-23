@@ -20,7 +20,7 @@ export const load: PageServerLoad = async (event) => {
 			[batch.collection_id, batch.id]
 		)
 	]);
-	const mapping = JSON.parse(batch.mapping) as { total?: number; finished?: number; filled?: number; files?: Record<string, string[]>; plan?: { columns?: { heading: string; target: string }[] } };
+	const mapping = JSON.parse(batch.mapping) as { total?: number; finished?: number; filled?: number; files?: Record<string, string[]>; plan?: { program?: string; columns?: { heading: string; target: string }[] } };
 	return {
 		batch: { id: batch.id, name: batch.name, items: batch.items, created_at: batch.created_at, undone_at: batch.undone_at, collectionId: batch.collection_id },
 		who: who?.name ?? 'someone',
@@ -28,7 +28,8 @@ export const load: PageServerLoad = async (event) => {
 		finished: Boolean(mapping.finished),
 		filled: mapping.filled ?? 0,
 		named: Object.keys(mapping.files ?? {}).length,
-		leftOut: (mapping.plan?.columns ?? []).filter((column) => column.target === 'skip').map((column) => column.heading),
+		pictures: mapping.plan?.program === 'pictures',
+		leftOut: (mapping.plan?.program === 'pictures' ? [] : (mapping.plan?.columns ?? [])).filter((column) => column.target === 'skip').map((column) => column.heading),
 		statuses: Object.fromEntries(statuses.map((row) => [row.status, row.n])) as Record<string, number>,
 		outlook,
 		files: files ?? { files: 0, items: 0 }

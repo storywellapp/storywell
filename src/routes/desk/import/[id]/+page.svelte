@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import type { PageProps } from './$types';
+	import { onMount } from 'svelte';
+	import { takeCarried } from '#lib/client/carried.ts';
+	import { dropped } from '#lib/client/dropped.ts';
+	import { gatherPictures, pieceOf, type Piece } from '#lib/shared/bring/gather.ts';
 	import { usePasskey } from '#lib/client/passkey.ts';
 	import { sendFiles } from '#lib/client/import-files.ts';
 	import { send } from '#lib/client/send.ts';
 	import { formatBytes, formatDay } from '#lib/shared/dates.ts';
-	import { inOrder, isStray, matchFiles, type FileMatch } from '#lib/shared/match-files.ts';
+	import { inOrder, matchFiles, type FileMatch } from '#lib/shared/match-files.ts';
 
 	let { data }: PageProps = $props();
 
@@ -18,7 +22,7 @@
 		names: string[];
 		have: { name: string; size: number }[];
 	}
-	type Entry = FileMatch & { file: File; use: boolean; typed: string; state2: 'waiting' | 'done' | 'here' | 'failed'; problem: string };
+	type Entry = FileMatch & { file: Piece; use: boolean; typed: string; state2: 'waiting' | 'done' | 'here' | 'failed'; problem: string };
 
 	let items = $state.raw<Target[]>([]);
 	let entries = $state<Entry[]>([]);
@@ -48,16 +52,20 @@
 		return item ? `${item.local_id || item.accession}, ${item.title}` : '';
 	};
 
-	async function look(files: FileList | File[]) {
+	async function look(chosen: Piece[], settled?: Map<Piece, string>) {
 		looking = true;
 		problem = '';
 		try {
 			const response = await fetch(`/desk/api/import?id=${data.batch.id}`);
 			if (!response.ok) throw new Error('The items could not be loaded. Please try again.');
 			items = ((await response.json()) as { items: Target[] }).items;
-			const real = [...files].filter((file) => !isStray(file.name));
-			strays = files.length - real.length;
-			const matches = matchFiles(real.map((file) => file.webkitRelativePath || file.name), items);
+			const found = await gatherPictures(chosen);
+			const real = found.pictures;
+			strays = found.strays + found.sidecars.length;
+			const matches = matchFiles(real.map((file) => file.path), items).map((match, index): FileMatch => {
+				const itemId = settled?.get(real[index]);
+				return itemId ? { ...match, state: 'matched', itemId, why: '', listed: items.find((item) => item.id === itemId)?.names.indexOf(match.name) ?? -1 } : match;
+			});
 			const here = new Map(items.map((item) => [item.id, item]));
 			entries = matches.map((match, index) => {
 				const file = real[index];
@@ -72,6 +80,20 @@
 		}
 		looking = false;
 	}
+
+	const choose = (event: Event & { currentTarget: HTMLInputElement }) => {
+		const files = [...(event.currentTarget.files ?? [])];
+		event.currentTarget.value = '';
+		if (files.length) void look(files.map((file) => pieceOf(file)));
+	};
+
+	// Pictures that were chosen with the list have come along. A folder of pictures is already settled, so it goes at once.
+	onMount(async () => {
+		const carried = takeCarried(data.batch.id);
+		if (!carried) return;
+		await look(carried.pieces, carried.settled);
+		if (carried.settled && !problem) await sendAll();
+	});
 
 	function type(entry: Entry, words: string) {
 		entry.typed = words;
@@ -128,7 +150,7 @@
 <svelte:head><title>{data.batch.name} · Desk</title></svelte:head>
 <svelte:window onbeforeunload={(event) => sending && event.preventDefault()} />
 
-<p class="label"><a href="/desk/import">Bring in a spreadsheet</a></p>
+<p class="label"><a href="/desk/import">Bring in a catalog</a></p>
 <h1>{data.batch.name}</h1>
 <p class="lede">
 	{#if data.batch.undone_at}This import was undone.{:else}{many(data.batch.items, 'item')} came in as private drafts.{/if}
@@ -161,11 +183,11 @@
 		<div class="body">
 			<p>
 				{#if data.files.files}{many(data.files.files, 'file')} on {many(data.files.items, 'item')} so far.{/if}
-				Choose the folder of scans. Each one is matched to an item by its file name: the object number, with anything after it, such as <span class="number">1994.12.3_front.tif</span>{#if data.named}, or the names your sheet gave{/if}. You will see the matches before anything is sent.
+				{#if data.pictures && !data.files.files && !entries.length}Choose the same folder of pictures again to add them.{:else}Choose the folder of pictures, or a ZIP file of it. Each one is matched to an item by its file name: the object number, with anything after it, such as <span class="number">1994.12.3_front.tif</span>{#if data.named}, or the names in your list{/if}. You will see the matches before anything is sent.{/if}
 			</p>
-			<div class="row">
-				<label class="btn file">Choose a folder<input class="visually-hidden" type="file" webkitdirectory multiple disabled={looking || sending} onchange={(event) => event.currentTarget.files?.length && look(event.currentTarget.files)} /></label>
-				<label class="btn quiet file">Choose files<input class="visually-hidden" type="file" multiple disabled={looking || sending} onchange={(event) => event.currentTarget.files?.length && look(event.currentTarget.files)} /></label>
+			<div class="row" role="group" aria-label="Choose pictures" ondragover={(event) => event.preventDefault()} ondrop={async (event) => { event.preventDefault(); if (!looking && !sending) await look(await dropped(event.dataTransfer)); }}>
+				<label class="btn file">Choose a folder<input class="visually-hidden" type="file" webkitdirectory multiple disabled={looking || sending} onchange={choose} /></label>
+				<label class="btn quiet file">Choose files or a ZIP<input class="visually-hidden" type="file" multiple disabled={looking || sending} onchange={choose} /></label>
 			</div>
 
 			{#if entries.length}

@@ -1,3 +1,4 @@
+import type { Piece } from '../shared/bring/gather.ts';
 import { describePrepared, prepareFile, sendPrepared } from './intake.ts';
 import { send } from './send.ts';
 
@@ -17,8 +18,8 @@ async function again<T>(work: () => Promise<T>): Promise<T> {
  * Prepares and sends the files of one item, in order, then attaches them. A
  * file that cannot be read or sent is reported and the rest still go.
  */
-export async function sendFiles(importId: string, itemId: string, files: File[], done: (file: File, problem?: string) => void) {
-	let group: { file: File; about: ReturnType<typeof describePrepared> }[] = [];
+export async function sendFiles(importId: string, itemId: string, files: Piece[], done: (file: Piece, problem?: string) => void) {
+	let group: { file: Piece; about: ReturnType<typeof describePrepared> }[] = [];
 	let weight = 0;
 	const attach = async () => {
 		if (group.length === 0) return;
@@ -34,8 +35,9 @@ export async function sendFiles(importId: string, itemId: string, files: File[],
 	};
 	for (const file of files) {
 		try {
-			const prepared = await prepareFile(file, () => {});
-			group.push({ file, about: await again(() => sendPrepared('/desk/api/blob', file, prepared)) });
+			const opened = await file.open();
+			const prepared = await prepareFile(opened, () => {});
+			group.push({ file, about: await again(() => sendPrepared('/desk/api/blob', opened, prepared)) });
 			weight += prepared.passages.reduce((sum, passage) => sum + passage.body.length, 0);
 		} catch (problem) {
 			done(file, (problem as Error).message || 'This file could not be read.');
