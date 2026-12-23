@@ -10,7 +10,7 @@ Storywell can ask software to do five jobs: read handwriting, describe a picture
 
 **Suggestions.** Each one comes with the words it was taken from. Storywell drops any name, date, place or organization that is not in the text letter for letter, and any subject whose quote is not. Transcripts of interviews are not looked through.
 
-**Matching columns.** When you bring in a list, Storywell first goes by its own list of headings. For the columns it does not recognize, software can suggest a field. If it is at least 80% sure, the field is filled in and marked "Suggested, please check". Below that it is only offered, and a wild guess is not shown. It never leaves a column out by itself, and never moves a heading that sounds private into a field visitors can see. The headings are sent. Up to three values from each column are sent only if you tick that box, each time.
+**Matching columns.** When you bring in a list, Storywell first goes by its own list of headings. For the columns it does not recognize, software can suggest a field. If it is at least 80% sure, the field is filled in and marked "Suggested, please check". Below that it is only offered, and many of those offers are wrong. By itself it never leaves a column out, and never moves a heading that sounds private into a field visitors can see. The headings are sent. Up to three values from each column are sent only if you tick that box, each time.
 
 **Private details.** Before you publish, software can mark sentences that may give away something private about a living person. It asks seven questions about each sentence: a way to reach someone, a number such as an account, health, a child, a grave, trouble with the law, and something told in confidence. It marks and changes nothing. **It misses things. If it marks nothing, that does not mean there is nothing.** Read the item yourself. Dates of birth have no question of their own. Some are caught by the question about children.
 
@@ -45,7 +45,7 @@ In December 2026, on seven public-domain pages from 1873 to 1935, 1,266 words in
 | Time | 0.6 s a column and 0.4 s a sentence on an Apple M4 | 0.2 s each |
 | Cost | Nothing | About $0.0001 a column and $0.00003 a sentence |
 
-In 127 sentences of real descriptions from our Atlanta 1900 sample, d3-lite marked 9. All the people in them are long dead. A sentence is marked when the answer to any question is at least 30% sure. At 50% the two caught 18 and 16 of 20, with 1 and no harmless ones.
+In 127 sentences of real descriptions from our Atlanta 1900 sample, d3-lite marked 9. All the people in them have died. A sentence is marked when the answer to any question is at least 30% sure. At 50% the two caught 18 and 16 of 20, with 1 and no harmless ones.
 
 ## What is sent where
 

@@ -31,7 +31,7 @@ test('columns: values are in the question only when they were given', () => {
 test('columns: an answer that was not one of the choices is no answer', () => {
 	const places = columnPlaces([]);
 	assert.deepEqual(readColumnAnswer({ q: { choice: 'Size', confidence: 0.9 } }, places), { key: 'standard:dimensions', sure: 0.9 });
-	for (const q of [undefined, {}, { choice: 'Delete everything', confidence: 1 }, { choice: 'Size' }, { choice: 'Size', confidence: 7 }, { choice: 'Size', confidence: '1' }, { choice: 'Size', confidence: 0.29 }]) assert.equal(readColumnAnswer({ q }, places), null);
+	for (const q of [undefined, {}, { choice: 'Delete everything', confidence: 1 }, { choice: 'Size' }, { choice: 'Size', confidence: 7 }, { choice: 'Size', confidence: '1' }]) assert.equal(readColumnAnswer({ q }, places), null);
 });
 
 test('columns: what may be filled in before a person has looked', () => {
