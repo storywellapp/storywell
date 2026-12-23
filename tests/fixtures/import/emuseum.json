@@ -1,0 +1,32 @@
+{
+ "objects": [
+  {
+   "id": 7001,
+   "title": "Harbor at Dusk",
+   "invno": "1962.14",
+   "people": [
+    {
+     "name": "Clara Voss"
+    }
+   ],
+   "displayDate": "1931",
+   "medium": "Oil on canvas",
+   "dimensions": "24 x 30 in.",
+   "creditline": "Gift of the Voss family"
+  },
+  {
+   "id": 7002,
+   "title": "Self-Portrait",
+   "invno": "1962.15",
+   "people": [
+    {
+     "name": "Clara Voss"
+    }
+   ],
+   "displayDate": "about 1935",
+   "medium": "Charcoal",
+   "dimensions": "18 x 12 in.",
+   "creditline": "Gift of the Voss family"
+  }
+ ]
+}

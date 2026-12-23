@@ -129,13 +129,13 @@
 	}
 	.says {
 		margin: 0 0 0.6rem;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 	}
 	.box {
 		width: 100%;
 		height: min(60vh, 26rem);
-		border-radius: 4px;
+		border-radius: var(--r);
 		overflow: hidden;
 		background: var(--wash);
 	}

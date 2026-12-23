@@ -63,7 +63,7 @@
 		position: relative;
 		overflow: hidden;
 		max-height: 80vh;
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--wash);
 		cursor: ew-resize;
 		/* A finger moving up or down still scrolls the page. */
@@ -123,7 +123,7 @@
 	}
 	figcaption span {
 		display: block;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.05rem;
 		color: var(--ink);
 	}

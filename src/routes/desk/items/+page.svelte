@@ -7,6 +7,8 @@
 	import { usePasskey } from '#lib/client/passkey.ts';
 	import { ACCESS_LABEL } from '#lib/shared/vocab.ts';
 
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
+
 	let { data }: PageProps = $props();
 	const statuses = [
 		['', 'All'],
@@ -70,7 +72,7 @@
 <div class="spread">
 	<div class="page-head"><h1>Items</h1><HelpLink topic="who-can-see-what" /></div>
 	<div class="row">
-		{#if data.isSteward}<a class="btn quiet" href="/desk/import">Bring in a spreadsheet</a>{/if}
+		{#if data.isSteward}<a class="btn quiet" href="/desk/import">Bring in a catalog</a>{/if}
 		<a class="btn" href="/desk/add">Add</a>
 	</div>
 </div>
@@ -111,7 +113,7 @@
 					{#if data.isSteward}
 						<th class="pick"><label><input type="checkbox" checked={wholePage} onchange={(event) => pickPage(event.currentTarget.checked)} /><span class="visually-hidden">Choose every item on this page</span></label></th>
 					{/if}
-					<th>Number</th>{#if numbered}<th>Your number</th>{/if}<th>Title</th><th>Date</th><th>State</th><th>Who can see it</th>
+					<th class="face-of"><span class="visually-hidden">Picture</span></th><th>Number</th>{#if numbered}<th>Your number</th>{/if}<th>Title</th><th>Date</th><th>State</th><th>Who can see it</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -125,6 +127,7 @@
 								</label>
 							</td>
 						{/if}
+						<td class="face-of"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} shape={1} /></td>
 						<td class="number">{item.accession}</td>
 						{#if numbered}<td class="number">{item.local_id}</td>{/if}
 						<td><a class="title" href="/desk/items/{item.id}">{item.title}</a></td>
@@ -169,10 +172,18 @@
 		max-width: 14rem;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.1rem;
 		line-height: 1.2;
 		text-decoration: none;
+	}
+	.face-of {
+		width: 3.75rem;
+		padding-block: 0.35rem;
+	}
+	.face-of :global(.kind) {
+		display: none;
 	}
 	td.number {
 		padding-top: 0.85rem;

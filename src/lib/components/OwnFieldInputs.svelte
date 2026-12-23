@@ -73,7 +73,8 @@
 		font-size: 0.93rem;
 	}
 	.name {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		text-decoration: underline;
 		text-decoration-color: var(--rule-2);

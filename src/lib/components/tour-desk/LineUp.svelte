@@ -80,7 +80,7 @@
 		width: min(100vw - 1.5rem, 56rem);
 		padding: 1.25rem;
 		border: 1px solid var(--rule);
-		border-radius: 8px;
+		border-radius: var(--r-2);
 		background: var(--ground);
 		color: var(--ink);
 	}
@@ -93,7 +93,7 @@
 		max-height: 58vh;
 		margin: 0.75rem auto;
 		overflow: hidden;
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--wash);
 		cursor: move;
 		touch-action: none;

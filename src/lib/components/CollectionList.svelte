@@ -28,7 +28,8 @@
 		text-decoration: none;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.6rem;
 		line-height: 1.2;
 	}

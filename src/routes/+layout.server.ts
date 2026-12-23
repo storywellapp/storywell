@@ -1,4 +1,5 @@
 import { all, placeholders } from '#lib/server/db.ts';
+import { menu } from '#lib/server/front.ts';
 import { readFeatures } from '#lib/shared/features.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -12,9 +13,11 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				viewer.steward
 			)
 		: [];
+	const listed = collections.map((collection) => ({ ...collection, features: readFeatures(collection.features) }));
 	return {
 		site,
-		collections: collections.map((collection) => ({ ...collection, features: readFeatures(collection.features) })),
+		collections: listed,
+		menu: await menu(db, viewer, listed),
 		viewer: {
 			signedIn: viewer.memberId !== null,
 			name: viewer.name,

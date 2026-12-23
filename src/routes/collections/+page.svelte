@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import CollectionList from '#lib/components/CollectionList.svelte';
+	import CollectionCards from '#lib/components/front/CollectionCards.svelte';
 	let { data }: PageProps = $props();
 </script>
 
@@ -8,11 +8,11 @@
 
 <div class="page">
 	<header><h1>Collections</h1></header>
-	<CollectionList list={data.list} />
+	{#if data.cards.length}<CollectionCards cards={data.cards} heading="h2" />{:else}<p class="muted">Nothing has been published yet.</p>{/if}
 </div>
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3.25rem) clamp(1.25rem, 2.6vw, 2rem);
 	}
 </style>

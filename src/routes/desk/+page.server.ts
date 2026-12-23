@@ -12,9 +12,9 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
 	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides] = await Promise.all([
-		all<{ id: string; accession: string; title: string; updated_at: number; submitted_by: string | null; submitter: string | null }>(
+		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number; submitted_by: string | null; submitter: string | null }>(
 			db,
-			`SELECT item.id, item.accession, item.title, item.updated_at, item.submitted_by, member.name AS submitter
+			`SELECT item.id, item.accession, item.title, item.kind, item.thumb_file_id AS thumb, item.updated_at, item.submitted_by, member.name AS submitter
 			 FROM item LEFT JOIN member ON member.id = item.submitted_by
 			 WHERE item.collection_id = ? AND item.status = 'review' ORDER BY item.updated_at`,
 			[active.id]
@@ -33,9 +33,9 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			 WHERE request.collection_id = ? AND request.status = 'open' ORDER BY request.kind = 'removal' DESC, request.created_at`,
 			[active.id]
 		),
-		all<{ id: string; accession: string; title: string; updated_at: number }>(
+		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number }>(
 			db,
-			`SELECT id, accession, title, updated_at FROM item WHERE collection_id = ? AND status = 'draft'
+			`SELECT id, accession, title, kind, thumb_file_id AS thumb, updated_at FROM item WHERE collection_id = ? AND status = 'draft'
 			 ORDER BY updated_at DESC LIMIT 50`,
 			[active.id]
 		),

@@ -5,6 +5,8 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
 
 	let { data }: PageProps = $props();
 	const tabs = [
@@ -13,6 +15,18 @@
 		['requests', 'Requests'],
 		['drafts', 'Drafts']
 	] as const;
+	/** The things stewards do most, one press away. */
+	const quick = $derived(
+		(
+			[
+				['/desk/add', 'Add items', 'plus', true],
+				['/desk/import', 'Bring in a catalog', 'bring', true],
+				['/desk/interviews/new', 'Record an interview', 'voice', page.data.features?.interviews],
+				['/desk/exhibits', 'Make an exhibit', 'cube', page.data.features?.exhibits],
+				['/desk/places', 'Make a walking tour', 'walk', page.data.features?.places]
+			] as [string, string, IconName, boolean][]
+		).filter((row) => row[3])
+	);
 	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'], finding_aid: ['Guide', '/desk/finding-aid#'] } as Record<
 		string,
 		[string, string]
@@ -60,75 +74,65 @@
 	{/if}
 
 	<h1>Queue</h1>
+	<ul class="plain quick">
+		{#each quick as [href, label, icon] (href)}<li><a class="btn quiet" {href}><Icon name={icon} size={18} /> {label}</a></li>{/each}
+	</ul>
 	{#if data.keptBack}
 		<p class="notice">Visitors cannot open {data.keptBack} {data.keptBack === 1 ? 'file' : 'files'} on published items, because {data.keptBack === 1 ? 'it says' : 'they say'} where {data.keptBack === 1 ? 'it was' : 'they were'} made, or may do. <a href="/desk/scans#kept-back">See which, and what to do</a>.</p>
 	{/if}
 	<nav class="tabs" aria-label="Queue">
-		{#each tabs as [key, label]}
-			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined}>
-				{label} <span class="number">{data.counts?.[key]}</span>
+		{#each tabs as [key, label] (key)}
+			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined} class:none={!data.counts?.[key]} data-sveltekit-noscroll>
+				<span class="n">{data.counts?.[key]}</span> {label}
 			</a>
 		{/each}
 	</nav>
+
+	{#snippet row(href: string, title: string, line: string, item?: { thumb: string | null; kind: string }, body?: string)}
+		<li>
+			<a class="entry" class:pictured={item} {href}>
+				{#if item}<span class="small"><ItemThumb thumb={item.thumb} {title} kind={item.kind} shape={1} /></span>{/if}
+				<span class="words">
+					<strong>{title}</strong>
+					{#if body}<span class="muted clip">{body}</span>{/if}
+					<span class="label">{line}</span>
+				</span>
+				<Icon name="right" size={18} />
+			</a>
+		</li>
+	{/snippet}
 
 	{#if data.tab === 'review'}
 		{#if data.queue.review.length || data.queue.others.length}
 			{#if data.queue.review.length > 10}
 				<p>{data.queue.review.length} items are waiting. <a href="/desk/items?status=review">Look at them together in Items</a>, where you can approve many at once.</p>
 			{/if}
-			<ul class="rows">
-				{#each data.queue.review.slice(0, 100) as item (item.id)}
-					<li>
-						<a class="title" href="/desk/items/{item.id}">{item.title}</a>
-						<p class="label">{item.accession} · sent by {item.submitter ?? 'someone'} · {formatDay(item.updated_at)}</p>
-					</li>
-				{/each}
-				{#each data.queue.others as other (other.id)}
-					<li>
-						<a class="title" href="{OTHER[other.kind][1]}{other.id}">{other.title}</a>
-						<p class="label">{OTHER[other.kind][0]} · sent by {other.submitter ?? 'someone'} · {formatDay(other.updated_at)}</p>
-					</li>
-				{/each}
+			<ul class="plain entries">
+				{#each data.queue.review.slice(0, 100) as item (item.id)}{@render row(`/desk/items/${item.id}`, item.title, `${item.accession} · sent by ${item.submitter ?? 'someone'} · ${formatDay(item.updated_at)}`, item)}{/each}
+				{#each data.queue.others as other (other.id)}{@render row(`${OTHER[other.kind][1]}${other.id}`, other.title, `${OTHER[other.kind][0]} · sent by ${other.submitter ?? 'someone'} · ${formatDay(other.updated_at)}`)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">Nothing is waiting for review.</p>
 		{/if}
 	{:else if data.tab === 'deposits'}
 		{#if data.queue.deposits.length}
-			<ul class="rows">
-				{#each data.queue.deposits as deposit (deposit.id)}
-					<li>
-						<a class="title" href="/desk/deposits/{deposit.id}">{deposit.depositor_name}</a>
-						{#if deposit.message}<p class="muted">{deposit.message}</p>{/if}
-						<p class="label">{deposit.items} {deposit.items === 1 ? 'item' : 'items'} · {formatDay(deposit.created_at)}</p>
-					</li>
-				{/each}
+			<ul class="plain entries">
+				{#each data.queue.deposits as deposit (deposit.id)}{@render row(`/desk/deposits/${deposit.id}`, deposit.depositor_name, `${deposit.items} ${deposit.items === 1 ? 'item' : 'items'} · ${formatDay(deposit.created_at)}`, undefined, deposit.message)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">No deposits are waiting. <a href="/desk/deposits">Make a deposit link</a> to invite someone to share their work.</p>
 		{/if}
 	{:else if data.tab === 'requests'}
 		{#if data.queue.requests.length}
-			<ul class="rows">
-				{#each data.queue.requests as request (request.id)}
-					<li>
-						<a class="title" href="/desk/requests/{request.id}">{REQUEST_LABEL[request.kind]}{#if request.title}: {request.title}{/if}</a>
-						<p class="muted clip">{request.body}</p>
-						<p class="label">{request.name || 'Someone'} · {formatDay(request.created_at)}</p>
-					</li>
-				{/each}
+			<ul class="plain entries">
+				{#each data.queue.requests as request (request.id)}{@render row(`/desk/requests/${request.id}`, `${REQUEST_LABEL[request.kind]}${request.title ? `: ${request.title}` : ''}`, `${request.name || 'Someone'} · ${formatDay(request.created_at)}`, undefined, request.body)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">No requests are open.</p>
 		{/if}
 	{:else if data.queue.drafts.length}
-		<ul class="rows">
-			{#each data.queue.drafts as item (item.id)}
-				<li>
-					<a class="title" href="/desk/items/{item.id}">{item.title}</a>
-					<p class="label">{item.accession} · changed {formatDay(item.updated_at)}</p>
-				</li>
-			{/each}
+		<ul class="plain entries">
+			{#each data.queue.drafts as item (item.id)}{@render row(`/desk/items/${item.id}`, item.title, `${item.accession} · changed ${formatDay(item.updated_at)}`, item)}{/each}
 		</ul>
 	{:else}
 		<p class="muted">No drafts. <a href="/desk/add">Add something</a>.</p>
@@ -139,9 +143,8 @@
 	.start {
 		margin: 0 0 3rem;
 		padding: clamp(1.25rem, 3vw, 2rem);
-		background: var(--raised);
-		border: 1px solid var(--rule);
-		border-radius: 4px;
+		background: var(--wash);
+		border-radius: var(--r-3);
 		animation: rise 0.5s var(--ease) both;
 	}
 	.start-head {
@@ -158,9 +161,9 @@
 	}
 	.meter {
 		flex: 0 1 14rem;
-		height: 3px;
-		background: var(--wash);
-		border-radius: 2px;
+		height: 8px;
+		background: var(--ground);
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.meter span {
@@ -242,30 +245,82 @@
 			animation: none;
 		}
 	}
-	.tabs {
+	.quick {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1.5rem;
-		margin-block: 1rem 1.5rem;
+		gap: 0.5rem;
+		margin-block: 1.1rem 2rem;
+	}
+	/* Four counts that are also the four lists. */
+	.tabs {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+		gap: 0.75rem;
+		margin-block: 0 1.75rem;
 	}
 	.tabs a {
-		color: var(--ink-3);
+		display: grid;
+		gap: 0.1rem;
+		padding: 0.9rem 1.1rem 1rem;
+		font-weight: 600;
+		background: var(--tile-1);
+		border: 2px solid transparent;
+		border-radius: var(--r-2);
 		text-decoration: none;
-		padding-bottom: 0.2rem;
-		border-bottom: 1px solid transparent;
+		transition: transform 0.25s var(--ease);
+	}
+	.tabs a:nth-child(2) {
+		background: var(--tile-2);
+	}
+	.tabs a:nth-child(3) {
+		background: var(--tile-3);
+	}
+	.tabs a:nth-child(4) {
+		background: var(--tile-4);
+	}
+	.tabs a.none {
+		color: var(--ink-2);
+		background: var(--wash);
+	}
+	.tabs a:hover {
+		transform: translateY(-2px);
 	}
 	.tabs a[aria-current] {
-		color: var(--ink);
-		border-bottom-color: var(--accent-text);
+		border-color: var(--ink);
 	}
-	.title {
-		font-family: var(--serif);
-		font-size: 1.25rem;
-		line-height: 1.22;
+	.n {
+		font-family: var(--title);
+		font-weight: var(--title-weight);
+		font-size: calc(2.4rem * var(--title-size));
+		line-height: 1.1;
+	}
+	.entry {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 1.1rem;
+		min-height: 4rem;
+		padding: 0.65rem 0.75rem;
+		border-bottom: 1px solid var(--rule);
 		text-decoration: none;
 	}
-	.rows p {
-		margin: 0.15rem 0;
+	.entry.pictured {
+		grid-template-columns: 4rem minmax(0, 1fr) auto;
+	}
+	.entry:hover {
+		background: var(--wash);
+	}
+	.small :global(.kind) {
+		display: none;
+	}
+	.words {
+		display: grid;
+		gap: 0.1rem;
+	}
+	strong {
+		font-weight: 600;
+		font-size: 1.08rem;
+		line-height: 1.3;
 	}
 	.clip {
 		display: -webkit-box;

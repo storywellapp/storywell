@@ -14,14 +14,15 @@
 			{page.error?.message}
 		{/if}
 	</p>
-	<p><a href="/">Back to the archive</a></p>
+	<p class="row"><a class="btn" href="/">Back to the archive</a> {#if page.status === 404}<a class="btn quiet" href="/search">Search</a>{/if}</p>
 </div>
 
 <style>
 	.wrap {
-		padding-block: 5rem;
+		padding-block: clamp(3rem, 12vh, 8rem);
 	}
 	h1 {
 		margin: 0.5rem 0 1rem;
+		font-size: calc(clamp(2.6rem, 8vw, 6rem) * var(--title-size));
 	}
 </style>

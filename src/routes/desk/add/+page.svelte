@@ -252,7 +252,7 @@
 </a>
 {/if}
 
-<p class="many">Do you have a list already? <a href="/desk/import">Bring in a spreadsheet</a> with a row for each item, and the scans that go with it.</p>
+<p class="many">Do you have a list already? <a href="/desk/import">Bring in a catalog</a> from Excel, PastPerfect, CatalogIt, Omeka and others, or a whole folder of pictures.</p>
 
 <label
 	class="drop"
@@ -449,7 +449,7 @@
 		margin: 1.25rem 0 1.5rem;
 		padding: 0.9rem 1.1rem;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;
@@ -492,28 +492,6 @@
 	.many {
 		margin-bottom: 1.5rem;
 	}
-	.drop {
-		display: grid;
-		gap: 0.3rem;
-		justify-items: center;
-		text-align: center;
-		padding: clamp(2.5rem, 8vw, 4.5rem) 1.25rem;
-		border: 1px dashed var(--rule-2);
-		background: var(--raised);
-		cursor: pointer;
-		transition:
-			border-color 0.15s,
-			background 0.15s;
-	}
-	.drop:hover,
-	.drop.over {
-		border-color: var(--accent-text);
-		background: var(--wash);
-	}
-	.drop:focus-within {
-		outline: 2px solid var(--accent-text);
-		outline-offset: 2px;
-	}
 	.theirs {
 		max-width: 40rem;
 		margin-top: 1.5rem;
@@ -525,10 +503,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: 0 0.75rem;
-	}
-	.big {
-		font-family: var(--serif);
-		font-size: clamp(1.4rem, 3vw, 1.85rem);
 	}
 	.shared {
 		display: grid;

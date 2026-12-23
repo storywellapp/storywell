@@ -146,7 +146,7 @@ export const STANDARD_FIELDS: readonly StandardField[] = [
 		shown: false,
 		dc: null,
 		on_for: ['community', 'museum', 'family'],
-		headings: ['donor', 'donor name', 'donated by', 'gift of', 'given by', 'lent by', 'lent or given by', 'lender', 'recfrom', 'received from', 'vendor', 'seller', 'immediate source of acquisition', 'acquisition information', 'donor/lender', 'source of acquisition']
+		headings: ['donor', 'donor name', 'donated by', 'gift of', 'given by', 'lent by', 'lent or given by', 'lender', 'recfrom', 'received from', 'vendor', 'seller', 'immediate source of acquisition', 'acquisition information', 'donor/lender', 'source of acquisition', 'acquired from']
 	},
 	{
 		key: 'provenance',

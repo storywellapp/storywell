@@ -143,7 +143,7 @@
 		height: 3px;
 		margin: 0.6rem 0 2rem;
 		background: var(--wash);
-		border-radius: 2px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.progress span {
@@ -187,7 +187,8 @@
 		margin: 0.6rem 0 0;
 	}
 	.away {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.25rem;
 		line-height: 1.3;
 	}
@@ -208,7 +209,7 @@
 		margin: 0 0 2rem;
 		padding: 1rem 1.2rem;
 		border: 1px solid var(--rule);
-		border-radius: 10px;
+		border-radius: var(--r-2);
 		background: var(--raised);
 	}
 	.voice audio {

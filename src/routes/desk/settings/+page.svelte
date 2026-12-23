@@ -6,7 +6,6 @@
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import ExampleText from '#lib/components/ExampleText.svelte';
 	import OwnFields from '#lib/components/OwnFields.svelte';
-	import SiteLook from '#lib/components/SiteLook.svelte';
 	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import { FEATURES, readFeatures, type Feature } from '#lib/shared/features.ts';
 	import { startingPoint } from '#lib/shared/starting-points.ts';
@@ -165,7 +164,8 @@
 	<section class="ledger" id="look">
 		<div class="margin label">How the archive looks</div>
 		<div class="body fields">
-			<SiteLook site={data.site} exhibits={data.frontExhibits} />
+			<p>Colors, typefaces, the logo and what the home page shows are on a page of their own, where you can watch the home page change as you choose.</p>
+			<p><a class="btn quiet" href="/desk/look">Change the look</a></p>
 		</div>
 	</section>
 
@@ -183,7 +183,6 @@
 					</select>
 					<span class="hint">Dates and times in the Desk are shown as they are there.</span>
 				</div>
-				<div class="field"><label for="accent">Accent color</label><input id="accent" name="accent" type="text" value={data.site.accent} pattern="#[0-9a-fA-F]{'{6}'}" /><span class="hint">A hex color, such as #a63d2f.</span></div>
 				<label class="check"><input type="checkbox" name="ai_crawlers" checked={data.site.aiCrawlers} /> <span>Let AI companies’ crawlers read public pages. Off by default. Respectful crawlers honor this; others can ignore it.</span></label>
 				<p><button class="btn quiet">Save</button></p>
 			</form>

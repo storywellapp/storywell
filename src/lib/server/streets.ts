@@ -16,7 +16,7 @@ export interface MapOf {
 	tourId: string | null;
 }
 
-type PublicPoint = { id: string } & Point;
+export type PublicPoint = { id: string } & Point;
 
 /**
  * The points a stranger can already see on the map. Hidden places are never here.
@@ -29,6 +29,17 @@ export async function publicPoints(db: D1Database, { collectionId, tourId }: Map
 	const exact = shown.filter((point) => !point.approximate);
 	const seen = new Set<string>();
 	return (exact.length ? exact : shown).filter(({ id }) => !seen.has(id) && seen.add(id)).map(({ id, lat, lng }) => ({ id, lat, lng }));
+}
+
+/** Whether every one of these points is still public, and still where it was. */
+export async function stillPublic(db: D1Database, points: PublicPoint[]): Promise<boolean> {
+	const rows = await all<PlaceRow>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(points.map(({ id }) => id))]);
+	const byId = new Map(rows.map((row) => [row.id, row]));
+	return points.every((point) => {
+		const row = byId.get(point.id);
+		const now = row && canSeeEntity(ANONYMOUS, row) ? shownPoint(row.precision, row.lat, row.lng) : null;
+		return now?.lat === point.lat && now.lng === point.lng;
+	});
 }
 
 /**
@@ -44,14 +55,7 @@ export async function streetsFor(db: D1Database, collectionId: string, tourId: s
 	);
 	for (const { points, body } of kept) {
 		try {
-			const around = JSON.parse(points) as PublicPoint[];
-			const rows = await all<PlaceRow>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(around.map(({ id }) => id))]);
-			const still = around.every((point) => {
-				const row = rows.find(({ id }) => id === point.id);
-				const now = row && canSeeEntity(ANONYMOUS, row) ? shownPoint(row.precision, row.lat, row.lng) : null;
-				return now?.lat === point.lat && now.lng === point.lng;
-			});
-			if (still) return JSON.parse(body) as Streets;
+			if (await stillPublic(db, JSON.parse(points) as PublicPoint[])) return JSON.parse(body) as Streets;
 		} catch {
 			// A row that cannot be read is the same as no row.
 		}
@@ -83,6 +87,26 @@ async function readAnswer(response: Response): Promise<unknown> {
 	return JSON.parse(text + decoder.decode());
 }
 
+/** The one place that asks OpenStreetMap anything. The question is a box, and nothing else about the archive. */
+export async function askOverpass(env: Env, question: string): Promise<{ answer: unknown } | { reason: string }> {
+	try {
+		const response = await fetch(env.OVERPASS_URL ?? globalThis.process?.env?.OVERPASS_URL ?? OVERPASS, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Storywell', Accept: 'application/json' },
+			body: new URLSearchParams({ data: question }).toString(),
+			signal: AbortSignal.timeout(LONGEST_WAIT)
+		});
+		if (!response.ok || !response.body) {
+			await response.body?.cancel();
+			return { reason: 'OpenStreetMap’s free service is busy or not answering. Nothing was changed. Try again in a few minutes.' };
+		}
+		return { answer: await readAnswer(response) };
+	} catch (problem) {
+		if (problem instanceof RangeError) return { reason: 'There is too much on the map around these places to keep. Nothing was changed.' };
+		return { reason: 'OpenStreetMap’s free service could not be reached. Nothing was changed. Try again in a few minutes.' };
+	}
+}
+
 /** Asks OpenStreetMap once and keeps what comes back. What was there before stays if anything goes wrong. */
 export async function drawStreets(env: Env, db: D1Database, viewer: Viewer, map: MapOf): Promise<{ ok: true } | { ok: false; reason: string }> {
 	const points = await publicPoints(db, map);
@@ -90,24 +114,9 @@ export async function drawStreets(env: Env, db: D1Database, viewer: Viewer, map:
 	const box = boxAround(points);
 	if (!box) return { ok: false, reason: 'These places are too far apart for one map of streets. It works for places within about five miles of each other.' };
 
-	let answer: unknown;
-	try {
-		const response = await fetch(env.OVERPASS_URL ?? globalThis.process?.env?.OVERPASS_URL ?? OVERPASS, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Storywell', Accept: 'application/json' },
-			body: new URLSearchParams({ data: overpassQuery(box) }).toString(),
-			signal: AbortSignal.timeout(LONGEST_WAIT)
-		});
-		if (!response.ok || !response.body) {
-			await response.body?.cancel();
-			return { ok: false, reason: 'OpenStreetMap’s free service is busy or not answering. Nothing was changed. Try again in a few minutes.' };
-		}
-		answer = await readAnswer(response);
-	} catch (problem) {
-		if (problem instanceof RangeError) return { ok: false, reason: 'There is too much on the map around these places to keep. Nothing was changed.' };
-		return { ok: false, reason: 'OpenStreetMap’s free service could not be reached. Nothing was changed. Try again in a few minutes.' };
-	}
-	const streets = fromOverpass(answer, box);
+	const asked = await askOverpass(env, overpassQuery(box));
+	if ('reason' in asked) return { ok: false, reason: asked.reason };
+	const streets = fromOverpass(asked.answer, box);
 	if (!streets) return { ok: false, reason: 'OpenStreetMap has no streets around these places, or too many to keep. Nothing was changed.' };
 
 	await db.batch([

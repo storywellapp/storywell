@@ -26,7 +26,7 @@
 	{/each}
 </dl>
 <p class="muted note">
-	Made from what the archive knows{#if !item.date_text}, which does not include a date{/if}. Names are written as they are in the record, so you may need to put a family name first.
+	{#if !item.date_text}The record has no date, so the citations have none. {/if}Names are written as they are in the record, so you may need to put a family name first.
 </p>
 
 <style>
@@ -50,7 +50,7 @@
 	}
 	dd p {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.05rem;
 		line-height: 1.4;
 		overflow-wrap: anywhere;

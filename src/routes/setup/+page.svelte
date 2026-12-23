@@ -146,7 +146,8 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.3rem;
 		margin-bottom: 3rem;
 	}

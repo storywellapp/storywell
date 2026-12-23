@@ -217,7 +217,7 @@
 		padding: 0.85rem 1rem 0.5rem;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 4px;
+		border-radius: var(--r);
 		scroll-margin-top: 1rem;
 	}
 	.stop:target {
@@ -254,7 +254,7 @@
 		height: 1.9rem;
 		padding: 0;
 		border: 1px solid transparent;
-		border-radius: 3px;
+		border-radius: var(--r);
 		background: none;
 		color: var(--ink-2);
 		cursor: pointer;
@@ -312,7 +312,7 @@
 		width: 100%;
 		aspect-ratio: 1;
 		object-fit: cover;
-		border-radius: 3px;
+		border-radius: var(--r);
 		background: var(--wash);
 	}
 	.chosen p {

@@ -2,6 +2,20 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
+## 0.4.0
+
+The database does not change.
+
+**Bringing in a catalog**
+
+- **Bring in a catalog** starts by asking what you have now: PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, Access, FileMaker, Omeka, ArchivesSpace, CONTENTdm, TMS, a folder of pictures, or a list on paper. For each one it shows how to get the list and the pictures out, and says when the maker has to help.
+- More files can be read as they are: every sheet of a workbook, the web page that PastPerfect 5 makes, database tables (.dbf), Word tables, Dublin Core, OAI-PMH, MARCXML, EAD, and pages saved from Omeka or eMuseum. You can also paste a table.
+- A ZIP with a list and its pictures works by itself.
+- A folder of pictures with no list becomes one draft for each picture. Fronts and backs, and numbered pages, are put together, and you can change that. Titles, captions, makers, dates and keywords typed into the pictures are used. Where a picture was taken is never copied into a record.
+- Sample sheets to download for a museum, a family or community group, and an artist.
+- While you match the columns, the first three records show how they will look. The next list from the same program starts with the choices you made last time.
+- The guide says what visitors see for each kind of file, and which free program can change the ones they cannot.
+
 ## 0.3.0
 
 **This version has a security fix.** In 0.2.0, words quoted in a finding, or written beside a name, could stay visible after the narrator or a steward closed the line they came from. If you use findings or names with interviews, update soon.

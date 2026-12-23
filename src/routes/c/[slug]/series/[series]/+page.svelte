@@ -8,7 +8,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>{data.series.name}</h1>
 		<p class="label count">{data.series.n} {data.series.n === 1 ? 'item' : 'items'}</p>
 	</header>
@@ -24,7 +23,7 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 	h1 {
 		max-width: 22ch;

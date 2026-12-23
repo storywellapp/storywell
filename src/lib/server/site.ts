@@ -1,9 +1,14 @@
 import { all, one, run } from './db.ts';
+import { readFront, type FrontPage } from '../shared/front.ts';
+import { DEFAULT_LOOK, readLook, wholeLook, type ChosenLook } from '../shared/looks.ts';
 
 export interface Site {
 	name: string;
 	tagline: string;
+	/** The color of the look, for exhibits shown on other websites. */
 	accent: string;
+	look: ChosenLook;
+	frontPage: FrontPage;
 	contact: string;
 	aiCrawlers: boolean;
 	ready: boolean;
@@ -38,7 +43,9 @@ export function readLogo(value: string | undefined | null): Logo | null {
 const DEFAULTS: Site = {
 	name: 'Storywell',
 	tagline: '',
-	accent: '#a63d2f',
+	accent: wholeLook({ look: DEFAULT_LOOK }).accent,
+	look: { look: DEFAULT_LOOK },
+	frontPage: readFront(null),
 	contact: '',
 	aiCrawlers: false,
 	ready: false,
@@ -51,10 +58,16 @@ const DEFAULTS: Site = {
 export async function loadSite(db: D1Database): Promise<Site> {
 	const rows = await all<{ key: string; value: string }>(db, 'SELECT key, value FROM setting');
 	const map = new Map(rows.map((row) => [row.key, row.value]));
+	// Before there were looks, an archive had one color. It keeps it, unless it was the one everybody had.
+	const old = validAccent(map.get('accent'));
+	const look = readLook(map.get('look') ?? { accent: old === '#a63d2f' ? null : old });
 	return {
 		name: map.get('name') ?? DEFAULTS.name,
 		tagline: map.get('tagline') ?? DEFAULTS.tagline,
-		accent: validAccent(map.get('accent')) ?? DEFAULTS.accent,
+		accent: wholeLook(look).accent,
+		look,
+		// An archive that chose a list of collections before there were parts to choose keeps it.
+		frontPage: readFront(map.get('front_page') ?? (map.get('front') === 'collections' ? { opening: 'words', parts: [{ kind: 'collections', on: true }] } : null)),
 		contact: map.get('contact') ?? DEFAULTS.contact,
 		aiCrawlers: map.get('ai_crawlers') === '1',
 		ready: map.get('ready') === '1',
@@ -73,7 +86,7 @@ export async function saveSetting(db: D1Database, key: string, value: string) {
 	);
 }
 
-/** The accent goes into a style block, so only a plain hex colour is accepted. */
+/** A color goes into a style attribute, so only a plain hex color is accepted. */
 export function validAccent(value: string | undefined | null): string | null {
 	return value && /^#[0-9a-fA-F]{6}$/.test(value) ? value : null;
 }

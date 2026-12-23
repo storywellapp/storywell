@@ -76,7 +76,7 @@ An exhibit you make in Storywell can appear inside a page of the website you alr
 
 ## Keeping it safe
 
-Archives are lost when one person leaves, one card expires or one company closes. Set aside an hour in the first week, open **Safekeeping** in the Desk, and do the list at the top:
+Archives are lost when the one person with the password leaves, when the credit card that pays for the account expires, or when a company closes. Set aside an hour in the first week, open **Safekeeping** in the Desk, and do the list at the top:
 
 - **Two stewards who can sign in**, each with a second passkey or a recovery code on paper.
 - **A copy on a drive.** Press **Save it to a folder or a drive**. Keep the drive away from the building. It includes private material, so guard it as you would the originals. Do it again twice a year, into the same folder.

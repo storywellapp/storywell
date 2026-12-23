@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ead xmlns="http://ead3.archivists.org/schema/" audience="external">
+  <control><recordid>MS-020</recordid></control>
+  <archdesc level="collection"><did><unittitle>Mill records</unittitle></did>
+    <dsc><c01 level="series"><did><unittitle>Payroll</unittitle></did>
+      <c02 level="file"><did><unittitle>Weaving room</unittitle><unitid>MR.1.1</unitid><unitdatestructured unitdatetype="inclusive"><daterange><fromdate standarddate="1921">1921</fromdate><todate standarddate="1923">1923</todate></daterange></unitdatestructured><physdescset><physdescstructured coverage="whole" physdescstructuredtype="spaceoccupied"><quantity>2</quantity><unittype>volumes</unittype></physdescstructured></physdescset><container localtype="box">4</container><origination label="Creator"><corpname><part>Harbor Mill Company</part></corpname></origination></did>
+        <controlaccess><subject><part>Payrolls</part><part>Georgia</part></subject><genreform><part>Ledgers</part></genreform></controlaccess>
+        <c03 level="item"><did><unittitle>Loose tally sheet</unittitle></did></c03></c02>
+    </c01></dsc></archdesc>
+</ead>

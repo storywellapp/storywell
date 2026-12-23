@@ -10,7 +10,7 @@
 	import Shown from './Shown.svelte';
 	import ThenNow from './ThenNow.svelte';
 
-	let { stop, src = (url) => url }: { stop: TourStop; src?: (url: string) => string } = $props();
+	let { stop, src = (url) => url, wide = false }: { stop: TourStop; src?: (url: string) => string; /** Laid out for a large window: the words first, then the pictures with room around them. */ wide?: boolean } = $props();
 	const item = $derived(stop.item && stop.item.accession !== stop.voice?.accession ? stop.item : null);
 </script>
 
@@ -45,7 +45,7 @@
 		margin-bottom: 1.75rem;
 	}
 	.text :global(p) {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.22rem;
 		line-height: 1.68;
 	}
@@ -57,7 +57,7 @@
 		margin: 0 0 1.75rem;
 		padding: 1rem;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;
@@ -88,7 +88,8 @@
 		gap: 0.25rem;
 	}
 	.item-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		line-height: 1.25;
 	}

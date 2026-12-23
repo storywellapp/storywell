@@ -432,7 +432,7 @@
 		gap: 0.5rem;
 		padding: 1.4rem 1.3rem 1.5rem;
 		border: 1.5px solid var(--accent-text);
-		border-radius: 10px;
+		border-radius: var(--r-2);
 		background: var(--raised);
 		color: var(--ink);
 		font: inherit;
@@ -452,7 +452,8 @@
 		stroke-linecap: round;
 	}
 	.way strong {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.55rem;
 		font-weight: 500;
 		line-height: 1.15;
@@ -498,7 +499,7 @@
 		height: 3px;
 		margin: 0.6rem 0 1.5rem;
 		background: var(--wash);
-		border-radius: 2px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	.progress span {
@@ -536,7 +537,8 @@
 	}
 	.away {
 		margin: 0 0 1.25rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(1.3rem, 5vw, 1.6rem);
 		line-height: 1.3;
 		color: var(--accent-text);

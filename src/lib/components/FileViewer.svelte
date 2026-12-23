@@ -14,7 +14,7 @@
 		held?: boolean;
 	}
 
-	let { file, startPage = 1, alt = '' }: { file: Viewable; startPage?: number; alt?: string } = $props();
+	let { file, startPage = 1, alt = '', cover = null }: { file: Viewable; startPage?: number; alt?: string; cover?: string | null } = $props();
 	const src = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
 	// A steward gets the original from the plain address, so ask for what visitors get.
@@ -24,7 +24,7 @@
 {#if file.held && !picture}
 	<p class="unseen">The stewards are keeping this file back for now.</p>
 {:else if file.mime === 'application/pdf'}
-	<PdfReader {src} name={file.name} {startPage} />
+	<PdfReader {src} name={file.name} {startPage} {cover} />
 {:else if picture && file.view !== 'none'}
 	<img src="{src}?size=web{visitors}" {alt} width={file.width} height={file.height} />
 {:else if picture && file.held}

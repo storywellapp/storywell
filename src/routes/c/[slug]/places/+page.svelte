@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 
 	let { data }: PageProps = $props();
 	const onMap = $derived(
@@ -13,7 +13,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>Places</h1>
 		<p class="lede">Where the records happened.</p>
 	</header>
@@ -38,7 +37,7 @@
 	{#if data.places.length}
 		<div class="layout">
 			{#if onMap.length}
-				<div class="map"><PlaceMap points={onMap} streets={data.streets} height={460} label="Places in this collection" /></div>
+				<div class="map"><ArchiveMap points={onMap} source={data.map.source} overlays={data.map.overlays} streets={data.streets} height={data.map.source ? 560 : 460} label="Places in this collection" /></div>
 			{/if}
 			<ul class="plain list">
 				{#each data.places as place (place.id)}
@@ -60,10 +59,7 @@
 
 <style>
 	header {
-		padding-block: 3rem 2rem;
-	}
-	header .label a {
-		color: inherit;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 	.tours {
 		margin-bottom: 2.5rem;
@@ -81,7 +77,7 @@
 		padding: 1.1rem 1.2rem;
 		border: 1px solid var(--rule);
 		border-left: 3px solid var(--accent-text);
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;
@@ -90,7 +86,8 @@
 		border-color: var(--accent-text);
 	}
 	.tour-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.35rem;
 	}
 	.layout {
@@ -110,7 +107,8 @@
 		text-decoration: none;
 	}
 	.place-name {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 	}
 	.place:hover .place-name {

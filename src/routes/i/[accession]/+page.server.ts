@@ -15,6 +15,7 @@ import { publicTranscript } from '#lib/shared/transcript.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
 import { linksFor } from '#lib/server/links.ts';
+import { beside, related } from '#lib/server/near.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -87,7 +88,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, own, links, words] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, links, words, near, sides] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
@@ -129,7 +130,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 					 FROM passage JOIN file ON file.id = passage.file_id WHERE passage.item_id = ?`,
 					[item.id]
 				)
-			: null
+			: null,
+		related(db, viewer, item),
+		beside(db, viewer, item)
 	]);
 
 	// An oral history plays with its transcript. Private lines show only as a gap.
@@ -171,6 +174,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		subjects: subjectNames,
 		own,
 		links,
+		near,
+		sides,
 		voices,
 		mentions: steward || !interview ? mentions : (await hushWords(db, mentions.map((row) => ({ ...row, item_id: item.id })), ['as_written'])).map(({ item_id: _item, ...row }) => row),
 		findings,

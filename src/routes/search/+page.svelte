@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import type { PageProps } from './$types';
 	import { kindLabel } from '#lib/shared/vocab.ts';
@@ -10,6 +12,8 @@
 		scope === 'cue'
 			? `/i/${accession}?t=${page ?? 0}`
 			: `/i/${accession}${page ? `?page=${page}&q=${encodeURIComponent(data.query)}` : ''}`;
+	/** A record is kept for searching one fact to a line. Shown in one row, the facts need something between them. */
+	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/\s*\n\s*/g, ' · ') : text);
 	const where = (page: number | null, scope: string) =>
 		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : page ? `page ${page}` : '';
 </script>
@@ -21,110 +25,185 @@
 
 <div class="page">
 	<header>
-		{#if data.query}
-			<p class="label">Search</p>
-			<h1>{data.query}</h1>
-		{:else}
-			<h1>Search</h1>
-			<p class="lede">Type a name, a place or a phrase in the box above. Put words in quotes to find them exactly.</p>
-		{/if}
+		<h1 class="visually-hidden">{data.query ? `Search results for ${data.query}` : 'Search'}</h1>
+		<form action="/search" role="search">
+			<Icon name="search" size={28} />
+			<input name="q" type="search" value={data.query} placeholder="A name, a place, a word" aria-label="Search the archive" autocomplete="off" />
+			<button class="btn">Search</button>
+		</form>
+		{#if !data.query}<p class="muted">Put words in quotes to find them exactly, such as “second kitchen”.</p>{/if}
 	</header>
 
 	{#if data.names.length}
-		<section class="ledger">
-			<div class="margin label">People</div>
-			<div class="body">
-				<ul class="rows">
-					{#each data.names as person (person.id)}
-						<li>
-							<a class="name" href="/n/{person.id}">{person.name}</a>
+		<section>
+			<h2>People</h2>
+			<ul class="plain people">
+				{#each data.names as person (person.id)}
+					<li>
+						<a href="/n/{person.id}">
+							<strong>{person.name}</strong>
 							{#if person.born || person.died}<span class="label">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</span>{/if}
-							<span class="tag">{matchLabel[person.match]}</span>
-							{#if person.matched !== person.name}<span class="muted small">recorded as {person.matched}</span>{/if}
-							{#if person.summary}<p class="muted small">{person.summary}</p>{/if}
-						</li>
-					{/each}
-				</ul>
-				<p class="muted small note">A matching name is a lead. It does not prove a family connection.</p>
-			</div>
+							{#if person.summary}<span class="muted">{person.summary}</span>{/if}
+							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}, recorded as {person.matched}{/if}</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+			<p class="label">A matching name is a lead. It does not prove a family connection.</p>
 		</section>
 	{/if}
 
 	{#if data.query}
-		<section class="ledger">
-			<div class="margin label">
-				{data.hits.length === 0 ? 'No records' : `${data.hasMore ? 'Many' : data.hits.length} ${data.hits.length === 1 ? 'passage' : 'passages'}`}
-			</div>
-			<div class="body">
-				{#if data.hits.length === 0}
-					<p class="muted">Nothing here matches. Old records often spell names in different ways, so try another spelling or fewer words.</p>
-				{:else}
-					<ol class="rows">
-						{#each data.hits as hit, index (hit.accession + hit.page + index)}
-							<li>
-								<a class="title" href={itemHref(hit.accession, hit.page, hit.scope)}>{hit.title}</a>
-								<p class="snippet">
-									{#each hit.segments as segment}{#if segment.hit}<mark>{segment.text}</mark>{:else}{segment.text}{/if}{/each}
-								</p>
-								<p class="label">
-									{[hit.accession, where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}
-								</p>
-							</li>
-						{/each}
-					</ol>
-				{/if}
-				{#if data.page > 1 || data.hasMore}
-					<nav class="pager row" aria-label="Pages">
-						{#if data.page > 1}<a href="?q={encodeURIComponent(data.query)}&page={data.page - 1}">Earlier results</a>{/if}
-						{#if data.hasMore}<a href="?q={encodeURIComponent(data.query)}&page={data.page + 1}">More results</a>{/if}
-					</nav>
-				{/if}
-			</div>
+		<section>
+			<h2>{data.hits.length === 0 ? 'No records' : 'Records'}</h2>
+			{#if data.hits.length === 0}
+				<p class="muted">Nothing here matches “{data.query}”. Old records often spell names in different ways, so try another spelling or fewer words.</p>
+			{:else}
+				<ol class="plain hits">
+					{#each data.hits as hit, index (hit.accession + hit.page + index)}
+						<li>
+							<a href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
+								<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
+								<span class="words">
+									<strong>{hit.title}</strong>
+									<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
+									<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
+								</span>
+								{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> Hear it</span>{/if}
+							</a>
+						</li>
+					{/each}
+				</ol>
+			{/if}
+			{#if data.page > 1 || data.hasMore}
+				<nav class="pager row" aria-label="Pages">
+					{#if data.page > 1}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page - 1}">Earlier results</a>{/if}
+					{#if data.hasMore}<a class="btn quiet" href="?q={encodeURIComponent(data.query)}&page={data.page + 1}">More results</a>{/if}
+				</nav>
+			{/if}
 		</section>
 	{/if}
 </div>
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
 	}
-	h1 {
-		font-size: clamp(2.2rem, 5vw, 3.5rem);
-		overflow-wrap: anywhere;
+	form {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		margin-bottom: 1rem;
+		padding: 0.5rem 0.6rem 0.5rem 1.4rem;
+		background: var(--raised);
+		border: 2px solid var(--ink);
+		border-radius: calc(var(--r-2) + 0.3rem);
 	}
-	.lede {
-		margin-top: 1rem;
+	form input {
+		flex: 1;
+		min-width: 0;
+		min-height: 3.4rem;
+		padding: 0;
+		font-size: clamp(1.2rem, 3vw, 1.7rem);
+		font-weight: 500;
+		background: none;
+		border: 0;
 	}
-	.name,
-	.title {
-		font-family: var(--serif);
-		font-size: 1.28rem;
-		line-height: 1.22;
+	form input:focus {
+		outline: 0;
+	}
+	form:focus-within {
+		border-color: var(--accent-text);
+		box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-text) 30%, transparent);
+	}
+	form .btn {
+		min-height: 3.2rem;
+	}
+	section {
+		padding-top: 2rem;
+	}
+	h2 {
+		margin-bottom: 1rem;
+	}
+	.people {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 1rem;
+		margin-bottom: 1rem;
+	}
+	.people a {
+		display: grid;
+		align-content: start;
+		gap: 0.15rem;
+		height: 100%;
+		padding: 1.1rem 1.25rem;
+		background: var(--tile-2);
+		border-radius: var(--r-2);
 		text-decoration: none;
 	}
-	.name:hover,
-	.title:hover {
-		text-decoration: underline;
-		text-decoration-color: var(--accent-text);
-		text-decoration-thickness: 1px;
-	}
-	.snippet {
-		margin: 0.25rem 0;
-		font-family: var(--serif);
-		font-size: 1.08rem;
+	.people .label {
 		color: var(--ink-2);
 	}
-	.rows p {
-		margin-bottom: 0.15rem;
+	strong {
+		font-size: 1.15rem;
+		font-weight: 600;
+		line-height: 1.3;
 	}
-	.small {
-		font-size: 0.93rem;
+	a:hover strong {
+		text-decoration: underline;
+		text-decoration-color: var(--accent-text);
+		text-underline-offset: 0.18em;
 	}
-	.note {
-		margin-top: 0.75rem;
+	.hits a {
+		display: grid;
+		grid-template-columns: 6.25rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 1.25rem;
+		padding: 0.8rem 0.5rem;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+	}
+	.hits a:hover {
+		background: var(--wash);
+	}
+	.small :global(.kind) {
+		display: none;
+	}
+	.words {
+		display: grid;
+		gap: 0.2rem;
+	}
+	.snippet {
+		max-width: 72ch;
+		color: var(--ink-2);
+	}
+	.hear {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.5rem 1rem;
+		font-weight: 600;
+		background: var(--tile-1);
+		border-radius: 99px;
 	}
 	.pager {
-		margin-top: 1.25rem;
-		gap: 1.5rem;
+		margin-top: 2rem;
+	}
+	@media (max-width: 40rem) {
+		form :global(svg) {
+			display: none;
+		}
+		form {
+			padding-left: 1rem;
+		}
+		.hits a {
+			grid-template-columns: 4.5rem minmax(0, 1fr);
+			gap: 0.9rem;
+			align-items: start;
+		}
+		.hear {
+			grid-column: 2;
+			justify-self: start;
+		}
 	}
 </style>

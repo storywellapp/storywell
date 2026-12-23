@@ -167,24 +167,33 @@ const SHELF = [
 ];
 
 const KEPT = [
-	['It runs in your name', 'The accounts, the files and the web address belong to you. The people who make Storywell can’t open your archive, change it or shut it off.'],
-	['Copy it to a drive', 'Press one button to save the whole archive to a USB drive or a shared folder. Open that folder on any computer, without the internet and without Storywell, and you can look through it and search it.'],
-	['A second copy, every night', 'Storywell can keep a full copy at a second company, such as Backblaze or Amazon, in an account you own. It is brought up to date each night.'],
-	['A key on paper', 'Print the safe key and lock it away. If the person who ran the archive has gone and nobody can sign in, the person you trust with that sheet can take over.'],
-	['One page with every account', 'It says who hosts the archive, who pays, and when the web address must be renewed. The next person can see at once where everything is.'],
-	['Bring it back anywhere', 'Set up a new Storywell, choose your copy, and everything comes back: the files, the exhibits, the transcripts, and the rules about who can see what.']
+	['The accounts are in your name', 'You own the hosting account, the files and the web address. The people who make Storywell can’t open your archive, change it or shut it off.'],
+	['Save a copy to a USB drive', 'One button saves the whole archive to a drive, or to a folder on your computer. You can open that copy on any computer and look through it, even without the internet.'],
+	['Keep a second copy at another company', 'Every night, Storywell can send a copy to a storage company you choose, such as Backblaze or Amazon. You open that account yourself, so you own it too.'],
+	['Print a key for emergencies', 'Storywell calls this the safe key. It’s a code printed on a page that you lock away. If the person who ran the archive is gone and nobody else can sign in, someone you trust can type in the code and take over.'],
+	['Write down who pays for what', 'Fill in one form with the company that hosts your archive, the card that pays for it, and the date the web address has to be renewed. Print it and keep it with the safe key, so the next person knows where to sign in and what to pay.'],
+	['Restore the archive from a copy', 'If the archive is ever lost, set up a new Storywell and choose the folder you saved. Your files, descriptions, transcripts and exhibits are put back, with the same settings for who can see each one.']
+];
+
+// What the saved folder holds, in the order a person would open it.
+const COPY = [
+	['START-HERE.html', 'Double-click this one', 'It opens in any web browser and looks like your archive: every item with its pictures, recordings and transcripts, the exhibits, and a search box.'],
+	['files', 'Every original', 'Your photographs, scans and recordings, just as you added them, with the names they had. There is one folder for each item.'],
+	['catalog', 'Everything you wrote about them', 'Spreadsheets that open in Excel, and the two formats most archive programs can read, Dublin Core and EAD.'],
+	['text', 'Every transcript', 'Plain text files, with the words of your interviews and scanned pages.'],
+	['manifest-sha256.txt', 'A list of fingerprints', 'One for each file, so that you or anyone else can check that nothing in the folder has changed.']
 ];
 
 const HOSTS = [
 	['Cloudflare', 'We recommend this one', 'About $5 a month', 'Cloudflare is a hosting company. There is no server for you to look after. The $5 covers 10 GB, enough for thousands of photographs. Each 100 GB more adds about $2.', '#steps', 'See the steps'],
-	['A server of your own', 'If someone looks after servers for you', 'About $5 to $10 a month', 'Rent a small one, or use one your university or library already has. It starts from one file, with Docker, and gets its security certificate by itself.', '/guides/self-hosting', 'Read the server guide'],
+	['A server of your own', 'If someone looks after servers for you', 'About $5 to $10 a month', 'Rent a small one, or use one your university or library already has. You start it from one file, using a free program called Docker.', '/guides/self-hosting', 'Read the server guide'],
 	['A computer in your building', 'If the files must stay with you', 'No monthly cost', 'One command starts it. It is private to that computer until you decide to let others in.', '/guides/self-hosting#on-a-computer-in-your-building', 'Read how']
 ];
 
 const STEPS = [
 	['Open two accounts', 'Open one at Cloudflare, which will host your archive. There, turn on file storage, which Cloudflare calls R2, and choose the $5 plan. Open another at GitHub, which is free and keeps your copy of the program.'],
 	['Fill in one form', `This button opens a form at Cloudflare. Give your archive a short name, make up a setup key, which is a password for the first visit, and press Deploy. Cloudflare then builds your archive in a few minutes.</p><p class="go">${OPEN ? key(DEPLOY_URL, 'Open the Cloudflare form', 'orange') : key(`mailto:${EMAIL}`, 'Ask for early access', 'orange')}`],
-	['Connect your own web address, if you want one', 'Your archive starts at a free address that ends in workers.dev. To use one like archive.yourmuseum.org, your domain has to be managed in your Cloudflare account. If it is, this takes five minutes. If it isn’t, ask the person who looks after your website, or buy a new domain in Cloudflare. <a href="/guides/for-organizations#using-your-own-web-address">The guide explains the choices.</a>'],
+	['Connect your own web address, if you want one', 'Your archive starts at a free address that ends in workers.dev. You can also use an address of your own, such as archive.yourmuseum.org. If Cloudflare already manages your domain, this takes about five minutes. If another company manages it, ask the person who looks after your website to help, or buy a new domain from Cloudflare. <a href="/guides/for-organizations#using-your-own-web-address">Read about using your own address</a>'],
 	['Sign in for the first time', 'Go to your new address with /setup on the end. Type the setup key and your name, name your archive, and sign in with your face, fingerprint or phone lock. Storywell then shows you a list of what to do next, one thing at a time.']
 ];
 
@@ -198,9 +207,9 @@ const ASKED = [
 	['We have cassettes and home movies.', 'They need to be turned into digital files first. A local library or a transfer shop can often do that. After that, add them like anything else.'],
 	['What if we already have a catalog?', `Save it as a spreadsheet and bring it in, with the pictures. Storywell knows the usual column headings from PastPerfect, Artwork Archive, Omeka, ArchivesSpace and CONTENTdm. Your inventory numbers stay as they are. ${a('/guides/importing', 'How to bring in a catalog')}`],
 	['Would a professional archivist be happy with it?', `We built it for that. You can describe things in the fields archives and museums use, such as creator, extent, materials and provenance, organize them into series, and publish a guide to a collection. Records can be handed to other systems in Dublin Core, EAD, IIIF and OAI-PMH, and copies follow BagIt. ${a('/guides/standards', 'The standards, one by one')}`],
-	['What if the person who set it up has left?', `Someone else on the team can carry on as before. If nobody can sign in, the safe key or the hosting account lets you back in. If all of that is gone, a copy can be brought back in a new Storywell. ${a('/guides/never-lose-it#if-the-person-who-set-it-up-has-gone', 'What to do, case by case')}`],
+	['What if the person who set it up has left?', `Someone else on the team can carry on as before. If nobody can sign in, you can get back in with the printed safe key, or through the hosting account. If those are gone too, you can restore the archive from a copy. ${a('/guides/never-lose-it#if-the-person-who-set-it-up-has-gone', 'What to do, case by case')}`],
 	['Does it track visitors?', 'No. There are no ads and no visitor statistics, and Storywell keeps no record of who looked at what.'],
-	['Can AI companies use what we post?', 'Storywell tells the programs that collect text for AI training to stay out. Well-behaved ones listen. You can change that setting.'],
+	['Can AI companies use what we post?', 'Storywell asks the programs that collect text for AI training to stay out. Nothing forces them to obey. You can change this setting.'],
 	['Who makes it?', `Storywell is made in Atlanta by ${a(MAKER_URL, 'Wilder Idea')}. It began with a need close to home: a place to gather the papers and interviews about the ${a('https://www.georgiaencyclopedia.org/articles/business-economy/chattahoochee-brick-company/', 'Chattahoochee Brick Company')}, where prisoners, most of them Black, were leased out and forced to work, and about what that did to the generations after them. The code is open, so anyone can read it, fix it and help.`]
 ];
 const INDIGENOUS = `It may be. Storywell shares some of the same ideas as ${a('https://mukurtu.org', 'Mukurtu')}, which was built with Warumungu community members in Australia: the community decides who sees what, one item can hold several people’s accounts of it, and something can be shown to one group and not to another. Look at Mukurtu as well, and compare. If your rules for sharing depend on kinship, gender, season or ceremony, or you want to use ${a('https://localcontexts.org/labels/traditional-knowledge-labels/', 'Traditional Knowledge Labels')}, Mukurtu has tools made for that. If you mostly need family or community groups, interviews, places and exhibits on your own website, Storywell may be simpler to run. We would be glad to ${a(`mailto:${EMAIL}`, 'hear what you need')}.`;
@@ -237,7 +246,7 @@ function home() {
 		<audio id="lena" data-lasts="${LASTS / 1000}" src="/sound/lena-sayles.m4a" preload="metadata" controls></audio>
 		<div class="tape-bar" aria-hidden="true"><b></b>${CUES.filter((cue) => cue.restricted).map((cue) => `<s style="left:${((cue.start_ms / LASTS) * 100).toFixed(2)}%;width:${(((cue.end_ms - cue.start_ms) / LASTS) * 100).toFixed(2)}%"></s>`).join('')}</div>
 		<ol class="lines" tabindex="0" aria-label="The words of the interview">${lines}</ol></div>
-	<div class="notes"><p data-come><b>Record right in the browser.</b> Use a laptop or a phone. There is nothing to install.</p><p data-come><b>They hear it first.</b> The person you interviewed listens before anyone else, and can keep any part private. Visitors hear silence there.</p><p data-come><b>They can change their mind.</b> An interview can be taken back later, and it comes down.</p></div>
+	<div class="notes"><p data-come><b>Record right in the browser.</b> Use a laptop or a phone. There is nothing to install.</p><p data-come><b>They hear it first.</b> The person you interviewed listens before anyone else, and can keep any part private. Visitors hear silence there.</p><p data-come><b>They can change their mind.</b> They can ask for the interview back later, and it comes off your site.</p></div>
 	<p class="fine">Lena Sayles, Sam Ortiz and Alder Falls are made up for the sample archive. Both voices are computer-made.</p>
 </div></section>
 
@@ -245,7 +254,7 @@ function home() {
 	<div class="head"><h2 id="h-who">You choose who gets to see it.</h2><p>Here is an example. The Hester family lent the archive a letter that Martha Hester wrote to her sister in 1903. It has family matters in it, so they want a say in who can read it. Press a button to see what each group of people would see.</p></div>
 	<div class="choose" data-choose="#viewers">${CHOICES.map(([value, label, says], i) => `<button type="button" class="keycap" data-value="${value}" data-says="${esc(says)}" aria-pressed="${i === 1}">${label}</button>`).join('')}</div>
 	<div id="viewers" data-state="family"><p role="status">${CHOICES[1][2]}</p><ul>${viewer('team', TEAM, 'The people who run this archive')}${viewer('kin', FAMILY, 'They lent the letter')}${viewer('all', PUBLIC, 'Anyone who visits the archive')}</ul></div>
-	<div class="second"><h3>Why two people check before anything is public</h3><div><p>Old papers can hurt people who are alive today. A letter may give a neighbor’s address, name a child, say where a grave is, or accuse someone of something nobody proved. Once a page is online, people can copy it, and you can’t take that back.</p><p>So one person gets an item ready, and a second person looks at it before the public can. If someone objects later, any one member of the team can take it down at once. If you work alone, you can turn the second check off.</p></div></div>
+	<div class="second"><h3>Why two people check before anything is public</h3><div><p>Old papers can hurt people who are alive today. A letter may give a neighbor’s address, name a child, say where a grave is, or accuse someone of something that hasn’t been proven. Once a page is online, people can copy it, and you can’t take that back.</p><p>So one person gets an item ready, and a second person looks at it before the public can. If someone objects later, any one member of the team can take it down at once. If you work alone, you can turn the second check off.</p></div></div>
 </div></section>
 
 <section class="yours" id="yours" aria-labelledby="h-yours"><div class="in">
@@ -267,7 +276,7 @@ function home() {
 
 <section class="place" id="place" aria-labelledby="h-place">
 	<svg class="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="river" d="M-40 610C200 520 330 700 560 640S880 420 1090 470s240 160 420 90"/><g class="streets"><path d="M-20 180L1460 60M-20 400L1460 250M120 -20L300 920M430 -20L560 920M720 -20L800 920M1010 -20L1060 920M1290 -20L1330 920M-20 820L1460 720"/></g><path class="route" d="M740 118L1019 96L1302 73L1313 330"/>${[[740, 118, 5], [1019, 96, 4], [1302, 73, 3], [1307, 186, 2]].map(([x, y, n]) => `<g class="stop"><circle cx="${x}" cy="${y}" r="25"/><text x="${x}" y="${y + 9.5}">${n}</text></g>`).join('')}</svg>
-	<div class="in"><div class="words"><h2 id="h-place">Make a walking tour.</h2><p>Put your photographs and recordings on a map, and join the places into a walk. At each stop, people listen on their own phones and compare an old photograph with what stands there now. They can also take the whole tour from home.</p><p>Storywell makes a sign for each stop, with a code to scan. Homes, graves and other private places can stay off the map.</p><p class="go">${key(`${DEMO_URL}/m/millgate`, 'Take the sample tour', 'dark')}</p></div>
+	<div class="in"><div class="words"><h2 id="h-place">Make a walking tour.</h2><p>Put your photographs and recordings on a map, and join the places into a walk. Visitors follow the map on their phones, and the phone tells them when they reach a stop. There they can listen to a recording, and slide between an old photograph and the same place today.</p><p>You can also print a sign for each stop with a code to scan, and anyone can take the whole tour from home. A visitor’s location is never sent to you or to us. Homes, graves and other private places can stay off the map.</p><p class="go">${key(`${DEMO_URL}/m/millgate`, 'Take the sample tour', 'dark')}</p></div>
 	<div class="scene"><div class="phone" data-come><img src="/objects/phone-walk.webp" width="780" height="1688" alt="The Canal Row walk on a phone, with a start button and a map of its stops." loading="lazy" decoding="async" /></div><div class="post-sign">${img('sign', 'A sign on a post: The mill gate, stop 1 on the Canal Row walk. Scan it, hear what happened here.')}</div></div></div>
 </section>
 
@@ -278,20 +287,24 @@ function home() {
 	<div class="words"><h2 id="h-origin">The original file never changes.</h2>
 		<p>When you add a photograph, Storywell keeps that exact file. It makes smaller copies for the web and leaves the original alone: nothing is shrunk, cropped or converted.</p>
 		<p>It also works out a <b>fingerprint</b> for each file, a long number that comes from everything in it. If the smallest part of the file changes, so does the number. Every day Storywell reads some of your files again and compares, until it has been through them all, and then it starts over.</p>
-		<p>Files do go bad. Disks wear out, copying goes wrong, and someone saves over the only good scan. Usually nobody notices for years. Archivists call this kind of care digital preservation, and it means you find out while you still have a good copy to put back.</p></div>
+		<p>Files can go bad. A disk can wear out, a copy can go wrong, and someone might save over the only good scan. It’s possible that nobody would notice for years. Because Storywell keeps checking, you can find out while you still have a good copy to restore the file from. Archivists call this kind of care digital preservation.</p></div>
 	<figure class="proof" data-state="sound"><img src="/objects/fingerprint.jpg" width="900" height="600" alt="Women on a float in the Bud Billiken Parade, Chicago, 1973." loading="lazy" decoding="async" />
 		<figcaption><p class="says" role="status">This photograph’s fingerprint, from the day it arrived:</p><p class="number">${ORIGINAL.match(/.{8}/g).map((part) => `<span>${part}</span>`).join(' ')}</p><button type="button" class="keycap light" hidden>Damage the file</button></figcaption></figure>
 </div></section>
 
-<section class="mine" id="keep" aria-labelledby="h-mine"><div class="in"><div class="side"><h2 id="h-mine">You won’t lose your archive.</h2><p>The person who set it up may move on. A card expires, or a company closes. Storywell has a way back for each of those days, and a page that shows which ones you have ready.</p><p class="go">${key('/guides/never-lose-it', 'How to be safe in an hour', 'dark')}</p>${img('key')}</div>
-	<ul>${KEPT.map(([name, line]) => `<li data-come><h3 class="tape">${name}</h3><p>${line}</p></li>`).join('')}</ul></div></section>
+<section class="mine" id="keep" aria-labelledby="h-mine"><div class="in"><div class="side"><h2 id="h-mine">You won’t lose your archive.</h2><p>The person who set up your archive may move away. The credit card that pays for hosting could expire, or a company might close. You can prepare for all of these. In Storywell, a page called Safekeeping lists each thing to do and shows which ones are done.</p><p class="go">${key('/guides/never-lose-it', 'How to protect your archive', 'dark')}</p>${img('key')}</div>
+	<ul>${KEPT.map(([name, line]) => `<li data-come><h3 class="tape">${name}</h3><p>${line}</p></li>`).join('')}</ul></div>
+	<div class="saved in"><div><h3>What you get when you save a copy</h3><p>You get an ordinary folder. It comes with its own viewer, so nobody needs Storywell, a password or the internet to look through it.</p>
+		<p>There are two kinds. <b>Everything</b> has your private items in it too, and you can rebuild the archive from it. <b>Only what visitors can see</b> is a small website in a folder. You can hand it out on a USB stick, or put it on any web host.</p><p>${a('/guides/never-lose-it#making-a-copy', 'More about copies')}</p></div>
+		<figure><figcaption><i aria-hidden="true"></i>Alder Falls Archive copy</figcaption><ul>${COPY.map(([name, is, line]) => `<li class="${/\./.test(name) ? 'file' : 'folder'}"><b>${name}</b><p><strong>${is}.</strong> ${line}</p></li>`).join('')}</ul></figure></div></section>
 
 <section class="start" id="start" aria-labelledby="h-start"><div class="in">
 	<div class="price"><h2 id="h-start">Free software. You pay only for hosting.</h2><p>Hosting means a computer that keeps your archive online. You choose where that is, and you can move later and take everything with you.</p></div>
 	<ul class="hosts">${HOSTS.map(([name, when, cost, line, href, more]) => `<li><p class="when">${when}</p><h3>${name}</h3><p class="cost">${cost}</p><p>${line}</p><p class="more">${a(href, more)}</p></li>`).join('')}</ul>
 	<div class="way" id="steps"><h3>Set it up on Cloudflare</h3><p>Set aside half a day the first time. ${a(GUIDE_URL, 'The setup guide')} has every step in more detail, with who should hold the accounts and what to do if something is different on your screen.</p></div>
 	<ol class="steps">${STEPS.map(([name, line]) => `<li><h4>${name}</h4><p>${line}</p></li>`).join('')}</ol>
-	<div class="helper"><h3>Or have an AI helper do the technical parts</h3><p>Tools such as Claude Code, Codex and Cursor can set Storywell up with you. The program comes with instructions written for them. You open the accounts, make the decisions and sign in. Start one in an empty folder and paste this:</p><blockquote id="prompt">${esc(PROMPT)}</blockquote><p class="go"><button type="button" class="keycap light" data-copy="#prompt" hidden>Copy the message</button>${a('/guides/with-an-ai-helper', 'More messages to start with')}</p></div>
+	<div class="helper"><h3>Or have an AI helper do the technical parts</h3><div class="about"><p>Claude Code, Codex and Cursor are programs that can do computer work for you while you watch. Storywell comes with instructions written for them. You open the accounts, make the decisions and sign in.</p><p>${a('/guides/with-an-ai-helper', 'Read the guide for AI helpers')}</p></div>
+		<div class="message"><p>Open one of them in an empty folder. Then copy this message and paste it in:</p><blockquote id="prompt">${esc(PROMPT)}</blockquote><p class="go"><button type="button" class="keycap light" data-copy="#prompt" hidden>Copy the message</button></p></div></div>
 	<p class="stuck">Not sure it fits, or stuck partway? Write to <a href="mailto:${EMAIL}">${EMAIL}</a>.</p>
 	<div class="asked"><h3>Good questions</h3>${[...ASKED, ['Is it right for Indigenous communities?', INDIGENOUS]].map(([q, answer]) => `<details><summary>${q}</summary><p>${answer}</p></details>`).join('')}</div>
 </div></section>
@@ -299,7 +312,7 @@ function home() {
 <section class="last" aria-labelledby="h-last"><div class="in"><h2 id="h-last">What’s in your box?</h2><p class="go">${key('#start', 'Start your archive', 'dark')}${key(DEMO_URL, 'See a sample', 'light')}</p></div>${img('box-closed', 'A closed box marked Don’t throw out.')}</section>`;
 }
 
-const NAV = [['/#find', 'What it does'], ['/#for', 'Who it’s for'], ['/#keep', 'Keeping it safe'], ['/#start', 'Price and setup'], ['/guides', 'Guides'], [DEMO_URL, 'Sample archive']];
+const NAV = [['/#find', 'What it does'], ['/#for', 'Who it’s for'], ['/#keep', 'Keeping it safe'], ['/#start', 'Setup'], ['/guides', 'Guides'], [DEMO_URL, 'Sample archive']];
 const GITHUB = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>';
 
 function layout({ title, description, body, script = false, cls = '' }) {

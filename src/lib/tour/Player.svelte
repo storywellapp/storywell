@@ -57,7 +57,7 @@
 		padding: 1.1rem 1.2rem 0.9rem;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 10px;
+		border-radius: var(--r-2);
 	}
 	.deck {
 		display: grid;
@@ -91,7 +91,7 @@
 		gap: 0.25rem;
 	}
 	.line {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: clamp(1.15rem, 4.4vw, 1.4rem);
 		line-height: 1.35;
 	}
@@ -119,7 +119,7 @@
 		margin: 0 0 0.8rem;
 		padding-left: 0.8rem;
 		border-left: 2px solid transparent;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 		line-height: 1.55;
 	}
