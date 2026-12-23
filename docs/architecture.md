@@ -115,7 +115,7 @@ A GLB is known by its ending and first four bytes, and noted in `file_view`. Bef
 
 ## Imports and own fields
 
-The browser reads the spreadsheet and sends rows in batches. Each import is an `import_batch`, and its items carry `import_id`, so it can be undone. A draft with a line of its own in the history, or one that something else points to, is kept.
+The browser reads the spreadsheet and sends rows in batches. Each import is an `import_batch`, the file names each row gave are in `import_names`, and its items carry `import_id`, so it can be undone. A draft with a line of its own in the history, or one that something else points to, is kept.
 
 `field` and `item_field` hold an organization's own facts. A field with `shown = 0` is read only by the Desk, the stewards' spreadsheet and the full export.
 

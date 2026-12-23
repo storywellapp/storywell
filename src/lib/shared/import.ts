@@ -9,7 +9,7 @@ import { STANDARD_FIELDS, standardField } from './standard-fields.ts';
 import { KINDS, LICENSES, RIGHTS } from './vocab.ts';
 
 /** The most rows one sheet may bring in. Its file names are kept with the import, in one database value. */
-export const MOST_ROWS = 10_000;
+export const MOST_ROWS = 25_000;
 /** How many fields of its own a collection may have, beside the standard ones, and how long each value may be. Settings and the item page use the same limits. */
 export const MOST_FIELDS = 40;
 export const FIELD_LIMIT = 10_000;

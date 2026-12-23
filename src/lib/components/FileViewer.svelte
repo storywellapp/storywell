@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PdfReader from './PdfReader.svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
-	import { browsersShow } from '#lib/shared/photo.ts';
+	import { browsersPlay, browsersShow } from '#lib/shared/photo.ts';
 
 	interface Viewable {
 		id: string;
@@ -31,6 +31,8 @@
 	<p class="unseen">This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.</p>
 {:else if picture}
 	<p class="unseen">Browsers cannot show this kind of picture. You can download it instead.</p>
+{:else if !browsersPlay(file.mime)}
+	<p class="unseen">Browsers cannot play this kind of {file.mime.startsWith('audio/') ? 'recording' : 'film'}. You can download it instead.</p>
 {:else if file.mime.startsWith('audio/')}
 	<audio controls preload="metadata" {src}></audio>
 {:else if file.mime.startsWith('video/')}

@@ -174,7 +174,10 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 /** Files out of a ZIP come without their kind, and some systems do not know all of these. */
 const UNNAMED: Record<string, string> = {
 	tif: 'image/tiff', tiff: 'image/tiff', heic: 'image/heic', heif: 'image/heif', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif',
-	pdf: 'application/pdf', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm'
+	pdf: 'application/pdf', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', ogg: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm',
+	wma: 'audio/x-ms-wma', amr: 'audio/amr', aif: 'audio/aiff', aiff: 'audio/aiff', opus: 'audio/ogg', avi: 'video/x-msvideo', mkv: 'video/x-matroska', wmv: 'video/x-ms-wmv', mpg: 'video/mpeg', mpeg: 'video/mpeg', '3gp': 'video/3gpp',
+	psd: 'image/vnd.adobe.photoshop', dng: 'image/x-adobe-dng', cr2: 'image/x-canon-cr2', cr3: 'image/x-canon-cr3', nef: 'image/x-nikon-nef', arw: 'image/x-sony-arw', orf: 'image/x-olympus-orf', rw2: 'image/x-panasonic-rw2', raf: 'image/x-fuji-raf', bmp: 'image/bmp', jp2: 'image/jp2', jxl: 'image/jxl', svg: 'image/svg+xml',
+	txt: 'text/plain', csv: 'text/csv', eml: 'message/rfc822', zip: 'application/zip', rtf: 'application/rtf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
 
 export const mimeOf = (file: { name: string; type: string }) => file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';

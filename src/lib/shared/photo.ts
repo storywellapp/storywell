@@ -23,6 +23,10 @@ const SHOWN_BY_BROWSERS = new Set(['image/jpeg', 'image/png', 'image/webp', 'ima
 /** The kinds of picture every browser can show. TIFF and HEIC are not among them. */
 export const browsersShow = (mime: string) => SHOWN_BY_BROWSERS.has(mime);
 
+const NEVER_PLAYED = new Set(['audio/x-ms-wma', 'audio/amr', 'video/x-msvideo', 'video/avi', 'video/msvideo', 'video/x-ms-wmv', 'video/x-ms-asf', 'video/mpeg']);
+/** False for the older kinds of recording and film that no browser plays, where a player would stay silent. */
+export const browsersPlay = (mime: string) => !NEVER_PLAYED.has(mime);
+
 /** Returns `length` bytes from `offset`, or fewer at the end of the file. */
 export type ReadBytes = (offset: number, length: number) => Promise<Uint8Array>;
 

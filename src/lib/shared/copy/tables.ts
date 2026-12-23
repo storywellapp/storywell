@@ -57,6 +57,7 @@ export const COPY_TABLES: CopyTable[] = [
 	{ name: 'item_circle', key: 'item_circles', from: under('item_circle', 'item_id', 'item'), refs: { item_id: 'item', circle_id: 'circle' } },
 	{ name: 'item_subject', key: 'subjects', from: under('item_subject', 'item_id', 'item'), refs: { item_id: 'item' } },
 	{ name: 'item_field', key: 'item_fields', from: under('item_field', 'item_id', 'item'), refs: { item_id: 'item', field_id: 'field' } },
+	{ name: 'import_names', key: 'import_names', from: under('import_names', 'item_id', 'item'), refs: { item_id: 'item', import_id: 'import_batch' } },
 	{ name: 'item_link', key: 'links', from: under('item_link', 'item_id', 'item'), people: ['created_by'], refs: { item_id: 'item', other_id: 'item' } },
 	{ name: 'finding_aid', key: 'guides', from: own('finding_aid'), people: ['submitted_by'] },
 	{ name: 'series_note', key: 'series_notes', from: own('series_note') },

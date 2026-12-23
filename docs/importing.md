@@ -252,7 +252,7 @@ Files are read in your browser. Nothing is sent until you have checked it.
 You do not need to rename your headings. Storywell guesses where each column goes and you can change every guess.
 
 - **One row for each item**, with the headings in the first row. A title above the headings and blank rows are fine. Storywell skips them and says so. If there are no headings, untick **The first row holds the headings**.
-- **Up to 10,000 rows at a time.** Split a longer list into parts.
+- **Up to 25,000 rows at a time.** Split a longer list into parts.
 - **Keep your object numbers.** The number you already use, such as 1994.12.3, is kept beside the number Storywell gives. It is how scans are matched, and how you find a thing on the shelf.
 - **Write dates as you know them.** “about 1890”, “March 1893” and “1890-1895” are all kept as written. To place an item in time, Storywell needs a year with four digits.
 - **Separate subjects** with semicolons, or with the | sign. Commas stay inside a subject, so “Moss, Ada” is one subject.
