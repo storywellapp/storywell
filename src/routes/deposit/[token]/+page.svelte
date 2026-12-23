@@ -70,6 +70,7 @@
 					entry.stage = stage;
 					entry.fraction = fraction;
 				});
+				if (entry.prepared.title && entry.title === titleFromFileName(entry.file.name)) entry.title = entry.prepared.title;
 				entry.stage = phrase('Ready');
 			} catch {
 				entry.problem = phrase('This file could not be read.');

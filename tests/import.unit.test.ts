@@ -111,6 +111,25 @@ test('columns: other headings people use, and fields the collection already has'
 	assert.deepEqual(weak.map((column) => column.target), ['new', 'local_id', 'title']);
 });
 
+test('columns: what a thing was recorded on is not the name of a file', () => {
+	const archive = toSheet([['Object ID', 'Title', 'Media', 'Cassette Tape'], ['1', 'Mina talks', 'Cassette Tape', 'Tape 4, side A'], ['2', 'Ada talks', 'Cassette Tape', 'Yes']]);
+	const columns = guessColumns(archive, []);
+	assert.notEqual(targets(columns).Media, 'file');
+	assert.notEqual(targets(columns)['Cassette Tape'], 'file');
+	assert.deepEqual(buildPlan(archive, columns, DEFAULT_CHOICES, []).add.map((row) => row.files), [[], []]);
+	for (const words of ['8mm', '16 mm film', 'Yes', 'Color slide']) assert.notEqual(targets(guessColumns(toSheet([['Title', 'Media'], ['A talk', words]]), [])).Media, 'file', words);
+	for (const names of [['mina.mp3', 'ada.mp3'], ['IMG_0412', 'IMG_0413'], ['house.jpg (https://example.org/a1)', 'porch.jpg (https://example.org/a2)'], ['https://example.org/view?id=mina', 'https://example.org/view?id=ada']])
+		assert.equal(targets(guessColumns(toSheet([['Title', 'Media'], ...names.map((name) => ['A talk', name])]), [])).Media, 'file', names[0]);
+	assert.equal(targets(guessColumns(toSheet([['Title', 'File name'], ['A talk', 'mina talks']]), []))['File name'], 'file', 'a plain heading is believed');
+});
+
+test('plan: a caption that is only the number again is left out, row by row', () => {
+	const sheet = toSheet([['Object ID', 'Title', 'Caption'], ['2003.2.3', 'Cup', '2003.2.3'], ['2003.2.4', 'Quilt', 'A quilt by Ada'], ['2003.2.5', 'Bowl', ' 2003-2-5. '], ['2003.2.6', 'Hat', '2003.2.6, front'], ['\u4e00', 'Fan', '\u4e8c']]);
+	const columns = guessColumns(sheet, []);
+	assert.equal(targets(columns).Caption, 'summary');
+	assert.deepEqual(buildPlan(sheet, columns, DEFAULT_CHOICES, []).add.map((row) => row.values.summary), [undefined, 'A quilt by Ada', undefined, '2003.2.6, front', '\u4e8c']);
+});
+
 test('rights and kinds: only exact statements are taken as one', () => {
 	assert.equal(matchRights('In Copyright'), 'InC');
 	assert.equal(matchRights('http://rightsstatements.org/vocab/NoC-US/1.0/'), 'NoC-US');

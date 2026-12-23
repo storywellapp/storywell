@@ -13,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './open-archive.mjs';
+import { agreementFor, removalOf, writeHere } from './sample.mjs';
 
 const MIME = { jpg: 'image/jpeg', webp: 'image/webp', m4a: 'audio/mp4' };
 
@@ -49,8 +50,7 @@ export async function seedSample(FOLDER) {
 	}
 
 	// Running this twice replaces the collection. The history of the archive is untouched.
-	const itemIds = `(SELECT id FROM item WHERE collection_id = ${q(COLLECTION)})`;
-	sql.push(`DELETE FROM search WHERE item_id IN ${itemIds};`, `DELETE FROM collection WHERE id = ${q(COLLECTION)};`);
+	sql.push(...removalOf(COLLECTION));
 
 	if (!REMOVE) {
 		sql.push(
@@ -70,6 +70,7 @@ export async function seedSample(FOLDER) {
 				next_number: records.length + 1
 			})
 		);
+		sql.push(agreementFor(COLLECTION, now));
 		sql.push(`INSERT OR IGNORE INTO collection_role (collection_id, member_id, role, added_at) SELECT ${q(COLLECTION)}, id, 'steward', ${now} FROM member ORDER BY created_at LIMIT 1;`);
 		const fields = { held: ['Held by', 1], ...(about.number_label ? { number: [about.number_label, 1] } : {}) };
 		Object.entries(fields).forEach(([name, [label, shown]], sort) => sql.push(insert('field', { id: key('fild', name), collection_id: COLLECTION, key: name, label, shown, sort })));
@@ -200,10 +201,7 @@ export async function seedSample(FOLDER) {
 		execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 	} else {
 		const archive = await openArchive(options);
-		for (const statement of sql) await archive.DB.prepare(statement).run();
-		for (const blob of REMOVE ? [] : blobs) {
-			await archive.FILES.put(`blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, readFileSync(blob.path), { httpMetadata: { contentType: blob.mime } });
-		}
+		await writeHere(archive, COLLECTION, sql, REMOVE ? [] : blobs);
 		await archive.dispose();
 	}
 	rmSync(dir, { recursive: true, force: true });

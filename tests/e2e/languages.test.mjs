@@ -148,9 +148,6 @@ test('asking for something to be removed shows the English too, and an error com
 });
 
 test('a person giving something reads the choices in both languages, and the record keeps the English', async () => {
-	// The sample archive has no agreement of its own.
-	const words = 'You keep your rights. We keep a copy and share it as you choose.';
-	sql(`INSERT INTO agreement (id, collection_id, version, body, body_hash, created_at) SELECT 'languagesagreement01', '${HARBOR}', 1, '${words}', '${sha256(words)}', 0 WHERE NOT EXISTS (SELECT 1 FROM agreement WHERE collection_id = '${HARBOR}')`);
 	const made = await ana.form('/desk/deposits?/create', { collection: HARBOR, label: 'Para Luis', note: '', days: '14', uses: '1' });
 	assert.equal(made.type, 'success', JSON.stringify(made.result));
 	const path = `/deposit/${made.value.link.split('/').pop()}`;
