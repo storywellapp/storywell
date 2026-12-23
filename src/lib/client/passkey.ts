@@ -13,12 +13,20 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 	return data as T;
 }
 
+/** What a browser says about a passkey is written for programmers. These are the ones people meet. */
+const PLAIN: Record<string, string> = {
+	NotAllowedError: 'That was cancelled, or the time ran out. You can try again.',
+	AbortError: 'That was cancelled, or the time ran out. You can try again.',
+	InvalidStateError: 'This device already has a passkey for you here. Sign in with it, or use another device.',
+	SecurityError: 'Passkeys work only at the archive’s own address, and it has to begin with https.',
+	TypeError: 'The archive could not be reached. Check your connection and try again.'
+};
+
 function explain(error: unknown): Error {
 	const name = (error as Error)?.name;
-	if (name === 'NotAllowedError' || name === 'AbortError') {
-		return new Error('That was cancelled, or the time ran out. You can try again.');
-	}
-	return error instanceof Error ? error : new Error('Something went wrong. Please try again.');
+	// What the archive itself says is already in plain words.
+	if (name === 'Error') return error as Error;
+	return new Error(PLAIN[name] ?? 'This browser could not use a passkey. Open the page in Safari, Chrome, Edge or Firefox, and try again.');
 }
 
 /** Runs one create-a-passkey round against `url`, with `body` sent on both steps. */

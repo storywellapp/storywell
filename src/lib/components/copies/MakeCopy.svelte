@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Going from './Going.svelte';
 	import { canWriteFolders, chooseFolder, makeCopy, type Made, type Progress } from '#lib/client/copy.ts';
 	import { usePasskey } from '#lib/client/passkey.ts';
@@ -39,6 +39,8 @@
 			const { token } = await send<{ token: string }>('/desk/api/copy-key', { collection });
 			where = folder?.name ?? '';
 			made = await makeCopy({ key: token, scope, folder, name: scope === 'public' ? `${title} website` : `${title} copy`, onProgress: (now) => (progress = { ...now }) });
+			// The link has to be on the page before it can be pressed.
+			await tick();
 			if (made.downloads.length === 1) document.querySelector<HTMLAnchorElement>('a.save')?.click();
 		} catch (error) {
 			if ((error as Error).name !== 'AbortError') problem = (error as Error).message;
@@ -84,16 +86,19 @@
 {#if made}
 	<div class="notice good" role="status">
 		<p>
-			<strong>The copy is made.</strong>
+			<strong>{made.downloads.length ? 'The copy is ready to save.' : 'The copy is made.'}</strong>
 			{made.items} {made.items === 1 ? 'item' : 'items'} and {made.files} {made.files === 1 ? 'file' : 'files'}, {formatBytes(made.bytes)}. Each one matched its fingerprint.
 		</p>
 		{#if made.downloads.length}
 			<ul class="plain">
 				{#each made.downloads as one (one.url)}
-					<li><a class="save" href={one.url} download={one.name}>{made.downloads.length > 1 ? `Save ${one.name}` : 'Save it again'}</a> <span class="label">{formatBytes(one.size)}</span></li>
+					<li><a class="save" href={one.url} download={one.name}>Save {one.name}</a> <span class="label">{formatBytes(one.size)}</span></li>
 				{/each}
 			</ul>
-			{#if made.downloads.length > 1}<p>Save all of them, and keep them together.</p>{/if}
+			<p>
+				{#if made.downloads.length > 1}Save all of them, and keep them together.{:else}Your browser should have saved it already. If you cannot find it among your downloads, press the link.{/if}
+				Then move it to where it will be kept. Leaving this page throws away what has not been saved.
+			</p>
 		{:else}
 			<p>It is in “{where}”. Open {scope === 'public' ? 'index.html' : 'START-HERE.html'} there to read it, with or without the internet.</p>
 		{/if}
