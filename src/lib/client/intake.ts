@@ -4,6 +4,7 @@ import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { tiffPages } from '../shared/pages.ts';
 import { browsersShow, findLocation, readerFor, type Location } from '../shared/photo.ts';
+import { soundTitle } from '../shared/sound-title.ts';
 import { GLB_MIME, isGlb, isGlbName, readGlb } from '../room/glb.ts';
 import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
@@ -34,6 +35,8 @@ export interface Prepared {
 	showable: boolean;
 	/** How many pages a picture file holds. Only a TIFF holds more than one, and the copies show the first. */
 	inside: number;
+	/** The title typed into a recording, or nothing. */
+	title: string;
 	/** For a scanned object: why it cannot be shown, or nothing when it can. Null for any other file. */
 	scan: { problem: string } | null;
 }
@@ -176,6 +179,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		showable: picture?.showable ?? true,
 		inside: picture?.inside ?? 1,
 		unopened,
+		title: mime.startsWith('audio/') ? await soundTitle(readerFor(file), file.size) : '',
 		scan
 	};
 }
