@@ -30,18 +30,23 @@
 		align-content: center;
 		gap: 0.15rem;
 		height: 100%;
-		min-height: 3.5rem;
+		min-height: 4.25rem;
 		padding: 0.7rem 1rem;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		color: var(--ink);
+		border-radius: var(--r-2);
 		text-decoration: none;
+		transition:
+			transform 0.25s var(--ease),
+			box-shadow 0.25s;
 	}
 	a:hover {
-		border-color: var(--accent-text);
+		border-color: var(--ink);
+		transform: translateY(-2px);
+		box-shadow: var(--lift);
 	}
 	strong {
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.muted {
 		font-size: 0.9rem;

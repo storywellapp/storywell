@@ -5,12 +5,13 @@ import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
 import { readSession, sessionCookieName } from '#lib/server/auth.ts';
 import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
-import { lookAttributes, lookFonts, type ChosenLook } from '#lib/shared/looks.ts';
+import { readFront } from '#lib/shared/front.ts';
+import { lookAttributes, lookFonts, readLook, type ChosenLook } from '#lib/shared/looks.ts';
 
 const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
 const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
 
-function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
+function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, owner: boolean) {
 	const headers = response.headers;
 	headers.set('X-Content-Type-Options', 'nosniff');
 	// A narrator's link is a key, so it is never sent anywhere, even to this site.
@@ -19,7 +20,14 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	// Showing on other websites. Those routes check the website first and then open
 	// one answer at a time. The framed version is held by its frame-ancestors rule.
 	const elsewhere = url.pathname.startsWith('/embed/');
-	if (!(url.pathname === '/embed/frame' && headers.has('Content-Security-Policy'))) headers.set('X-Frame-Options', 'DENY');
+	// The Look page of the Desk shows the archive's own pages in a frame, to the owner only. Nothing else may be framed.
+	const shownInLook = owner && !/^\/(desk|auth|account|recover|signin)/.test(url.pathname);
+	if (!(url.pathname === '/embed/frame' && headers.has('Content-Security-Policy'))) {
+		headers.set('X-Frame-Options', shownInLook ? 'SAMEORIGIN' : 'DENY');
+		const policy = headers.get('Content-Security-Policy');
+		if (policy && shownInLook) headers.set('Content-Security-Policy', policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+		if (policy && owner && url.pathname === '/desk/look') headers.set('Content-Security-Policy', `${policy}; frame-src 'self'`);
+	}
 	headers.set('Cross-Origin-Opener-Policy', 'same-origin');
 	// IIIF is for viewers on other websites. Each route there checks that the stewards allow it.
 	if (!(elsewhere && headers.has('Cross-Origin-Resource-Policy'))) headers.set('Cross-Origin-Resource-Policy', url.pathname.startsWith('/iiif/') ? 'cross-origin' : 'same-origin');
@@ -71,12 +79,18 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
+	// On the Look page an owner tries things out on the real home page before saving them. Nobody else can.
+	if (url.pathname === '/' && url.searchParams.has('try') && event.locals.viewer.isOwner) {
+		const { site } = event.locals;
+		event.locals.site = { ...site, look: readLook(url.searchParams.get('look')), frontPage: readFront(url.searchParams.get('try')), front: 'wall' };
+	}
+
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) =>
 			html.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look)).replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
 	});
 
-	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null);
+	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null, event.locals.viewer.isOwner);
 	if (env.DEMO_MODE === '1') response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return response;
 };

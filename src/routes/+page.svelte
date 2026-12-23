@@ -31,9 +31,9 @@
 
 {#each front.parts as part (part.kind)}
 	{#if part.kind === 'voices'}
-		<div class="band"><Voices voices={part.data} /></div>
+		<div class="band" data-part="voices"><Voices voices={part.data} /></div>
 	{:else}
-		<section class="page part {part.kind}">
+		<section class="page part {part.kind}" data-part={part.kind}>
 			{#if part.kind === 'find'}
 				<h2 class="visually-hidden">Names and subjects to start from</h2>
 				<ul class="chips big">

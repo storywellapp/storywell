@@ -381,7 +381,7 @@ async function look(person, fields, logo) {
 	const body = new FormData();
 	for (const [key, value] of Object.entries(fields)) body.append(key, value);
 	if (logo) body.append('logo', new File([logo.bytes], logo.name, { type: logo.type }));
-	const response = await fetch(`${ORIGIN}/desk/settings?/look`, { method: 'POST', headers: person.headers({ origin: ORIGIN, 'x-sveltekit-action': 'true', accept: 'application/json' }), body });
+	const response = await fetch(`${ORIGIN}/desk/look?/save`, { method: 'POST', headers: person.headers({ origin: ORIGIN, 'x-sveltekit-action': 'true', accept: 'application/json' }), body });
 	return response.json();
 }
 

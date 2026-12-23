@@ -25,7 +25,7 @@
 <svelte:head><title>Safekeeping · Desk</title></svelte:head>
 
 <div class="page-head"><h1>Safekeeping</h1><HelpLink topic="keeping-it-safe" /></div>
-<p class="lede">People leave, cards expire and companies close. When every line here has a check mark, none of that can take your archive with it.</p>
+<p class="lede">The one person with the password can move away. The credit card that pays for the account can expire. A company can close. When every line below has a check mark, your archive survives all three.</p>
 
 {#if files.failed > 0}
 	<p class="notice" role="alert">{files.failed === 1 ? 'A stored file no longer matches its' : `${files.failed} stored files no longer match their`} fingerprint. Restore {files.failed === 1 ? 'it' : 'them'} from one of your copies.</p>

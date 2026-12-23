@@ -297,7 +297,7 @@ export async function loadFront(db: D1Database, viewer: Viewer, front: FrontPage
 			: part.kind === 'find'
 				? !part.data.names.length && part.data.subjects.length < 3
 				: part.kind === 'collections'
-					? part.data.length < 2
+					? part.data.length < Math.min(2, wanted.length)
 					: part.kind === 'years'
 						? part.data.length < 3
 						: !part.data.length;

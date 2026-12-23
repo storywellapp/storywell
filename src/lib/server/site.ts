@@ -66,7 +66,8 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		tagline: map.get('tagline') ?? DEFAULTS.tagline,
 		accent: wholeLook(look).accent,
 		look,
-		frontPage: readFront(map.get('front_page')),
+		// An archive that chose a list of collections before there were parts to choose keeps it.
+		frontPage: readFront(map.get('front_page') ?? (map.get('front') === 'collections' ? { opening: 'words', parts: [{ kind: 'collections', on: true }] } : null)),
 		contact: map.get('contact') ?? DEFAULTS.contact,
 		aiCrawlers: map.get('ai_crawlers') === '1',
 		ready: map.get('ready') === '1',

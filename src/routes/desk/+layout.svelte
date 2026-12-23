@@ -5,48 +5,70 @@
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatMoment } from '#lib/shared/dates.ts';
 	import { page } from '$app/state';
+	import Icon, { type IconName } from '#lib/components/Icon.svelte';
 
 	let { data, children }: LayoutProps = $props();
 
+	type Row = [href: string, label: string, icon: IconName, shown: boolean];
 	const work = $derived(
-		[
-			['/desk', 'Queue', data.isSteward],
-			['/desk/add', 'Add', data.canAdd],
-			['/desk/items', 'Items', data.canAdd],
-			['/desk/scans', 'Scans', data.isSteward],
-			['/desk/exhibits', 'Exhibits', data.isSteward && data.features.exhibits],
-			['/desk/stories', 'Stories', data.isSteward && data.features.stories],
-			['/desk/places', 'Places', data.isSteward && data.features.places],
-			['/desk/interviews', 'Interviews', data.isSteward && data.features.interviews],
-			['/desk/names', 'Names', data.isSteward && data.features.names],
-			['/desk/findings', 'Findings', data.isSteward && data.features.findings],
-			['/desk/deposits', 'Deposits', data.isSteward]
-		].filter(([, , show]) => show) as [string, string, boolean][]
+		(
+			[
+				['/desk', 'Queue', 'inbox', data.isSteward],
+				['/desk/add', 'Add', 'plus', data.canAdd],
+				['/desk/items', 'Items', 'wall', data.canAdd],
+				['/desk/import', 'Bring in', 'bring', data.isSteward],
+				['/desk/scans', 'Scans', 'scan', data.isSteward],
+				['/desk/exhibits', 'Exhibits', 'cube', data.isSteward && data.features.exhibits],
+				['/desk/stories', 'Stories', 'book', data.isSteward && data.features.stories],
+				['/desk/places', 'Places', 'pin', data.isSteward && data.features.places],
+				['/desk/interviews', 'Interviews', 'voice', data.isSteward && data.features.interviews],
+				['/desk/names', 'Names', 'person', data.isSteward && data.features.names],
+				['/desk/findings', 'Findings', 'scales', data.isSteward && data.features.findings],
+				['/desk/deposits', 'Deposits', 'hand', data.isSteward]
+			] as Row[]
+		).filter((row) => row[3])
 	);
 	const care = $derived(
-		[
-			['/desk/people', 'People', data.isSteward || data.isOwner],
-			['/desk/safekeeping', 'Safekeeping', data.isSteward],
-			['/desk/history', 'History', data.isSteward],
-			['/desk/settings', 'Settings', data.isSteward || data.isOwner],
-			['/desk/guide', 'Guide', true]
-		].filter(([, , show]) => show) as [string, string, boolean][]
+		(
+			[
+				['/desk/look', 'Look', 'palette', data.isOwner],
+				['/desk/people', 'People', 'people', data.isSteward || data.isOwner],
+				['/desk/safekeeping', 'Safekeeping', 'lock', data.isSteward],
+				['/desk/history', 'History', 'time', data.isSteward],
+				['/desk/settings', 'Settings', 'gear', data.isSteward || data.isOwner],
+				['/desk/guide', 'Guide', 'help', true]
+			] as Row[]
+		).filter((row) => row[3])
 	);
 
 	let problem = $state('');
 	/** Pages an owner can use without looking inside any collection. */
-	const OWNER_PAGES = ['/desk/people', '/desk/settings', '/desk/guide', '/desk/bring-in', '/desk/safekeeping/accounts'];
+	const OWNER_PAGES = ['/desk/people', '/desk/look', '/desk/settings', '/desk/guide', '/desk/bring-in', '/desk/safekeeping/accounts'];
 
 	const current = (href: string) =>
 		href === '/desk' ? page.url.pathname === '/desk' : page.url.pathname.startsWith(href);
+
+	let bar = $state<HTMLElement>();
+	/** On a phone the pages are in one row that is wider than the screen, so the open one is brought into view. */
+	$effect(() => {
+		void page.url.pathname;
+		const open = bar?.querySelector<HTMLElement>('[aria-current]');
+		if (bar && open && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = open.offsetLeft - (bar.clientWidth - open.offsetWidth) / 2;
+	});
 
 	function switchTo(event: Event) {
 		goto(`${page.url.pathname}?c=${(event.currentTarget as HTMLSelectElement).value}`, { invalidateAll: true });
 	}
 </script>
 
-<div class="desk">
-	<div class="page deskbar">
+{#snippet rows(list: Row[])}
+	{#each list as [href, label, icon] (href)}
+		<li><a {href} aria-current={current(href) ? 'page' : undefined}><Icon name={icon} /> {label}</a></li>
+	{/each}
+{/snippet}
+
+<div class="page desk">
+	<div class="side">
 		{#if data.mine.length > 1}
 			<select aria-label="Collection" value={data.active?.id} onchange={switchTo}>
 				{#each data.mine as collection (collection.id)}
@@ -56,17 +78,12 @@
 		{:else if data.active}
 			<a class="current" href="/c/{data.active.slug}">{data.active.title}</a>
 		{/if}
-		<nav aria-label="Desk">
-			{#each work as [href, label] (href)}
-				<a {href} aria-current={current(href) ? 'page' : undefined}>{label}</a>
-			{/each}
-			<span class="split" aria-hidden="true"></span>
-			{#each care as [href, label] (href)}
-				<a {href} aria-current={current(href) ? 'page' : undefined}>{label}</a>
-			{/each}
+		<nav aria-label="Desk" bind:this={bar}>
+			<ul class="plain">{@render rows(work)}</ul>
+			<ul class="plain">{@render rows(care)}</ul>
 		</nav>
 	</div>
-	<div class="page work">
+	<div class="work">
 		{#each data.waiting as use (use.id)}
 			<div class="notice waiting" role="alert">
 				<p>
@@ -108,65 +125,110 @@
 	.waiting {
 		margin-bottom: 1.75rem;
 	}
-	.deskbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.25rem 1.75rem;
-		padding-block: 0.75rem 0;
-		border-bottom: 1px solid var(--rule);
-		max-width: none;
-		/* The rule runs the full width, and the words line up with the page below. */
-		padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
+	.desk {
+		display: grid;
+		grid-template-columns: 13rem minmax(0, 1fr);
+		gap: clamp(1.5rem, 3.5vw, 3.5rem);
+		align-items: start;
+	}
+	.side {
+		/* The words of the menu stand under the name of the archive. */
+		margin-left: -0.75rem;
+		position: sticky;
+		top: var(--head);
+		max-height: calc(100svh - var(--head));
+		padding-block: 1.75rem 1.5rem;
+		overflow-y: auto;
+		scrollbar-width: thin;
 	}
 	.current {
-		font-family: var(--title);
-		font-weight: var(--title-weight);
-		font-size: 1.1rem;
+		display: block;
+		margin: 0 0 1rem 0.75rem;
+		font-weight: 600;
+		line-height: 1.3;
 		text-decoration: none;
+	}
+	.current:hover {
+		text-decoration: underline;
 	}
 	select {
-		width: auto;
-		max-width: 16rem;
-		min-height: 2.2rem;
-		padding-block: 0.1rem;
-		font-family: var(--serif);
-		font-size: 1.05rem;
-		border-color: var(--rule);
+		width: calc(100% - 0.75rem);
+		margin-left: 0.75rem;
+		min-height: 2.75rem;
+		margin-bottom: 1rem;
+		font-weight: 600;
 	}
-	nav {
-		display: flex;
-		gap: 1.1rem;
-		overflow-x: auto;
-		scrollbar-width: none;
-		max-width: 100%;
+	ul + ul {
+		margin-top: 0.8rem;
+		padding-top: 0.8rem;
+		border-top: 1px solid var(--rule);
 	}
 	nav a {
-		padding: 0.5rem 0 0.6rem;
-		font-size: 0.96rem;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-height: 2.6rem;
+		padding: 0.35rem 0.75rem;
+		font-weight: 500;
 		color: var(--ink-2);
+		border-radius: var(--r);
 		text-decoration: none;
-		border-bottom: 2px solid transparent;
 		white-space: nowrap;
-	}
-	.split {
-		flex: none;
-		width: 1px;
-		margin: 0.55rem 0.15rem 0.7rem;
-		background: var(--rule-2);
+		transition: background-color 0.15s;
 	}
 	nav a:hover {
 		color: var(--ink);
+		background: var(--wash);
 	}
 	nav a[aria-current] {
-		color: var(--ink);
-		border-bottom-color: var(--accent-text);
+		color: var(--ground);
+		background: var(--ink);
 	}
 	.work {
-		padding-block: 2rem;
+		min-width: 0;
+		padding-block: 1.75rem 4rem;
 	}
 	.work :global(h1) {
-		font-size: clamp(2rem, 4vw, 2.75rem);
 		margin-bottom: 0.5rem;
+		font-size: calc(clamp(2rem, 4vw, 3rem) * var(--title-size));
+	}
+	@media (max-width: 64rem) {
+		.desk {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+		}
+		.side {
+			position: static;
+			max-height: none;
+			margin-inline: calc(var(--gutter) * -1);
+			padding: 0.75rem 0 0;
+			overflow: visible;
+			border-bottom: 1px solid var(--rule);
+		}
+		.current,
+		select {
+			width: calc(100% - 2 * var(--gutter));
+			margin: 0 var(--gutter) 0.5rem;
+		}
+		nav {
+			display: flex;
+			padding: 0 var(--gutter) 0.6rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		nav ul {
+			display: flex;
+			gap: 0.15rem;
+		}
+		ul + ul {
+			margin: 0 0 0 0.5rem;
+			padding: 0 0 0 0.5rem;
+			border-top: 0;
+			border-left: 1px solid var(--rule);
+		}
+		nav a {
+			gap: 0.5rem;
+			min-height: 2.75rem;
+		}
 	}
 </style>

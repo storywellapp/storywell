@@ -1,6 +1,6 @@
 # Never losing your archive
 
-Archives are rarely lost in a fire. They are lost when the one person who knew the password moves away, when a card expires, or when a company closes. This page is about those days. It covers what Storywell does by itself, what to do this week, and what to do if it has already happened.
+Archives are rarely lost in a fire. They are lost when the one person who knew the password moves away, when the credit card that pays for the account expires, or when a company closes. This page is about those days. It covers what Storywell does by itself, what to do this week, and what to do if it has already happened.
 
 Everything here is in the Desk under **Safekeeping**, which shows what is done and what is not.
 
