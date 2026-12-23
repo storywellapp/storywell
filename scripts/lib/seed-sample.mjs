@@ -1,6 +1,7 @@
 // Loads one sample collection from a folder of JSON files and pictures. Used by
 // seed-chicago.mjs and seed-auburn.mjs. The folder holds collection.json,
-// records.json, places.json, exhibit.json, web/ and thumb/, and may hold tour.json.
+// records.json, places.json, exhibit.json, web/ and thumb/, and may hold tour.json
+// and the lines of a recording.
 //
 //   (nothing)   into your local archive
 //   --remote    into a published one (set R2_BUCKET and WRANGLER_ARGS)
@@ -12,6 +13,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './open-archive.mjs';
+
+const MIME = { jpg: 'image/jpeg', webp: 'image/webp', m4a: 'audio/mp4' };
 
 export async function seedSample(FOLDER) {
 	const REMOTE = process.argv.includes('--remote');
@@ -108,13 +111,20 @@ export async function seedSample(FOLDER) {
 			);
 			record.files.forEach((file, sort) => {
 				const fileId = key('file', file.name);
-				const hash = storeBlob(join(FOLDER, 'web', file.name), 'image/jpeg');
-				sql.push(insert('file', { id: fileId, item_id: itemId, sha256: hash, name: file.name, width: file.width ?? null, height: file.height ?? null, sort, text_state: file.text ? 'transcribed' : 'none', text_source: file.text ? 'typed' : '', created_at: now }));
+				const hash = storeBlob(join(FOLDER, 'web', file.name), MIME[file.name.split('.').pop()]);
+				sql.push(insert('file', { id: fileId, item_id: itemId, sha256: hash, name: file.name, width: file.width ?? null, height: file.height ?? null, sort, text_state: file.text || record.cues ? 'transcribed' : 'none', text_source: file.text ? 'typed' : '', created_at: now }));
 				if (file.text) {
 					sql.push(insert('passage', { id: key('pass', file.name), item_id: itemId, file_id: fileId, page: 1, body: file.text }));
 					sql.push(insert('search', { item_id: itemId, page: 1, scope: 'file', title: record.title, body: file.text }));
 				}
 			});
+			if (record.cues) {
+				const fileId = key('file', record.files[0].name);
+				read(record.cues).forEach((cue, at) => {
+					sql.push(insert('cue', { id: key('cue_', `${record.slug}-${at}`), item_id: itemId, file_id: fileId, start_ms: cue.start_ms, end_ms: cue.end_ms, speaker: record.speaker ?? '', body: cue.body }));
+					sql.push(insert('search', { item_id: itemId, page: Math.floor(cue.start_ms / 1000), scope: 'cue', title: record.title, body: cue.body }));
+				});
+			}
 			if (thumbId) {
 				sql.push(insert('file', { id: thumbId, item_id: itemId, sha256: storeBlob(thumb, 'image/webp'), name: `${record.slug}.webp`, role: 'thumb', sort: 999, created_at: now }));
 				sql.push(`UPDATE item SET thumb_file_id = ${q(thumbId)} WHERE id = ${q(itemId)};`);
@@ -164,10 +174,11 @@ export async function seedSample(FOLDER) {
 		if (tour) {
 			const tourId = key('tour', tour.slug);
 			sql.push(insert('tour', { id: tourId, collection_id: COLLECTION, slug: tour.slug, title: tour.title, summary: tour.summary, length_note: tour.length_note, care_note: tour.care_note, credits: tour.credits, access: 'public', status: 'published', created_at: now, updated_at: now }));
+			if (tour.old_map) sql.push(insert('old_map', { id: key('omap', tour.slug), collection_id: COLLECTION, tour_id: tourId, item_id: key('item', tour.old_map.record), corners: JSON.stringify(tour.old_map.corners), opacity: tour.old_map.opacity, created_at: now, updated_at: now }));
 			tour.stops.forEach((stop, sort) => {
 				const stopId = key('stop', `${tour.slug}-${sort}`);
 				if (!places.some((place) => place.name === stop.place)) throw new Error(`No place called ${stop.place}`);
-				sql.push(insert('tour_stop', { id: stopId, tour_id: tourId, sort, place_id: key('plac', stop.place), title: stop.title, body: stop.body, landmark: stop.landmark, onward: stop.onward, sources: stop.sources.join('\n') }));
+				sql.push(insert('tour_stop', { id: stopId, tour_id: tourId, sort, place_id: key('plac', stop.place), title: stop.title, body: stop.body, landmark: stop.landmark, onward: stop.onward, sources: stop.sources.join('\n'), voice_item_id: stop.voice ? key('item', stop.voice.record) : null, voice_start_s: stop.voice?.start ?? null, voice_end_s: stop.voice?.end ?? null }));
 				stop.pictures.forEach((picture, at) => {
 					if (!accession.has(picture.record)) throw new Error(`No record called ${picture.record}`);
 					sql.push(insert('tour_picture', { stop_id: stopId, sort: at, role: picture.role, item_id: key('item', picture.record), caption: picture.caption, zoom: picture.zoom ?? 1, shift_x: picture.shift_x ?? 0, shift_y: picture.shift_y ?? 0 }));

@@ -1,29 +1,40 @@
 {
 	"slug": "sweet-auburn-walk",
 	"title": "Sweet Auburn, on foot",
-	"summary": "Seven stops along Auburn Avenue in Atlanta, from an insurance company that a barber built to the house where Dr. Martin Luther King Jr. was born.",
+	"summary": "Eight stops along Auburn Avenue in Atlanta, from an insurance company that a barber built to the house where Dr. Martin Luther King Jr. was born.",
 	"length_note": "About an hour, under a mile one way",
 	"care_note": "The walk follows a city street with a streetcar line and passes under a highway. Three of the stops are churches.",
-	"credits": "A sample tour made with Storywell. The older photographs are from the Historic American Buildings Survey at the Library of Congress, except the one of the Odd Fellows Building before 1920, which is from Wikimedia Commons. The photographs of today are by Warren LeMay, JJonahJackalope, Luckiewiki and Fallaner, under the license named in each record. Building points are from OpenStreetMap, © OpenStreetMap contributors.\n\nNo church, business, museum or agency on this street has any part in this sample.",
+	"credits": "A sample tour made with Storywell. The older photographs are from the Historic American Buildings Survey at the Library of Congress, except the one of the Odd Fellows Building before 1920, which is from Wikimedia Commons. The photographs of today are by Warren LeMay, JJonahJackalope, Luckiewiki, Michael Barera and Fallaner, under the license named in each record. The map of 1911 is by the Sanborn Map Company, from the Library of Congress. The narration is read by a synthetic voice. Building points are from OpenStreetMap, © OpenStreetMap contributors.\n\nNo church, business, museum or agency on this street has any part in this sample.",
 	"stops": [
 		{
 			"place": "Atlanta Life Insurance Company",
 			"title": "Atlanta Life",
 			"landmark": "A pale front with tall columns, on the north side of the avenue just west of Piedmont Avenue.",
-			"body": "Alonzo Herndon was born into slavery in Walton County in 1858. He became a barber, and his shop on Peachtree Street was known for its chandeliers. In 1905 he bought a failing mutual aid association. By 1922 it had become the Atlanta Life Insurance Company.\n\nThis building was first a YMCA. The front with the columns was added in 1927, the year Herndon died. The National Register nomination gives its number as 148, and the 1979 survey gives it as 154.",
+			"body": "Alonzo Herndon was born into slavery in Walton County in 1858. He became a barber, and his shop on Peachtree Street was known for its chandeliers. In 1905 he bought a failing mutual aid association. By 1922 it had become the Atlanta Life Insurance Company.\n\nThe building was first a YMCA, and an insurance map from 1911 marks the YMCA at this spot. The front with the columns was added in 1927, the year Herndon died. The National Register nomination gives its number as 148, and the 1979 survey gives it as 154.",
 			"onward": "Walk east on Auburn Avenue and cross Piedmont Avenue. The Royal Peacock is in the next block, on your left.",
 			"sources": [
 				"[New Georgia Encyclopedia, Alonzo Herndon](https://www.georgiaencyclopedia.org/articles/business-economy/alonzo-herndon-1858-1927/)",
 				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
-				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)"
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)",
+				"[Library of Congress, Sanborn fire insurance map of Atlanta, 1911, sheet 153](https://www.loc.gov/item/sanborn01378_007/)"
 			],
 			"pictures": [
 				{
 					"role": "picture",
 					"record": "atlanta-life-1979",
 					"caption": "The company’s front in July 1979"
+				},
+				{
+					"role": "picture",
+					"record": "ymca-1911",
+					"caption": "The YMCA for Black Atlantans, on the insurance map of 1911"
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 0,
+				"end": 28
+			}
 		},
 		{
 			"place": "The Royal Peacock",
@@ -53,7 +64,12 @@
 					"shift_x": -0.026,
 					"shift_y": 0
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 29,
+				"end": 55
+			}
 		},
 		{
 			"place": "Big Bethel AME Church",
@@ -76,14 +92,19 @@
 					"record": "bethel-2020",
 					"caption": "The front in October 2020, from closer up"
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 56,
+				"end": 85
+			}
 		},
 		{
 			"place": "Odd Fellows Building",
 			"title": "The Odd Fellows Building",
 			"landmark": "Six stories of brick on the corner. Look for the carved faces by the door.",
 			"body": "Benjamin J. Davis edited a newspaper, the Atlanta Independent, and led the effort to build this for the Grand United Order of Odd Fellows. It went up between 1911 and 1913. William A. Edwards was the architect and Robert E. Pharrow was the builder.\n\nInside were 42 offices, six stores, six lodge rooms and an auditorium. People danced in a garden on the roof. The terra-cotta figures at the entrance have African features. The order had to sell the building in the 1930s.",
-			"onward": "Keep going east and walk under the highway. Wheat Street Baptist Church is about a quarter of a mile ahead, on your right.",
+			"onward": "Keep going east and walk under the highway. Wheat Street Baptist Church is ahead, on your right.",
 			"sources": [
 				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)",
 				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
@@ -112,25 +133,35 @@
 					"record": "herndon-1979",
 					"caption": "Across the avenue in 1979: Alonzo Herndon’s office building"
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 86,
+				"end": 116
+			}
 		},
 		{
 			"place": "Wheat Street Baptist Church",
 			"title": "Wheat Street Baptist Church",
 			"landmark": "The large church on the south side of the avenue.",
 			"body": "The Reverend William Holmes Borders was pastor here from 1937 to 1988.\n\nOn January 9, 1957, Borders and five other Black ministers got on a city bus and sat in the front rows, which the law kept for white riders. The driver took the bus back to the barn. The ministers returned to this church and were arrested here later. They had told the mayor beforehand what they meant to do. Atlanta’s buses stayed segregated for two more years.",
-			"onward": "Go on east for about 500 feet. Ebenezer Baptist Church is on the same side.",
+			"onward": "Go on east. Ebenezer Baptist Church is on the same side, past the next corner.",
 			"sources": [
 				"[New Georgia Encyclopedia, William Holmes Borders](https://www.georgiaencyclopedia.org/articles/arts-culture/william-holmes-borders-1905-1993/)"
 			],
-			"pictures": []
+			"pictures": [],
+			"voice": {
+				"record": "narration",
+				"start": 117,
+				"end": 145
+			}
 		},
 		{
 			"place": "Ebenezer Baptist Church",
 			"title": "Ebenezer Baptist Church",
 			"landmark": "A red brick church with two square towers.",
 			"body": "The Reverend John Parker founded Ebenezer in 1886 and was its pastor until he died in 1894. The Library of Congress dates this building to 1922, with more work in 1956.\n\nAfter Parker, three generations of one family led the church. First came the grandfather of Dr. Martin Luther King Jr., on his mother’s side, and then his father. Dr. King served here himself until his death in 1968. His father came back to the pulpit that year.",
-			"onward": "Walk east for about 900 feet, past the King Center and the red brick fire station at Boulevard. The house is on your right, just after the station.",
+			"onward": "Walk east, past the King Center, and cross Boulevard. The fire station is the red brick building on the corner, on your right.",
 			"sources": [
 				"[Library of Congress record, Ebenezer Baptist Church](https://www.loc.gov/item/ga0474/)",
 				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)"
@@ -146,7 +177,45 @@
 					"record": "ebenezer-pulpit-2017",
 					"caption": "The pulpit in 2017"
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 146,
+				"end": 177
+			}
+		},
+		{
+			"place": "Fire Station No. 6",
+			"title": "Fire Station No. 6",
+			"landmark": "A red brick building with one big arched door, on the corner of Boulevard.",
+			"body": "The date 1894 is cut in the stone above the tower door.\n\nIn 1911 a company that drew maps for fire insurers wrote down what was inside: eleven men, four horses, a steam pumper, a wagon with hose and chemicals, and 2,000 feet of cotton hose.\n\nThe Atlanta Fire Department was integrated in 1963, when it hired sixteen Black firefighters. All of them were assigned to Station No. 16 on Simpson Road. The National Park Service names No. 6 as one of two stations that were integrated in the 1960s.",
+			"onward": "Go on east along the avenue. The house is a little farther on, on your right.",
+			"sources": [
+				"[National Park Service, Historic Fire Station No. 6](https://www.nps.gov/places/fire-station-no-6.htm)",
+				"[Library of Congress, Sanborn fire insurance map of Atlanta, 1911, sheet 157](https://www.loc.gov/item/sanborn01378_007/)"
+			],
+			"pictures": [
+				{
+					"role": "picture",
+					"record": "fire-station-2016",
+					"caption": "The station in August 2016"
+				},
+				{
+					"role": "picture",
+					"record": "fire-engine-1927",
+					"caption": "An engine from 1927, kept inside"
+				},
+				{
+					"role": "picture",
+					"record": "fire-station-1911",
+					"caption": "The same building on the map of 1911"
+				}
+			],
+			"voice": {
+				"record": "narration",
+				"start": 178,
+				"end": 209
+			}
 		},
 		{
 			"place": "Birth home of Dr. Martin Luther King Jr.",
@@ -175,7 +244,34 @@
 					"shift_x": -0.016,
 					"shift_y": 0.025
 				}
-			]
+			],
+			"voice": {
+				"record": "narration",
+				"start": 210,
+				"end": 238
+			}
 		}
-	]
+	],
+	"old_map": {
+		"record": "sanborn-1911",
+		"corners": [
+			[
+				-84.3843,
+				33.75788
+			],
+			[
+				-84.3679,
+				33.75788
+			],
+			[
+				-84.3679,
+				33.75428
+			],
+			[
+				-84.3843,
+				33.75428
+			]
+		],
+		"opacity": 0.9
+	}
 }

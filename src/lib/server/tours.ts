@@ -48,6 +48,8 @@ export interface StopPicture {
 	/** Something to read before looking. */
 	note: string;
 	image: { id: string; width: number | null; height: number | null; alt: string };
+	/** A view of something, which can fill the window. A page or a plan is shown whole instead. */
+	scenic: boolean;
 	bytes: number;
 	zoom: number;
 	shift_x: number;
@@ -115,6 +117,7 @@ async function fillStops(db: D1Database, viewer: Viewer, tour: TourRow): Promise
 			date: item.date_text,
 			caption: row.caption,
 			image: item.image,
+			scenic: ['photograph', 'artwork', 'print', 'video', 'object', 'sculpture'].includes(item.kind),
 			bytes: bytes(item.image.id),
 			zoom: row.zoom,
 			shift_x: row.shift_x,

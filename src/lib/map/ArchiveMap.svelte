@@ -195,6 +195,20 @@
 		else map.flyTo({ ...to, curve: 1.3, speed: 0.9, maxDuration: 3200, ...(options.duration === undefined ? {} : { duration: options.duration }), essential: true });
 	}
 
+	/** Shows some spots together. `gently` leaves somebody alone who has just moved the map. */
+	export function span(spots: { lat: number; lng: number }[], options: { bearing?: number; duration?: number; gently?: boolean } = {}) {
+		if (!map || !spots.length || (options.gently && performance.now() - touched < 9000)) return;
+		pause();
+		const [lngs, lats] = [spots.map((spot) => spot.lng), spots.map((spot) => spot.lat)];
+		map.fitBounds(
+			[
+				[Math.min(...lngs), Math.min(...lats)],
+				[Math.max(...lngs), Math.max(...lats)]
+			],
+			{ padding: room() * 1.25, maxZoom: 17.4, bearing: options.bearing ?? map.getBearing(), pitch: lean, duration: still ? 0 : (options.duration ?? 1100), essential: true }
+		);
+	}
+
 	// Following the route. Each call says where to be; the camera gets there softly,
 	// and turns as the street turns.
 	let aim = 0;

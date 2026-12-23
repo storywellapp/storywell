@@ -9,12 +9,14 @@
 	import { replaceState } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
+	import PlaceMap from '#lib/components/PlaceMap.svelte';
 	import { dock } from '#lib/client/dock.svelte.ts';
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import { lineAt } from '#lib/shared/walk.ts';
-	import { pictureUrl, soundUrl } from '#lib/tour/files.ts';
+	import { soundUrl } from '#lib/tour/files.ts';
+	import Frames, { framesOf } from '#lib/tour/Frames.svelte';
 	import Line from '#lib/tour/Line.svelte';
 	import { Sound } from '#lib/tour/sound.svelte.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
@@ -26,13 +28,7 @@
 	const base = $derived(`/c/${data.collection.slug}/tours/${tour.slug}`);
 	const onFoot = $derived(tour.travel !== 'anywhere');
 
-	/** What fills the window at each stop: today first and then the old view of it, or the pictures one after another. */
-	const frames = $derived(
-		stops.map((stop) => {
-			const pair = stop.pair && !stop.pair.now.note && !stop.pair.then.note ? [stop.pair.now, stop.pair.then] : [];
-			return [...pair, ...stop.pictures.filter((picture) => !picture.note)].slice(0, 5);
-		})
-	);
+	const frames = $derived(stops.map(framesOf));
 	const cover = $derived(frames.flatMap((list, i) => list.slice(stops[i].pair ? 1 : 0, stops[i].pair ? 2 : 1))[0] ?? null);
 	const told = $derived(stops.map((stop) => captionsFrom(stop.body)));
 	const spots = $derived(stops.filter((stop) => stop.place.point && !stop.place.point.approximate).map((stop) => ({ ...stop.place.point!, n: stop.n })));
@@ -63,7 +59,8 @@
 	let walked = $state(0);
 	let frame = $state(0);
 	let auto = $state(false);
-	let old = $state(false);
+	/** How much of the old map covers today's streets. */
+	let past = $state(0);
 	let said = $state('');
 	/** Seconds into a stop that is told in words alone. */
 	let clock = $state<number | null>(null);
@@ -100,7 +97,7 @@
 			else [now, where, part] = [i, 'way', Math.max(0, Math.min(1, (line - way.top) / Math.max(1, way.height)))];
 		}
 		if (ending && ending.getBoundingClientRect().top <= line) [now, where] = [stops.length - 1, 'end'];
-		reading = where === 'stop' && arrivals[now].getBoundingClientRect().bottom < innerHeight * 0.82;
+		reading = where === 'stop' && arrivals[now].firstElementChild!.getBoundingClientRect().bottom < innerHeight * 0.86;
 		if (now !== at || where !== scene) enter(now, where);
 		const leg = legs[now];
 		const before = data.map.legs.filter((one) => stops.findIndex((s) => s.place.id === one.to) < now).at(-1);
@@ -276,33 +273,24 @@
 <p class="visually-hidden" role="status">{said}</p>
 
 <div class="look tour" data-tone="dark" class:live>
-	<div class="bar">
+	<div class="bar" class:solid={reading || scene === 'end'}>
 		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span>{data.collection.title}</span></a>
 		<span class="grow"></span>
-		{#if layer && live}<button type="button" class="chip" aria-pressed={old} onclick={() => (old = !old)}>{old ? 'Today’s map' : `Map of ${layer.date || 'long ago'}`}</button>{/if}
-		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>Walk it<span class="more"> with your phone</span></span></a>{/if}
+		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>Walk it<span class="more">{" "}with your phone</span></span></a>{/if}
 	</div>
 
 	<div class="stage" aria-hidden="true">
 		<div class="ground" class:seen={!live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end'}>
 			{#if data.map.source}
-				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: old ? 0.92 : 0 }} tilt height="100svh" inPage={false} controls={false} names={false} label="The way" />
+				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label="The way" onready={() => (enter(at, scene), look())} />
 			{:else if spots.length > 1}
 				<div class="drawn"><Line stops={spots} route={data.map.route} at={stop?.n} {walked} /></div>
 			{/if}
 		</div>
-		{#if cover}<div class="still" class:on={scene === 'open'}><div class="frame on"><img src={pictureUrl(cover.image.id)} alt="" /></div></div>{/if}
+		{#if cover}<Frames pictures={[cover]} on={scene === 'open'} />{/if}
 		{#each stops as one, i (one.n)}
 			{#if live && Math.abs(i - at) < 2 && frames[i].length}
-				<div class="still" class:on={scene === 'stop' && i === at}>
-					{#each frames[i] as picture, f (picture.accession + f)}
-						{@const paired = one.pair && f < 2 ? one.pair : null}
-						<div class="frame" class:on={i === at ? f === frame : f === 0} class:fit={paired} style:--shape={paired ? (paired.then.image.width ?? 4) / (paired.then.image.height ?? 3) : undefined}>
-							<img src={pictureUrl(picture.image.id)} alt="" style:transform={paired && f === 0 ? `translate(${picture.shift_x * 100}%, ${picture.shift_y * 100}%) scale(${picture.zoom})` : undefined} />
-							{#if picture.date}<span class="when">{picture.date}</span>{/if}
-						</div>
-					{/each}
-				</div>
+				<Frames pictures={frames[i]} pair={one.pair} on={scene === 'stop' && i === at} frame={i === at ? frame : 0} />
 			{/if}
 		{/each}
 		<div class="shade {scene}" class:reading></div>
@@ -324,19 +312,25 @@
 			</p>
 			{#if tour.care_note}<p class="care"><strong>Before you go.</strong> {tour.care_note}</p>{/if}
 		</header>
+		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label="The route" /></div></noscript>{/if}
 
 		{#each stops as one, i (one.n)}
 			<section class="way" class:first={!i} class:short={!legs[i] && !data.map.source} bind:this={ways[i]} aria-label={i ? `On the way to ${one.title}` : undefined}>
-				{#if i && (legs[i] || stops[i - 1].onward)}
-					<div class="cue">
-						<p class="label">On to {one.title}</p>
-						{#if legs[i]}<p class="far">{legWords(legs[i]!)}</p>{/if}
-						{#if stops[i - 1].onward}<p>{stops[i - 1].onward}</p>{/if}
-					</div>
-				{/if}
+				<div class="held">
+					{#if i ? legs[i] || stops[i - 1].onward : layer}
+						<div class="cue">
+							<p class="label">{i ? 'On to' : 'The first stop is'} {one.title}</p>
+							{#if legs[i]}<p class="far">{legWords(legs[i]!)}</p>{/if}
+							{#if i && stops[i - 1].onward}<p>{stops[i - 1].onward}</p>{/if}
+							{#if live && layer}
+								<label class="fade"><span>Today</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-label="From today’s streets to the map of {layer.date || 'long ago'}" /><span>{layer.date || 'Then'}</span></label>
+							{/if}
+						</div>
+					{/if}
+				</div>
 			</section>
 			<section class="stop" id="stop-{one.n}" bind:this={arrivals[i]} aria-labelledby="name-{one.n}">
-				<div class="arrival">
+				<div class="arrival" class:telling={caption && i === at && !reading}>
 					<p class="n" aria-hidden="true">{one.n}</p>
 					<h2 id="name-{one.n}" tabindex="-1">{one.title}</h2>
 					{#if one.title !== one.place.name}<p class="place"><a href="/p/{one.place.id}">{one.place.name}</a></p>{/if}
@@ -348,22 +342,23 @@
 						</button>
 					{/if}
 				</div>
-				<div class="story">
-					<StopParts stop={one} wide />
-					{#if one.voice}
-						<div class="heard">
-							{#if one.voice.note}<p><strong>Before you listen:</strong> {one.voice.note}</p>{/if}
-							{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? 'Pause' : 'Listen'}</button>{/if}
-							<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
-							{#if one.voice.lines.length}
-								<details>
-									<summary>Read what is said in the recording</summary>
-									{#each one.voice.lines as line (line.at)}<p class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
-								</details>
-							{/if}
-							<p class="from">From <a href="/i/{one.voice.accession}{one.voice.start ? `?t=${one.voice.start}` : ''}">{one.voice.title}</a>. {one.voice.credit}</p>
-						</div>
-					{/if}
+				<div class="story" class:gone={live && scene === 'way' && i !== at}>
+					<StopParts stop={one} wide>
+						{#if one.voice}
+							<div class="heard">
+								{#if one.voice.note}<p><strong>Before you listen:</strong> {one.voice.note}</p>{/if}
+								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? 'Pause' : 'Listen'}</button>{/if}
+								<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
+								{#if one.voice.lines.length}
+									<details>
+										<summary>Read what is said in the recording</summary>
+										{#each one.voice.lines as line (line.at)}<p class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+									</details>
+								{/if}
+								<p class="from">From <a href="/i/{one.voice.accession}{one.voice.start ? `?t=${one.voice.start}` : ''}">{one.voice.title}</a>. {one.voice.credit}</p>
+							</div>
+						{/if}
+					</StopParts>
 				</div>
 			</section>
 		{/each}
@@ -386,7 +381,7 @@
 	</div>
 
 	{#if live && stops.length}
-		{#if caption}<p class="caption" aria-hidden="true">{#key caption}<span>{caption}</span>{/key}</p>{/if}
+		{#if caption && !reading && scene !== 'end'}<p class="caption" aria-hidden="true">{#key caption}<span>{caption}</span>{/key}</p>{/if}
 		<nav class="rail" aria-label="Stops" class:away={scene === 'open'}>
 			<button type="button" class="round" onclick={() => (halt(), go(at - 1))} aria-label={at > 0 ? `Back to ${stops[at - 1].title}` : 'Back to the start'}><Icon name="left" /></button>
 			<div class="middle">
@@ -401,7 +396,7 @@
 			<button type="button" class="round" disabled={scene === 'end'} onclick={() => (halt(), go(at + 1))} aria-label={at + 1 < stops.length ? `On to ${stops[at + 1].title}` : 'To the end'}><Icon name="right" /></button>
 		</nav>
 		{#if points.length}
-			<button type="button" class="corner" class:away={scene === 'open'} onclick={openMap} aria-label="Open the map">
+			<button type="button" class="corner" class:away={scene === 'open'} class:reading={reading || scene === 'end'} onclick={openMap} aria-label="Open the map">
 				{#if spots.length > 1}<Line stops={spots} route={data.map.route} at={stop?.n} {walked} />{:else}<Icon name="pin" size={28} />{/if}
 				<span>Map</span>
 			</button>
@@ -425,6 +420,9 @@
 {/if}
 
 <style>
+	:global(html:has(.tour)) {
+		background: #0b0c18;
+	}
 	.tour {
 		--rail: 4.4rem;
 		/* The streets at night, in the colors of the archive. */
@@ -452,6 +450,18 @@
 		margin-bottom: -4.25rem;
 		padding: 0 var(--gutter);
 		background: linear-gradient(rgb(6 7 14 / 72%), rgb(6 7 14 / 0%));
+	}
+	.bar::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: rgb(9 10 20 / 90%);
+		opacity: 0;
+		transition: opacity 0.4s;
+	}
+	.bar.solid::before {
+		opacity: 1;
 	}
 	.back {
 		display: inline-flex;
@@ -490,8 +500,7 @@
 		cursor: pointer;
 		backdrop-filter: blur(10px);
 	}
-	.chip:hover,
-	.chip[aria-pressed='true'] {
+	.chip:hover {
 		color: #14152a;
 		background: #fff;
 	}
@@ -533,59 +542,10 @@
 	.drawn :global(svg) {
 		max-width: 70svh;
 	}
-	.still {
-		overflow: hidden;
-		opacity: 0;
-		transition: opacity 1.1s var(--ease);
-	}
-	.still.on {
-		opacity: 1;
-	}
-	.frame {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		transition: opacity 1.8s ease;
-	}
-	.frame.on {
-		opacity: 1;
-	}
-	/* Then and now are laid in the same place, so that one turns into the other. */
-	.frame.fit {
-		inset: auto;
-		top: 50%;
-		left: 50%;
-		width: max(100vw, 100svh * var(--shape));
-		aspect-ratio: var(--shape);
-		translate: -50% -50%;
-		overflow: hidden;
-	}
-	.frame img {
-		display: block;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		object-position: 50% 30%;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.on > .frame.on {
-			animation: near 16s ease-out both;
-		}
-	}
-	@keyframes near {
-		from {
-			scale: 1;
-		}
-		to {
-			scale: 1.07;
-		}
-	}
-	.when {
-		position: absolute;
-		display: none;
-	}
 	.shade {
-		background: linear-gradient(to top, rgb(6 7 14 / 90%), rgb(6 7 14 / 42%) 42%, rgb(6 7 14 / 8%) 72%);
+		background:
+			linear-gradient(to top, rgb(6 7 14 / 90%), rgb(6 7 14 / 42%) 42%, rgb(6 7 14 / 8%) 72%),
+			linear-gradient(to right, rgb(6 7 14 / 48%), rgb(6 7 14 / 0%) 62%);
 		transition:
 			background-color 0.7s,
 			opacity 0.7s;
@@ -595,7 +555,7 @@
 	}
 	.shade.end,
 	.shade.reading {
-		background-color: rgb(6 7 14 / 78%);
+		background-color: rgb(8 9 18 / 86%);
 	}
 
 	/* ---- What passes over it ---- */
@@ -664,28 +624,58 @@
 		background: rgb(12 13 24 / 62%);
 		border-radius: var(--r-2);
 	}
+	.unmoving {
+		max-width: 60rem;
+		margin: 2rem var(--gutter);
+		padding: 1rem;
+		background: var(--ground);
+		border-radius: var(--r-2);
+	}
 	.way {
 		position: relative;
 		height: 170svh;
 		pointer-events: none;
 	}
 	.way.first {
-		height: 60svh;
+		height: 140svh;
 	}
 	.way.short {
 		height: 75svh;
 	}
-	.cue {
+	/* The card stays above the bar at the bottom for as long as the way lasts, however long its words are. */
+	.held {
 		position: sticky;
-		top: calc(100svh - var(--rail) - 12.5rem);
+		top: 0;
+		display: grid;
+		align-content: end;
+		height: 100svh;
+		padding: 0 var(--gutter) calc(var(--rail) + 2rem);
+	}
+	.cue {
+		display: grid;
+		gap: 0.35rem;
 		width: fit-content;
-		max-width: min(27rem, 100% - 2 * var(--gutter));
-		margin-left: var(--gutter);
+		max-width: min(27rem, 100%);
 		padding: 1rem 1.25rem;
 		color: #fff;
-		background: rgb(12 13 24 / 74%);
+		background: rgb(12 13 24 / 80%);
 		border-radius: var(--r-2);
+		pointer-events: auto;
 		backdrop-filter: blur(14px);
+	}
+	.fade {
+		display: grid;
+		grid-template-columns: auto minmax(8rem, 1fr) auto;
+		align-items: center;
+		gap: 0.7rem;
+		margin-top: 0.35rem;
+		padding-top: 0.35rem;
+		font-weight: 600;
+		border-top: 1px solid rgb(255 255 255 / 18%);
+	}
+	.fade input {
+		min-height: 2.75rem;
+		accent-color: var(--accent);
 	}
 	.cue p {
 		margin: 0;
@@ -731,14 +721,27 @@
 	.hear {
 		margin-top: 0.5rem;
 	}
+	/* While a stop is told, its words take the place of the lines under its name. */
+	.arrival .place,
+	.hear {
+		transition: opacity 0.4s;
+	}
+	.telling .place,
+	.telling .hear {
+		opacity: 0;
+	}
 	.long {
 		margin-left: 0.2rem;
 		font-weight: 500;
 		opacity: 0.8;
 	}
 	.story {
-		max-width: 80rem;
-		padding: 4vh var(--gutter) 30vh;
+		max-width: 92rem;
+		padding: 4vh var(--gutter) 24vh;
+		transition: opacity 0.45s;
+	}
+	.story.gone {
+		opacity: 0;
 	}
 	.heard {
 		max-width: 42rem;
@@ -798,23 +801,21 @@
 		position: fixed;
 		inset: auto 0 calc(var(--rail) + 2.1rem);
 		z-index: 25;
-		display: grid;
-		justify-content: center;
+		height: 8.6rem;
 		margin: 0;
 		padding: 0 var(--gutter);
 		pointer-events: none;
 	}
 	.caption span {
-		max-width: 36ch;
-		padding: 0.6rem 1.1rem;
+		display: block;
+		width: fit-content;
+		max-width: min(38ch, 100%);
 		font-size: clamp(1.2rem, 2.3vw, 1.7rem);
 		font-weight: 600;
 		line-height: 1.35;
-		text-align: center;
 		text-wrap: balance;
 		color: #fff;
-		background: rgb(8 9 18 / 80%);
-		border-radius: var(--r-2);
+		text-shadow: 0 0 1.2rem rgb(6 7 14 / 90%), 0 1px 3px rgb(6 7 14 / 90%);
 		animation: up 0.4s var(--ease) both;
 	}
 	@keyframes up {
@@ -845,8 +846,12 @@
 			opacity 0.4s,
 			translate 0.5s var(--ease);
 	}
-	.rail.away,
 	.corner.away {
+		opacity: 0;
+		pointer-events: none;
+		visibility: hidden;
+	}
+	.rail.away {
 		opacity: 0;
 		translate: -50% 1.5rem;
 		pointer-events: none;
@@ -1017,6 +1022,11 @@
 			padding: 0.5rem 0.5rem 0.3rem;
 			font-size: 0.88rem;
 		}
+		.corner.reading {
+			opacity: 0;
+			pointer-events: none;
+			visibility: hidden;
+		}
 		.corner :global(svg) {
 			max-height: 3.4rem;
 		}
@@ -1024,8 +1034,8 @@
 			gap: 0.5rem;
 			border-radius: var(--r-3);
 		}
-		.cue {
-			top: calc(100svh - var(--rail) - 11rem);
+		.held {
+			padding-bottom: calc(var(--rail) + 1.75rem);
 		}
 		.both {
 			grid-template-columns: minmax(0, 1fr);

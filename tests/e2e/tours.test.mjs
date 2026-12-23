@@ -39,7 +39,7 @@ const version = async (person) => (await person.text(desk)).body.match(/name="se
 test('tours: the walk is one page with the voice, the way and the sources', async () => {
 	const { status, body } = await visitor.text(`${WALK}/walk`);
 	assert.equal(status, 200);
-	for (const words of ['I’m walking it', 'Take it from here', 'It stays on your phone', 'one page at a time']) assert.ok(body.includes(words), words);
+	for (const words of ['Start at stop 1', 'See the whole tour from where you are', 'It stays on your phone', 'one page at a time']) assert.ok(body.includes(words), words);
 	const data = (await visitor.text(`${WALK}/walk/__data.json`)).body;
 	for (const words of ['Follow the river path northeast', 'The walls of the picker house', 'The town fed itself', 'HS-0002']) assert.ok(data.includes(words), words);
 });

@@ -504,5 +504,196 @@
 				"height": 1440
 			}
 		]
+	},
+	{
+		"title_as_found": "",
+		"kind": "photograph",
+		"creator": "Michael Barera",
+		"date_text": "August 5, 2016",
+		"date_sort": 20160805,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "The station at Boulevard and Auburn Avenue. The date 1894 is cut in a stone above the tower door.",
+		"alt": "A two-story red brick fire station with one arched door for the engine, five arched windows above it, and a stone with the date 1894.",
+		"source": "Wikimedia Commons",
+		"held_by": "",
+		"source_url": "https://commons.wikimedia.org/wiki/File:Martin_Luther_King_Jr._National_Historic_Site_August_2016_16_(Historic_Fire_Station_No._6).jpg",
+		"file_page": "https://commons.wikimedia.org/wiki/File:Martin_Luther_King_Jr._National_Historic_Site_August_2016_16_(Historic_Fire_Station_No._6).jpg",
+		"rights": "Michael Barera, CC BY-SA 4.0, from Wikimedia Commons. Made smaller for this page.",
+		"rights_code": "CC-BY-SA",
+		"call_number": "",
+		"number": "",
+		"series": "Photographs of today",
+		"subjects": [
+			"Fire station",
+			"Today"
+		],
+		"files": [
+			{
+				"name": "fire-station-2016.jpg",
+				"width": 1920,
+				"height": 1280
+			}
+		],
+		"slug": "fire-station-2016",
+		"title": "Fire Station No. 6, 2016"
+	},
+	{
+		"title_as_found": "",
+		"kind": "photograph",
+		"creator": "National Park Service",
+		"date_text": "",
+		"date_sort": null,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "A fire engine built by American LaFrance in 1927, kept inside the station.",
+		"alt": "A polished red fire engine from the 1920s behind a rope barrier, with A.F.D. No. 6 in gold letters on its hood.",
+		"source": "National Park Service Digital Image Archives, from Wikimedia Commons",
+		"held_by": "National Park Service",
+		"source_url": "https://commons.wikimedia.org/wiki/File:Martin_Luther_King,_Jr._National_Historic_Site_0034038-R1-E010.jpg",
+		"file_page": "https://commons.wikimedia.org/wiki/File:Martin_Luther_King,_Jr._National_Historic_Site_0034038-R1-E010.jpg",
+		"rights": "A National Park Service photograph, in the public domain.",
+		"rights_code": "NoC-US",
+		"call_number": "",
+		"number": "",
+		"series": "Photographs of today",
+		"subjects": [
+			"Fire station"
+		],
+		"files": [
+			{
+				"name": "fire-engine-1927.jpg",
+				"width": 1536,
+				"height": 1037
+			}
+		],
+		"slug": "fire-engine-1927",
+		"title": "The engine inside Fire Station No. 6"
+	},
+	{
+		"title_as_found": "Sanborn Fire Insurance Map from Atlanta, Fulton County, Georgia. Vol. 2, sheets 153, 154, 156, 157 and 158",
+		"kind": "map",
+		"creator": "Sanborn Map Company",
+		"date_text": "1911",
+		"date_sort": 19110000,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "Five sheets of a map made for fire insurers, joined into one picture for this sample. Yellow buildings were wood, pink were brick and blue were stone. The sheets were lined up with today’s street corners. On average each corner is within three meters of where it should be. Sheet 155, north of Old Wheat Street, is left out.",
+		"alt": "A colored street map of the blocks along Auburn Avenue, with every building outlined in yellow, pink or blue.",
+		"source": "Library of Congress, Geography and Map Division, Sanborn Maps Collection",
+		"held_by": "Library of Congress",
+		"source_url": "https://www.loc.gov/item/sanborn01378_007/",
+		"file_page": "https://www.loc.gov/item/sanborn01378_007/",
+		"rights": "Published in the United States in 1911, so its copyright has ended. From the Library of Congress.",
+		"rights_code": "NoC-US",
+		"call_number": "Vol. 2, sheets 153, 154, 156, 157, 158",
+		"number": "",
+		"series": "The map of 1911",
+		"subjects": [
+			"Maps",
+			"1911"
+		],
+		"files": [
+			{
+				"name": "sanborn-1911.webp",
+				"width": 4096,
+				"height": 1076
+			}
+		],
+		"slug": "sanborn-1911",
+		"title": "Auburn Avenue on the insurance maps of 1911"
+	},
+	{
+		"title_as_found": "Y. M. C. A. (COLORED)",
+		"kind": "map",
+		"creator": "Sanborn Map Company",
+		"date_text": "1911",
+		"date_sort": 19110000,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "A piece of sheet 153. The YMCA for Black Atlantans is a two-story wooden building at number 132, in the numbering of the time. The Atlanta Life building is at this spot, or very near it, today.",
+		"alt": "A piece of an old street map. A yellow outline marks a two-story building with the letters Y.M.C.A. on it.",
+		"source": "Library of Congress, Geography and Map Division, Sanborn Maps Collection",
+		"held_by": "Library of Congress",
+		"source_url": "https://www.loc.gov/item/sanborn01378_007/",
+		"file_page": "https://www.loc.gov/item/sanborn01378_007/",
+		"rights": "Published in the United States in 1911, so its copyright has ended. From the Library of Congress.",
+		"rights_code": "NoC-US",
+		"call_number": "Vol. 2, sheet 153",
+		"number": "",
+		"series": "The map of 1911",
+		"subjects": [
+			"Maps",
+			"1911"
+		],
+		"files": [
+			{
+				"name": "ymca-1911.jpg",
+				"width": 800,
+				"height": 560
+			}
+		],
+		"slug": "ymca-1911",
+		"title": "The YMCA on Auburn Avenue, 1911"
+	},
+	{
+		"title_as_found": "FIRE STATION No. 6. 11 MEN 4 HORSES 1 HOSE & 50 GALL. CHEMICAL COMB. WAGON 1 METROPOLITAN 3d CLASS STEAMER 2000’ 2½” COTTON JACKET HOSE. HOSE RACK.",
+		"kind": "map",
+		"creator": "Sanborn Map Company",
+		"date_text": "1911",
+		"date_sort": 19110000,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "A piece of sheet 157. The mapmakers wrote down who and what was in the station.",
+		"alt": "A piece of an old street map. A pink outline marks Fire Station No. 6, with a list of its men, horses and equipment written inside.",
+		"source": "Library of Congress, Geography and Map Division, Sanborn Maps Collection",
+		"held_by": "Library of Congress",
+		"source_url": "https://www.loc.gov/item/sanborn01378_007/",
+		"file_page": "https://www.loc.gov/item/sanborn01378_007/",
+		"rights": "Published in the United States in 1911, so its copyright has ended. From the Library of Congress.",
+		"rights_code": "NoC-US",
+		"call_number": "Vol. 2, sheet 157",
+		"number": "",
+		"series": "The map of 1911",
+		"subjects": [
+			"Maps",
+			"1911",
+			"Fire station"
+		],
+		"files": [
+			{
+				"name": "fire-station-1911.jpg",
+				"width": 850,
+				"height": 500
+			}
+		],
+		"slug": "fire-station-1911",
+		"title": "Fire Station No. 6 on the map of 1911"
+	},
+	{
+		"title_as_found": "",
+		"kind": "audio",
+		"creator": "Written for this sample and read by a synthetic voice",
+		"date_text": "December 2026",
+		"date_sort": 20261222,
+		"place": "Auburn Avenue, Atlanta",
+		"description": "The words spoken at the eight stops of the walk. The voice is synthetic. Nobody from the avenue is speaking.",
+		"alt": "",
+		"source": "Made for this sample with an ElevenLabs voice",
+		"held_by": "",
+		"source_url": "",
+		"file_page": "",
+		"rights": "Made for this sample. Free to use with credit to Storywell.",
+		"rights_code": "CC-BY",
+		"call_number": "",
+		"number": "",
+		"series": "Narration",
+		"subjects": [
+			"Audio tour"
+		],
+		"files": [
+			{
+				"name": "sweet-auburn-narration.m4a"
+			}
+		],
+		"slug": "narration",
+		"title": "Sweet Auburn, on foot: the narration",
+		"speaker": "Narrator",
+		"cues": "cues.json"
 	}
 ]

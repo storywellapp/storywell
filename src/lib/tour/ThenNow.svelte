@@ -49,7 +49,7 @@
 		</div>
 		<figcaption>
 			{#each [then, now] as one, i (i)}
-				<p>{#if one.caption}<span>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a href="/i/{one.accession}">{one.title}</a>. {one.credit}</p>
+				<p>{#if one.caption && !(i ? after : before).includes(one.caption)}<span>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a href="/i/{one.accession}">{one.title}</a>. {one.credit}</p>
 			{/each}
 		</figcaption>
 	</figure>

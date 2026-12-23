@@ -1,13 +1,14 @@
 [
 	{
 		"name": "Atlanta Life Insurance Company",
-		"lat": 33.7557,
-		"lng": -84.3826,
-		"precision": "approximate",
+		"lat": 33.7558,
+		"lng": -84.38275,
+		"precision": "exact",
 		"description": "Alonzo Herndon was born into slavery in Walton County in 1858. He became a barber, and his shop on Peachtree Street was known for its chandeliers. In 1905 he bought a failing mutual aid association. By 1922 it had become the Atlanta Life Insurance Company.",
-		"coordinate_source": "Worked out from its neighbors on OpenStreetMap and the 1979 survey’s street numbers. Not checked on the ground.",
+		"coordinate_source": "OpenStreetMap way 102163018, which stands where the 1911 insurance map shows the YMCA",
 		"records": [
-			"atlanta-life-1979"
+			"atlanta-life-1979",
+			"ymca-1911"
 		]
 	},
 	{
@@ -70,6 +71,19 @@
 			"ebenezer-1979",
 			"ebenezer-pulpit-2017",
 			"ebenezer-2015"
+		]
+	},
+	{
+		"name": "Fire Station No. 6",
+		"lat": 33.755338,
+		"lng": -84.371903,
+		"precision": "exact",
+		"description": "A brick fire station at Boulevard and Auburn Avenue. The date 1894 is cut above the tower door.",
+		"coordinate_source": "OpenStreetMap way 173532783",
+		"records": [
+			"fire-station-2016",
+			"fire-engine-1927",
+			"fire-station-1911"
 		]
 	},
 	{
