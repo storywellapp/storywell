@@ -125,6 +125,29 @@ test('leaks: no public route ever shows restricted material', async () => {
 	}
 });
 
+test('leaks: with search by meaning turned on, nothing restricted is found or read', async () => {
+	assert.equal((await owner.form('/desk/settings/meaning?/on')).type, 'success');
+	try {
+		for (let more = true, turn = 0; more; turn++) {
+			assert.ok(turn < 50, 'the reading comes to an end');
+			({ more } = (await owner.json('/desk/api/meaning', {})).data);
+		}
+		assert.ok(sql('SELECT COUNT(*) AS n FROM meaning')[0].n > 0);
+		const questions = ['SENTINELTEXTSTEWARDS', 'SENTINELTEXTCIRCLE', 'SENTINELTEXTCLOSEDFILE', 'SENTINELTEXTDRAFT', 'a record nobody may see', 'laundry strike flood kitchen'];
+		for (const path of [...publicPaths, ...questions.flatMap((words) => [`/search?q=${encodeURIComponent(words)}`, `/search/__data.json?q=${encodeURIComponent(words)}`])]) {
+			const { body, status } = await visitor.text(path);
+			assert.ok(status < 500, `${path} gave ${status}`);
+			assert.doesNotMatch(body, SENTINELS, `leak at ${path}`);
+			if (path.startsWith('/search')) for (const accession of hiddenItems) assert.ok(!body.includes(accession), `${accession} at ${path}`);
+		}
+		// Drafts and withdrawn items are read in neither home, and closed ones never leave for Cloudflare.
+		const open = process.env.STORYWELL_TEST_HOST === 'node' ? '' : " OR item.record_access != 'public' OR (meaning.scope != 'record' AND item.file_access != 'public')";
+		assert.deepEqual(sql(`SELECT item.accession, meaning.scope FROM meaning JOIN item ON item.id = meaning.item_id WHERE item.status != 'published'${open}`), []);
+	} finally {
+		assert.equal((await owner.form('/desk/settings/meaning?/off')).type, 'success');
+	}
+});
+
 test('leaks: restricted items look exactly like items that do not exist', async () => {
 	const missing = await visitor.text('/i/HS-9999');
 	assert.equal(missing.status, 404);

@@ -278,7 +278,9 @@ export async function readSome(env: Env, budget: { steps: number; until?: number
 		read += portion.parts.length;
 		today += portion.parts.length;
 	}
-	await db.batch([keep(db, 'meaning_day', `${now()} ${today}`), trouble ? keep(db, 'meaning_trouble', trouble) : forget(db, 'meaning_trouble')].slice(read || trouble || set.has('meaning_trouble') ? 0 : 2));
+	if (read) await keep(db, 'meaning_day', `${now()} ${today}`).run();
+	if (trouble) await keep(db, 'meaning_trouble', trouble).run();
+	else if (set.has('meaning_trouble')) await forget(db, 'meaning_trouble').run();
 	return { read, more: more && trouble === '' };
 }
 
@@ -314,7 +316,7 @@ const LEAST = { words: 0.66, picture: 0.63 };
 /** A result has to stand out from the rest of the archive by this many times the usual spread. */
 const STANDS_OUT = 1.9;
 /** And be nearly as close as the best one. */
-const BEHIND_BEST = 0.09;
+const BEHIND_BEST = 0.07;
 const SHORTLIST = 200;
 const MOST_LISTS = 25;
 const PATIENCE = 4000;
