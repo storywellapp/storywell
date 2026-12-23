@@ -240,7 +240,7 @@ const hung = (picture: StopPicture, caption = picture.caption): Entry<ExhibitIte
 		title: picture.title,
 		kind: 'photograph',
 		creator: '',
-		date_text: picture.date,
+		date_text: caption.includes(picture.date) ? '' : picture.date,
 		date_sort: null,
 		credit: picture.credit,
 		content_note: picture.note,

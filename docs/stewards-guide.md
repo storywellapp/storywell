@@ -324,13 +324,13 @@ If your collection asks for a second steward, then turning the room on or off, o
 
 ## Showing it on your own website
 
-An exhibit, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
+An exhibit, a walking tour, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
 
 No other website can show your collection until you allow it.
 
 1. Open **Settings** and find **Showing this on other websites**.
 2. Choose **Only the websites listed here**, write your website's address, and save.
-3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**.
+3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**. In a tour, it is at the end of the page.
 4. Press **Copy the lines** and paste them into your page. The Desk says where they go in WordPress, Squarespace, Wix, Shopify and Google Sites.
 
 Other websites only get what any visitor can see. Drafts, private lines and anything kept to a circle are never sent. To show a single item or a place, or if something does not appear, read [Showing your archive on your website](https://github.com/storywellapp/storywell/blob/main/docs/embedding.md).

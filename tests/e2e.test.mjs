@@ -112,6 +112,8 @@ const publicPaths = [
 	'/c/harbor-street-mill/tours/canal-row-walk/6',
 	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room',
 	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room/__data.json',
+	'/embed/v1/show?path=/c/harbor-street-mill/tours/canal-row-walk',
+	'/embed/frame?path=/c/harbor-street-mill/tours/canal-row-walk',
 	'/map/secretmap',
 	'/m/secretplace',
 	'/m/millgate'

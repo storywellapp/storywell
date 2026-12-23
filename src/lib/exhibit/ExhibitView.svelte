@@ -68,7 +68,7 @@
 
 {#snippet onward(tour: ExhibitTour)}
 	<p class="sw-walk">
-		<a class="sw-walk-first" href="{home}{exhibit.path}">Open the full tour</a>
+		<a class="sw-walk-first" href="{home}{exhibit.path}"><span>Open the full tour</span></a>
 		{#if tour.walk}<a href="{home}{tour.walk}">Walk it with your phone</a>{/if}
 	</p>
 {/snippet}

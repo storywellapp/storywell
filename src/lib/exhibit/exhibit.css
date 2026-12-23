@@ -1039,16 +1039,23 @@ video.sw-media + .sw-deck {
 	flex-wrap: wrap;
 	gap: 0.6em 0.75em;
 }
-.sw-exhibit .sw-walk-first {
-	background: var(--_ink);
-	border-color: var(--_ink);
+/* On another website the ink is the page's own text color and there may be no ground. The words, one step further in, take the opposite. */
+.sw-exhibit .sw-walk .sw-walk-first {
+	color: inherit;
+	background: currentColor;
 }
-/* The page's own text color is behind the words, so the words take the opposite of it. */
-.sw-exhibit .sw-walk-first,
-.sw-walk .sw-walk-first:hover {
+.sw-walk-first span {
 	color: var(--sw-ground, var(--_opposite, var(--_ground)));
+	font-weight: 600;
 }
-.sw-walk .sw-walk-first:hover {
+.sw-tour .sw-walk a:hover {
+	color: inherit;
+	text-decoration: underline;
+}
+.sw-tour .sw-walk a:not(.sw-walk-first):hover {
+	background: var(--_wash);
+}
+.sw-walk-first:hover span {
 	text-decoration: underline;
 }
 .sw-way-body {
@@ -1109,7 +1116,8 @@ video.sw-media + .sw-deck {
 	stroke-linejoin: round;
 	vector-effect: non-scaling-stroke;
 }
-.sw-way-dot {
+.sw-way-dot,
+.sw-way-exact {
 	fill: var(--_ink);
 }
 .sw-way-spot:hover .sw-way-dot {
@@ -1450,6 +1458,11 @@ video.sw-media + .sw-deck {
 	}
 	.sw-moment .sw-label {
 		margin-top: 0;
+	}
+}
+@container sw-exhibit (max-width: 25.99em) {
+	.sw-compare .sw-figure + .sw-figure {
+		margin-top: 1.8em;
 	}
 }
 @container sw-exhibit (min-width: 26em) {

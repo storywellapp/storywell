@@ -72,7 +72,7 @@ An exhibit is a set of rooms on one page. Each room holds pictures, recordings, 
 
 **It is shown.** An exhibit never opens an item further than the item itself allows. An item a reader may not see is left out for them, with its caption. Withdrawing an item removes it from every exhibit at once.
 
-**It appears elsewhere.** An exhibit can stand on a page of the organization's own website, where it takes on the typeface, text size and color of the page around it. It always comes from the archive, so a change or a withdrawal shows there the next time the page is opened. The stewards list the websites that may do this, and the list starts empty. Stories, places and single items can be shown the same way.
+**It appears elsewhere.** An exhibit can stand on a page of the organization's own website, where it takes on the typeface, text size and color of the page around it. It always comes from the archive, so a change or a withdrawal shows there the next time the page is opened. The stewards list the websites that may do this, and the list starts empty. Walking tours, stories, places and single items can be shown the same way.
 
 **It is kept.** The full export saves each exhibit as data and as a page that any browser can open.
 

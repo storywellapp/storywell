@@ -35,8 +35,11 @@
 								<circle fill="url(#{uid}-hatch)" cx="{spot.x}%" cy="{spot.y}%" r="{spot.r}%" />
 								<text class="sw-map-number" x="{spot.x}%" y="{spot.y}%" dy="0.35em" text-anchor="middle">{spot.n}</text>
 							{:else}
-								<circle class="sw-way-dot" cx="{spot.x}%" cy="{spot.y}%" r="11" />
-								<text class="sw-way-number" x="{spot.x}%" y="{spot.y}%" dy="0.35em" text-anchor="middle">{spot.n}</text>
+								{#if spot.lift}<circle class="sw-way-exact" cx="{spot.x}%" cy="{spot.y}%" r="3.5" />{/if}
+								<g transform={spot.lift ? `translate(0 ${spot.lift * 15})` : undefined}>
+									<circle class="sw-way-dot" cx="{spot.x}%" cy="{spot.y}%" r="11" />
+									<text class="sw-way-number" x="{spot.x}%" y="{spot.y}%" dy="0.35em" text-anchor="middle">{spot.n}</text>
+								</g>
 							{/if}
 						</a>
 					{/each}

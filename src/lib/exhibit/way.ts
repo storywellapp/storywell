@@ -19,10 +19,14 @@ export interface DrawnWay {
 	route: string;
 	streets: { kind: StreetKind; area: boolean; d: string }[];
 	names: { text: string; x: number; y: number; angle: number }[];
-	spots: { n: number; name: string; x: number; y: number; approximate: boolean; /** Percent. */ r: number }[];
+	spots: { n: number; name: string; x: number; y: number; approximate: boolean; /** Percent. */ r: number; /** Above or below its spot, when another stop is so close that the numbers would cover each other. */ lift: -1 | 0 | 1 }[];
 	bar: number;
 	barLabel: string;
 }
+
+/** Drawn this narrow, on a phone, numbers closer together than this would touch. */
+const NARROW = 290;
+const TOUCH = 24;
 
 const short = (value: number) => Number(value.toFixed(2));
 
@@ -51,6 +55,14 @@ export function drawWay({ stops, route, streets }: Pick<ExhibitTour, 'stops' | '
 		.map((stop) => ({ ...stop, ...project(stop) }))
 		// An area too big for this drawing, or off its edge, is left to the list.
 		.filter((spot) => !spot.approximate || !exact.length || (APPROX_METERS * scale < high * 0.3 && spot.x > 0 && spot.x < ACROSS && spot.y > 0 && spot.y < high));
+	const lifts: (-1 | 0 | 1)[] = spots.map(() => 0);
+	for (let i = 0; i < spots.length; i++) {
+		const [spot, next] = [spots[i], spots[i + 1]];
+		const close = (other?: (typeof spots)[number]) => other && !other.approximate && !spot.approximate && (Math.hypot(other.x - spot.x, other.y - spot.y) / ACROSS) * NARROW < TOUCH;
+		const before = spots.findLastIndex((other, j) => j < i && close(other));
+		if (before >= 0) lifts[i] = lifts[before] === -1 ? 1 : -1;
+		else if (close(next)) lifts[i] = spot.y <= next.y ? -1 : 1;
+	}
 	const line = (route && route.length > 1 ? route.map(([lng, lat]) => ({ lat, lng })) : exact.length > 1 ? exact : []).map(project);
 	const under = streets
 		? layStreets(streets, project, ACROSS, high, [
@@ -72,7 +84,8 @@ export function drawWay({ stops, route, streets }: Pick<ExhibitTour, 'stops' | '
 		// Footpaths are only a tangle at this size.
 		streets: (under?.paths ?? []).filter(({ kind }) => kind !== 'path'),
 		names: (under?.labels ?? []).map(({ text, x, y, angle }) => ({ text, x: short((x / ACROSS) * 100), y: short((y / high) * 100), angle: short(angle) })),
-		spots: spots.map(({ n, name, x, y, approximate }) => ({
+		spots: spots.map(({ n, name, x, y, approximate }, i) => ({
+			lift: lifts[i],
 			n,
 			name,
 			x: short((x / ACROSS) * 100),

@@ -9,6 +9,7 @@ import { HARBOR, sql, steward } from '../support/helpers.mjs';
 
 const SITE = 'https://www.alderfallsmuseum.example';
 const STORY = '/c/harbor-street-mill/stories/the-second-kitchen';
+const TOUR = '/c/harbor-street-mill/tours/canal-row-walk';
 const SECRETS = /SENTINEL|appears only for|is not published yet|must not reach search|never forgave the Pruitts|12\.3456|45\.6789|0\.0049|0\.0023/;
 
 const visitor = anonymous();
@@ -84,7 +85,7 @@ test('embed: a listed website gets the story, and others get what missing looks 
 
 test('embed: every kind of public page can be shown, and nothing private is in any of them', async () => {
 	const [{ id: place }] = await read("SELECT id FROM place WHERE name = 'Harbor Street Mill'");
-	for (const path of [STORY, '/i/HS-0011', '/i/HS-0011?t=27', '/i/HS-0004', `/p/${place}`, '/c/harbor-street-mill/places']) {
+	for (const path of [STORY, TOUR, '/i/HS-0011', '/i/HS-0011?t=27', '/i/HS-0004', `/p/${place}`, '/c/harbor-street-mill/places']) {
 		for (const extra of ['', '&format=json']) {
 			const response = await visitor.get(showPath(path, extra), from(SITE));
 			assert.equal(response.status, 200, path);
@@ -104,7 +105,7 @@ test('embed: being signed in changes nothing, so a steward’s view cannot leak'
 		assert.equal(framed.status, 404);
 		assert.doesNotMatch(framed.body, SECRETS);
 	}
-	for (const path of [STORY, '/i/HS-0011', '/c/harbor-street-mill/places']) {
+	for (const path of [STORY, TOUR, '/i/HS-0011', '/c/harbor-street-mill/places']) {
 		const [seen, plain] = await Promise.all([lena, visitor].map(async (who) => (await who.get(showPath(path), from(SITE))).text()));
 		assert.equal(seen, plain, path);
 	}
@@ -123,6 +124,84 @@ test('embed: a draft story stays home, even with its address', async () => {
 		assert.deepEqual(await answer(await lena.get(showPath(STORY), from(SITE))), missing);
 	} finally {
 		await read(`UPDATE story SET status = 'published', access = 'public' WHERE slug = 'the-second-kitchen'`);
+	}
+});
+
+test('embed: a tour is its stops, the way between them and a link to the whole of it', async () => {
+	const shown = await (await visitor.get(showPath(TOUR), from(SITE))).json();
+	assert.equal(shown.url, ORIGIN + TOUR);
+	const stops = [...shown.html.matchAll(/<section class="sw-room" id="stop-(\d+)"/g)].map(([, n]) => Number(n));
+	const page = await visitor.text(TOUR);
+	const own = [...page.body.matchAll(/id="stop-(\d+)"/g)].map(([, n]) => Number(n));
+	assert.ok(stops.length > 1);
+	assert.deepEqual(stops, own, 'the same stops as a visitor meets in the archive');
+	for (const n of stops) assert.match(shown.html, new RegExp(`<a href="#stop-${n}"`), 'each one is in the list');
+	assert.ok(shown.html.includes(`href="${ORIGIN}${TOUR}"><span>Open the full tour</span>`));
+	assert.match(shown.html, /class="sw-player"/, 'something to hear');
+	assert.match(shown.html, /class="sw-map sw-way-map"/);
+	assert.match(shown.html, /This tour is kept by/);
+	assert.doesNotMatch(shown.html, /<!--| (src|href)="\/(?!\/)| style="/);
+
+	const data = await (await visitor.get(showPath(TOUR, '&format=json'), from(SITE))).json();
+	assert.equal(data.tour.stops.length, stops.length);
+	assert.equal(data.tour.streets, undefined);
+	// A place that is kept off the map has no point here, and an approximate one has only its rounded one.
+	const places = await read("SELECT place.name, place.precision, place.lat, place.lng FROM tour JOIN tour_stop ON tour_stop.tour_id = tour.id JOIN place ON place.id = tour_stop.place_id WHERE tour.slug = 'canal-row-walk' AND place.precision != 'exact'");
+	assert.ok(places.length > 0);
+	const all = JSON.stringify(data) + shown.html;
+	for (const { lat, lng } of places) for (const exact of [lat, lng]) if (exact !== null && String(exact).split('.')[1]?.length > 2) assert.ok(!all.includes(String(exact)), 'no exact point of a place that is not shown exactly');
+	assert.match((await visitor.text(TOUR)).body, /json\+oembed/);
+	assert.equal((await visitor.get(`/embed/oembed?url=${encodeURIComponent(ORIGIN + TOUR)}`)).status, 200);
+	const framed = await visitor.text(`/embed/frame?path=${encodeURIComponent(TOUR)}`);
+	assert.equal(framed.status, 200);
+	assert.doesNotMatch(framed.body, SECRETS);
+	assert.deepEqual(await answer(await visitor.get(showPath(TOUR), from('https://evil.example'))), missing);
+});
+
+test('embed: a tour that is a draft, for a circle, or in a collection without places stays home', async () => {
+	const back = async () => {
+		await read("UPDATE tour SET status = 'published', access = 'public' WHERE slug = 'canal-row-walk'");
+	};
+	try {
+		for (const change of ["status = 'draft'", "status = 'review'", "status = 'published', access = 'stewards'"]) {
+			await read(`UPDATE tour SET ${change} WHERE slug = 'canal-row-walk'`);
+			assert.equal((await lena.get(TOUR)).status, 200, change);
+			assert.deepEqual(await answer(await lena.get(showPath(TOUR), from(SITE))), missing, change);
+			assert.equal((await lena.get(`/embed/frame?path=${encodeURIComponent(TOUR)}`)).status, 404, change);
+			assert.doesNotMatch((await lena.text(TOUR)).body, /json\+oembed/, change);
+			await back();
+		}
+		const [{ features }] = await read(`SELECT features FROM collection WHERE id = '${HARBOR}'`);
+		await read(`UPDATE collection SET features = json_set(COALESCE(NULLIF(features, ''), '{}'), '$.places', json('false')) WHERE id = '${HARBOR}'`);
+		try {
+			assert.deepEqual(await answer(await visitor.get(showPath(TOUR), from(SITE))), missing);
+		} finally {
+			await read(`UPDATE collection SET features = '${features.replaceAll("'", "''")}' WHERE id = '${HARBOR}'`);
+		}
+	} finally {
+		await back();
+	}
+	assert.equal((await visitor.get(showPath(TOUR), from(SITE))).status, 200);
+});
+
+test('embed: a stop loses its recording or its place elsewhere as soon as it does here', async () => {
+	const before = await (await visitor.get(showPath(TOUR), from(SITE))).json();
+	const [voice] = await read("SELECT item.id, item.accession FROM tour_stop JOIN tour ON tour.id = tour_stop.tour_id JOIN item ON item.id = COALESCE(tour_stop.voice_item_id, tour_stop.item_id) WHERE tour.slug = 'canal-row-walk' AND item.status = 'published' AND item.record_access = 'public' ORDER BY tour_stop.voice_item_id IS NULL, tour_stop.sort LIMIT 1");
+	assert.ok(before.html.includes(voice.accession));
+	await read(`UPDATE item SET status = 'withdrawn', withdrawn_at = 1 WHERE id = '${voice.id}'`);
+	try {
+		assert.ok(!(await (await visitor.get(showPath(TOUR), from(SITE))).text()).includes(voice.accession));
+	} finally {
+		await read(`UPDATE item SET status = 'published', withdrawn_at = NULL WHERE id = '${voice.id}'`);
+	}
+	const [place] = await read("SELECT place.id, place.name FROM tour_stop JOIN tour ON tour.id = tour_stop.tour_id JOIN place ON place.id = tour_stop.place_id WHERE tour.slug = 'canal-row-walk' ORDER BY tour_stop.sort LIMIT 1");
+	await read(`UPDATE place SET status = 'draft' WHERE id = '${place.id}'`);
+	try {
+		const after = await (await visitor.get(showPath(TOUR), from(SITE))).json();
+		assert.ok(!after.html.includes(place.id));
+		assert.equal(after.html.match(/class="sw-stop-n"/g).length, before.html.match(/class="sw-stop-n"/g).length - 1);
+	} finally {
+		await read(`UPDATE place SET status = 'published' WHERE id = '${place.id}'`);
 	}
 });
 

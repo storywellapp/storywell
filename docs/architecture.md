@@ -109,6 +109,8 @@ A GLB is known by its ending and first four bytes, and noted in `file_view`. Bef
 | `/embed/v1/pass` | Files for that frame, with a signed pass that lasts 12 hours |
 | `/embed/oembed` | Turns a pasted address into a frame, for WordPress and others |
 
+A tour is made into the same blocks as an exhibit (`showTour` in `embed.ts`), from what `loadTour` gives a stranger. `exhibit/way.ts` draws its map on the server.
+
 `collection.embed_sites` lists the websites that may ask. `["*"]` means any, and that is also what turns on `/iiif`. The list is checked against the `Origin` header, or by `frame-ancestors` for a frame. [Showing your archive on your website](embedding.md) has the details.
 
 ## Imports and own fields

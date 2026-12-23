@@ -6,6 +6,10 @@ These notes are shown to the people who look after an archive when a new version
 
 The database does not change.
 
+**On your own website**
+
+- A walking tour can now appear inside a page of your own website, like an exhibit: its picture, a drawn map with the numbered stops, and each stop with its pictures, words and recording. Buttons lead to the full tour and to the walk. The lines to copy are at the end of the tour's page in the Desk. The collection's list of websites applies, as before.
+
 **Bringing in a catalog**
 
 - **Bring in a catalog** starts by asking what you have now: PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, Access, FileMaker, Omeka, ArchivesSpace, CONTENTdm, TMS, a folder of pictures, or a list on paper. For each one it shows how to get the list and the pictures out, and says when the maker has to help.

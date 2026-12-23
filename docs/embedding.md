@@ -1,6 +1,6 @@
 # Showing your archive on your website
 
-An exhibit, a story, an interview, a single item, a place, or a collection's map can appear inside a page of your own website. It is not a window onto another site. It takes your website's typeface, text size and colors, and it grows to the height it needs.
+An exhibit, a walking tour, a story, an interview, a single item, a place, or a collection's map can appear inside a page of your own website. It is not a window onto another site. It takes your website's typeface, text size and colors, and it grows to the height it needs.
 
 It always shows what is in the archive now. Change a caption in the archive and your page changes. Withdraw a photograph and it is gone from your page the next time anyone opens it.
 
@@ -20,7 +20,7 @@ The page you want to show must also be published and open to anyone. Drafts, and
 
 ## Put it on your page
 
-In the Desk, open the story or exhibit and find **Show this on your website**. Copy the two lines. They look like this:
+In the Desk, open the story or exhibit and find **Show this on your website**. For a tour, it is **Show this tour on your website**, at the end of the tour's page. Copy the two lines. They look like this:
 
 ```html
 <script src="https://archive.example.org/embed/v1.js" async></script>
@@ -30,6 +30,12 @@ In the Desk, open the story or exhibit and find **Show this on your website**. C
 Paste them into your page where the exhibit should appear. The address after `src=` is the ordinary address of the page, the one in your browser's address bar. To show something else, such as one interview, put that page's address in both places.
 
 The link inside is what visitors see if the archive cannot be reached, so please keep it.
+
+### What a walking tour looks like
+
+First its picture, its title and two buttons: **Open the full tour**, and **Walk it with your phone** for a tour that is walked. Then the way from stop to stop, drawn as a map beside a list of the stops. Then every stop in order, with its number, its picture or its two pictures from then and now, its words, and its recording with the words that are said.
+
+The map is drawn from the archive's own lines, so no map company is asked for anything. A place that is approximate is an area on it. A place that is hidden is in the list and not on the map. A picture to look around in is shown flat, with a link to the tour, where people can turn it.
 
 ### WordPress
 
@@ -112,7 +118,7 @@ Everything but `src` is optional.
 
 | Attribute | What it does |
 | --- | --- |
-| `src` | The full address of a public page: an exhibit, story, item, interview, place, or a collection's places. For an interview, `?t=90` starts at 90 seconds. |
+| `src` | The full address of a public page: an exhibit, tour, story, item, interview, place, or a collection's places. For an interview, `?t=90` starts at 90 seconds. |
 | `look` | `light`, `paper` or `dark` gives the exhibit its own ground. Leave it out to use your page's colors. |
 | `accent` | The color of marks and links under the pointer. Any CSS color, including `var(--brand)`. Without it, the color of your own links is used. |
 | `font` | The typeface for reading. Without it, your page's typeface at that point. |
@@ -169,7 +175,7 @@ Nothing else is needed. You do not have to allow `unsafe-inline` or `unsafe-eval
 GET https://archive.example.org/embed/v1/show?format=json&path=/c/our-town/exhibits/the-strike
 ```
 
-The answer has the exhibit's title, summary, credits and blocks in order, with a full address for every item, picture, recording and caption file. The fields are described in [`src/lib/exhibit/types.ts`](../src/lib/exhibit/types.ts).
+The answer has the exhibit's title, summary, credits and blocks in order, with a full address for every item, picture, recording and caption file. A tour has its stops as blocks of the kind `section`, each followed by what is at that stop, and `tour` holds the way between them. The fields are described in [`src/lib/exhibit/types.ts`](../src/lib/exhibit/types.ts).
 
 - The website has to be on the collection's list, which is checked from the `Origin` header a browser sends. From a server, send that header yourself: `Origin: https://yourmuseum.org`.
 - Pictures and recordings are checked the same way, so they need `crossorigin="anonymous"`: `<img src="…" crossorigin="anonymous" alt="…">`.
