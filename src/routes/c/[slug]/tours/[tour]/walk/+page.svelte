@@ -513,7 +513,8 @@
 {/if}
 
 <style>
-	:global(html:has(.scene, .going)) {
+	/* Safari on a phone shows the page behind its own bars. */
+	:global(:is(html, body):has(.scene, .going)) {
 		background: #0b0c18;
 	}
 	.scene {

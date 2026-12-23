@@ -111,7 +111,7 @@
 			<thead>
 				<tr>
 					{#if data.isSteward}
-						<th class="pick"><label><input type="checkbox" checked={wholePage} onchange={(event) => pickPage(event.currentTarget.checked)} /><span class="visually-hidden">Choose every item on this page</span></label></th>
+						<th class="choose"><label><input type="checkbox" checked={wholePage} onchange={(event) => pickPage(event.currentTarget.checked)} /><span class="visually-hidden">Choose every item on this page</span></label></th>
 					{/if}
 					<th class="face-of"><span class="visually-hidden">Picture</span></th><th>Number</th>{#if numbered}<th>Your number</th>{/if}<th>Title</th><th>Date</th><th>State</th><th>Who can see it</th>
 				</tr>
@@ -120,7 +120,7 @@
 				{#each data.items as item (item.id)}
 					<tr>
 						{#if data.isSteward}
-							<td class="pick">
+							<td class="choose">
 								<label>
 									<input type="checkbox" checked={Boolean(chosen[item.id])} onchange={(event) => (event.currentTarget.checked ? pick(item) : delete chosen[item.id])} />
 									<span class="visually-hidden">Choose {item.title}, {item.accession}</span>
@@ -198,11 +198,11 @@
 	.all {
 		min-height: 2.75rem;
 	}
-	.pick {
+	.choose {
 		width: 2.75rem;
 		padding: 0;
 	}
-	.pick label {
+	.choose label {
 		display: grid;
 		place-items: center;
 		width: 2.75rem;
@@ -210,8 +210,78 @@
 		margin-left: -0.75rem;
 		cursor: pointer;
 	}
-	.pick input {
+	.choose input {
 		margin: 0;
+	}
+	/* On a phone each item is a card: its picture on the left, and what is known about it on the right. */
+	@media (max-width: 44rem) {
+		thead tr {
+			display: flex;
+			align-items: center;
+		}
+		thead th:not(.choose) {
+			display: none;
+		}
+		.choose .visually-hidden {
+			position: static;
+			width: auto;
+			height: auto;
+			clip-path: none;
+			margin: 0;
+			overflow: visible;
+			white-space: normal;
+		}
+		tbody .choose .visually-hidden {
+			display: none;
+		}
+		thead .choose {
+			width: 100%;
+			border: 0;
+		}
+		thead .choose label {
+			width: auto;
+			grid-template-columns: 2.75rem 1fr;
+			justify-items: start;
+		}
+		thead .choose input {
+			justify-self: center;
+		}
+		tbody tr {
+			display: grid;
+			grid-template-columns: auto 4.25rem minmax(0, 1fr);
+			column-gap: 0.75rem;
+			align-content: start;
+			padding-block: 0.9rem;
+			border-bottom: 1px solid var(--rule);
+		}
+		tbody td {
+			grid-column: 3;
+			padding: 0;
+			border: 0;
+			font-size: 0.94rem;
+		}
+		tbody td:empty {
+			display: none;
+		}
+		tbody .choose {
+			grid-area: 1 / 1 / span 7;
+		}
+		tbody .face-of {
+			grid-area: 1 / 2 / span 7;
+			width: auto;
+		}
+		tbody td.number {
+			padding: 0;
+			color: var(--ink-3);
+		}
+		.title {
+			display: block;
+			padding-block: 0.1rem 0.2rem;
+			font-size: 1.15rem;
+		}
+		tbody .tag {
+			margin-block: 0.3rem 0.15rem;
+		}
 	}
 	.pages {
 		margin-top: 1.25rem;

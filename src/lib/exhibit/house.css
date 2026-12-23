@@ -103,6 +103,9 @@
 	width: 100%;
 	height: 100%;
 }
+.sw-house .sw-opening-pictured .sw-picture {
+	overflow: hidden;
+}
 .sw-house .sw-opening-pictured .sw-picture img {
 	width: 100%;
 	height: 100%;

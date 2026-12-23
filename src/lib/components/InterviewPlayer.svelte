@@ -321,14 +321,14 @@
 		line-clamp: 5;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
+		/* Room under the last line would show the top of the line that was cut off. */
 		margin: 0;
-		padding-bottom: 0.18em;
 		font-family: var(--title);
 		font-weight: var(--title-weight);
 		font-stretch: var(--title-width);
 		font-size: calc(clamp(1.3rem, 2.7vw, 2.1rem) * var(--title-size));
 		letter-spacing: calc(var(--title-track) * 0.8);
-		line-height: calc(var(--title-lead) + 0.12);
+		line-height: calc(var(--title-lead) + 0.2);
 		text-wrap: balance;
 		animation: rise 0.35s var(--ease) both;
 	}

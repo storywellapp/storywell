@@ -251,6 +251,7 @@ server.listen(port, host, async () => {
 	await fetch(`http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/robots.txt`).catch(() => {});
 	const claimed = await database.prepare('SELECT 1 FROM member LIMIT 1').first().catch(() => null);
 	console.log(`\nYour archive is running at ${address}\nEverything it keeps is in ${data}`);
+	if (address.startsWith('https:') && !trustProxy) console.log('\nThe address starts with https, so a web server such as Caddy has to stand in front of this one. Set TRUST_PROXY=1 as well, or nobody can sign in or save anything.');
 	if (!claimed) console.log(`\nNobody has claimed it yet. Open this link to set it up, and do not share it:\n\n  ${address}/setup?key=${env.SETUP_KEY}\n`);
 });
 

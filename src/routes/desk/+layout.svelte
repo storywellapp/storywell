@@ -216,8 +216,13 @@
 			overflow-x: auto;
 			scrollbar-width: none;
 		}
-		nav ul {
+		/* Safari squeezes these until they lie over each other, unless it is told not to. */
+		nav ul,
+		nav li {
 			display: flex;
+			flex: none;
+		}
+		nav ul {
 			gap: 0.15rem;
 		}
 		ul + ul {

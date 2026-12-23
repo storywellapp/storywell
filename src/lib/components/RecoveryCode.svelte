@@ -17,6 +17,12 @@
 <p><a class="btn" class:off={!saved} href={saved ? next : undefined} aria-disabled={!saved} data-sveltekit-reload>Continue</a></p>
 
 <style>
+	h2 {
+		margin-bottom: 0.6rem;
+	}
+	.check {
+		margin-bottom: 1.25rem;
+	}
 	.code {
 		padding: 1.4rem 1.25rem;
 		font: 600 clamp(1.1rem, 3.6vw, 1.5rem) / 1.4 var(--mono);

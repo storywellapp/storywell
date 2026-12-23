@@ -72,9 +72,16 @@
 			entries.push(entry);
 		}
 		joinPages(entries.slice(-files.length));
+		void showForm();
 		for (const entry of entries.filter((e) => !e.prepared && !e.problem && e.stage === 'Waiting')) {
 			await prepare(entry);
 		}
+	}
+
+	/** On a phone the form opens below the screen, and it would look as if nothing had happened. */
+	async function showForm() {
+		await tick();
+		if (form && form.getBoundingClientRect().top > innerHeight - 160) form.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 	}
 
 	function kindForAll(kind: string) {
@@ -99,6 +106,7 @@
 	}
 
 	let pageList = $state<HTMLOListElement>();
+	let form = $state<HTMLDivElement>();
 	let saveButton = $state<HTMLButtonElement>();
 	let draftsButton = $state<HTMLButtonElement>();
 
@@ -265,7 +273,7 @@
 	ondrop={drop}
 >
 	<input class="visually-hidden" type="file" multiple onchange={(event) => event.currentTarget.files && add(event.currentTarget.files)} />
-	<span class="big">Drop files here, or choose them</span>
+	<span class="big"><span class="mouse">Drop files here, or choose them</span><span class="finger">Choose photos or files</span></span>
 	<span class="muted">Papers, photographs, recordings, scans. Text in PDFs is read here in your browser.</span>
 </label>
 
@@ -307,6 +315,7 @@
 	{/if}
 {/snippet}
 
+<div bind:this={form}></div>
 {#if (scans.length > 1 && !allSaved) || together}
 	<fieldset class="grouping" disabled={saving || whole.saved !== null}>
 		<legend>You added {scans.length || pages.length} pictures. What are they?</legend>
@@ -360,7 +369,7 @@
 {#if entries.length}
 	{#if !allSaved}
 		<fieldset class="shared">
-			<legend>The same for all of these <span class="muted">(optional)</span></legend>
+			<legend>{single.length > 1 || pages.length ? 'The same for all of these' : 'Where it comes from'} <span class="muted">(optional)</span></legend>
 			<div class="field"><label for="shared-creator">By</label><input id="shared-creator" type="text" bind:value={shared.creator} maxlength="300" /></div>
 			<div class="field"><label for="shared-series">Part of</label><input id="shared-series" type="text" bind:value={shared.series} maxlength="300" placeholder="Auburn Avenue, 1978-1984" /></div>
 			<div class="field">
@@ -440,6 +449,18 @@
 {/if}
 
 <style>
+	.finger {
+		display: none;
+	}
+	/* A phone has nothing to drop. */
+	@media (hover: none) {
+		.mouse {
+			display: none;
+		}
+		.finger {
+			display: inline;
+		}
+	}
 	.interview-card {
 		display: grid;
 		grid-template-columns: auto 1fr auto;

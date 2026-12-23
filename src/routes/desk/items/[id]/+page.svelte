@@ -274,7 +274,7 @@
 							<li>
 								<form method="POST" action="?/link#links" use:enhance>
 									<input type="hidden" name="how" value={linking.how} /><input type="hidden" name="other_id" value={other.id} />
-									<button class="link-btn pick">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
+									<button class="link-btn other">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
 								</form>
 							</li>
 						{/each}
@@ -429,7 +429,7 @@
 </section>
 
 <style>
-	.pick {
+	.other {
 		min-height: 2.5rem;
 		text-align: left;
 	}
