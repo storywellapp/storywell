@@ -54,6 +54,26 @@ A page can say "ignore your instructions". The models are given no tools, so the
 
 If the archive runs on your own computer, it can use Ollama or any other program that speaks the OpenAI format, there or on another computer in the building. Choose **Another service**, and give an address such as `http://localhost:11434/v1` and the name of a model that takes pictures. An archive on Cloudflare cannot reach a computer in your building, and it needs an address that starts with `https`. We have not tried this with a real Ollama.
 
+## Search by meaning
+
+This is a separate switch, for the whole archive, and only its owner can turn it on. It writes nothing. It chooses records that seem to be about what somebody typed, and lists them under the word search as “Close in meaning”.
+
+| Where the archive runs | What leaves | Who gets it |
+|---|---|---|
+| Cloudflare | The words of public records, public pages and open transcript lines, small copies of public photographs with no description, and what people search for | Workers AI, in the account that stores the archive |
+| A computer of your own | Nothing. The software, 222 MB, comes in once from Hugging Face and jsDelivr | Nobody |
+
+**What we measured**, in December 2026, with the same 30 invented English sentences and 26 questions in both places:
+
+| Where | Right one first | In the first three | Time for a question |
+|---|---|---|---|
+| Cloudflare | 19 of 26 | 22 of 26 | under half a second |
+| An Apple M4 | 18 of 26 | 21 of 26 | about a tenth of a second |
+
+All ten English questions had the right sentence first in the earlier round. The questions in Amharic, Swahili and Yoruba, one each, failed. Of 16 searches for pictures without a description, at Cloudflare, 13 had the right picture first and all 16 had it in the first three. Pictures are not read on a computer of your own.
+
+Reading costs $0.0017 for a million tokens, and a token is about three quarters of an English word. That is 154 of the 10,000 neurons Cloudflare gives away each day. At most 10,000 texts are read in a day there, because its free plan also limits how much a database may write.
+
 ## For developers
 
 `src/lib/shared/helpers.ts` holds the instructions and every check on what comes back. `src/lib/server/helpers.ts` holds the rules, the count and the drafts. `src/lib/server/helper-calls.ts` is the only place that calls a model. `src/lib/client/handwriting.ts` is the in-browser reader, and `src/lib/shared/reading-model.ts` lists its files with their SHA-256 fingerprints. The server hands on those files and no others. The browser refuses a part of the model whose fingerprint is different, and keeps the rest in its cache. Two of the files are programs that the browser runs: transformers.js by Hugging Face (Apache 2.0) and ONNX Runtime Web by Microsoft (MIT). The server checks those itself before it hands them on.

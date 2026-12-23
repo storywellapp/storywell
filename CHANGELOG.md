@@ -4,7 +4,11 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.4.0
 
-The database does not change.
+The database gets new tables. Storywell adds them by itself.
+
+**Searching**
+
+- **Search by meaning**, if the owner turns it on, under Settings. Under the results for the words somebody typed, a second list shows records that are about the same thing in other words. It is off to begin with. The page says where the reading happens, what it costs, and in which languages it does not work.
 
 **Bringing in a catalog**
 
