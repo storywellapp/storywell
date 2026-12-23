@@ -46,8 +46,10 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/owner.ts` | Handing the archive to a new owner |
 | `src/lib/server/stories.ts`, `places.ts` | What each reader may see of a story, a place, a tour or a marker |
 | `src/lib/server/tours.ts`, `tour-desk.ts` | A tour with its voices, pictures and sources, as one reader may see it, and what a steward may save |
-| `src/lib/server/streets.ts` | The one place that asks OpenStreetMap for anything, and only when a steward presses the button |
-| `src/lib/tour/` | The walk: one player for every stop, loading ahead, then and now, looking around |
+| `src/lib/server/basemap.ts`, `streets.ts` | The map of the streets. `basemap.ts` is the one place that asks Protomaps for anything, and only when a steward presses the button. `streets.ts` decides which points a map may be made around, and keeps the plain drawing |
+| `src/lib/shared/looks.ts`, `front.ts`, `color.ts` | The looks, the palettes, the typefaces and the parts of the home page. Colors are worked out in OKLab so that words stay readable in any color a person picks. `/desk/look` edits them, and `server/look.ts` puts them on every page |
+| `src/lib/map/` | The map a visitor can move, on MapLibre, with a plain drawing where it cannot run |
+| `src/lib/tour/` | The walk: one player for every stop, loading ahead, then and now, looking around, and the service worker that opens a started walk again without a signal for a day |
 | `src/lib/room/` | Exhibits as rooms, and scanned objects. `hang.ts`, `size.ts` and `glb.ts` are plain functions with unit tests. `scene/` draws, with three.js |
 | `static/vendor/pannellum/` | Pannellum, unchanged, with its licence. Fetched only when a visitor looks around in a picture |
 | `src/lib/i18n/` | Visitor pages in other languages. Its README has the glossary and how to add a language. `src/lib/server/speech-of-page.ts` decides the language of each request |

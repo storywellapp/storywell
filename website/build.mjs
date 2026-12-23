@@ -173,7 +173,7 @@ const HAVES = [
 		['photo-c18', 'Waiting for the bus', '2.1', '1974', ''],
 		[['Download a sample sheet', 'There is one for a museum, one for a family or community group, and one for an artist. Each has the usual columns and three examples to type over.'], ['Type one row for each thing', 'A number and a title are enough to begin with. You can add more to the sheet later and bring it in again.'], ['Name each picture after its number', 'Call the scan of number 2.1 “2.1.jpg”, and Storywell puts it on the right record.']]]
 ];
-const recordOf = ([pic, title, number, date, maker, note]) => `<div class="record">${img(pic)}<div><p class="draft">Private draft</p><h4>${title}</h4><dl>${[['Your number', number], ['Date', date], ['Made by', maker], ['Files', note]].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div></div>`;
+const recordOf = ([pic, title, number, date, maker, note]) => `<div class="record">${img(pic)}<div><p class="draft">Private draft</p><p class="named">${title}</p><dl>${[['Your number', number], ['Date', date], ['Made by', maker], ['Files', note]].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div></div>`;
 
 /* ---------- One exhibit on three websites ---------- */
 

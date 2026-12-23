@@ -23,7 +23,7 @@ The copy is an ordinary folder:
 
 | | |
 |---|---|
-| `START-HERE.html` | Opens the whole archive in a browser, with search, players and transcripts. It needs no internet, no password and no Storywell |
+| `START-HERE.html` | Double-click it, and the whole archive opens in a browser, in your own colors and typefaces: search, pictures, players with transcripts, exhibits, tours and a map. It needs no internet, no password and no Storywell |
 | `data/files` | Every file with the name it arrived with, in a folder for each item |
 | `data/catalog` | Everything written about them, as spreadsheets. Also Dublin Core and EAD, which other archives can read |
 | `data/text` | Transcripts and page text, as plain text |

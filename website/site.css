@@ -276,7 +276,7 @@ mark.on { background: var(--butter); box-shadow: 0 0 0 .13em var(--butter); bord
 .record > img { width: 100%; height: 100%; object-fit: cover; }
 .record > div { padding: clamp(18px, 1.8vw, 28px); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .draft { background: var(--haze); border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
-.record h4 { font-size: clamp(20px, 1.7vw, 27px); line-height: 1.12; letter-spacing: -.03em; }
+.record .named { font-weight: 700;  font-size: clamp(20px, 1.7vw, 27px); line-height: 1.12; letter-spacing: -.03em; }
 .record dl { margin: auto 0 0; display: grid; gap: 7px; font-size: 16px; line-height: 1.3; }
 .record dt { display: inline; color: var(--ink-2); }
 .record dt::after { content: ': '; }

@@ -428,7 +428,11 @@ Write a **note for walkers**: whether the way is accessible, and anything they s
 
 **Before you go out to take pictures,** press **Field card**. It prints a list of what each stop still needs. The code beside each stop opens it on your phone, if you are signed in there.
 
-**The streets.** At first the map shows the stops and nothing else. Press **Draw the streets** to add streets, water, rail lines and parks. Your archive's server asks OpenStreetMap, a free public map, for what is inside a box around the tour's public places. It does this once, and keeps the answer. Hidden places, and the real spot of approximate ones, are not sent. Visitors never contact OpenStreetMap. If you later hide or move one of the places, the streets come off the map until you draw them again. The same button is under **Places**, for the map of the whole collection.
+**The map.** At first the map shows the stops and nothing else. Press **Get the map for these places** to put streets, buildings, water and parks under them. Your archive copies the part around the tour's public places from Protomaps, a free map of the world made from OpenStreetMap, and keeps it. A town takes about 3 MB. Hidden places, and the real spot of approximate ones, are not used, and visitors never contact a map company. If you later hide or move one of the places, the map comes off until you get it again. The same button is under **Places**, for the map of the whole collection.
+
+**The way.** Press **Find the way along the streets**, and a line follows the streets from stop to stop, with the length and the walking time. Drag a small circle on the line to pull it along another street. Any part can also be a straight line, for a path or a field that is not on the map. Then press **Save the way**. Look at it before you publish: a map does not show a locked gate or a road without a sidewalk.
+
+**An old map.** If the archive has an old map or plan of the area, press **Lay an old map over the streets**. Press a street corner on the old map, then the same corner on today's streets. Two spots are enough to begin, and one or two more, far apart, make it more exact. Visitors get a slider between today and then.
 
 **What visitors get.** They choose between walking it and taking it from home. The first page shows how much will load, and it all loads when they press Start. For a day after that, the walk opens again even without a signal. Someone walking sees how far the next stop is and in which direction, and the stop opens by itself when they get there. **I'm here** always works, with or without a location. Their location stays on their phone. Storywell never receives it. There is also a page for each stop, for browsers without JavaScript, and a version to print for a visitor without a phone.
 
@@ -506,7 +510,17 @@ Open **Safekeeping**. The list at the top says what is safe and what is not yet.
 
 ## How the archive looks
 
-In **Settings**, under **How the archive looks**, the owner can add a logo and a link back to your main website. The owner also chooses what the home page opens with: the newest items, a list of collections, or one exhibit that is open to everyone.
+The owner opens **Look** in the Desk. What you change shows at once in a picture of your home page, as a computer or as a phone, and visitors see it after you press **Save**. You can come back and change it as often as you like. Nothing in the archive is touched.
+
+- **Start from a look.** There are six: Front porch, Gallery, Night, Reading room, Poster and Studio. Each sets the colors, the typefaces and the shapes, and you can stop there.
+- **Colors.** Choose another set, or pick a color of your own, such as the one in your logo. If words in that color would be hard to read, a darker or lighter shade is used for them. The page can be light, dark, or whatever each visitor's device is set to.
+- **Typefaces**, one for titles and one for reading. They come with Storywell, so no visitor's browser asks a type company for them. Atkinson Hyperlegible was drawn for people with low vision.
+- **Shapes.** Square or round corners, and how pictures are laid out in lists.
+- **The top of the home page.** One large picture that changes, a wall of pictures, words beside a picture, or words only. Choose up to six pictures, or let the newest large ones be used. Pictures stand still for visitors whose device asks for less motion, and everyone gets a button to pause them.
+- **What follows.** Exhibits, voices, walking tours, new items, collections, years, stories, and a few words of your own, such as how to visit. Turn each one on or off and move it up or down. A part with nothing in it stays hidden.
+- **Your logo**, and a link back to your main website.
+
+Instead of all that, the home page can open one exhibit that everyone may see.
 
 ## Handing over, and leaving
 
