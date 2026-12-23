@@ -311,7 +311,7 @@ export async function fetchMap(
 		for (let n = 0; n < plan.parts; n++) {
 			const bytes = new Uint8Array((await (await env.FILES.get(part(n)))?.arrayBuffer()) ?? fail(BUSY));
 			for (let from = 0; from < bytes.length; at++) {
-				came.set(wanted[at].offset, within(bytes, from, { offset: from, length: wanted[at].length }));
+				came.set(wanted[at].offset, within(bytes, 0, { offset: from, length: wanted[at].length }));
 				from += wanted[at].length;
 			}
 		}
