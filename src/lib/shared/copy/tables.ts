@@ -111,6 +111,8 @@ export const COPY_TABLES: CopyTable[] = [
 		refs: { stop_id: 'tour_stop', item_id: 'item' }
 	},
 	{ name: 'street_map', key: 'street_maps', from: own('street_map'), people: ['drawn_by'], refs: { tour_id: 'tour' } },
+	{ name: 'tour_route', key: 'tour_routes', from: under('tour_route', 'tour_id', 'tour'), people: ['drawn_by'], refs: { tour_id: 'tour' } },
+	{ name: 'old_map', key: 'old_maps', from: own('old_map'), people: ['created_by'], refs: { tour_id: 'tour', item_id: 'item' } },
 	{ name: 'exhibit', key: 'exhibits', from: own('exhibit'), people: ['created_by', 'submitted_by'], refs: { circle_id: 'circle', cover_item_id: 'item' } },
 	{ name: 'exhibit_block', key: 'exhibit_blocks', from: under('exhibit_block', 'exhibit_id', 'exhibit'), refs: { exhibit_id: 'exhibit' } },
 	{
@@ -160,6 +162,7 @@ export const NOT_COPIED: Record<string, string> = {
 	helper_suggestion: 'Written by software and not checked. What a person has accepted is in the item.',
 	second_home: 'Holds the key to a storage account.',
 	second_home_file: 'What the second home holds.',
+	base_map: 'Today’s streets, which belong to OpenStreetMap. One press of a button brings them back.',
 	blob: 'Said again beside each file.',
 	search: 'Made again from the rest.',
 	search_data: 'Made again from the rest.',

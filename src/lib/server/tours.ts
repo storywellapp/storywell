@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { canSeeEntity, isSteward, recordClause, type Viewer } from './access.ts';
+import { mapFor } from './basemap.ts';
 import { collectionBySlug, readFeatures } from './collections.ts';
 import { all, one } from './db.ts';
 import { exhibitItems } from './exhibits.ts';
@@ -160,7 +161,7 @@ export async function loadTour(db: D1Database, viewer: Viewer, slug: string, tou
 	if (!readFeatures(collection.features).places) error(404, 'We could not find that.');
 	const tour = await one<TourRow>(db, 'SELECT * FROM tour WHERE collection_id = ? AND slug = ?', [collection.id, tourSlug]);
 	if (!tour || !canSeeEntity(viewer, tour)) error(404, 'We could not find that.');
-	const [stops, streets] = await Promise.all([fillStops(db, viewer, tour), streetsFor(db, collection.id, tour.id)]);
+	const [stops, streets, source] = await Promise.all([fillStops(db, viewer, tour), streetsFor(db, collection.id, tour.id), mapFor(db, viewer, collection.id, tour.id)]);
 	return {
 		collection: { slug: collection.slug, title: collection.title },
 		tour: {
@@ -177,6 +178,8 @@ export async function loadTour(db: D1Database, viewer: Viewer, slug: string, tou
 		},
 		stops,
 		streets,
+		/** For ArchiveMap. Every part is null or empty when there is nothing this reader may see. */
+		map: { source },
 		steward: isSteward(viewer, collection.id)
 	};
 }

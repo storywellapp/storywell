@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
 	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -50,7 +51,11 @@
 			{/each}
 		</ul>
 		<h2 class="label streets-title">The map visitors see</h2>
-		<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />
+		<MapCard kept={data.kept} collection={page.data.active?.id ?? ''} about="this collection’s" />
+		<details class="plain-map">
+			<summary>The plain map, for paper and old browsers</summary>
+			<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />
+		</details>
 	{:else}
 		<p class="muted">No places yet.</p>
 	{/if}

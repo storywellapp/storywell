@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { isSteward } from '#lib/server/access.ts';
+import { mapFor } from '#lib/server/basemap.ts';
 import { one } from '#lib/server/db.ts';
 import { placeForPage } from '#lib/server/places.ts';
 import { streetsFor } from '#lib/server/streets.ts';
@@ -14,6 +15,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		place: { id: found.place.id, name: found.place.name, summary: found.place.summary, status: found.place.status, access: found.place.access },
 		point: found.point,
 		streets: found.point ? await streetsFor(locals.db, found.place.collection_id) : null,
+		map: { source: found.point ? await mapFor(locals.db, locals.viewer, found.place.collection_id) : null },
 		items: found.items,
 		tours: found.tours,
 		collection: collection && { slug: collection.slug, title: collection.title },

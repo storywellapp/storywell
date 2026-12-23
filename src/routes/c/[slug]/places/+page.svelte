@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 
 	let { data }: PageProps = $props();
 	const onMap = $derived(
@@ -38,7 +38,7 @@
 	{#if data.places.length}
 		<div class="layout">
 			{#if onMap.length}
-				<div class="map"><PlaceMap points={onMap} streets={data.streets} height={460} label="Places in this collection" /></div>
+				<div class="map"><ArchiveMap points={onMap} source={data.map.source} streets={data.streets} height={data.map.source ? 560 : 460} label="Places in this collection" /></div>
 			{/if}
 			<ul class="plain list">
 				{#each data.places as place (place.id)}

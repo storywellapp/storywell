@@ -9,6 +9,7 @@ import eighth from '../../../migrations/0008_catalog.sql?raw';
 import ninth from '../../../migrations/0009_helpers.sql?raw';
 import tenth from '../../../migrations/0010_tours.sql?raw';
 import eleventh from '../../../migrations/0011_rooms.sql?raw';
+import thirteenth from '../../../migrations/0013_map.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
 
 /**
@@ -26,7 +27,8 @@ const MIGRATIONS = [
 	{ version: 8, sql: eighth },
 	{ version: 9, sql: ninth },
 	{ version: 10, sql: tenth },
-	{ version: 11, sql: eleventh }
+	{ version: 11, sql: eleventh },
+	{ version: 13, sql: thirteenth }
 ];
 
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;

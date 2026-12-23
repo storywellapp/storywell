@@ -27,6 +27,8 @@ declare global {
 		SELF_HOSTED?: string;
 		/** Another Overpass server to ask for streets, for an installation that runs its own. */
 		OVERPASS_URL?: string;
+		/** Another map of the world to copy from, as the address of a PMTiles file in the Protomaps layout. */
+		BASEMAP_URL?: string;
 		RL_STRICT?: RateLimit;
 		RL_GENERAL?: RateLimit;
 	}

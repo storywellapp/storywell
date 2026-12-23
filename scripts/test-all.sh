@@ -8,7 +8,7 @@ part node 8861 --self-hosted &
 part workers-main 8863 main &
 part workers-1 8865 catalog copies embed exhibits &
 part workers-2 8867 iiif images import owner &
-part workers-3 8869 review starting tours transcripts rooms helpers &
+part workers-3 8869 review starting tours transcripts rooms helpers maps &
 wait
 cd .wrangler/parts || exit 1
 for name in node workers-main workers-1 workers-2 workers-3; do

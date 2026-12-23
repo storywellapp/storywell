@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ANONYMOUS } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
+import { mapKept, removeMap } from '#lib/server/basemap.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { limitStrict, requireSteward, text } from '#lib/server/guards.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
@@ -58,7 +59,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
 	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : null;
-	return { places, drawn, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
+	const kept = tab === 'places' ? await mapKept(db, locals.viewer, { collectionId: active.id, tourId: null }) : null;
+	return { places, drawn, kept, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {
@@ -76,6 +78,14 @@ export const actions: Actions = {
 		const viewer = requireSteward(event, collectionId);
 		await requireFeature(event.locals.db, collectionId, 'places');
 		await removeStreets(event.locals.db, viewer, { collectionId, tourId: null });
+		return { saved: true };
+	},
+
+	unmap: async (event) => {
+		const collectionId = text(await event.request.formData(), 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
+		await removeMap(event.locals.env, viewer, { collectionId, tourId: null });
 		return { saved: true };
 	},
 

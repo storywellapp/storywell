@@ -16,7 +16,7 @@ export interface MapOf {
 	tourId: string | null;
 }
 
-type PublicPoint = { id: string } & Point;
+export type PublicPoint = { id: string } & Point;
 
 /**
  * The points a stranger can already see on the map. Hidden places are never here.
@@ -29,6 +29,17 @@ export async function publicPoints(db: D1Database, { collectionId, tourId }: Map
 	const exact = shown.filter((point) => !point.approximate);
 	const seen = new Set<string>();
 	return (exact.length ? exact : shown).filter(({ id }) => !seen.has(id) && seen.add(id)).map(({ id, lat, lng }) => ({ id, lat, lng }));
+}
+
+/** Whether every one of these points is still public, and still where it was. */
+export async function stillPublic(db: D1Database, points: PublicPoint[]): Promise<boolean> {
+	const rows = await all<PlaceRow>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(points.map(({ id }) => id))]);
+	const byId = new Map(rows.map((row) => [row.id, row]));
+	return points.every((point) => {
+		const row = byId.get(point.id);
+		const now = row && canSeeEntity(ANONYMOUS, row) ? shownPoint(row.precision, row.lat, row.lng) : null;
+		return now?.lat === point.lat && now.lng === point.lng;
+	});
 }
 
 /**
@@ -44,14 +55,7 @@ export async function streetsFor(db: D1Database, collectionId: string, tourId: s
 	);
 	for (const { points, body } of kept) {
 		try {
-			const around = JSON.parse(points) as PublicPoint[];
-			const rows = await all<PlaceRow>(db, 'SELECT * FROM place WHERE id IN (SELECT value FROM json_each(?))', [JSON.stringify(around.map(({ id }) => id))]);
-			const still = around.every((point) => {
-				const row = rows.find(({ id }) => id === point.id);
-				const now = row && canSeeEntity(ANONYMOUS, row) ? shownPoint(row.precision, row.lat, row.lng) : null;
-				return now?.lat === point.lat && now.lng === point.lng;
-			});
-			if (still) return JSON.parse(body) as Streets;
+			if (await stillPublic(db, JSON.parse(points) as PublicPoint[])) return JSON.parse(body) as Streets;
 		} catch {
 			// A row that cannot be read is the same as no row.
 		}

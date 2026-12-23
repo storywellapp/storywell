@@ -5,11 +5,12 @@
 	import { page } from '$app/state';
 	import Approve from '#lib/components/Approve.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import ItemPicker from '#lib/components/exhibit-desk/ItemPicker.svelte';
 	import LineUp from '#lib/components/tour-desk/LineUp.svelte';
 	import RecordHere from '#lib/components/tour-desk/RecordHere.svelte';
 	import StopEditor, { type Stop, type Tools } from '#lib/components/tour-desk/StopEditor.svelte';
+	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
 	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import type { DeskPicture } from '#lib/server/tour-desk.ts';
 
@@ -126,7 +127,7 @@
 	</fieldset>
 
 	{#if mapped.length}
-		<div class="map"><PlaceMap points={mapped} streets={data.streets} route height={300} label="The route" /></div>
+		<div class="map"><ArchiveMap points={mapped} source={data.map.source} streets={data.streets} route={mapped.filter((point) => !point.approximate).map(({ lng, lat }) => [lng, lat])} walked={1} height={data.map.source ? 440 : 300} label="The route" /></div>
 	{/if}
 
 	<h2>Stops</h2>
@@ -157,7 +158,11 @@
 <section class="ledger">
 	<div class="margin label">The map</div>
 	<div class="body">
-		<StreetsCard drawn={data.drawn} about="this tour’s" />
+		<MapCard kept={data.kept} collection={tour.collection_id} tour={tour.id} about="this tour’s" />
+		<details class="plain-map">
+			<summary>The plain map, for paper and old browsers</summary>
+			<StreetsCard drawn={data.drawn} about="this tour’s" />
+		</details>
 	</div>
 </section>
 
