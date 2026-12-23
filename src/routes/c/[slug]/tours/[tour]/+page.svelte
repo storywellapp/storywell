@@ -70,6 +70,8 @@
 	/** Seconds into a stop that is told in words alone. */
 	let clock = $state<number | null>(null);
 	let map = $state<ArchiveMap>();
+	/** The street map cannot run in this browser. The way is drawn as a line instead. */
+	let plain = $state(false);
 	let sheet = $state<HTMLDialogElement>();
 	let sheetOpen = $state(false);
 	let ways = $state<HTMLElement[]>([]);
@@ -159,8 +161,9 @@
 		const next = to === at + 1 && !(at < 0 && !data.map.source);
 		const there = await glide(heightOf(arrivals[to]), next ? travel(to) : 700);
 		if (!there) return;
-		said = t('Stop {n}, {title}', { n: stops[to].n, title: stops[to].title });
-		if (focus) arrivals[to].querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+		// Moving the keyboard to the name reads it aloud.
+		if (!focus) said = t('Stop {n}, {title}', { n: stops[to].n, title: stops[to].title });
+		else arrivals[to].querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 	}
 
 	/* ---- Sound, and playing the whole tour. ---- */
@@ -288,8 +291,9 @@
 	<div class="stage" aria-hidden="true" inert>
 		<div class="ground" class:seen={!live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end'}>
 			{#if data.map.source}
-				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label={t('The way')} onready={() => (enter(at, scene), look())} />
-			{:else if spots.length > 1}
+				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label={t('The way')} onready={() => (enter(at, scene), look())} onplain={(on) => (plain = on)} />
+			{/if}
+			{#if (plain || !data.map.source) && spots.length > 1}
 				<div class="drawn"><Line stops={spots} route={data.map.route} at={stop?.n} {walked} /></div>
 			{/if}
 		</div>
@@ -333,21 +337,21 @@
 							<p class="label">{i ? t('On to {title}', { title: one.title }) : t('The first stop is {title}', { title: one.title })}</p>
 							{#if legs[i]}<p class="far">{legWords(legs[i]!, t)}</p>{/if}
 							{#if i && stops[i - 1].onward}<p lang={t.own()}>{stops[i - 1].onward}</p>{/if}
-							{#if live && layer}
-								<label class="fade"><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-label={layer.date ? t('From today’s streets to the map of {date}', { date: layer.date }) : t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
+							{#if live && layer && !plain}
+								<label class="fade"><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-valuetext={new Intl.NumberFormat(t.lang, { style: 'percent' }).format(past)} aria-label={layer.date ? t('From today’s streets to the map of {date}', { date: layer.date }) : t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
 							{/if}
 						</div>
 					{/if}
 				</div>
 			</section>
-			<section class="stop" id="stop-{one.n}" bind:this={arrivals[i]} aria-labelledby="name-{one.n}">
+			<section class="stop" id="stop-{one.n}" bind:this={arrivals[i]} aria-label={t('Stop {n}, {title}', { n: one.n, title: one.title })}>
 				<div class="arrival" class:telling={caption && i === at && !reading}>
 					<p class="n" aria-hidden="true">{one.n}</p>
 					<h2 lang={t.own()} id="name-{one.n}" tabindex="-1">{one.title}</h2>
 					{#if one.title !== one.place.name}<p class="place"><a href="/p/{one.place.id}">{one.place.name}</a></p>{/if}
 					{#if one.landmark}<p lang={t.own()} class="place">{one.landmark}</p>{/if}
 					{#if live && one.voice && !one.voice.note}
-						<button type="button" class="btn big hear" class:on={loaded === i && sound.playing} onclick={() => (auto ? halt() : hear(i))}>
+						<button type="button" class="btn big hear" class:on={loaded === i && sound.playing} aria-describedby="name-{one.n}" onclick={() => (auto ? halt() : hear(i))}>
 							<Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={20} />
 							{loaded === i && sound.playing ? t('Pause') : t('Listen')}{#if one.voice.end !== null}<span class="long">{formatTime((one.voice.end - one.voice.start) * 1000)}</span>{/if}
 						</button>
@@ -358,7 +362,7 @@
 						{#if one.voice}
 							<div class="heard">
 								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{one.voice.note}</span></p>{/if}
-								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? t('Pause') : t('Listen')}</button>{/if}
+								{#if live && one.voice.note}<button type="button" class="btn quiet" aria-describedby="name-{one.n}" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? t('Pause') : t('Listen')}</button>{/if}
 								<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
 								{#if one.voice.lines.length}
 									<details>
@@ -544,9 +548,10 @@
 		display: none;
 	}
 	.drawn {
+		position: absolute;
+		inset: 0;
 		display: grid;
 		place-items: center;
-		height: 100%;
 		padding: 16vh 12vw;
 		background: radial-gradient(90% 80% at 60% 40%, color-mix(in oklab, var(--accent) 26%, var(--ground)), var(--ground));
 	}
