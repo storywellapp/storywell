@@ -396,6 +396,26 @@ A marker's address never changes. If what it points to is withdrawn, the code st
 
 Take it seriously and act first. Open the request and press **Hide it now while you look into this**. The item leaves public view and search at once, and every story and exhibit it was in. Nothing is lost, so you can decide what to do with care. Then talk to the person, and to your fellow stewards.
 
+## Email alerts
+
+The archive can send a steward an email when something is waiting. It sends nothing until two people have turned it on: the owner, and each steward for themselves.
+
+**The owner** opens **Settings**, then **Email alerts**, and chooses how the archive sends email:
+
+- **A mailbox you already have.** For Gmail or Google Workspace, make an [app password](https://support.google.com/accounts/answer/185833), which works only for this. Other services give you the name of a mail server, a user name and a password. Microsoft [has announced](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) that it turns this kind of sign-in off at the end of December 2026, and that administrators can turn it on again for now.
+- **Cloudflare**, if the archive runs there and your web address does too. Cloudflare calls [the service](https://developers.cloudflare.com/email-service/) a beta. On the free plan it sends only to addresses you also confirm in the Cloudflare dashboard.
+
+Press **Send me a test**. The page shows what the mail service answered.
+
+**Each steward** opens their account page, types an address, and then types the code that arrives there. They choose one, both or neither:
+
+- **At once**, when someone asks to take something down, or corrects a record about them or their family.
+- **Once a day**, if anything new is waiting in the Queue.
+
+An email holds what kind of thing is waiting, how many there are, and a link to the Queue. Names, titles and what people wrote stay in the archive. Nobody is told twice about the same thing. Every email has a link that stops them without signing in.
+
+If an email cannot be sent, the Desk shows the reason, and the archive tries again every hour. An address is shown only to the person it belongs to, and copies of the archive do not hold it.
+
 ## Old words
 
 Old records often use language that wounds. Three tools help:

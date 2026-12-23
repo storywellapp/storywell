@@ -28,6 +28,8 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/` | Items, search, files, audit, auth, export |
 | `src/lib/server/interviews.ts` | Consent, the narrator's review and terms, transcripts |
 | `src/lib/server/transcripts.ts`, `speech.ts` | Drafting, checking and editing transcripts. `speech.ts` is the only place that sends sound to speech recognition |
+| `src/lib/server/alerts.ts` | Email alerts: what is waiting, who is told, and the row in `alert_sent` that is made before an email goes, so that nobody is told twice |
+| `src/lib/server/mail.ts`, `smtp.ts` | How an email leaves. `mail.ts` is the only place that sends one. `smtp.ts` speaks to a mail server over `cloudflare:sockets`, which `server/sockets.mjs` replaces on Node.js |
 | `src/lib/server/helpers.ts`, `helper-calls.ts` | Help from software: the switches, what an item allows, the monthly count and the drafts. `helper-calls.ts` is the only place that sends a picture or text to a model |
 | `src/lib/server/review.ts` | Two-steward review for exhibits, stories, places and tours |
 | `src/lib/server/bulk.ts` | One decision about many items, up to 100 in a request, each under its own rules |

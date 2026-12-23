@@ -191,9 +191,9 @@ test('through Cloudflare’s own sending, as its local stand-in takes it', { ski
 	assert.equal((await connect({ way: 'cloudflare' })).value.connected, true);
 	const sent = await ona.form(`${SERVER}?/test`, { to: 'ona@example.org' });
 	assert.match(sent.value.tested ?? sent.value.problem, /Cloudflare took the email/);
-	const log = readFileSync(`.wrangler/test-server-${new URL(ORIGIN).port}.log`, 'utf8');
-	const file = log.match(/\S+\.txt/g)?.at(-1);
-	assert.ok(file, 'wrangler wrote the email to a file');
+	const written = () => readFileSync(`.wrangler/test-server-${new URL(ORIGIN).port}.log`, 'utf8').match(/^Text: (.+\.txt)$/m)?.[1];
+	await until('wrangler to write the email to a file', written);
+	const file = written();
 	assert.match(readFileSync(file, 'utf8'), /This is a test from/);
 });
 

@@ -4,7 +4,14 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.4.0
 
-The database does not change.
+The database changes. Your records stay as they are.
+
+**Email alerts**
+
+- Stewards can get an email when something is waiting: at once when someone asks to take something down or corrects a record about themselves, or once a day for everything new. It is off until the owner chooses how the archive sends email, under **Settings**, **Email alerts**, and each steward adds an address on their account page.
+- An email holds what kind of thing is waiting and how many. It never holds names, titles or what people wrote.
+- It works with a mailbox you already have, or through Cloudflare.
+- Someone who asks for a correction can tick that the record is about them or their family.
 
 **On your own website**
 

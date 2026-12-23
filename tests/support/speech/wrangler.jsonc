@@ -1,7 +1,5 @@
 // A stand-in for Cloudflare's speech recognition, so tests never call the real one.
 {
-	// Writes each email to a file. Nothing leaves this computer.
-	"send_email": [{ "name": "EMAIL" }],
 	"$schema": "../../../node_modules/wrangler/config-schema.json",
 	"name": "storywell-test-speech",
 	"main": "index.js",
