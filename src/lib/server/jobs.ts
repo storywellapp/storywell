@@ -1,3 +1,4 @@
+import { dateSort } from '../shared/dates.ts';
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, lookInside } from './files.ts';
@@ -116,6 +117,19 @@ export async function clearStaleUploads(env: Env) {
 }
 
 /**
+ * Gives a place in time to items that had none. Storywell learns to read more
+ * ways of writing a date, and what was saved before should gain from it too.
+ */
+export async function settleDates(db: D1Database): Promise<number> {
+	const items = await all<{ id: string; date_text: string }>(db, "SELECT id, date_text FROM item WHERE date_sort IS NULL AND date_text GLOB '*[0-9][0-9]*'");
+	const found = items.map((item) => ({ id: item.id, sort: dateSort(item.date_text) })).filter((item) => item.sort !== null);
+	for (let from = 0; from < found.length; from += 500) {
+		await run(db, "UPDATE item SET date_sort = new.value ->> 'sort' FROM json_each(?) AS new WHERE item.id = new.value ->> 'id' AND item.date_sort IS NULL", [JSON.stringify(found.slice(from, from + 500))]);
+	}
+	return found.length;
+}
+
+/**
  * Runs every hour. The daily work is done once, early in the morning, and in the
  * other hours only a second home that is still being filled goes on. One part
  * that fails does not stop the rest, and reading files comes last because it is
@@ -134,6 +148,7 @@ export async function runJobs(env: Env, daily: boolean) {
 		await each(() => settleKeys(env.DB));
 		await each(() => clearAbandonedUploads(env));
 		await each(() => clearStaleUploads(env));
+		await each(() => settleDates(env.DB));
 	}
 	await each(() => sendAllHomes(env, { files: 2000, bytes: 50 * 1024 * MB, until: Date.now() + 9 * MINUTE }, !daily));
 	if (daily) {
