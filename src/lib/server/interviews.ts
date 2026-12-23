@@ -1,3 +1,5 @@
+import { answered, NARRATOR_LISTEN, NARRATOR_MACHINE, NARRATOR_SEARCH } from '../shared/choices.ts';
+import { phrase } from '../i18n/say.ts';
 import type { Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { all, newId, one, randomToken, run, sha256Hex, stmt } from './db.ts';
@@ -30,6 +32,8 @@ export interface InterviewRow {
 	review_status: ReviewStatus;
 	review_note: string;
 	reviewed_at: number | null;
+	/** The language of the page they answered on. */
+	shown_in: string;
 	narrator_contact: string | null;
 	purge_contact_at: number | null;
 	created_at: number;
@@ -329,12 +333,26 @@ export type NarratorDecision =
 export async function narratorDecides(
 	db: D1Database,
 	interview: InterviewRow & { collection_id: string },
-	decision: NarratorDecision
+	decision: NarratorDecision,
+	/** The language the page was in, which is kept with their answer. */
+	shownIn = 'en'
 ) {
 	const now = Date.now();
 	const actor = { memberId: null, name: interview.narrator };
 	// The history says which link was used, since whoever made a link has seen it.
-	const detail = { via: 'review link', link_made_by: interview.review_link_by, link_made_at: interview.review_link_at };
+	const detail = {
+		via: 'review link',
+		link_made_by: interview.review_link_by,
+		link_made_at: interview.review_link_at,
+		...(decision.kind === 'approve'
+			? answered(shownIn, [
+					[NARRATOR_LISTEN.public, decision.terms.listen === 'public'],
+					[NARRATOR_LISTEN.stewards, decision.terms.listen === 'stewards'],
+					[NARRATOR_SEARCH, decision.terms.search !== false]
+				])
+			: { shown_in: shownIn })
+	};
+	await run(db, 'UPDATE interview SET shown_in = ? WHERE item_id = ?', [shownIn, interview.item_id]);
 	const purge = now + 30 * 86400000;
 	if (decision.kind === 'withdraw') {
 		const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [interview.item_id]);
@@ -388,14 +406,15 @@ export async function answerMachine(
 	yes: boolean,
 	from: 'desk' | 'narrator',
 	actor: Pick<Viewer, 'memberId' | 'name'>,
-	note = ''
+	note = '',
+	shownIn = 'en'
 ): Promise<MachineAnswer> {
 	const terms = readTerms(interview.terms);
 	if (yes && from === 'desk' && terms.machine_transcript === false && terms.machine_from === 'narrator') {
-		return { ok: false, reason: 'The narrator said no on their own page, so only they can change it.' };
+		return { ok: false, reason: phrase('The narrator said no on their own page, so only they can change it.') };
 	}
 	if (yes && terms.floor?.machine_transcript === false) {
-		return { ok: false, reason: 'The answer given through an earlier link was no. A newer link can keep that answer, and cannot change it to yes.' };
+		return { ok: false, reason: phrase('The answer given through an earlier link was no. A newer link can keep that answer, and cannot change it to yes.') };
 	}
 	// A steward repeating a narrator's no leaves it as the narrator's.
 	const keep = !yes && terms.machine_transcript === false && terms.machine_from === 'narrator';
@@ -408,7 +427,7 @@ export async function answerMachine(
 		targetType: 'item',
 		targetId: interview.item_id,
 		collectionId: interview.collection_id,
-		detail: { answered: from === 'narrator' ? 'on the review page' : 'told to a steward', ...(note ? { note } : {}), ...(removed ? { draft_lines_deleted: removed } : {}) }
+		detail: { answered: from === 'narrator' ? 'on the review page' : 'told to a steward', ...(from === 'narrator' ? answered(shownIn, [[NARRATOR_MACHINE.question, yes]]) : {}), ...(note ? { note } : {}), ...(removed ? { draft_lines_deleted: removed } : {}) }
 	});
 	return { ok: true, removed };
 }

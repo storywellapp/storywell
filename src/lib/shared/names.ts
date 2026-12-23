@@ -78,3 +78,15 @@ export function matchName(query: string, recorded: string): NameMatch {
 	}
 	return weakest;
 }
+
+/**
+ * The part of a name to look it up under in a list: what is before a comma, or else the last word,
+ * leaving out Jr., Sr. and the like. The name itself is always shown as it is written.
+ */
+export function listedUnder(name: string): string {
+	const clean = name.trim();
+	const comma = clean.replace(/,\s*(jr|sr|ii|iii|iv|m\.?d|ph\.?d)\.?$/i, '').indexOf(',');
+	if (comma > 0) return clean;
+	const words = clean.replace(/[,\s]+(jr|sr|ii|iii|iv|m\.?d|ph\.?d)\.?$/i, '').split(/\s+/);
+	return words.length < 2 ? clean : `${words.at(-1)} ${words.slice(0, -1).join(' ')}`;
+}

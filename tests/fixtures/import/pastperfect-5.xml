@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export>
+	<objects>
+		<objectid>2003.2.2</objectid>
+		<objname>Photograph</objname>
+		<title>Day shift at the south gate</title>
+		<descrip>A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate. A company photograph taken outside the south gate.</descrip>
+		<date>c. 1910</date>
+		<earlydate>1905</earlydate>
+		<latedate>1915</latedate>
+		<creator>Müller Studio</creator>
+		<material>Paper</material>
+		<imagefile>001\200322.jpg</imagefile>
+		<sterms>Mills
+Workers</sterms>
+		<people>Moss, Ada</people>
+		<recfrom>Moss, Ruth</recfrom>
+		<homeloc>Room 2 / Shelf 4</homeloc>
+		<catby>VT</catby>
+	</objects>
+	<objects>
+		<objectid>2003.2.3</objectid>
+		<objname>Cup</objname>
+		<title/>
+		<descrip>Silver cup with two handles.</descrip>
+		<date>1887</date>
+		<earlydate>1887</earlydate>
+		<latedate>1887</latedate>
+		<creator/>
+		<material>Silver plate</material>
+		<imagefile>001\200323.jpg</imagefile>
+		<sterms>Churches</sterms>
+		<people/>
+		<recfrom>Calvary Church</recfrom>
+		<homeloc>Case 3</homeloc>
+		<catby>VT</catby>
+	</objects>
+	<objects>
+		<objectid>1994.10.10</objectid>
+		<objname>Ledger</objname>
+		<title>Time book of the weaving room</title>
+		<descrip>Hours worked by each weaver.</descrip>
+		<date>1921-1923</date>
+		<earlydate>1921</earlydate>
+		<latedate>1923</latedate>
+		<creator>Harbor Mill Company</creator>
+		<material>Paper</material>
+		<imagefile/>
+		<sterms>Mills</sterms>
+		<people/>
+		<recfrom>Moss, Ruth</recfrom>
+		<homeloc>Room 2 / Shelf 5</homeloc>
+		<catby>VT</catby>
+	</objects>
+</export>

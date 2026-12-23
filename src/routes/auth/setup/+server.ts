@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { error, json } from '@sveltejs/kit';
 import {
 	createInvite,
@@ -21,26 +22,26 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async (event) => {
 	const { db, env } = event.locals;
 	await limitStrict(event, 'setup');
-	if ((await memberCount(db)) > 0) error(409, 'This archive has already been set up.');
-	if (!env.SETUP_KEY) error(503, 'This installation has no setup key. See the install guide.');
+	if ((await memberCount(db)) > 0) error(409, phrase('This archive has already been set up.'));
+	if (!env.SETUP_KEY) error(503, phrase('This installation has no setup key. See the install guide.'));
 
 	const body = (await event.request.json()) as Record<string, never>;
 	const key = String(body.key ?? '');
-	if (!(await safeEqual(key, env.SETUP_KEY))) error(403, 'That setup key is not right.');
+	if (!(await safeEqual(key, env.SETUP_KEY))) error(403, phrase('That setup key is not right.'));
 
 	const name = String(body.name ?? '').trim().slice(0, 120);
 	const archive = String(body.archive ?? '').trim().slice(0, 120);
 	const collection = String(body.collection ?? '').trim().slice(0, 160);
 	// Someone who has a copy brings their collection with them, so none is made here.
 	const bringing = body.bringing === true;
-	if (!name || !archive || (!collection && !bringing)) error(400, 'Please fill in every field.');
+	if (!name || !archive || (!collection && !bringing)) error(400, phrase('Please fill in every field.'));
 	// Someone who sets this up for others owns it, and is not made a steward, so
 	// they get no view inside. The first steward comes in by invitation, and is
 	// the one who may decide to publish alone.
 	const forOthers = body.forOthers === true;
 	const start = startingPoint(String(body.kind ?? ''));
 	const review = String(body.review ?? '');
-	if (body.kind && !forOthers && !bringing && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, 'Choose who checks something before it goes public.');
+	if (body.kind && !forOthers && !bringing && start.mayPublishAlone && !['one', 'two'].includes(review)) error(400, phrase('Choose who checks something before it goes public.'));
 
 	const rp = relyingParty(env, event.url);
 	if (body.step === 'options') {
@@ -48,7 +49,7 @@ export const POST: RequestHandler = async (event) => {
 	}
 
 	const passkey = await finishPasskeyRegistration(db, rp, body.challengeId, 'setup', body.response, 'First passkey');
-	if (!passkey) error(400, 'That passkey could not be checked. Please try again.');
+	if (!passkey) error(400, phrase('That passkey could not be checked. Please try again.'));
 
 	const now = Date.now();
 	const { id: collectionId, kind, alone, statements } = await createCollectionStatements(db, {
@@ -73,7 +74,7 @@ export const POST: RequestHandler = async (event) => {
 			...(bringing ? [] : statements)
 		]);
 	} catch (problem) {
-		if ((await memberCount(db)) > 0) error(409, 'This archive has already been set up.');
+		if ((await memberCount(db)) > 0) error(409, phrase('This archive has already been set up.'));
 		throw problem;
 	}
 	await startSession(db, event.cookies, event.url, passkey.memberId);

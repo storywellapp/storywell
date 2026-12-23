@@ -1,3 +1,4 @@
+import type { ChosenLook } from '../looks.ts';
 /**
  * What a copy of a collection is made of, table by table, in the order they can
  * be put back. The archive reads its own database with this list, and an archive
@@ -31,7 +32,7 @@ const underFile = (name: string) =>
 	`${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
 
 /** Lists whose rows have a standing. They arrive as drafts, and get it back once everything is there. */
-export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'tours', 'guides'];
+export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'tours', 'guides', 'translations'];
 
 export const COPY_TABLES: CopyTable[] = [
 	{ name: 'collection', key: 'collection', from: 'collection WHERE collection.id = ?1' },
@@ -57,6 +58,7 @@ export const COPY_TABLES: CopyTable[] = [
 	{ name: 'item_circle', key: 'item_circles', from: under('item_circle', 'item_id', 'item'), refs: { item_id: 'item', circle_id: 'circle' } },
 	{ name: 'item_subject', key: 'subjects', from: under('item_subject', 'item_id', 'item'), refs: { item_id: 'item' } },
 	{ name: 'item_field', key: 'item_fields', from: under('item_field', 'item_id', 'item'), refs: { item_id: 'item', field_id: 'field' } },
+	{ name: 'import_names', key: 'import_names', from: under('import_names', 'item_id', 'item'), refs: { item_id: 'item', import_id: 'import_batch' } },
 	{ name: 'item_link', key: 'links', from: under('item_link', 'item_id', 'item'), people: ['created_by'], refs: { item_id: 'item', other_id: 'item' } },
 	{ name: 'finding_aid', key: 'guides', from: own('finding_aid'), people: ['submitted_by'] },
 	{ name: 'series_note', key: 'series_notes', from: own('series_note') },
@@ -111,6 +113,8 @@ export const COPY_TABLES: CopyTable[] = [
 		refs: { stop_id: 'tour_stop', item_id: 'item' }
 	},
 	{ name: 'street_map', key: 'street_maps', from: own('street_map'), people: ['drawn_by'], refs: { tour_id: 'tour' } },
+	{ name: 'tour_route', key: 'tour_routes', from: under('tour_route', 'tour_id', 'tour'), people: ['drawn_by'], refs: { tour_id: 'tour' } },
+	{ name: 'old_map', key: 'old_maps', from: own('old_map'), people: ['created_by'], refs: { tour_id: 'tour', item_id: 'item' } },
 	{ name: 'exhibit', key: 'exhibits', from: own('exhibit'), people: ['created_by', 'submitted_by'], refs: { circle_id: 'circle', cover_item_id: 'item' } },
 	{ name: 'exhibit_block', key: 'exhibit_blocks', from: under('exhibit_block', 'exhibit_id', 'exhibit'), refs: { exhibit_id: 'exhibit' } },
 	{
@@ -120,6 +124,14 @@ export const COPY_TABLES: CopyTable[] = [
 			JOIN exhibit ON exhibit.id = exhibit_block.exhibit_id WHERE exhibit.collection_id = ?1`,
 		refs: { block_id: 'exhibit_block', item_id: 'item', place_id: 'place' }
 	},
+	{
+		name: 'translation',
+		key: 'translations',
+		from: own('translation'),
+		people: ['created_by', 'submitted_by'],
+		refs: { item_id: 'item', tour_id: 'tour', exhibit_id: 'exhibit', story_id: 'story', place_id: 'place' }
+	},
+	{ name: 'translation_part', key: 'translation_parts', from: under('translation_part', 'translation_id', 'translation'), refs: { translation_id: 'translation' } },
 	{ name: 'marker', key: 'markers', from: own('marker'), people: ['created_by'] },
 	{
 		name: 'request',
@@ -137,6 +149,7 @@ export const COPY_TABLES: CopyTable[] = [
 /** Tables a copy does not hold, and why. */
 export const NOT_COPIED: Record<string, string> = {
 	setting: 'The name, tagline and colors go in the copy by themselves. The rest belongs to one installation.',
+	wording: 'The owner’s corrections to translated pages belong to one installation, as the settings do.',
 	schema_version: 'Belongs to one installation.',
 	member: 'People sign in to one archive. The copy lists the names of the team.',
 	passkey: 'A way to sign in to one archive.',
@@ -158,8 +171,15 @@ export const NOT_COPIED: Record<string, string> = {
 	helper_use: 'What one installation has used.',
 	helper_draft: 'Written by software and not checked. What a person has checked is in the item.',
 	helper_suggestion: 'Written by software and not checked. What a person has accepted is in the item.',
+	mail_service: 'Holds the password of a mailbox.',
+	alert_choice: 'The email addresses of people who sign in to one archive.',
+	alert_sent: 'What one installation has sent.',
 	second_home: 'Holds the key to a storage account.',
 	second_home_file: 'What the second home holds.',
+	base_map: 'Today’s streets, which belong to OpenStreetMap. One press of a button brings them back.',
+	meaning: 'Made again from the rest, by whichever model the new home has.',
+	meaning_pack: 'Made again from the rest.',
+	meaning_todo: 'Work in progress.',
 	blob: 'Said again beside each file.',
 	search: 'Made again from the rest.',
 	search_data: 'Made again from the rest.',
@@ -178,7 +198,7 @@ export interface Copy {
 	exported_at: string;
 	/** 'everything' for the archive's own copy, 'public' for what any visitor can see. */
 	scope: 'everything' | 'public';
-	site: { name: string; tagline: string; accent: string; contact: string; address: string };
+	site: { name: string; tagline: string; accent: string; contact: string; address: string; look?: ChosenLook };
 	/** Who looked after it when the copy was made. Names only. */
 	team: { name: string; role: string }[];
 	/** Who holds which account, written for whoever comes next. */

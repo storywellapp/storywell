@@ -357,7 +357,7 @@ test('starting points: for a museum, two people always start out agreeing', asyn
 	const [collection] = sql("SELECT * FROM collection WHERE title = 'Oona Museum'");
 	assert.equal(collection.second_review, 1);
 	const desk = (await owner.text(`/desk?c=${collection.id}`)).body;
-	assert.match(desk, /Bring in your spreadsheet/);
+	assert.match(desk, /Bring in your catalog/);
 	assert.match(desk, /Let your website show your exhibits/);
 	assert.match(desk, /Invite a second steward/);
 });
@@ -381,7 +381,7 @@ async function look(person, fields, logo) {
 	const body = new FormData();
 	for (const [key, value] of Object.entries(fields)) body.append(key, value);
 	if (logo) body.append('logo', new File([logo.bytes], logo.name, { type: logo.type }));
-	const response = await fetch(`${ORIGIN}/desk/settings?/look`, { method: 'POST', headers: person.headers({ origin: ORIGIN, 'x-sveltekit-action': 'true', accept: 'application/json' }), body });
+	const response = await fetch(`${ORIGIN}/desk/look?/save`, { method: 'POST', headers: person.headers({ origin: ORIGIN, 'x-sveltekit-action': 'true', accept: 'application/json' }), body });
 	return response.json();
 }
 
@@ -428,4 +428,16 @@ test('look: the home page opens with the wall, the list, or an exhibit anyone ma
 	assert.equal((await visitor.text('/')).status, 200, 'when it is taken down, the home page still opens');
 	await look(owner, { front: 'wall' });
 	sql("DELETE FROM exhibit WHERE id = 'startexhibit00000001'");
+});
+
+test('desk: a page about one item belongs to that item’s collection, wherever it is opened from', async () => {
+	sql("INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('secondcollection0001', 'aaa-second', 'ZZ', 'AAA second', 1)");
+	const both = await member('Bo Both', { roles: ['secondcollection0001', HARBOR].map((collectionId) => ({ collectionId, role: 'steward' })) });
+	const chosen = async (path) => /<option value="(\w+)"[^>]* selected/.exec(await (await both.get(path)).text())?.[1];
+	assert.equal(await chosen('/desk?c=secondcollection0001'), 'secondcollection0001');
+	const [item] = sql(`SELECT id FROM item WHERE accession = 'HS-0003'`);
+	assert.equal(await chosen(`/desk/items/${item.id}`), HARBOR);
+	assert.equal(await chosen(`/desk/items/${item.id}/words?c=secondcollection0001`), HARBOR);
+	assert.equal(await chosen('/desk/items'), HARBOR, 'and the next page stays there');
+	sql("DELETE FROM collection_role WHERE collection_id = 'secondcollection0001'; DELETE FROM collection WHERE id = 'secondcollection0001'");
 });

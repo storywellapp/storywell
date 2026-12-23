@@ -1,16 +1,21 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import Approve from '#lib/components/Approve.svelte';
+	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import ItemPicker from '#lib/components/exhibit-desk/ItemPicker.svelte';
 	import LineUp from '#lib/components/tour-desk/LineUp.svelte';
 	import RecordHere from '#lib/components/tour-desk/RecordHere.svelte';
 	import StopEditor, { type Stop, type Tools } from '#lib/components/tour-desk/StopEditor.svelte';
-	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
+	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
+	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
+	import RouteCard from '#lib/components/tour-desk/RouteCard.svelte';
+	import { layRoute } from '#lib/shared/route.ts';
 	import type { DeskPicture } from '#lib/server/tour-desk.ts';
 
 	let { data, form }: PageProps = $props();
@@ -93,13 +98,14 @@
 	<p class="number"><a href="/desk/places?tab=tours">Tours</a> · {STATUS[tour.status]}</p>
 	<div class="row">
 		<HelpLink topic="walking-tours" />
+		<OtherLanguages kind="tour" id={tour.id} />
 		<a class="btn quiet" href="/desk/places/tours/{tour.id}/card">Field card</a>
 		<a class="btn quiet" href="/c/{data.collectionSlug}/tours/{tour.slug}">{tour.status === 'published' ? 'Open the tour' : 'Preview'}</a>
 	</div>
 </div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.drew}<p class="notice good" role="status">The streets are on the map.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 <h1 class="visually-hidden">Tour: {tour.title}</h1>
 <form method="POST" action="?/save" use:enhance={keep} class="editor">
@@ -126,7 +132,7 @@
 	</fieldset>
 
 	{#if mapped.length}
-		<div class="map"><PlaceMap points={mapped} streets={data.streets} route height={300} label="The route" /></div>
+		<div class="map"><ArchiveMap points={mapped} source={data.map.source} streets={data.streets} route={dirty ? mapped.filter((point) => !point.approximate).map(({ lng, lat }) => [lng, lat]) : layRoute(data.map.way.legs).route} walked={1} height={data.map.source ? 440 : 300} label="The route" /></div>
 	{/if}
 
 	<h2>Stops</h2>
@@ -157,8 +163,18 @@
 <section class="ledger">
 	<div class="margin label">The map</div>
 	<div class="body">
-		<StreetsCard drawn={data.drawn} about="this tour’s" />
+		<MapCard kept={data.kept} drawn={data.drawn} collection={tour.collection_id} tour={tour.id} about="this tour’s" />
 	</div>
+</section>
+
+<section class="ledger">
+	<div class="margin label">The way</div>
+	<div class="body"><RouteCard tour={tour.id} way={data.map.way} source={data.map.source} names={new Map(data.places.map((place) => [place.id, place.name]))} {dirty} /></div>
+</section>
+
+<section class="ledger">
+	<div class="margin label">Old maps</div>
+	<div class="body"><OldMapCard overlays={data.map.overlays} source={data.map.source} points={mapped} collection={tour.collection_id} tour={tour.id} /></div>
 </section>
 
 <section class="ledger">
@@ -193,6 +209,13 @@
 	</div>
 </section>
 
+<section class="ledger" id="your-website">
+	<div class="margin label">Other websites</div>
+	<div class="body">
+		<EmbedPanel what="tour" path="/c/{data.collectionSlug}/tours/{tour.slug}" collection={{ id: tour.collection_id, slug: data.collectionSlug }} published={tour.status === 'published' && tour.access === 'public'} />
+	</div>
+</section>
+
 <style>
 	.top {
 		align-items: center;
@@ -211,7 +234,7 @@
 		border: 0;
 		border-bottom: 1px solid transparent;
 		background: none;
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: clamp(2rem, 4.5vw, 2.9rem);
 		color: var(--ink);
 	}

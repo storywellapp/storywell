@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE ead PUBLIC "+//ISBN 1-931666-00-8//DTD ead.dtd (Encoded Archival Description (EAD) Version 2002)//EN" "ead.dtd">
+<ead xmlns="urn:isbn:1-931666-22-9" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <eadheader><eadid>MS-014</eadid><filedesc><titlestmt><titleproper>Moss family papers</titleproper></titlestmt></filedesc></eadheader>
+  <archdesc level="collection">
+    <did><unittitle>Moss family papers</unittitle><unitid>MS.014</unitid></did>
+    <dsc>
+      <c id="aspace_1" level="series"><did><unittitle>Correspondence</unittitle><unitid>Series 1</unitid></did><scopecontent id="s1"><head>Scope and Contents</head><p>Letters between the sisters.</p></scopecontent>
+        <c id="aspace_2" level="subseries"><did><unittitle>Letters from Ada</unittitle></did>
+          <c id="aspace_3" level="file"><did><unittitle>Letters to Ruth, <unitdate normal="1943/1945" type="inclusive">1943-1945</unitdate></unittitle><unitdate>1943-1945</unitdate><physdesc altrender="whole"><extent altrender="materialtype spaceoccupied">12 Letters</extent></physdesc><container id="cid1" type="Box" label="Mixed Materials">1</container><container id="cid2" parent="cid1" type="Folder">3</container><langmaterial><language langcode="eng">English</language></langmaterial></did>
+            <accessrestrict><head>Conditions Governing Access</head><p>Closed until 2045 at the family’s request.</p></accessrestrict>
+            <controlaccess><subject source="lcsh">Shipyards -- Georgia</subject><persname role="crp">Moss, Ada, 1920-1999</persname></controlaccess></c>
+        </c>
+        <c id="aspace_4" level="file"><did><unittitle>Postcards</unittitle><unitdate>undated</unitdate><container type="Box">1</container></did><dao xlink:type="simple" xlink:href="https://scans.example.org/postcards.pdf" xlink:title="Postcards"/></c>
+      </c>
+      <c id="aspace_5" level="item" audience="internal"><did><unittitle>Family Bible</unittitle><unitid>MS.014.B</unitid></did></c>
+    </dsc>
+  </archdesc>
+</ead>

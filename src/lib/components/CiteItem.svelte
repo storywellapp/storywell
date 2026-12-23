@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { citations, plainText, type Citable } from '#lib/shared/cite.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { item }: { item: Citable } = $props();
 	const list = $derived(citations(item));
@@ -20,13 +23,13 @@
 	{#each list as { style, runs } (style)}
 		<dt class="label">{style}</dt>
 		<dd>
-			<p>{#each runs as run}{#if run.italic}<i>{run.text}</i>{:else}{run.text}{/if}{/each}</p>
-			<button type="button" class="link-btn" onclick={() => copy(style, plainText(runs))} aria-label="Copy the {style === 'Link' ? 'link' : `${style} citation`}">{copied === style ? 'Copied' : 'Copy'}</button>
+			<p>{#each runs as run}{#if run.italic}<i lang={t.own(run.text)}>{run.text}</i>{:else}{run.text}{/if}{/each}</p>
+			<button type="button" class="link-btn" onclick={() => copy(style, plainText(runs))} aria-label={style === 'Link' ? t('Copy the link') : t('Copy the {style} citation', { style })}>{copied === style ? t('Copied') : t('Copy')}</button>
 		</dd>
 	{/each}
 </dl>
 <p class="muted note">
-	Made from what the archive knows{#if !item.date_text}, which does not include a date{/if}. Names are written as they are in the record, so you may need to put a family name first.
+	{#if !item.date_text}{t('The record has no date, so the citations have none.')} {/if}{t('Names are written as they are in the record, so you may need to put a family name first.')}
 </p>
 
 <style>
@@ -50,7 +53,7 @@
 	}
 	dd p {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.05rem;
 		line-height: 1.4;
 		overflow-wrap: anywhere;

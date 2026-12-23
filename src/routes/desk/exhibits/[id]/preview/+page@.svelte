@@ -23,7 +23,7 @@
 {/if}
 
 <!-- Pictures and recordings come as this visitor would get them, not as the steward would. -->
-<div style:--sw-top="{barHeight}px"><ExhibitPage exhibit={data.exhibit} filePath="/desk/exhibits/{data.id}/preview/file/" roomPath="/desk/exhibits/{data.id}/preview/room" /></div>
+<div style:--head="{barHeight}px"><ExhibitPage exhibit={data.exhibit} filePath="/desk/exhibits/{data.id}/preview/file/" roomPath="/desk/exhibits/{data.id}/preview/room" source={data.source} /></div>
 
 {#if !data.exhibit.blocks.length}
 	<div class="page"><p class="muted">There is nothing here for {data.audience} to see yet.</p></div>

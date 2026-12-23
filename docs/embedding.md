@@ -1,6 +1,6 @@
 # Showing your archive on your website
 
-An exhibit, a story, an interview, a single item, a place, or a collection's map can appear inside a page of your own website. It is not a window onto another site. It takes your website's typeface, text size and colors, and it grows to the height it needs.
+An exhibit, a walking tour, a story, an interview, a single item, a place, or a collection's map can appear inside a page of your own website. It is not a window onto another site. It takes your website's typeface, text size and colors, and it grows to the height it needs.
 
 It always shows what is in the archive now. Change a caption in the archive and your page changes. Withdraw a photograph and it is gone from your page the next time anyone opens it.
 
@@ -20,7 +20,7 @@ The page you want to show must also be published and open to anyone. Drafts, and
 
 ## Put it on your page
 
-In the Desk, open the story or exhibit and find **Show this on your website**. Copy the two lines. They look like this:
+In the Desk, open the story or exhibit and find **Show this on your website**. For a tour, it is **Show this tour on your website**, at the end of the tour's page. Copy the two lines. They look like this:
 
 ```html
 <script src="https://archive.example.org/embed/v1.js" async></script>
@@ -30,6 +30,12 @@ In the Desk, open the story or exhibit and find **Show this on your website**. C
 Paste them into your page where the exhibit should appear. The address after `src=` is the ordinary address of the page, the one in your browser's address bar. To show something else, such as one interview, put that page's address in both places.
 
 The link inside is what visitors see if the archive cannot be reached, so please keep it.
+
+### What a walking tour looks like
+
+First its picture, its title and two buttons: **Open the full tour**, and **Walk it with your phone** for a tour that is walked. Then the way from stop to stop, drawn as a map beside a list of the stops. Then every stop in order, with its number, its picture or its two pictures from then and now, its words, and its recording with the words that are said.
+
+The map is drawn from the archive's own lines, so no map company is asked for anything. A place that is approximate is an area on it. A place that is hidden is in the list and not on the map. A picture to look around in is shown flat, with a link to the tour, where people can turn it.
 
 ### WordPress
 
@@ -61,8 +67,9 @@ Some older Squarespace sites, on version 7.0, change pages without loading them 
 2. Under **Choose Source**, choose **Server URL** and enter `https://archive.example.org/embed/v1.js`.
 3. For **Tag Name**, enter `storywell-embed`.
 4. Choose **Set Attributes**, add one named `src`, and give it the address of the page you want to show.
+5. Drag the element as wide as you want the exhibit to be. On the phone version of your page, stretch it to the full width there too.
 
-The element grows as tall as the exhibit. If what comes after it on the page is covered, set the element's height to **Auto**, or leave it as the last thing on the page. Look at the published page to judge this, because Wix shows custom elements in a frame while you edit.
+It uses the typeface, size and color of your site's own **Paragraph 2** and **Heading 2**, and the page grows as tall as the exhibit. Look at the published page to judge it, because Wix shows custom elements in a frame while you edit.
 
 Do not use Wix's **Embed HTML** for these lines. It keeps them in a frame of a fixed height, on an address that is not your website's, so the archive will not answer unless any website may show the collection.
 
@@ -74,9 +81,14 @@ In the theme editor, open the page, add a **Custom Liquid** section or block, pa
 
 ### Google Sites
 
-Google Sites keeps pasted code in a frame of its own, on an address that is not your website's, so an exhibit there cannot take on the look of the page. Do not paste the two lines. Use the [frame](#if-your-website-builder-does-not-allow-scripts): choose **Insert**, then **Embed**, and enter the address. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
+Google Sites keeps pasted code in a frame of its own, on an address that is not your website's. So do not paste the two lines. Use the [frame's address](#if-your-website-builder-does-not-allow-scripts) instead.
 
-Google shows it from changing addresses of its own. Expect it to work only if the collection may be shown on any website. If that is not right for your collection, add a button that links to the archive.
+1. In the archive, under **Settings**, **Showing this on other websites**, choose **Any website**. Google Sites refuses a page that names the websites it may appear on, whichever ones it names. If any website is too wide for your collection, add a button on your site that links to the archive.
+2. In Google Sites, choose **Insert**, then **Embed**, then **By URL**, and enter the frame's address.
+3. If Google says it "can't embed due to provider site permissions", it may be remembering an earlier try. Add `&look=light` to the end of the address and enter it again.
+4. Choose **Insert**, and drag the lower edge to make it as tall as you like. Longer exhibits scroll inside it.
+
+It keeps the archive's own look. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
 
 ### If your website builder does not allow scripts
 
@@ -86,7 +98,7 @@ Use this address anywhere that takes a page to embed, or an iframe:
 <iframe src="https://archive.example.org/embed/frame?path=/c/our-town/exhibits/the-strike" title="The strike, from Our Archive" style="width:100%;height:900px;border:0" allowfullscreen></iframe>
 ```
 
-It shows the same things, with the archive's look instead of yours. You choose its height.
+It shows the same things, with the archive's look instead of yours. You choose its height. To choose its ground, add `&look=light`, `&look=paper` or `&look=dark` to the end of the address.
 
 ## If it does not appear
 
@@ -112,7 +124,7 @@ Everything but `src` is optional.
 
 | Attribute | What it does |
 | --- | --- |
-| `src` | The full address of a public page: an exhibit, story, item, interview, place, or a collection's places. For an interview, `?t=90` starts at 90 seconds. |
+| `src` | The full address of a public page: an exhibit, tour, story, item, interview, place, or a collection's places. For an interview, `?t=90` starts at 90 seconds. |
 | `look` | `light`, `paper` or `dark` gives the exhibit its own ground. Leave it out to use your page's colors. |
 | `accent` | The color of marks and links under the pointer. Any CSS color, including `var(--brand)`. Without it, the color of your own links is used. |
 | `font` | The typeface for reading. Without it, your page's typeface at that point. |
@@ -169,7 +181,7 @@ Nothing else is needed. You do not have to allow `unsafe-inline` or `unsafe-eval
 GET https://archive.example.org/embed/v1/show?format=json&path=/c/our-town/exhibits/the-strike
 ```
 
-The answer has the exhibit's title, summary, credits and blocks in order, with a full address for every item, picture, recording and caption file. The fields are described in [`src/lib/exhibit/types.ts`](../src/lib/exhibit/types.ts).
+The answer has the exhibit's title, summary, credits and blocks in order, with a full address for every item, picture, recording and caption file. A tour has its stops as blocks of the kind `section`, each followed by what is at that stop, and `tour` holds the way between them. The fields are described in [`src/lib/exhibit/types.ts`](../src/lib/exhibit/types.ts).
 
 - The website has to be on the collection's list, which is checked from the `Origin` header a browser sends. From a server, send that header yourself: `Origin: https://yourmuseum.org`.
 - Pictures and recordings are checked the same way, so they need `crossorigin="anonymous"`: `<img src="…" crossorigin="anonymous" alt="…">`.

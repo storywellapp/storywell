@@ -4,6 +4,10 @@
  * then gives away where it is to anyone who downloads it. The same photograph
  * may also sit inside a PDF or a Word file.
  *
+ * People write places into photographs as well. Newspapers and photo programs
+ * have a box for the street or the name of a place, and a photographer's own
+ * address can sit beside it. A city, a state or a country gives nobody away.
+ *
  * It answers yes, no, or could not tell. "No" is only for kinds of file named
  * here: one that nobody has taught it to read is "could not tell". It runs on
  * the server for a file of any size, and in the browser at upload, so its work
@@ -11,12 +15,17 @@
  * returns the coordinates, so they cannot end up in a page, a log or the history.
  */
 
-export const LOCATION = { none: 0, found: 1, unsure: 2 } as const;
+/** `typed` is a street, a named spot or an address that somebody wrote into the file. */
+export const LOCATION = { none: 0, found: 1, unsure: 2, typed: 3 } as const;
 export type Location = (typeof LOCATION)[keyof typeof LOCATION];
 
 const SHOWN_BY_BROWSERS = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 /** The kinds of picture every browser can show. TIFF and HEIC are not among them. */
 export const browsersShow = (mime: string) => SHOWN_BY_BROWSERS.has(mime);
+
+const NEVER_PLAYED = new Set(['audio/x-ms-wma', 'audio/amr', 'video/x-msvideo', 'video/avi', 'video/msvideo', 'video/x-ms-wmv', 'video/x-ms-asf', 'video/mpeg']);
+/** False for the older kinds of recording and film that no browser plays, where a player would stay silent. */
+export const browsersPlay = (mime: string) => !NEVER_PLAYED.has(mime);
 
 /** Returns `length` bytes from `offset`, or fewer at the end of the file. */
 export type ReadBytes = (offset: number, length: number) => Promise<Uint8Array>;
@@ -71,6 +80,51 @@ const LATITUDE = /gps_?latitude|latitude\s*[=>]/i;
 /** The last of these is a place as recorders write it: +12.3456-045.6789 */
 const PLACE = new RegExp(`${LATITUDE.source}|iso.?6709|location_gps>\\s*[^<\\s]|[+-]\\d{2,6}\\.\\d{2,}[+-]\\d{3,7}\\.\\d{2,}`, 'i');
 
+/**
+ * The boxes for a street, the name of a place and the photographer's own address,
+ * with something in them: https://www.iptc.org/std/photometadata/specification/
+ */
+const TYPED = /[<\s]\w+:(?:Location|Sublocation|LocationName|CiAdrExtadr|CiAdrPcode)(?:\s*=\s*(?:"\s*[^"\s]|'\s*[^'\s])|(?:\s[^>/]*)?>\s*(?:<(?!\/)[^>]*[^>/]>\s*)*[^<\s])/;
+
+/** The street in the older way of labelling pictures, where each part has a number. */
+function iptcLocation(bytes: Uint8Array): Location {
+	for (let at = 0; at + 5 <= bytes.length && bytes[at] === 0x1c; ) {
+		const length = (bytes[at + 3] << 8) | bytes[at + 4];
+		if (length > 32767) return LOCATION.unsure;
+		if (bytes[at + 1] === 2 && bytes[at + 2] === 92 && bytes.subarray(at + 5, at + 5 + length).some((byte) => byte > 32)) return LOCATION.typed;
+		at += 5 + length;
+	}
+	return LOCATION.none;
+}
+
+/** The blocks Photoshop keeps about a picture. One holds those numbered parts, and others what a camera or a program wrote. */
+async function photoshopLocation(bytes: Uint8Array, depth = 0): Promise<Location> {
+	let answer: Location = LOCATION.none;
+	for (let at = 0; at + 12 <= bytes.length && ascii(bytes, at, 4) === '8BIM'; ) {
+		const id = (bytes[at + 4] << 8) | bytes[at + 5];
+		const named = bytes[at + 6] + 1;
+		const start = at + 6 + named + (named % 2);
+		const length = u32(bytes, start);
+		const data = bytes.slice(start + 4, start + 4 + length);
+		const found = id === 0x0404 ? iptcLocation(data) : id === 0x0424 ? textLocation(data) : id === 0x0422 && depth === 0 ? await tiffLocation(inMemory(data), 0) : LOCATION.none;
+		if (found === LOCATION.found) return found;
+		answer = answer || found;
+		at = start + 4 + length + (length % 2);
+	}
+	return answer;
+}
+
+/**
+ * Photoshop's own files: a header, a list of colors, then those blocks. A layer
+ * can hold a whole photograph with all it carries, so no place here is never a no.
+ */
+async function psdLocation(read: ReadBytes): Promise<Location> {
+	const colors = u32((await read(26, 4)).slice(), 0);
+	const length = u32((await read(30 + colors, 4)).slice(), 0);
+	if (length > SPAN) return LOCATION.unsure;
+	return (await photoshopLocation((await read(34 + colors, length)).slice())) || LOCATION.unsure;
+}
+
 /** Some text puts an empty byte after every letter. */
 const words = (bytes: Uint8Array) => new TextDecoder().decode(bytes).replaceAll('\0', '');
 
@@ -81,7 +135,7 @@ const words = (bytes: Uint8Array) => new TextDecoder().decode(bytes).replaceAll(
  */
 function textLocation(bytes: Uint8Array): Location {
 	const text = words(bytes);
-	return PLACE.test(text) ? LOCATION.found : /MotionPhoto|MicroVideo/.test(text) ? LOCATION.unsure : LOCATION.none;
+	return PLACE.test(text) ? LOCATION.found : TYPED.test(text) ? LOCATION.typed : /MotionPhoto|MicroVideo/.test(text) ? LOCATION.unsure : LOCATION.none;
 }
 
 /** The EXIF block of any format is a small TIFF file, starting at `base`. */
@@ -111,6 +165,7 @@ async function tiffLocation(read: ReadBytes, base: number): Promise<Location> {
 	const filled = async (offset: number, count: number) =>
 		(await read(base + offset, Math.min(count, 3) * 8)).some((byte, i) => i % 8 < 4 && byte !== 0);
 
+	let answer: Location = LOCATION.none;
 	let offset = u32(head, 4);
 	for (let turn = 0; offset && turn < 32; turn++) {
 		const directory = await entries(offset);
@@ -125,12 +180,21 @@ async function tiffLocation(read: ReadBytes, base: number): Promise<Location> {
 			}
 			if (entry.tag === 700 && entry.count > 4) {
 				const found = textLocation(await read(base + entry.value, Math.min(entry.count, MOST_TEXT)));
-				if (found) return found;
+				if (found === LOCATION.found) return found;
+				answer = answer || found;
+			}
+			if ((entry.tag === 33723 || entry.tag === 34377) && entry.count > 4) {
+				// Some programs count these in fours and not in single bytes.
+				const length = Math.min(entry.count * (entry.type === 4 ? 4 : 1), MOST_TEXT);
+				const data = (await read(base + entry.value, length)).slice();
+				const found = entry.tag === 33723 ? iptcLocation(data) : await photoshopLocation(data, 1);
+				if (found === LOCATION.found) return found;
+				answer = answer || found;
 			}
 		}
 		offset = directory.next;
 	}
-	return LOCATION.none;
+	return answer;
 }
 
 async function jpegLocation(read: ReadBytes, size: number, from = 0): Promise<Location> {
@@ -154,6 +218,10 @@ async function jpegLocation(read: ReadBytes, size: number, from = 0): Promise<Lo
 			if (found === LOCATION.found) return found;
 			answer = answer || found;
 		}
+		if (head[1] === 0xed) {
+			const start = (await read(offset + 4, length - 2)).slice();
+			if (ascii(start, 0, 14) === 'Photoshop 3.0\0') answer = answer || (await photoshopLocation(start.subarray(14), 1));
+		}
 		offset += 2 + length;
 	}
 	return answer;
@@ -173,7 +241,7 @@ async function pngLocation(read: ReadBytes, size: number): Promise<Location> {
 			const name = ascii(text, 0, 40);
 			found = textLocation(text);
 			const packed = kind === 'zTXt' || (kind === 'iTXt' && text[text.indexOf(0) + 1] === 1);
-			if (!found && (/^Raw profile type (exif|app1)/i.test(name) || (packed && /xmp|exif/i.test(name)))) found = LOCATION.unsure;
+			if (!found && (/^Raw profile type (exif|app1|iptc|8bim|xmp)/i.test(name) || (packed && /xmp|exif/i.test(name)))) found = LOCATION.unsure;
 		}
 		if (found === LOCATION.found) return found;
 		answer = answer || found;
@@ -184,6 +252,7 @@ async function pngLocation(read: ReadBytes, size: number): Promise<Location> {
 }
 
 async function webpLocation(read: ReadBytes, size: number): Promise<Location> {
+	let answer: Location = LOCATION.none;
 	let offset = 12;
 	while (offset + 8 <= size) {
 		const head = await read(offset, 8);
@@ -192,22 +261,24 @@ async function webpLocation(read: ReadBytes, size: number): Promise<Location> {
 		if (kind === 'EXIF') {
 			const named = ascii(await read(offset + 8, 6)) === 'Exif\0\0';
 			const found = await tiffLocation(read, offset + 8 + (named ? 6 : 0));
-			if (found) return found;
+			if (found === LOCATION.found) return found;
+			answer = answer || found;
 		}
 		if (kind === 'XMP ') {
 			const found = textLocation(await read(offset + 8, Math.min(length, MOST_TEXT)));
-			if (found) return found;
+			if (found === LOCATION.found) return found;
+			answer = answer || found;
 		}
 		offset += 8 + length + (length % 2);
 	}
-	return LOCATION.none;
+	return answer;
 }
 
 /** HEIC, the format iPhones use, and AVIF. */
 async function heifLocation(read: ReadBytes, size: number): Promise<Location> {
 	const start = (await read(0, Math.min(size, SPAN))).slice();
 	const written = textLocation(start);
-	if (written) return written;
+	if (written && written !== LOCATION.typed) return written;
 	let blocks = 0;
 	for (let at = indexOf(start, 'Exif\0\0'); at !== -1; at = indexOf(start, 'Exif\0\0', at + 6)) {
 		const mark = ascii(start, at + 6, 4);
@@ -216,6 +287,7 @@ async function heifLocation(read: ReadBytes, size: number): Promise<Location> {
 		const found = await tiffLocation(read, at + 6);
 		if (found) return found;
 	}
+	if (written) return written;
 	return !blocks && indexOf(start, 'Exif') !== -1 ? LOCATION.unsure : LOCATION.none;
 }
 
@@ -428,7 +500,7 @@ const NOTES_AT_ENDS = [
 async function endsLocation(read: ReadBytes, size: number, depth: number): Promise<Location> {
 	const last = textLocation(await read(Math.max(0, size - MOST_TEXT), MOST_TEXT));
 	const first = textLocation(await read(0, MOST_TEXT));
-	if (last === LOCATION.found || first === LOCATION.found) return LOCATION.found;
+	for (const sure of [LOCATION.found, LOCATION.typed]) if (last === sure || first === sure) return sure;
 	// The cover of a recording is a picture too.
 	return foundOnly(await insideLocation(read, Math.min(size, MOST_TEXT), depth));
 }
@@ -455,7 +527,7 @@ async function glbLocation(read: ReadBytes, size: number, depth: number): Promis
 }
 
 /** For kinds that are safe unless they plainly say otherwise. */
-const foundOnly = (found: Location): Location => (found === LOCATION.found ? found : LOCATION.none);
+const foundOnly = (found: Location): Location => (found === LOCATION.unsure ? LOCATION.none : found);
 
 /** Nothing but letters, line ends and the like: notes, tables, web pages. Two marks show the other way of writing text. */
 const isText = (head: Uint8Array) =>
@@ -484,6 +556,7 @@ export async function findLocation(source: ReadBytes, size: number, depth = 0): 
 		if (/^(ftyp|moov|mdat|wide|free|skip|pnot)$/.test(kind)) return await movieLocation(read(WINDOW), 0, size);
 		if (indexOf(head.subarray(0, 1024), '%PDF-') !== -1) return await insideLocation(read(SPAN), size, depth);
 		if (start.startsWith('PK\x03\x04') || start.startsWith('PK\x05\x06')) return await zipLocation(read(WINDOW), size, depth);
+		if (start.startsWith('8BPS')) return await psdLocation(read(WINDOW));
 		if (start.startsWith('glTF')) return await glbLocation(source, size, depth);
 		// Word, Excel and PowerPoint before 2007.
 		if (start.startsWith('\xd0\xcf\x11\xe0')) return foundOnly(await insideLocation(read(SPAN), size, depth));
@@ -504,6 +577,7 @@ export function whatItSays(mime: string, location: Location | number): string {
 		: /^(audio|video)\//.test(mime)
 			? ['recording', 'the place where it was made']
 			: ['file', 'the place where it, or a picture in it, was made'];
+	if (location === LOCATION.typed) return `Somebody typed a place into this ${thing}, such as a street or an address.`;
 	return location === LOCATION.found ? `This ${thing} carries ${place}.` : `Storywell could not tell whether this ${thing} carries ${place}.`;
 }
 

@@ -2,9 +2,7 @@
 // a steward may save, and what is never in either.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { anonymous, fetch, ORIGIN } from '../support/client.mjs';
 import { HARBOR, member, sql } from '../support/helpers.mjs';
 
@@ -17,21 +15,6 @@ let ada;
 let bo;
 let desk;
 
-// Stands in for OpenStreetMap. The archive under test is started with this address.
-const asked = [];
-let reply = () => [200, readFileSync(new URL('../fixtures/streets/downtown-atlanta.json', import.meta.url), 'utf8')];
-const maps = createServer((request, response) => {
-	let body = '';
-	request.on('data', (chunk) => (body += chunk));
-	request.on('end', () => {
-		asked.push({ body: new URLSearchParams(body).get('data'), agent: request.headers['user-agent'] });
-		const [status, text] = reply();
-		response.writeHead(status, { 'content-type': 'application/json' }).end(text);
-	});
-});
-before(() => new Promise((resolve) => maps.listen(Number(new URL(ORIGIN).port) + 1000, '127.0.0.1', resolve)));
-after(() => maps.close());
-
 const stop = (place, more = {}) => ({ place_id: PLACES[place], title: '', body: '', accession: '', at: null, ...more });
 const save = (person, stops, more = {}) => person.form(`${desk}?/save`, { title: 'Downtown test walk', slug: 'downtown-test-walk', access: 'public', stops: JSON.stringify(stops), ...more });
 const version = async (person) => (await person.text(desk)).body.match(/name="seen" value="(\d+)"/)?.[1];
@@ -39,9 +22,18 @@ const version = async (person) => (await person.text(desk)).body.match(/name="se
 test('tours: the walk is one page with the voice, the way and the sources', async () => {
 	const { status, body } = await visitor.text(`${WALK}/walk`);
 	assert.equal(status, 200);
-	for (const words of ['I’m walking it', 'Take it from here', 'It stays on your phone', 'one page at a time']) assert.ok(body.includes(words), words);
+	for (const words of ['Start at stop 1', 'See the whole tour from where you are', 'It stays on your phone', 'one page at a time']) assert.ok(body.includes(words), words);
 	const data = (await visitor.text(`${WALK}/walk/__data.json`)).body;
 	for (const words of ['Follow the river path northeast', 'The walls of the picker house', 'The town fed itself', 'HS-0002']) assert.ok(data.includes(words), words);
+});
+
+test('tours: for somebody who listens to the page, each stop has a name of its own, and so does each recording', async () => {
+	const { body } = await visitor.text(WALK);
+	const names = [...body.matchAll(/<section class="stop[^>]*aria-label="(Stop \d+, [^"]+)"/g)].map(([, name]) => name);
+	assert.ok(names.length > 2 && new Set(names).size === names.length, names.join(' | '));
+	const heads = [...body.matchAll(/<h([1-6])[ >]/g)].map(([, level]) => Number(level));
+	assert.equal(heads.filter((level) => level === 1).length, 1);
+	assert.ok(heads.every((level, i) => !i || level - heads[i - 1] < 2), `no level is left out: ${heads.join('')}`);
 });
 
 test('tours: no private stretch, hidden point or inner id is in any version of the walk', async () => {
@@ -52,9 +44,52 @@ test('tours: no private stretch, hidden point or inner id is in any version of t
 	}
 });
 
+test('tours: a walk that was started opens again without a signal, for a day, and only when it is open to everyone', async () => {
+	// The page keeps a copy of itself unless the archive marks the answer as not to be stored.
+	const stored = (response) => !/no-store/.test(response.headers.get('cache-control') ?? '');
+	assert.ok(stored(await visitor.get(`${WALK}/walk`)));
+	assert.ok(!stored(await (await member('Wanda Walker', { roles: [{ collectionId: HARBOR, role: 'steward' }] })).get(`${WALK}/walk`)));
+
+	// The worker the archive sends, with a phone made of plain objects around it.
+	const sent = await visitor.get('/walk-worker.js');
+	assert.match(sent.headers.get('content-type'), /javascript/);
+	const code = await sent.text();
+	assert.ok(!/^\s*(import|export) /m.test(code));
+	const page = `${ORIGIN}${WALK}/walk`;
+	const boxes = new Map([[`storywell walk ${WALK}/walk`, new Map([[`${WALK}/walk`, 'the walk'], ['/file/one/thumb', 'a picture'], ['/kept-at', String(Date.now())]])]]);
+	const pathOf = (asked, bare) => { const { pathname, search } = new URL(asked.url ?? asked, ORIGIN); return bare ? pathname : pathname + search; };
+	const box = (held) => ({ match: async (asked, { ignoreSearch } = {}) => (held.has(pathOf(asked, ignoreSearch)) ? new Response(held.get(pathOf(asked, ignoreSearch))) : undefined) });
+	let signal = () => Promise.reject(new TypeError('no signal'));
+	const heard = {};
+	const self = { registration: { scope: page }, location: new URL(ORIGIN), addEventListener: (name, does) => (heard[name] = does), skipWaiting() {} };
+	const phone = { has: async (name) => boxes.has(name), open: async (name) => box(boxes.get(name)), delete: async (name) => boxes.delete(name) };
+	new Function('self', 'caches', 'fetch', code)(self, phone, (request) => signal(request));
+	const ask = async (path, mode = 'cors') => {
+		let answer = null;
+		heard.fetch({ request: { url: `${ORIGIN}${path}`, method: 'GET', mode }, respondWith: (promise) => (answer = promise) });
+		return (await answer).text();
+	};
+	assert.equal(await ask(`${WALK}/walk?lang=es`, 'navigate'), 'the walk');
+	assert.equal(await ask('/file/one/thumb'), 'a picture');
+	await assert.rejects(ask('/file/never-kept/thumb'));
+	// With a signal the archive itself answers, always.
+	signal = async () => new Response('from the archive');
+	assert.equal(await ask(`${WALK}/walk`, 'navigate'), 'from the archive');
+	// A day later it is gone, and so it is when the tour was taken down.
+	signal = () => Promise.reject(new TypeError('no signal'));
+	const [held] = boxes.values();
+	held.set('/kept-at', String(Date.now() - 25 * 60 * 60 * 1000));
+	await assert.rejects(ask(`${WALK}/walk`, 'navigate'));
+	assert.equal(boxes.size, 0);
+	boxes.set(`storywell walk ${WALK}/walk`, held.set('/kept-at', String(Date.now())));
+	signal = async () => new Response('gone', { status: 404 });
+	assert.equal(await ask(`${WALK}/walk`, 'navigate'), 'gone');
+	assert.equal(boxes.size, 0);
+});
+
 test('tours: the numbered pages carry the new parts without JavaScript', async () => {
 	const { body } = await visitor.text(`${WALK}/3`);
-	assert.match(body, /<audio[^>]+#t=24,36/);
+	assert.match(body, /<audio[^>]+#t=26,38/);
 	for (const words of ['There is nothing left to see', 'Go on northeast to Bethel Church', 'the church kitchen was too small', 'href="/i/HS-0007"']) assert.ok(body.includes(words), words);
 	assert.equal((await visitor.text(`${WALK}/6`)).status, 404);
 	const paper = (await visitor.text(`${WALK}/paper`)).body;
@@ -106,7 +141,7 @@ test('tours: a stop with only a place is enough, and every part can be saved', a
 	for (const words of ['A tall iron gate', 'Turn left at the corner', 'The older one', '1.2', 'Made for a test.', 'City directory, 1908', 'drive']) assert.ok(body.includes(words), words);
 	assert.doesNotMatch(body, /33\.7888|84\.3444/);
 	const editor = (await ada.text(desk)).body;
-	for (const words of ['id="stop-3"', 'Choose by the words', 'Line up then and now', 'Draw the streets']) assert.ok(editor.includes(words), words);
+	for (const words of ['id="stop-3"', 'Choose by the words', 'Line up then and now']) assert.ok(editor.includes(words), words);
 	const card = (await ada.text(`${desk}/card`)).body;
 	assert.ok(card.includes('Field card') && card.includes('opens stop 3 for editing'));
 	assert.ok(!card.includes('33.7888'), 'paper gets lost, so a hidden place is not written on it');
@@ -140,44 +175,13 @@ test('tours: a changed picture after a page was opened has to be read again', as
 	assert.equal((await visitor.text(`${MINE}/walk`)).status, 200);
 });
 
-test('streets: one question from the server, about the public places only', async () => {
-	assert.doesNotMatch((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
-	assert.equal((await visitor.form(`${desk}?/streets`, {})).type === 'success', false);
-	assert.equal(asked.length, 0);
-	const drew = await ada.form(`${desk}?/streets`, {});
-	assert.equal(drew.type, 'success', JSON.stringify(drew.result));
-	assert.equal(asked.length, 1);
-	assert.equal(asked[0].agent, 'Storywell');
-	assert.doesNotMatch(asked[0].body, /33\.788|84\.344|Test|burial/);
-	for (const path of [MINE, `${MINE}/1`, `${MINE}/paper`]) {
-		const { body } = await visitor.text(path);
-		assert.match(body, /openstreetmap\.org\/copyright[^>]*>Streets © OpenStreetMap contributors/, path);
-		assert.match(body, /Peachtree/, path);
-	}
-	assert.equal(asked.length, 1, 'looking at the map asks nobody');
-});
-
-test('streets: a service that is down changes nothing, and hiding a place takes the streets away', async () => {
-	reply = () => [504, 'busy'];
-	const { type, result } = await ada.form(`${desk}?/streets`, {});
-	assert.equal(type, 'failure');
-	assert.match(JSON.stringify(result), /busy or not answering. Nothing was changed/);
-	assert.match((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
-	await sql(`UPDATE place SET precision = 'hidden' WHERE id = '${PLACES.market}'`);
-	assert.doesNotMatch((await visitor.text(MINE)).body, /OpenStreetMap contributors|Peachtree/);
-	await sql(`UPDATE place SET precision = 'exact' WHERE id = '${PLACES.market}'`);
-	assert.match((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
-	assert.equal((await ada.form(`${desk}?/unstreets`, {})).type, 'success');
-	assert.doesNotMatch((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
-});
-
 test('places: the link to a tour opens the stop the reader will find there', async () => {
 	await sql(`UPDATE place SET access = 'stewards' WHERE id = '${PLACES.gate}'`);
-	const link = (await visitor.text(`/p/${PLACES.market}`)).body.match(/tours\/downtown-test-walk\/(\d+)/)?.[1];
+	const link = (await visitor.text(`/p/${PLACES.market}`)).body.match(/tours\/downtown-test-walk#stop-(\d+)/)?.[1];
 	assert.equal(link, '2');
 	const page = (await visitor.text(`${MINE}/${link}`)).body;
 	assert.match(page, /<h1[^>]*>Test market/);
-	assert.match((await ada.text(`/p/${PLACES.market}`)).body, /tours\/downtown-test-walk\/3/);
+	assert.match((await ada.text(`/p/${PLACES.market}`)).body, /tours\/downtown-test-walk#stop-3/);
 	await sql(`UPDATE place SET access = 'public' WHERE id = '${PLACES.gate}'`);
 });
 

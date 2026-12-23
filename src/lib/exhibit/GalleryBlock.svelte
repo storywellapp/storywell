@@ -4,6 +4,9 @@
 	import { hang, shareOf, sharedCredit } from './layout.ts';
 	import Row from './Row.svelte';
 	import type { ExhibitBlock } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { block, level }: { block: Extract<ExhibitBlock, { kind: 'gallery' }>; level: number } = $props();
 	const rows = $derived(hang(block.items.map((entry) => shareOf(entry.thing))));
@@ -15,7 +18,7 @@
 	<Head title={block.title} body={block.body} {level} />
 	{#if block.layout === 'strip'}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="sw-strip" role="region" aria-label={block.title || 'Pictures, side by side'} tabindex="0">
+		<div class="sw-strip" role="region" aria-label={block.title || t('Pictures, side by side')} tabindex="0">
 			{#each block.items as entry, index (index)}<Figure {entry} {shared} />{/each}
 		</div>
 	{:else if block.layout === 'grid'}

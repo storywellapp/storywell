@@ -41,9 +41,18 @@ export function matchFiles(names: string[], items: Wanted[]): FileMatch[] {
 	const listedStem = new Map<string, { id: string; at: number }[]>();
 	const numbers = new Map<string, Wanted[]>();
 	const loose = new Map<string, Wanted[]>();
-	const push = <T>(map: Map<string, T[]>, key: string, value: T) => map.set(key, [...(map.get(key) ?? []), value]);
+	const whole = new Map<string, { id: string; at: number }[]>();
+	const squeezed = new Map<string, Wanted[]>();
+	const push = <T>(map: Map<string, T[]>, key: string, value: T) => {
+		const have = map.get(key);
+		if (have) have.push(value);
+		else map.set(key, [value]);
+	};
 	for (const item of items) {
-		item.names.forEach((name, at) => {
+		item.names.forEach((path, at) => {
+			const name = path.split('/').pop() ?? path;
+			// A folder of pictures brought in without a list keeps the folders too, since two may hold the same name.
+			if (name !== path) push(whole, path.toLowerCase(), { id: item.id, at });
 			push(listed, name.toLowerCase(), { id: item.id, at });
 			push(listedStem, stem(name).toLowerCase(), { id: item.id, at });
 		});
@@ -52,6 +61,7 @@ export function matchFiles(names: string[], items: Wanted[]): FileMatch[] {
 			if (parts.length === 0) continue;
 			push(numbers, parts.join('.'), item);
 			push(loose, bare(parts), item);
+			if (parts.length > 1) push(squeezed, parts.join(''), item);
 		}
 	}
 	const only = <T extends { id: string }>(found: T[] | undefined) => (found && new Set(found.map((entry) => entry.id)).size === 1 ? found[0] : null);
@@ -61,12 +71,19 @@ export function matchFiles(names: string[], items: Wanted[]): FileMatch[] {
 		const base = stem(name);
 		const result = (state: FileMatch['state'], itemId: string | null, why = '', view = '', at = -1): FileMatch => ({ name: path, state, itemId, why, view, listed: at });
 
+		const exact = path !== name ? only(whole.get(path.toLowerCase())) : null;
+		if (exact) return result('matched', exact.id, 'Your list has the name of this file.', '', exact.at);
 		const named = listed.get(name.toLowerCase()) ?? listedStem.get(base.toLowerCase());
 		if (named) {
 			const one = only(named);
-			if (one) return result('matched', one.id, 'The sheet names this file.', '', one.at);
-			return result('doubtful', named[0].id, 'The sheet names this file for more than one item.', '', named[0].at);
+			if (one) return result('matched', one.id, 'Your list has the name of this file.', '', one.at);
+			return result('doubtful', named[0].id, 'Your list has the name of this file on more than one row.', '', named[0].at);
 		}
+
+		// The sheet names 200322.jpg, and PastPerfect calls the other pictures of the same thing 200322-2.jpg and 200322-3.jpg.
+		const further = base.match(/^(.+?)[-_ ](\d{1,3})$/);
+		const sibling = further && only(listedStem.get(further[1].toLowerCase()));
+		if (sibling) return result('matched', sibling.id, '', further[2]);
 
 		const parts = pieces(base);
 		const letters = base.toLowerCase();
@@ -103,6 +120,8 @@ export function matchFiles(names: string[], items: Wanted[]): FileMatch[] {
 				return result('doubtful', one.id, `This looks like ${one.local_id || one.accession}, written with different zeros.`, parts.slice(count).join(' '));
 			}
 		}
+		const run = only(squeezed.get((further?.[1] ?? base).toLowerCase()));
+		if (run) return result('doubtful', run.id, `This looks like ${run.local_id || run.accession} without its dots, which is how PastPerfect names pictures.`, further?.[2] ?? '');
 		for (let from = 1; from < parts.length; from++) {
 			for (let count = parts.length; count > from + 1; count--) {
 				const one = only(numbers.get(parts.slice(from, count).join('.')) ?? loose.get(bare(parts.slice(from, count))));

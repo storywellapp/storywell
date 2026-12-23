@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<collection xmlns="http://www.loc.gov/MARC21/slim">
+  <record>
+    <leader>01142cam a2200301 a 4500</leader><controlfield tag="001">ocm00012345</controlfield><controlfield tag="008">880101s1887    gau           000 0 eng d</controlfield>
+    <datafield tag="099" ind1=" " ind2=" "><subfield code="a">BX 14</subfield><subfield code="a">.C3</subfield></datafield>
+    <datafield tag="100" ind1="1" ind2=" "><subfield code="a">Moss, Ezra,</subfield><subfield code="d">1840-1911.</subfield></datafield>
+    <datafield tag="245" ind1="1" ind2="0"><subfield code="a">Sermons for the harbor /</subfield><subfield code="c">by Ezra Moss.</subfield></datafield>
+    <datafield tag="260" ind1=" " ind2=" "><subfield code="a">Savannah :</subfield><subfield code="b">Calvary Press,</subfield><subfield code="c">1887.</subfield></datafield>
+    <datafield tag="300" ind1=" " ind2=" "><subfield code="a">112 p. ;</subfield><subfield code="c">19 cm.</subfield></datafield>
+    <datafield tag="520" ind1=" " ind2=" "><subfield code="a">Twelve sermons preached at Calvary Church.</subfield></datafield>
+    <datafield tag="650" ind1=" " ind2="0"><subfield code="a">Sermons, American</subfield><subfield code="y">19th century.</subfield></datafield>
+    <datafield tag="651" ind1=" " ind2="0"><subfield code="a">Savannah (Ga.)</subfield><subfield code="x">Church history.</subfield></datafield>
+    <datafield tag="655" ind1=" " ind2="7"><subfield code="a">Books.</subfield></datafield>
+    <datafield tag="852" ind1=" " ind2=" "><subfield code="a">Calvary Church</subfield><subfield code="c">Pastor’s study, shelf 2</subfield></datafield>
+  </record>
+  <record><leader>00000npc a2200000 u 4500</leader><controlfield tag="001">ocm00012346</controlfield><datafield tag="245" ind1="0" ind2="0"><subfield code="a">Sunday school records,</subfield><subfield code="f">1902-1920.</subfield></datafield></record>
+</collection>

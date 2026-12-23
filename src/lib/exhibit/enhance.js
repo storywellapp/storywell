@@ -16,11 +16,17 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Said on the document when a recording starts, so that any other one stops, in any exhibit on the page. */
 const STARTED = 'storywell:recording-started';
 
+/** Fills in the English. The archive's own pages give their translator in its place, and other websites have only this. */
+const ENGLISH = (english, values = {}) => english.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+let say = ENGLISH;
+
 /**
  * @param {Element | ShadowRoot | Document} root an exhibit, or anything that holds exhibits
+ * @param {(english: string, values?: Record<string, any>) => string} [words] the translator of the page
  * @returns {() => void} puts the page back as it was
  */
-export function enhance(root) {
+export function enhance(root, words = ENGLISH) {
+	say = words;
 	const undo = [];
 	const inside = [...root.querySelectorAll('.sw-exhibit')];
 	if (root instanceof HTMLElement && root.matches('.sw-exhibit')) inside.unshift(root);
@@ -73,14 +79,21 @@ function shapes(exhibit) {
 }
 
 /**
- * The color behind the exhibit, for the one strip that covers what is under it.
- * Nothing when there is a picture or a see-through color there, and then no strip is made.
+ * The color behind the exhibit: for the one strip that covers what is under it, and for
+ * words that must be readable on it. Nothing when there is a picture or a see-through
+ * color there, and then no strip is made.
  */
 function behind(from) {
 	for (let node = from; node; node = node.parentElement ?? node.getRootNode().host) {
-		const { backgroundColor: color, backgroundImage: picture } = getComputedStyle(node);
-		if (/^transparent$|, 0\)$|\/ 0\)$/.test(color) && picture === 'none') continue;
-		return picture !== 'none' || /^rgba|\//.test(color) ? '' : color;
+		// Wix paints a section on a layer of its own, beside what stands on it.
+		const layer = node.querySelector(':scope > [data-hook="bgLayers"]');
+		if (layer?.querySelector('img, video, wow-image')) return '';
+		for (const painted of [layer?.querySelector('[data-testid="colorUnderlay"]'), node]) {
+			if (!painted) continue;
+			const { backgroundColor: color, backgroundImage: picture } = getComputedStyle(painted);
+			if (/^transparent$|, 0\)$|\/ 0\)$/.test(color) && picture === 'none') continue;
+			return picture !== 'none' || /^rgba|\//.test(color) ? '' : color;
+		}
 	}
 	return 'Canvas';
 }
@@ -136,8 +149,10 @@ function rooms(exhibit, undo) {
 		now = at;
 		holder.classList.toggle('sw-on', at >= 0);
 		if (at < 0) return void (bar.open = false);
-		title.textContent = links[at]?.textContent ?? '';
-		count.textContent = `Part ${at + 1} of ${sections.length}`;
+		// A stop's link holds its number too, which the count already gives.
+		title.textContent = (links[at]?.lastElementChild ?? links[at])?.textContent ?? '';
+		const where = { n: at + 1, total: sections.length };
+		count.textContent = exhibit.dataset.part === 'Stop' ? say('Stop {n} of {total}', where) : say('Part {n} of {total}', where);
 		links.forEach((link, index) => (index === at ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current')));
 	};
 	const color = behind(exhibit);
@@ -160,8 +175,8 @@ function strips(exhibit, undo) {
 	for (const strip of exhibit.querySelectorAll('.sw-strip')) {
 		const figures = [...strip.children].filter((node) => node.matches('.sw-figure'));
 		const tools = make('div', 'sw-strip-tools');
-		const back = make('button', 'sw-button', 'Previous');
-		const next = make('button', 'sw-button', 'Next');
+		const back = make('button', 'sw-button', say('Previous'));
+		const next = make('button', 'sw-button', say('Next'));
 		tools.append(back, next);
 		strip.after(tools);
 		remove(tools, undo);
@@ -198,7 +213,7 @@ function recordings(exhibit, undo) {
 		if (!media) continue;
 		const start = Number(player.dataset.start) || 0;
 		const until = Number(player.dataset.end) || 0;
-		const name = player.dataset.name || 'the recording';
+		const name = player.dataset.name || say('the recording');
 		const list = player.querySelector('.sw-lines');
 		const lines = [...player.querySelectorAll('.sw-line')].map((node) => ({
 			node,
@@ -222,18 +237,18 @@ function recordings(exhibit, undo) {
 		seek.type = 'range';
 		seek.min = '0';
 		seek.step = '0.1';
-		seek.setAttribute('aria-label', `Position in ${name}`);
+		seek.setAttribute('aria-label', say('Position in {name}', { name }));
 		if (lines.length < 400) track.append(...lines.map((line) => line.mark));
 		track.append(fill, seek);
 		const foot = make('div', 'sw-deck-foot');
 		const time = make('span');
 		const buttons = make('span');
-		const again = make('button', 'sw-quiet', 'Back 10 seconds');
+		const again = make('button', 'sw-quiet', say('Back 10 seconds'));
 		buttons.append(again);
 		foot.append(time, buttons);
 		deck.append(play, track, foot);
 		if (media instanceof HTMLVideoElement && media.requestFullscreen) {
-			const full = make('button', 'sw-quiet', 'Fill the screen');
+			const full = make('button', 'sw-quiet', say('Fill the screen'));
 			on(full, 'click', () => void media.requestFullscreen().catch(() => {}), undo);
 			buttons.append(full);
 		}
@@ -268,7 +283,7 @@ function recordings(exhibit, undo) {
 			fill.style.width = `${(now / long) * 100}%`;
 			time.textContent = words;
 			shape.setAttribute('d', media.paused ? PLAY : PAUSE);
-			play.setAttribute('aria-label', media.paused ? `Play ${name}` : 'Pause');
+			play.setAttribute('aria-label', media.paused ? say('Play {title}', { title: name }) : say('Pause'));
 			const at = lines.findLastIndex((line) => line.at <= media.currentTime + 0.05);
 			lines.forEach((line) => line.mark.classList.toggle('sw-past', line.at < media.currentTime - 0.05));
 			if (at === lit || !player.classList.contains('sw-started')) return;
@@ -323,7 +338,7 @@ function recordings(exhibit, undo) {
 			const stamp = node.querySelector('.sw-at');
 			if (stamp) {
 				const button = make('button', 'sw-at', stamp.textContent ?? '');
-				button.setAttribute('aria-label', `Play from ${stamp.textContent}`);
+				button.setAttribute('aria-label', say('Play from {time}', { time: stamp.textContent }));
 				stamp.replaceWith(button);
 				undo.push(() => button.replaceWith(stamp));
 			}
@@ -377,16 +392,16 @@ function viewer(exhibit, undo) {
 	const stage = make('div', 'sw-stage');
 	const label = make('div', 'sw-viewer-label');
 	const tools = make('div', 'sw-viewer-tools');
-	const back = make('button', 'sw-button', 'Previous');
+	const back = make('button', 'sw-button', say('Previous'));
 	const count = make('span', 'sw-count');
-	const next = make('button', 'sw-button', 'Next');
+	const next = make('button', 'sw-button', say('Next'));
 	const near = make('div', 'sw-zoom');
 	const less = make('button', 'sw-button', '\u2212');
 	const more = make('button', 'sw-button', '+');
-	const shut = make('button', 'sw-button sw-shut', 'Close');
-	dialog.setAttribute('aria-label', 'Look closely at a picture');
-	less.setAttribute('aria-label', 'Smaller');
-	more.setAttribute('aria-label', 'Larger');
+	const shut = make('button', 'sw-button sw-shut', say('Close'));
+	dialog.setAttribute('aria-label', say('Look closely at a picture'));
+	less.setAttribute('aria-label', say('Smaller'));
+	more.setAttribute('aria-label', say('Larger'));
 	count.setAttribute('aria-live', 'polite');
 	near.append(less, more);
 	tools.append(back, count, next, shut);
@@ -440,7 +455,7 @@ function viewer(exhibit, undo) {
 		stage.replaceChildren();
 		if (original && covered && !covered.open) {
 			const warned = make('div', 'sw-warned');
-			const reveal = make('button', 'sw-button', 'Show the picture');
+			const reveal = make('button', 'sw-button', say('Show the picture'));
 			reveal.onclick = () => {
 				covered.open = true;
 				show();
@@ -461,7 +476,7 @@ function viewer(exhibit, undo) {
 		if (words instanceof Element) words.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
 		label.replaceChildren(...(words ? [words] : []));
 		label.scrollTop = 0;
-		count.textContent = `${at + 1} of ${set.length}`;
+		count.textContent = say('{n} of {total}', { n: at + 1, total: set.length });
 		for (const node of [back, count, next]) node.hidden = set.length < 2;
 		back.disabled = at === 0;
 		next.disabled = at === set.length - 1;

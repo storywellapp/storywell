@@ -15,6 +15,7 @@ interface DepositRow {
 	relation: string;
 	message: string;
 	terms: string;
+	shown_in: string;
 	agreement_hash: string | null;
 	created_at: number;
 	decided_at: number | null;

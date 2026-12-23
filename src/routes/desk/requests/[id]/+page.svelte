@@ -1,5 +1,6 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -13,7 +14,7 @@
 <svelte:head><title>Request · Desk</title></svelte:head>
 
 <p class="label"><a href="/desk?tab=requests">Requests</a> · {request.status}</p>
-<div class="page-head"><h1>{REQUEST_LABEL[request.kind]}</h1><HelpLink topic="when-someone-asks-for-something-to-be-removed" /></div>
+<div class="page-head"><h1>{REQUEST_LABEL[request.kind]}{request.about_me ? ' from the person or their family' : ''}</h1><HelpLink topic="when-someone-asks-for-something-to-be-removed" /></div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
 {#if form?.link}
@@ -31,6 +32,7 @@
 	<div class="body">
 		<p>{request.name || 'No name given'}{#if request.relation}, {request.relation}{/if}</p>
 		{#if request.contact}<p>{request.contact}</p>{:else}<p class="muted">No contact details.</p>{/if}
+		{#if request.shown_in !== 'en'}<p class="label">The page was in {LANGUAGE_IN_ENGLISH[request.shown_in] ?? request.shown_in} when they wrote.</p>{/if}
 		<p class="label">Received {formatDay(request.created_at)}</p>
 	</div>
 </section>

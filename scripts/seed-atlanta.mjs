@@ -11,13 +11,13 @@
 // Descriptions say only what the catalogue record or the picture supports.
 // Change samples/atlanta-1900/records.json, not this file, to correct one.
 
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openArchive } from './lib/open-archive.mjs';
+import { agreementFor, removalOf, writeHere, writeOnline } from './lib/sample.mjs';
 
 
 const REMOTE = process.argv.includes('--remote');
@@ -52,8 +52,7 @@ function storeBlob(path, mime) {
 }
 
 // Running this twice replaces the collection. The history of the archive is untouched.
-const itemIds = `(SELECT id FROM item WHERE collection_id = ${q(COLLECTION)})`;
-sql.push(`DELETE FROM search WHERE item_id IN ${itemIds};`, `DELETE FROM collection WHERE id = ${q(COLLECTION)};`);
+sql.push(...removalOf(COLLECTION));
 
 if (!REMOVE) {
 	sql.push(
@@ -73,6 +72,7 @@ if (!REMOVE) {
 			next_number: records.length + 1
 		})
 	);
+	sql.push(agreementFor(COLLECTION, now));
 	sql.push(`INSERT OR IGNORE INTO collection_role (collection_id, member_id, role, added_at) SELECT ${q(COLLECTION)}, id, 'steward', ${now} FROM member ORDER BY created_at LIMIT 1;`);
 	const fields = { held: ['Held by', 1], number: ['Reproduction number', 1] };
 	Object.entries(fields).forEach(([name, [label, shown]], sort) => sql.push(insert('field', { id: key('fild', name), collection_id: COLLECTION, key: name, label, shown, sort })));
@@ -173,18 +173,10 @@ if (REMOTE) {
 	const file = join(dir, 'atlanta.sql');
 	writeFileSync(file, sql.join('\n') + '\n');
 	const bucket = process.env.R2_BUCKET;
-	if (!bucket) throw new Error('Set R2_BUCKET to your bucket name to add this to a published archive.');
-	// Files first, so no record ever points at a picture that is not there yet.
-	for (const blob of REMOVE ? [] : blobs) {
-		execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `${bucket}/blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, '--file', blob.path, '--content-type', blob.mime, '--remote', ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
-	}
-	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
+	await writeOnline({ bucket, options, file, blobs: REMOVE ? [] : blobs });
 } else {
 	const archive = await openArchive(options);
-	for (const statement of sql) await archive.DB.prepare(statement).run();
-	for (const blob of REMOVE ? [] : blobs) {
-		await archive.FILES.put(`blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, readFileSync(blob.path), { httpMetadata: { contentType: blob.mime } });
-	}
+	await writeHere(archive, COLLECTION, sql, REMOVE ? [] : blobs);
 	await archive.dispose();
 }
 rmSync(dir, { recursive: true, force: true });

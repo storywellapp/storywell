@@ -218,7 +218,8 @@
 	}
 	.group legend {
 		margin-bottom: 0.25rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 	}
 	.hint {

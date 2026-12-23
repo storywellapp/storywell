@@ -302,7 +302,7 @@ export async function streamBlob(env: Env, file: Served, request: Request, downl
 	return new Response(object.body, { headers });
 }
 
-function parseRange(header: string | null, size: number) {
+export function parseRange(header: string | null, size: number) {
 	const match = header?.match(/^bytes=(\d*)-(\d*)$/);
 	if (!match || (match[1] === '' && match[2] === '')) return null;
 	if (match[1] === '') {

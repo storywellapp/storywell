@@ -1,4 +1,5 @@
 /** Builds one room: its shell, and everything that hangs in it, ready for its pictures. */
+import type { Translate } from '../../i18n/say.ts';
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Material, type Object3D, type ShaderMaterial, type Texture, type Vector2 } from 'three';
 import { CARD, WALL, type Room, type Thing } from '../hang.ts';
 import { add, basis, Builder, from, type Basis, type P } from './builder.ts';
@@ -8,6 +9,7 @@ import { artMaterial, builtMaterial, floorMaterial, lightMap, printed, wallMater
 
 /** What every room shares. */
 export interface Shared {
+	t?: Translate;
 	palette: Palette;
 	plaster: Texture;
 	wood: Texture;
@@ -272,7 +274,7 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 			behind({ ...b, at: from(b, 0, -0.42, 0) }, 0.5, 0.09, 0.9);
 			card(0, -0.6);
 		} else {
-			const set = words(thing, palette);
+			const set = words(thing, palette, shared.t);
 			lettering(set.canvas, set.width, set.height, { ...b, at: from(b, thing.kind === 'quote' ? -0.03 : 0, 0, 0.004) }, thing.yaw, Math.min(1, lit * 1.02));
 		}
 	}

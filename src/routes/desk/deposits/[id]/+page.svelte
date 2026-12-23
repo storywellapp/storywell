@@ -1,16 +1,17 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import { enhance } from '$app/forms';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
 	const deposit = $derived(data.deposit);
-	const choices = [
+	const choices = $derived([
 		['show_public', 'Show it publicly'],
 		['allow_download', 'Let people download it'],
 		['allow_search', 'Let people search its text'],
-		['allow_ai', 'Allow AI processing']
-	];
+		['allow_ai', deposit.terms.own_computer ? 'Let an AI service work on it' : 'Let AI tools process it']
+	]);
 </script>
 
 <svelte:head><title>{deposit.depositor_name} · Deposits</title></svelte:head>
@@ -55,6 +56,7 @@
 				<li>{deposit.terms[key] ? 'Yes' : 'No'}: {label}</li>
 			{/each}
 		</ul>
+		{#if deposit.shown_in !== 'en'}<p class="label">The page was in {LANGUAGE_IN_ENGLISH[deposit.shown_in] ?? deposit.shown_in} when they chose this.</p>{/if}
 		{#if data.agreement}
 			<details>
 				<summary>Agreement version {data.agreement.version}</summary>

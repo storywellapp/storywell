@@ -36,6 +36,8 @@ test('a description says nothing about age, race or feelings', () => {
 	assert.equal(plainDescription('[nothing to describe]'), '');
 	const long = plainDescription('A person holds a rope beside a boat on the shore. '.repeat(40));
 	assert.ok(long.length <= LONGEST_DESCRIPTION && long.endsWith('.'));
+	const winding = plainDescription(`Two adults play checkers${', while another adult stands near them'.repeat(20)}`);
+	assert.ok(winding.length <= LONGEST_DESCRIPTION && winding.endsWith('stands near them.'), winding);
 	assert.ok(plainDescription('word '.repeat(400)).length <= LONGEST_DESCRIPTION + 1);
 });
 
@@ -123,6 +125,8 @@ test('the others are asked in the OpenAI form, with small differences', async ()
 test('a bad answer is named, and never passed on', async () => {
 	const ask = (body: unknown, status = 200) => trouble(askService(service('other'), { words: 'x' }, standIn(body, status).fetcher));
 	assert.equal(await ask({ error: { message: 'Incorrect API key provided: very secret' } }, 401), 'key');
+	assert.equal(await ask([{ error: { code: 400, message: 'Please pass a valid API key' } }], 400), 'key');
+	assert.equal(await ask({ error: { message: 'This API key is not scoped to a workspace, so this request must include a header.' } }, 400), 'key');
 	assert.equal(await ask({ error: { code: 'insufficient_quota' } }, 429), 'used_up');
 	assert.equal(await ask({}, 429), 'busy');
 	assert.equal(await ask({}, 404), 'model');

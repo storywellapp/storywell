@@ -13,6 +13,8 @@
 	"r2_buckets": [{ "binding": "FILES" }],
 	// A stand-in for speech recognition. The real one would need a Cloudflare account.
 	"services": [{ "binding": "AI", "service": "storywell-test-speech" }],
+	// Writes each email to a file. Nothing leaves this computer.
+	"send_email": [{ "name": "EMAIL" }],
 	"triggers": { "crons": ["17 * * * *"] },
 	// Storywell keeps no request logs. Turn this on only if you need to debug.
 	"observability": { "enabled": false }

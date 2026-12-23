@@ -148,7 +148,8 @@
 		margin-bottom: 1.5rem;
 	}
 	.big {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.6rem;
 		margin-bottom: 0.4rem;
 	}

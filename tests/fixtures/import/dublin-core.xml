@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/">
+  <rdf:Description rdf:about="https://harbor.example.org/7">
+    <dc:title>Ferry landing in winter</dc:title><dc:creator>Ellis, J. T.</dc:creator><dc:date>1925</dc:date>
+    <dc:subject>Ferries</dc:subject><dc:subject>Winter; ice</dc:subject><dc:description>Ice along the pilings.</dc:description>
+    <dc:identifier>fl-0007</dc:identifier><dc:identifier>https://harbor.example.org/7</dc:identifier><dc:type>Photograph</dc:type><dcterms:isPartOf>Ellis photographs</dcterms:isPartOf>
+  </rdf:Description>
+  <rdf:Description rdf:about="https://harbor.example.org/8"><dc:title>Ferry crew</dc:title><dc:identifier>fl-0008</dc:identifier></rdf:Description>
+</rdf:RDF>

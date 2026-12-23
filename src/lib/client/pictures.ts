@@ -4,10 +4,15 @@
  * names, and no place.
  */
 
+import type { Small } from '../picture/smaller.ts';
+import type { Task } from '../picture/worker.ts';
+
 export const WEB_SIZE = 2000;
 const QUALITY = 0.82;
-/** Reading a TIFF needs about twice its size in memory. */
-const LARGEST_TIFF = 320 * 1024 * 1024;
+/** The whole file has to be in memory while it is read. */
+const LARGEST_READ_HERE = 320 * 1024 * 1024;
+/** Nothing asks for a copy larger than this. The largest is a picture to look around in. */
+const LARGEST_DRAWN = 4096;
 
 export interface Picture {
 	/** As it is seen, after any rotation the camera noted. */
@@ -26,95 +31,54 @@ function sized(width: number, height: number, longSide: number) {
 	return canvas;
 }
 
-const isTiff = async (blob: Blob) => {
-	const [a, b, c, d] = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-	return (a === 0x49 && b === 0x49 && c === 42 && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 42);
-};
+/** `bitmap` may already be smaller than the picture, which is `width` by `height`. */
+const fromBitmap = (bitmap: ImageBitmap, width = bitmap.width, height = bitmap.height): Picture => ({
+	width,
+	height,
+	draw(longSide) {
+		const canvas = sized(width, height, Math.min(longSide, Math.max(bitmap.width, bitmap.height)));
+		const context = canvas.getContext('2d')!;
+		context.imageSmoothingQuality = 'high';
+		context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		return canvas;
+	},
+	close: () => bitmap.close()
+});
 
-/** Null when this browser cannot read the picture. */
-export async function openPicture(blob: Blob): Promise<Picture | null> {
-	try {
-		const bitmap = await createImageBitmap(blob);
-		return {
-			width: bitmap.width,
-			height: bitmap.height,
-			draw(longSide) {
-				const canvas = sized(bitmap.width, bitmap.height, longSide);
-				const context = canvas.getContext('2d')!;
-				context.imageSmoothingQuality = 'high';
-				context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-				return canvas;
-			},
-			close: () => bitmap.close()
-		};
-	} catch {
-		return (await isTiff(blob)) && blob.size <= LARGEST_TIFF ? openTiff(blob).catch(() => null) : null;
-	}
+/** The two kinds we read ourselves where the browser cannot, known by how they begin. */
+async function kindOf(blob: Blob): Promise<Task['kind'] | null> {
+	const start = String.fromCharCode(...new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
+	if (start.startsWith('II*\0') || start.startsWith('MM\0*')) return 'tiff';
+	return /^.{4}ftyp(hei[cxms]|hev[cxms]|mif1|msf1)/s.test(start) ? 'heic' : null;
 }
 
-/**
- * Most browsers cannot show TIFF, the format most scanners save. The `tiff`
- * package reads the usual kinds of scan: grey, colour or black and white,
- * uncompressed or packed with LZW or Deflate. Others give null here.
- */
-async function openTiff(blob: Blob): Promise<Picture | null> {
-	const { decode } = await import('tiff');
-	const [image] = decode(await blob.arrayBuffer(), { pages: [0] });
-	const { width, height, data, samplesPerPixel: samples, bitsPerSample: bits } = image;
-	const planar = image.fields.get(284) === 2;
-	if (![1, 8, 16].includes(bits) || planar || (image.tiled && samples > 1)) return null;
-	const palette = image.type === 3 ? image.palette : undefined;
-	if (image.type === 3 && !palette) return null;
-	const grey = image.type !== 2 && !palette;
-	if (!grey && !palette && samples < 3) return null;
-	const top = bits === 16 ? 257 : bits === 1 ? 1 / 255 : 1;
+/** A camera's raw file is a TIFF whose first picture can be the size of a stamp. That is not what the photograph looks like. */
+const isStamp = (blob: Blob, bytes: number) => blob.size > 1024 * 1024 && blob.size > 10 * bytes;
 
-	return {
-		width,
-		height,
-		draw(longSide) {
-			const canvas = sized(width, height, longSide);
-			const context = canvas.getContext('2d')!;
-			const out = context.createImageData(canvas.width, canvas.height);
-			// Each new pixel is the average of the ones it stands for.
-			for (let y = 0; y < canvas.height; y++) {
-				const y0 = Math.floor((y * height) / canvas.height);
-				const y1 = Math.max(y0 + 1, Math.floor(((y + 1) * height) / canvas.height));
-				for (let x = 0; x < canvas.width; x++) {
-					const x0 = Math.floor((x * width) / canvas.width);
-					const x1 = Math.max(x0 + 1, Math.floor(((x + 1) * width) / canvas.width));
-					let r = 0;
-					let g = 0;
-					let b = 0;
-					for (let sy = y0; sy < y1; sy++) {
-						for (let at = (sy * width + x0) * samples, end = (sy * width + x1) * samples; at < end; at += samples) {
-							if (palette) {
-								const colour = palette[data[at]] ?? [0, 0, 0];
-								r += colour[0] / 257;
-								g += colour[1] / 257;
-								b += colour[2] / 257;
-							} else {
-								r += data[at];
-								if (!grey) {
-									g += data[at + 1];
-									b += data[at + 2];
-								}
-							}
-						}
-					}
-					const count = (y1 - y0) * (x1 - x0) * (palette ? 1 : top);
-					const to = (y * canvas.width + x) * 4;
-					out.data[to] = r / count;
-					out.data[to + 1] = grey ? r / count : g / count;
-					out.data[to + 2] = grey ? r / count : b / count;
-					out.data[to + 3] = 255;
-				}
-			}
-			context.putImageData(out, 0, 0);
-			return canvas;
-		},
-		close() {}
-	};
+/** Null when this browser cannot read the picture, and neither can we. */
+export async function openPicture(blob: Blob): Promise<Picture | null> {
+	const kind = await kindOf(blob);
+	const picture = await createImageBitmap(blob).then(fromBitmap, () => (kind && blob.size <= LARGEST_READ_HERE ? readHere(kind, blob).catch(() => null) : null));
+	if (picture && kind === 'tiff' && isStamp(blob, picture.width * picture.height * 3)) {
+		picture.close();
+		return null;
+	}
+	return picture;
+}
+
+/** Reads a TIFF or an iPhone picture in a worker, and gives back a copy no larger than any we make. */
+async function readHere(kind: Task['kind'], file: Blob): Promise<Picture | null> {
+	const worker = new Worker(new URL('../picture/worker.ts', import.meta.url), { type: 'module' });
+	try {
+		const small = await new Promise<Small | null>((resolve, reject) => {
+			worker.onmessage = ({ data }) => resolve(data);
+			worker.onerror = reject;
+			worker.postMessage({ kind, file, longSide: LARGEST_DRAWN } satisfies Task);
+		});
+		return small && fromBitmap(await createImageBitmap(new ImageData(small.pixels, small.across, small.down)), small.width, small.height);
+	} finally {
+		worker.terminate();
+	}
 }
 
 const encode = (canvas: HTMLCanvasElement, type: string) =>

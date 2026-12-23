@@ -2,6 +2,7 @@
 // @ts-expect-error Built by `vite build`.
 import app from '../.svelte-kit/cloudflare-worker/worker.js';
 import { runJobs } from '../src/lib/server/jobs.ts';
+import { squeeze } from './squeeze.ts';
 
 /**
  * Library systems may send an OAI-PMH question as a form, from anywhere. It
@@ -16,7 +17,7 @@ async function asLink(request: Request): Promise<Request> {
 }
 
 export default {
-	fetch: async (request: Request, env: Env, context: ExecutionContext) => app.fetch(await asLink(request), env, context),
+	fetch: async (request: Request, env: Env, context: ExecutionContext) => squeeze(request, await app.fetch(await asLink(request), env, context)),
 	scheduled(event: ScheduledEvent, env: Env, context: ExecutionContext) {
 		// Cloudflare calls every hour. A computer of its own says which kind it is,
 		// because it may have been asleep at four in the morning.

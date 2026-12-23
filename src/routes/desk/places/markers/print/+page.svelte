@@ -79,7 +79,8 @@
 	}
 	.name {
 		margin-top: 0.25rem !important;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.35rem;
 		line-height: 1.15;
 	}

@@ -15,7 +15,7 @@ import {
 	type Viewer
 } from '../src/lib/server/access.ts';
 import { dateSort, decade, formatChosenDay, formatDay, formatMoment, knownTimeZone, useTimeZone } from '../src/lib/shared/dates.ts';
-import { editDistance, matchName, normalizeName, soundex } from '../src/lib/shared/names.ts';
+import { editDistance, listedUnder, matchName, normalizeName, soundex } from '../src/lib/shared/names.ts';
 import { hashEvent, GENESIS } from '../src/lib/server/audit.ts';
 import { xml } from '../src/lib/server/catalog.ts';
 import { segments, toMatch } from '../src/lib/server/search.ts';
@@ -384,4 +384,11 @@ test('dates are the dates where the archive is, and chosen days never move', () 
 	assert.equal(knownTimeZone('America/New_York'), 'America/New_York');
 	assert.equal(knownTimeZone('<b>'), '');
 	assert.equal(knownTimeZone(undefined), '');
+});
+
+test('a name is listed under its family name, and nothing about it is changed', () => {
+	assert.equal(listedUnder('Ruth Odom'), 'Odom Ruth');
+	assert.equal(listedUnder('Hester, Martha'), 'Hester, Martha');
+	assert.equal(listedUnder('Thomas Sayles, Jr.'), 'Sayles Thomas');
+	assert.equal(listedUnder('Bethel'), 'Bethel');
 });

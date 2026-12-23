@@ -1,4 +1,5 @@
 /** Words on walls and cards, set in the archive's own typefaces. */
+import { english, type Translate } from '../../i18n/say.ts';
 import { plain, renderMarkdown, typeset } from '../../shared/markdown.ts';
 import { kindLabel } from '../../shared/vocab.ts';
 import { CARD, type Thing } from '../hang.ts';
@@ -98,7 +99,7 @@ export function heading(title: string, subtitle: string, summary: string, letter
 	return compose(runs, width, 1500 / Math.max(3, width));
 }
 
-export function words(thing: Thing, palette: Palette): Set {
+export function words(thing: Thing, palette: Palette, t: Translate = english): Set {
 	if (thing.kind === 'quote') {
 		const said = typeset(thing.cut.replace(/^[“"]|[”"]$/g, ''));
 		const runs: Run[] = [{ text: `“${said}”`, font: READING, size: thing.letter, color: palette.ink, leading: 1.2, hung: true }];
@@ -106,11 +107,11 @@ export function words(thing: Thing, palette: Palette): Set {
 		return compose(runs, thing.width + 0.06, 620, 0.06);
 	}
 	const runs: Run[] = [];
-	if (thing.kind === 'pointer') runs.push({ text: thing.block?.kind === 'map' ? 'A map' : 'A timeline', font: LABEL, size: 0.03, color: palette.soft, leading: 1.2 });
+	if (thing.kind === 'pointer') runs.push({ text: thing.block?.kind === 'map' ? t('A map') : t('A timeline'), font: LABEL, size: 0.03, color: palette.soft, leading: 1.2 });
 	if (thing.title) runs.push({ text: typeset(thing.title), font: HEADING, size: thing.letter * 1.7, color: palette.ink, leading: 1.12, even: true, above: runs.length ? 0.2 : 0 });
 	if (thing.cut) runs.push({ text: typeset(spoken(thing.cut)), font: READING, size: thing.letter, color: palette.ink, leading: 1.4, above: thing.title ? 0.35 : 0 });
-	if (thing.kind === 'pointer') runs.push({ text: 'It opens on the exhibit’s own page.', font: LABEL, size: 0.028, color: palette.soft, leading: 1.3, above: 1 });
-	else if (thing.cut.length < thing.body.trim().length) runs.push({ text: 'There is more to read on the exhibit’s own page.', font: LABEL, size: 0.026, color: palette.soft, leading: 1.3, above: 1 });
+	if (thing.kind === 'pointer') runs.push({ text: t('It opens on the exhibit’s own page.'), font: LABEL, size: 0.028, color: palette.soft, leading: 1.3, above: 1 });
+	else if (thing.cut.length < thing.body.trim().length) runs.push({ text: t('There is more to read on the exhibit’s own page.'), font: LABEL, size: 0.026, color: palette.soft, leading: 1.3, above: 1 });
 	return compose(runs, thing.width, 900);
 }
 

@@ -1,3 +1,5 @@
+import { english, type Translate } from '../i18n/say.ts';
+
 /**
  * How large things really are, and how large they hang. Sizes come from the
  * words in the Size field only where those words can be read for certain, and a
@@ -95,10 +97,10 @@ export function disagrees(size: Size, scan: { width: number | null; height: numb
 /** How large a thing hangs, against how large it is. */
 export type Shown = { how: 'times'; times: number } | { how: 'real' } | { how: 'smaller' } | { how: 'unknown' };
 
-export function sayShown(shown: Shown): string {
-	if (shown.how === 'times') return `Shown ${shown.times} times its real size.`;
-	if (shown.how === 'real') return 'Shown at its real size.';
-	return shown.how === 'smaller' ? 'Shown smaller than its real size.' : 'Size not recorded.';
+export function sayShown(shown: Shown, t: Translate = english): string {
+	if (shown.how === 'times') return t('Shown {n} times its real size.', { n: shown.times });
+	if (shown.how === 'real') return t('Shown at its real size.');
+	return shown.how === 'smaller' ? t('Shown smaller than its real size.') : t('Size not recorded.');
 }
 
 const tidy = (value: number) => String(Number(value.toFixed(value < 10 ? 1 : value < 100 ? 1 : 0)));

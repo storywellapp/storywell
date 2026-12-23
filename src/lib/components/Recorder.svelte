@@ -261,7 +261,7 @@
 		height: 6.5rem;
 		background: var(--raised);
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		overflow: hidden;
 	}
 	canvas {
@@ -308,7 +308,7 @@
 		width: 100%;
 		max-height: 22rem;
 		background: #000;
-		border-radius: 6px;
+		border-radius: var(--r);
 	}
 	audio {
 		width: 100%;

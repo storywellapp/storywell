@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itemContainer xmlns="http://omeka.org/schemas/omeka-xml/v5" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" uri="https://omeka.example.org/items/browse?output=omeka-xml" accessDate="2026-12-01T10:00:00-05:00">
+  <miscellaneousContainer><pagination><pageNumber>1</pageNumber><perPage>10</perPage><totalResults>2</totalResults></pagination></miscellaneousContainer>
+  <item itemId="12" public="1" featured="0">
+    <fileContainer><file fileId="12"><src>https://omeka.example.org/files/original/9a1b.jpg</src><authentication>0f</authentication></file></fileContainer>
+    <itemType itemTypeId="6"><name>Still Image</name><description>A static visual representation.</description><elementContainer><element elementId="10"><name>Physical Dimensions</name><description>Size</description><elementTextContainer><elementText elementTextId="1"><text>4 x 6 in.</text></elementText></elementTextContainer></element></elementContainer></itemType>
+    <elementSetContainer><elementSet elementSetId="1"><name>Dublin Core</name><description>The Dublin Core metadata element set.</description><elementContainer>
+      <element elementId="50"><name>Title</name><description>About Title</description><elementTextContainer><elementText elementTextId="1"><text>Launching the “Ruth”</text></elementText></elementTextContainer></element>
+      <element elementId="49"><name>Creator</name><description>About Creator</description><elementTextContainer><elementText elementTextId="1"><text>Ellis, J. T.</text></elementText></elementTextContainer></element>
+      <element elementId="48"><name>Date</name><description>About Date</description><elementTextContainer><elementText elementTextId="1"><text>1931</text></elementText></elementTextContainer></element>
+      <element elementId="47"><name>Description</name><description>About Description</description><elementTextContainer><elementText elementTextId="1"><text>&lt;p&gt;The whole street came &lt;em&gt;down&lt;/em&gt;.&lt;/p&gt;</text></elementText></elementTextContainer></element>
+      <element elementId="46"><name>Identifier</name><description>About Identifier</description><elementTextContainer><elementText elementTextId="1"><text>OM-12</text></elementText></elementTextContainer></element>
+    </elementContainer></elementSet></elementSetContainer>
+    <tagContainer><tag tagId="1"><name>harbor</name></tag><tag tagId="2"><name>boats</name></tag></tagContainer>
+  </item>
+  <item itemId="13" public="1" featured="0">
+    <fileContainer><file fileId="13"><src>https://omeka.example.org/files/original/9a1c.jpg</src><authentication>0f</authentication></file></fileContainer>
+    <itemType itemTypeId="6"><name>Still Image</name><description>A static visual representation.</description><elementContainer><element elementId="10"><name>Physical Dimensions</name><description>Size</description><elementTextContainer><elementText elementTextId="1"><text>4 x 6 in.</text></elementText></elementTextContainer></element></elementContainer></itemType>
+    <elementSetContainer><elementSet elementSetId="1"><name>Dublin Core</name><description>The Dublin Core metadata element set.</description><elementContainer>
+      <element elementId="50"><name>Title</name><description>About Title</description><elementTextContainer><elementText elementTextId="1"><text>Net loft</text></elementText></elementTextContainer></element>
+      <element elementId="49"><name>Date</name><description>About Date</description><elementTextContainer><elementText elementTextId="1"><text>1932</text></elementText></elementTextContainer></element>
+    </elementContainer></elementSet></elementSetContainer>
+    <tagContainer><tag tagId="1"><name>harbor</name></tag><tag tagId="2"><name>boats</name></tag></tagContainer>
+  </item>
+</itemContainer>

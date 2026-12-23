@@ -32,5 +32,8 @@ export default defineConfig({
 			}
 		})
 	],
-	build: { target: 'es2022' }
+	// So that a worker can fetch a part of itself only when it needs it.
+	worker: { format: 'es' },
+	// Part of Cloudflare's runtime. On a computer of its own, server/sockets.mjs takes its place.
+	build: { target: 'es2022', rolldownOptions: { external: ['cloudflare:sockets'] } }
 });

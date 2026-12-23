@@ -9,6 +9,13 @@ import eighth from '../../../migrations/0008_catalog.sql?raw';
 import ninth from '../../../migrations/0009_helpers.sql?raw';
 import tenth from '../../../migrations/0010_tours.sql?raw';
 import eleventh from '../../../migrations/0011_rooms.sql?raw';
+import twelfth from '../../../migrations/0012_map.sql?raw';
+import thirteenth from '../../../migrations/0013_decisions.sql?raw';
+import fourteenth from '../../../migrations/0014_meaning.sql?raw';
+import fifteenth from '../../../migrations/0015_alerts.sql?raw';
+import sixteenth from '../../../migrations/0016_languages.sql?raw';
+import seventeenth from '../../../migrations/0017_typed_places.sql?raw';
+import eighteenth from '../../../migrations/0018_translations.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
 
 /**
@@ -26,7 +33,14 @@ const MIGRATIONS = [
 	{ version: 8, sql: eighth },
 	{ version: 9, sql: ninth },
 	{ version: 10, sql: tenth },
-	{ version: 11, sql: eleventh }
+	{ version: 11, sql: eleventh },
+	{ version: 12, sql: twelfth },
+	{ version: 13, sql: thirteenth },
+	{ version: 14, sql: fourteenth },
+	{ version: 15, sql: fifteenth },
+	{ version: 16, sql: sixteenth },
+	{ version: 17, sql: seventeenth },
+	{ version: 18, sql: eighteenth }
 ];
 
 const LATEST = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import type { SubmitFunction } from '$app/forms';
 	import { tick, untrack } from 'svelte';
@@ -223,6 +224,7 @@
 	<p class="number"><a href="/desk/exhibits">Exhibits</a> · {STATUS[exhibit.status]}</p>
 	<div class="row">
 		<HelpLink topic="making-an-exhibit" />
+		<OtherLanguages kind="exhibit" id={exhibit.id} />
 		{#if exhibit.status === 'published'}<a class="btn quiet" href={publicUrl}>Open the exhibit</a>{/if}
 	</div>
 </div>
@@ -600,7 +602,8 @@
 		margin: 0 0 0.35rem;
 	}
 	.big {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.45rem;
 	}
 	.short {
@@ -634,7 +637,8 @@
 		cursor: pointer;
 	}
 	.starts strong {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		font-weight: 400;
 	}
@@ -718,7 +722,7 @@
 		opacity: 0.22;
 	}
 	.sample {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 		line-height: 1.15;
 		white-space: nowrap;

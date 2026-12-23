@@ -1,0 +1,67 @@
+[
+ {
+  "id": 12,
+  "url": "https://omeka.example.org/api/items/12",
+  "public": true,
+  "featured": false,
+  "added": "2014-01-02T00:00:00+00:00",
+  "item_type": {
+   "id": 6,
+   "url": "x",
+   "name": "Still Image",
+   "resource": "item_types"
+  },
+  "collection": {
+   "id": 1,
+   "url": "x",
+   "resource": "collections"
+  },
+  "files": {
+   "count": 1,
+   "url": "x",
+   "resource": "files"
+  },
+  "tags": [
+   {
+    "id": 1,
+    "url": "x",
+    "name": "boats",
+    "resource": "tags"
+   }
+  ],
+  "element_texts": [
+   {
+    "html": false,
+    "text": "Launching the “Ruth”",
+    "element_set": {
+     "id": 1,
+     "url": "x",
+     "name": "Dublin Core",
+     "resource": "element_sets"
+    },
+    "element": {
+     "id": 50,
+     "url": "x",
+     "name": "Title",
+     "resource": "elements"
+    }
+   },
+   {
+    "html": true,
+    "text": "<p>The whole street came <em>down</em>.</p>",
+    "element_set": {
+     "id": 1,
+     "url": "x",
+     "name": "Dublin Core",
+     "resource": "element_sets"
+    },
+    "element": {
+     "id": 41,
+     "url": "x",
+     "name": "Description",
+     "resource": "elements"
+    }
+   }
+  ]
+ }
+]

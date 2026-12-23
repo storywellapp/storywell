@@ -10,7 +10,14 @@ It runs in accounts that you own. The people who make it cannot see your archive
 
 ## Look at it first
 
-The [sample archive](https://demo.storywell.app) holds two collections. One is made up: a mill town, with documents, an interview, an exhibit and a walking tour. The other is real: photographs and charts from Atlanta that W. E. B. Du Bois showed in Paris in 1900, from the Library of Congress.
+The [sample archive](https://demo.storywell.app) holds four collections.
+
+- **Sweet Auburn**, the Black business street of Atlanta, with a [walking tour](https://demo.storywell.app/c/sweet-auburn/tours/sweet-auburn-walk) over a map from 1911. The photographs and documents are real.
+- **The South Side of Chicago in 1973**, in photographs by John H. White.
+- **Atlanta at Paris, 1900**, the photographs and charts that W. E. B. Du Bois showed at the world's fair, from the Library of Congress.
+- **Harbor Street**, a mill town that we made up, with an interview you can listen to and an exhibit you can walk through.
+
+<img src="docs/images/looks.jpg" alt="The home page of six archives, each in a different look: Front porch, Gallery, Night, Reading room, Poster and Studio." width="880">
 
 ## Set it up
 
@@ -43,7 +50,8 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 **Bringing things in**
 
 - Scans, photographs, documents, recordings and video. The original file is kept exactly as it came
-- A catalog from Excel, PastPerfect, Artwork Archive, Omeka, ArchivesSpace or CONTENTdm, matched with its scans. An import can be undone
+- A catalog from PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, FileMaker, Omeka, ArchivesSpace, CONTENTdm or TMS, matched with its scans, with [steps for each](docs/importing.md). An import can be undone
+- A folder of pictures with no list, or a list on paper
 - Interviews recorded in the browser. The person interviewed hears it first, and can keep parts private
 - Links for people to give you their own material, with no account
 
@@ -61,10 +69,12 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 
 **Showing them**
 
+- Six looks to start from. Change the colors, the typefaces, and what the home page shows. [How to change it](docs/stewards-guide.md#how-the-archive-looks)
 - Exhibits of pictures, recordings, quotes, places and your own words, on your website or here
 - [Rooms](docs/stewards-guide.md#a-room-to-walk-through) that visitors walk through in 3D, and objects they can turn around
-- Walking tours with voices, then and now, and signs to scan, that keep working when the signal drops
-- Search that opens the page of a document or the second of a recording
+- Walking tours on a map, along the streets, with voices, pictures of then and now, and old maps laid over today's streets. They follow the visitor's location, or signs with a code, and keep working when the signal drops
+- Search that opens the page of a document or the second of a recording, and, if you turn it on, search by meaning
+- Pages for visitors in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Chinese and Amharic, and translations of your own words
 
 **Keeping them safe**
 
@@ -96,7 +106,7 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Open <http://localhost:8833/setup> and use the key from `.dev.vars`. `npm run seed`, in another terminal, fills in the made-up sample collection, and `node scripts/seed-atlanta.mjs` the real one.
+Open <http://localhost:8833/setup> and use the key from `.dev.vars`. `npm run seed`, in another terminal, fills in the made-up sample collection, and `node scripts/seed-atlanta.mjs`, `node scripts/seed-auburn.mjs` and `node scripts/seed-chicago.mjs` three made of real records. Add `--remove` (`npm run seed -- --remove`) to take one out again.
 
 ## How it is built
 
@@ -112,10 +122,7 @@ SvelteKit on Cloudflare Workers, with D1 for the catalog and R2 for the files, o
 
 ## What is not here yet
 
-- Screens in languages other than English
-- Email alerts. Stewards check the Queue
-- Search by meaning. It will be opt-in
-- Walking tours inside another website. Exhibits, stories, places and single items can be shown there, and a tour can be linked
+- The Desk, where stewards work, in languages other than English. The visitors' pages were translated by software, and nobody who speaks the languages has checked them yet. [You can help](src/lib/i18n/README.md)
 - Loans, insurance and conservation records. Keep using your present system for those
 
 ## Helping, and asking

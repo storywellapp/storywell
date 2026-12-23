@@ -62,10 +62,10 @@ test('any website means any, except a test copy that was not listed', () => {
 });
 
 test('the frame rule names the same websites', () => {
-	assert.equal(frameAncestors([]), "'none'");
-	assert.equal(frameAncestors(['a.example']), 'http://a.example https://a.example http://www.a.example https://www.a.example');
-	assert.equal(frameAncestors(['localhost']), 'http://localhost:* https://localhost:*');
-	assert.equal(frameAncestors(['*']), 'https: http:');
+	assert.equal(frameAncestors([]), "frame-ancestors 'none'");
+	assert.equal(frameAncestors(['a.example']), 'frame-ancestors http://a.example https://a.example http://www.a.example https://www.a.example');
+	assert.equal(frameAncestors(['localhost']), 'frame-ancestors http://localhost:* https://localhost:*');
+	assert.equal(frameAncestors(['*']), '', 'Google Sites refuses any page with this rule');
 });
 
 test('markup is readied for another website', () => {

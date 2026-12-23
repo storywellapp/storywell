@@ -1,3 +1,4 @@
+import { phrase } from '../i18n/say.ts';
 import { error } from '@sveltejs/kit';
 import { one, sha256Hex } from './db.ts';
 
@@ -24,7 +25,7 @@ export async function findDepositLink(db: D1Database, token: string): Promise<De
 
 export async function requireDepositLink(db: D1Database, token: string): Promise<DepositLink> {
 	const link = await findDepositLink(db, token);
-	if (!link) error(410, 'This link has ended. Ask a steward for a new one.');
+	if (!link) error(410, phrase('This link has ended. Ask a steward for a new one.'));
 	return link;
 }
 
@@ -33,4 +34,9 @@ export interface DepositTerms {
 	allow_download: boolean;
 	allow_search: boolean;
 	allow_ai: boolean;
+	/**
+	 * They were told that a no covers AI services, and that software on the archive’s own computers may still be used.
+	 * Until version 0.4 the question was about all AI tools, and a no given then still means all of them.
+	 */
+	own_computer?: boolean;
 }

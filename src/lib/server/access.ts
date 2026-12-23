@@ -61,6 +61,9 @@ export const makerIsSteward = (table: string) =>
 	`EXISTS (SELECT 1 FROM collection_role JOIN member ON member.id = collection_role.member_id
 		WHERE collection_role.collection_id = ${table}.collection_id AND collection_role.member_id = ${table}.created_by AND collection_role.role = 'steward' AND member.disabled_at IS NULL)`;
 
+/** Whether whoever connected the archive's mailbox still owns the archive. A mailbox may be a person's own. */
+export const makerIsOwner = (table: string) => `EXISTS (SELECT 1 FROM member WHERE member.id = ${table}.created_by AND member.is_owner = 1 AND member.disabled_at IS NULL)`;
+
 export function isSteward(viewer: Viewer, collectionId: string): boolean {
 	return viewer.steward.includes(collectionId);
 }

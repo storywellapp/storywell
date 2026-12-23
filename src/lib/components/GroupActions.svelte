@@ -274,7 +274,7 @@
 		color: var(--ink);
 		background: var(--ground);
 		border: 1px solid var(--rule-2);
-		border-radius: 2px;
+		border-radius: var(--r);
 	}
 	dialog::backdrop {
 		background: rgb(0 0 0 / 0.45);

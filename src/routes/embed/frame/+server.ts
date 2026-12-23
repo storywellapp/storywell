@@ -49,8 +49,10 @@ export const GET: RequestHandler = async ({ locals, request, url }) => {
 			`font-src ${url.origin}`,
 			"base-uri 'none'",
 			"form-action 'none'",
-			`frame-ancestors ${ancestors}`
-		].join('; ')
+			ancestors
+		]
+			.filter(Boolean)
+			.join('; ')
 	});
 	const page = (title: string, body: string, css: string, script = '') => `<!doctype html>
 <html lang="en">
@@ -71,7 +73,7 @@ ${script ? `<script nonce="${nonce}">${script}</script>` : ''}
 		const link = path.startsWith('/') && !path.startsWith('//') ? url.origin + path : url.origin;
 		return new Response(
 			page('Open this in the archive', `<p class="sw-only"><a href="${escape(link)}" target="_blank" rel="noopener">Open this at ${escape(locals.site.name)}</a></p>`, frameCss),
-			{ status: 404, headers: headers('https: http:') }
+			{ status: 404, headers: headers('') }
 		);
 	}
 

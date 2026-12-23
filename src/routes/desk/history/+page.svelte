@@ -43,7 +43,8 @@
 	{/if}
 {/if}
 
-<div class="scroll-x">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<div class="scroll-x" tabindex="0" role="region" aria-label="What happened">
 	<table>
 		<thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th></tr></thead>
 		<tbody>

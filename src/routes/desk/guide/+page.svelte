@@ -112,7 +112,7 @@
 		font-size: 0.86em;
 		padding: 0.05rem 0.3rem;
 		background: var(--wash);
-		border-radius: 3px;
+		border-radius: var(--r);
 	}
 	.end {
 		margin-top: 3rem;

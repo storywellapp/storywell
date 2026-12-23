@@ -2,11 +2,10 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
-import { pagesBefore } from '../shared/pages.ts';
 import { recordRows } from './record-search.ts';
 import { CHANGED_SINCE, reopenItem } from './review.ts';
 import { groupSeries } from '../shared/series.ts';
-import { shownCue } from './cues.ts';
+import { pagesOf, stretchesOf } from './item-words.ts';
 
 export interface ItemRow {
 	id: string;
@@ -83,6 +82,14 @@ export interface ListedItem {
 
 export interface ListOptions {
 	collectionId?: string;
+	/** These items and no others. */
+	ids?: string[];
+	/** Several collections at once. */
+	collections?: string[];
+	/** Dated on one of these days of the year, each written as month times 100 plus day. */
+	days?: number[];
+	/** Only items with a picture this viewer may see. */
+	pictured?: boolean;
 	kind?: string;
 	subject?: string;
 	decadeStart?: number;
@@ -103,6 +110,22 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		where.push('item.collection_id = ?');
 		params.push(options.collectionId);
 	}
+	if (options.ids) {
+		where.push('item.id IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.ids));
+	}
+	if (options.collections) {
+		where.push('item.collection_id IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.collections));
+	}
+	if (options.days) {
+		where.push('item.date_sort % 10000 IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.days));
+	}
+	if (options.pictured) {
+		where.push(`item.thumb_file_id IS NOT NULL AND item.content_note = '' AND ${file.sql}`);
+		params.push(...file.params);
+	}
 	if (options.kind) {
 		where.push('item.kind = ?');
 		params.push(options.kind);
@@ -121,7 +144,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 	}
 	const order = {
 		date: 'item.date_sort IS NULL, item.date_sort, item.accession',
-		added: 'item.published_at DESC',
+		added: 'item.published_at DESC, item.accession DESC',
 		title: 'item.title COLLATE NOCASE'
 	}[options.order ?? 'date'];
 	params.push(options.limit ?? 60, options.offset ?? 0);
@@ -152,16 +175,16 @@ export async function countItems(db: D1Database, viewer: Viewer, collectionId: s
 	return row?.n ?? 0;
 }
 
-export async function facets(db: D1Database, viewer: Viewer, collectionId: string) {
+export async function facets(db: D1Database, viewer: Viewer, collectionId: string | string[]) {
 	const clause = recordClause(viewer, 'item');
-	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`;
-	const params = [...clause.params, collectionId];
+	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id IN (SELECT value FROM json_each(?))`;
+	const params = [...clause.params, JSON.stringify([collectionId].flat())];
 	const [kinds, subjects, decades, series] = await Promise.all([
 		all<{ kind: string; n: number }>(db, `SELECT item.kind, COUNT(*) AS n ${scope} GROUP BY item.kind ORDER BY n DESC`, params),
 		all<{ subject: string; n: number }>(
 			db,
 			`SELECT s.subject, COUNT(*) AS n FROM item_subject s JOIN item ON item.id = s.item_id
-			 WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?
+			 WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id IN (SELECT value FROM json_each(?))
 			 GROUP BY s.subject ORDER BY n DESC, s.subject LIMIT 30`,
 			params
 		),
@@ -291,66 +314,14 @@ export async function reindexItem(db: D1Database, itemId: string) {
 	const statements = [stmt(db, 'DELETE FROM search WHERE item_id = ?', [itemId])];
 	if (item && item.status !== 'withdrawn') {
 		statements.push(...recordRows(db, 'item.id = ?', [itemId]));
-		const [passages, files] = await Promise.all([
-			all<{ file_id: string; page: number; body: string }>(
-				db,
-				'SELECT file_id, page, body FROM passage WHERE item_id = ? ORDER BY page',
-				[itemId]
-			),
-			all<{ id: string; pages: number | null }>(
-				db,
-				"SELECT id, pages FROM file WHERE item_id = ? AND role = 'original' ORDER BY sort, created_at",
-				[itemId]
-			)
-		]);
-		// A hit on the third scan of a letter opens page 3 of the letter.
-		const before = pagesBefore(files);
-		for (const passage of passages) {
-			statements.push(
-				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'file', ?, ?)", [
-					itemId,
-					(before.get(passage.file_id) ?? 0) + passage.page,
-					item.title,
-					passage.body
-				])
-			);
-		}
-		// A transcript is searched in stretches of about a minute, and a hit opens
-		// the recording at that point. Private lines are never indexed, and neither is
-		// a software draft that nobody has checked.
-		const interview = await one<{ terms: string }>(db, 'SELECT terms FROM interview WHERE item_id = ?', [itemId]);
-		const searchable = interview ? JSON.parse(interview.terms || '{}').search !== false : true;
-		const cues = searchable
-			? await all<{ start_ms: number; speaker: string; body: string }>(
-					db,
-					`SELECT start_ms, speaker, body FROM cue WHERE item_id = ? AND ${shownCue()} ORDER BY start_ms`,
-					[itemId]
-				)
-			: [];
-		for (const stretch of stretches(cues)) {
-			statements.push(
-				stmt(db, "INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, 'cue', ?, ?)", [
-					itemId,
-					stretch.second,
-					item.title,
-					stretch.body
-				])
-			);
-		}
+		const add = (scope: 'file' | 'cue', { page, body }: { page: number; body: string }) =>
+			statements.push(stmt(db, `INSERT INTO search (item_id, page, scope, title, body) VALUES (?, ?, '${scope}', ?, ?)`, [itemId, page, item.title, body]));
+		for (const page of await pagesOf(db, itemId)) add('file', page);
+		// A transcript is searched in stretches of about a minute, and a hit opens the recording at that point.
+		for (const stretch of await stretchesOf(db, itemId)) add('cue', stretch);
 	}
 	// D1 limits how much one batch can hold, so long documents go in groups.
 	for (let i = 0; i < statements.length; i += 50) await db.batch(statements.slice(i, i + 50));
-}
-
-function stretches(cues: { start_ms: number; speaker: string; body: string }[]) {
-	const out: { second: number; body: string }[] = [];
-	for (const cue of cues) {
-		const last = out[out.length - 1];
-		const line = cue.speaker ? `${cue.speaker}: ${cue.body}` : cue.body;
-		if (last && cue.start_ms / 1000 - last.second < 60) last.body += `\n${line}`;
-		else out.push({ second: Math.floor(cue.start_ms / 1000), body: line });
-	}
-	return out;
 }
 
 export interface ChecklistAnswers {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { FIELD_LIMIT } from '#lib/shared/import.ts';
 	import { inGroups } from '#lib/shared/standard-fields.ts';
 
 	/**
@@ -35,7 +36,7 @@
 					{#each group.fields as field (field.id)}
 						<div class="field">
 							<label for="own-{field.id}">{field.label}{#if !field.shown} <span class="only">Stewards only</span>{/if}</label>
-							<textarea id="own-{field.id}" name="own_{field.id}" rows="1" maxlength="2000">{field.value}</textarea>
+							<textarea id="own-{field.id}" name="own_{field.id}" rows="1" maxlength={FIELD_LIMIT}>{field.value}</textarea>
 							{#if field.help}<span class="hint">{field.help}</span>{/if}
 						</div>
 					{/each}
@@ -73,7 +74,8 @@
 		font-size: 0.93rem;
 	}
 	.name {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		text-decoration: underline;
 		text-decoration-color: var(--rule-2);

@@ -23,6 +23,8 @@ export function database() {
 	const db = {
 		prepare,
 		batch: async (statements) => {
+			// D1 refuses an empty list, and SQLite would not mind.
+			if (!statements.length) throw new Error('D1_ERROR: No SQL statements detected.');
 			const out = [];
 			for (const statement of statements) out.push(await statement.all());
 			return out;

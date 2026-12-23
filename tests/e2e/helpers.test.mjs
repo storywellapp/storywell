@@ -9,7 +9,7 @@ import { anonymous, fetch, ORIGIN } from '../support/client.mjs';
 import { HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
 import { jpeg, withPlace } from '../support/photos.mjs';
 import { selfHosted } from '../support/server.mjs';
-import { chat, pictureSaying } from '../support/speech/reader.mjs';
+import { chat, decide, pictureSaying } from '../support/speech/reader.mjs';
 
 const YES = { rights: 'on', people: 'on', harm: 'on', accuracy: 'on' };
 const PUBLIC = { record_access: 'public', file_access: 'public' };
@@ -101,7 +101,7 @@ test('helpers: everything is off to begin with, and only stewards can turn it on
 	assert.match((await choose({ read: 'service' })).value.problem, /not set up/, 'a service needs a key first');
 	assert.match((await choose({ describe: 'browser' })).value.problem, /not set up/, 'a browser only reads');
 	assert.equal((await choose({ read: 'cloudflare' })).type, 'success');
-	assert.deepEqual(history('collection.software_help_set').at(-1), { read: 'Cloudflare', describe: 'off', suggest: 'off', pages_a_month: 300 });
+	assert.deepEqual(history('collection.software_help_set').at(-1), { read: 'Cloudflare', describe: 'off', suggest: 'off', decide: 'off', translate: 'off', pages_a_month: 300 });
 	assert.equal((await call(ada, 'POST', `/desk/api/helpers/describe/${item.file}`, pictureSaying(jpeg(), { first: 'x' }), 'image/jpeg')).status, 403, 'each job has its own switch');
 });
 
@@ -184,6 +184,23 @@ test('helpers: what a depositor or a narrator said is a limit', async () => {
 	assert.equal((await call(ada, 'POST', `/desk/api/helpers/suggest/${item.id}`, {})).status, 403);
 	given({ allow_ai: true, allow_search: false });
 	assert.match((await read(ada, item.file, { first: 'Dear Dee' })).data.message, /searchable/);
+
+	// A no from before the question named AI services means all software. Since then it means services, and people were told so.
+	const here = (body) => call(ada, 'POST', `/desk/api/helpers/read/${item.file}?page=1`, { body });
+	await choose({ read: 'browser' });
+	given({ allow_ai: false, allow_search: true });
+	assert.equal((await here('Read in the browser')).status, 403);
+	given({ allow_ai: false, allow_search: true, own_computer: true });
+	assert.equal((await here('Read in the browser')).status, 200);
+	assert.match((await ada.text(`/desk/items/${item.id}/words`)).body, /Read in the browser/);
+	given({ allow_ai: false, allow_search: true });
+	assert.doesNotMatch((await ada.text(`/desk/items/${item.id}/words`)).body, /Read in the browser/);
+	await choose({ read: 'cloudflare', suggest: 'cloudflare', translate: 'cloudflare' });
+	given({ allow_ai: false, allow_search: true, own_computer: true });
+	const service = await read(ada, item.file, { first: 'Dear Dee' }, { sure: 'Cloudflare' });
+	assert.equal(service.status, 403);
+	assert.match(service.data.message, /did not agree to AI services.*your own browser may be used/);
+	assert.equal((await call(ada, 'POST', `/desk/api/helpers/suggest/${item.id}`, {})).status, 403);
 
 	const told = await add();
 	openToAll(told.id);
@@ -370,6 +387,139 @@ test('helpers: a key is tried, locked away, and never seen again', async () => {
 	assert.equal((await ada.form('/desk/settings/helpers?/forget', { collection: HARBOR })).type, 'success');
 	assert.equal(sql('SELECT COUNT(*) AS n FROM helper_service')[0].n, 0);
 	assert.deepEqual(sql(`SELECT read_by, suggest_by FROM helper WHERE collection_id = '${HARBOR}'`), [{ read_by: '', suggest_by: '' }], 'whatever used it is off');
+});
+
+const look = (person, id, body = {}) => call(person, 'POST', `/desk/api/helpers/private/${id}`, body);
+const NO = 'No private details were marked. The check misses things, so please read it yourself.';
+
+test('helpers: private details are marked for a steward, and kept nowhere', async () => {
+	await choose({});
+	const item = await add(ada, { description: 'The mill opened in 1888 and employed four hundred people. For copies call Denise Avery at 555-0142 after six. She was diagnosed in 1994 and told nobody.' });
+	openToAll(item.id);
+	assert.equal((await look(ada, item.id)).status, 403, 'off until a steward turns it on');
+	assert.doesNotMatch((await ada.text(`/desk/items/${item.id}`)).body, /Private details/);
+	assert.match((await choose({ decide: 'service' })).value.problem, /not set up/, 'a company with a key is never offered for this');
+	assert.match((await choose({ decide: 'browser' })).value.problem, /not set up/);
+	assert.equal((await choose({ decide: 'cloudflare', on_review: 'on' })).type, 'success');
+	assert.match((await ada.text(`/desk/items/${item.id}`)).body, /Look for private details/);
+	assert.equal((await look(cal, item.id)).status, 404);
+	assert.notEqual((await look(visitor, item.id)).status, 200);
+
+	const before = used();
+	const { status, data } = await look(ada, item.id);
+	assert.equal(status, 200, JSON.stringify(data));
+	assert.deepEqual(data.marked, [
+		{ where: 'Description', body: 'For copies call Denise Avery at 555-0142 after six.', kinds: ['contact'] },
+		{ where: 'Description', body: 'She was diagnosed in 1994 and told nobody.', kinds: ['health'] }
+	]);
+	assert.equal(data.done, data.total);
+	assert.equal(used(), before + 1);
+	const said = history('item.software_looked_for_private_details', item.id);
+	assert.deepEqual(said, [{ accession: item.accession, by: 'Cloudflare', model: '@cf/cloudflare/clef-flash' }], 'the history has none of the words, and not what was marked');
+	assert.equal(sql(`SELECT status, record_access FROM item WHERE id = '${item.id}'`)[0].status, 'draft', 'nothing about the item changes');
+
+	sql(`UPDATE item SET description = 'HALF AN ANSWER stands in this sentence, which is long enough to be read.' WHERE id = '${item.id}'`);
+	assert.equal((await look(ada, item.id)).status, 422, 'a missing answer is trouble, and never a no');
+	sql(`UPDATE item SET description = '${'The choir sang three hymns on the church steps that day. '.repeat(30)}' WHERE id = '${item.id}'`);
+	const first = (await look(ada, item.id)).data;
+	assert.ok(first.done === 24 && first.total > 24);
+	assert.equal((await look(ada, item.id, { from: 24, version: first.version })).data.done, first.total);
+	assert.equal((await look(ada, item.id, { from: 24, version: 'older' })).status, 409, 'two versions of the words are never mixed');
+	sql(`UPDATE item SET record_access = 'stewards' WHERE id = '${item.id}'`);
+	assert.equal((await look(ada, item.id)).status, 409, 'an item that is not open is asked about');
+	assert.equal((await look(ada, item.id, { sure: 'Cloudflare' })).status, 200);
+});
+
+test('helpers: a no from a giver holds for private details, and private lines are not sent', async () => {
+	await choose({ decide: 'cloudflare' });
+	const item = await add(ada, { description: 'Call 555-0142 after six for copies of any of these.' });
+	openToAll(item.id);
+	sql(`UPDATE item SET deposit_id = 'helperdeposit0000001', ai_allowed = 0 WHERE id = '${item.id}'`);
+	assert.match((await look(ada, item.id, { sure: 'Cloudflare' })).data.message, /did not agree/);
+	sql(`UPDATE item SET deposit_id = NULL WHERE id = '${item.id}'`);
+
+	const narrator = (terms) => sql(`INSERT INTO interview (item_id, narrator, terms, created_at) VALUES ('${item.id}', 'Nora', '${JSON.stringify(terms)}', 1) ON CONFLICT (item_id) DO UPDATE SET terms = excluded.terms`);
+	const line = (id, at, body, restricted) => sql(`INSERT INTO cue (id, item_id, file_id, start_ms, end_ms, body, restricted) VALUES ('${id}', '${item.id}', '${item.file}', ${at}, ${at + 900}, '${body}', ${restricted})`);
+	line('decidecue1', 61000, 'My sister was diagnosed', 0);
+	line('decidecue2', 62000, 'with it that same year.', 0);
+	line('decidecue3', 63000, 'Her number is 555-0199, and that stays between us.', 1);
+	narrator({});
+	assert.match((await look(ada, item.id)).data.message, /has not said yes/);
+	narrator({ machine_transcript: false });
+	assert.match((await look(ada, item.id)).data.message, /said no/);
+	narrator({ machine_transcript: true });
+	const { data } = await look(ada, item.id);
+	assert.ok(data.marked.some((one) => one.where === 'Transcript at 1:01' && one.body === 'My sister was diagnosed with it that same year.'), JSON.stringify(data.marked));
+	assert.doesNotMatch(JSON.stringify(data), /555-0199/, 'a private line is not read');
+	sql(`DELETE FROM interview WHERE item_id = '${item.id}'`);
+	sql(`DELETE FROM cue WHERE item_id = '${item.id}'`);
+});
+
+test('helpers: columns are matched from the headings, and only for stewards', async () => {
+	const columns = [{ heading: 'Obj Maker / Studio', samples: [] }, { heading: 'RowGUID', samples: ['8f1c'] }, { heading: 'Something else' }];
+	const place = (person, body) => call(person, 'POST', '/desk/api/helpers/columns', { collectionId: HARBOR, columns, ...body });
+	await choose({});
+	assert.equal((await place(ada)).status, 403);
+	await choose({ decide: 'cloudflare' });
+	assert.notEqual((await place(cal)).status, 200);
+	const { status, data } = await place(ada);
+	assert.equal(status, 200, JSON.stringify(data));
+	assert.deepEqual(data.places, [{ key: 'creator', sure: 0.95 }, { key: 'skip', sure: 0.99 }, null], 'an answer that was not a choice is dropped');
+	assert.deepEqual(history('collection.software_matched_columns').at(-1), { by: 'Cloudflare', model: '@cf/cloudflare/clef-flash', columns: 3, values_sent: true });
+	assert.equal((await place(ada, { columns: Array(13).fill(columns[0]) })).status, 400);
+	assert.equal((await place(ada, { columns: 'all of them' })).status, 400);
+	assert.equal((await place(ada, { columns: [{ heading: 'USED UP' }] })).status, 429);
+	assert.match((await ada.text('/desk/import')).body, /Bring in a catalog/);
+});
+
+test('helpers: a program on a computer of their own', async () => {
+	const asked = [];
+	const program = createServer(async (request, response) => {
+		let text = '';
+		for await (const part of request) text += part;
+		asked.push({ url: request.url, text });
+		if (request.url !== '/v1/systemone') return response.writeHead(404).end();
+		response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(decide(JSON.parse(text), 'd3-lite')));
+	});
+	await new Promise((resolve) => program.listen(0, '127.0.0.1', resolve));
+	const save = (address) => ada.form('/desk/settings/helpers?/own', { collection: HARBOR, address });
+	const here = `http://127.0.0.1:${program.address().port}`;
+	try {
+		await choose({});
+		await ada.signIn('confirm');
+		if (!selfHosted) {
+			assert.match((await save(here)).value.ownProblem, /only when the archive itself runs/);
+			assert.equal(asked.length, 0);
+			return;
+		}
+		assert.match((await save('https://models.example.org')).value.ownProblem, /on the internet/);
+		assert.match((await save('http://127.0.0.1:9')).value.ownProblem, /Nothing answered/);
+		assert.match((await save(`${here}/other`)).value.ownProblem, /cannot do this/);
+		assert.match((await choose({ decide: 'own' })).value.problem, /not set up/);
+		sql(`UPDATE session SET verified_at = 0`);
+		assert.match((await save(here)).value.ownProblem, /confirm with your passkey/);
+		await ada.signIn('confirm');
+		assert.equal((await save(here)).type, 'success');
+		assert.ok(asked.every(({ text }) => !text.includes('Harbor')), 'only made-up questions are sent to try it');
+		assert.equal((await choose({ decide: 'own' }, 0)).type, 'success');
+		const item = await add(ada, { description: 'For copies call Denise Avery at 555-0142 after six.' });
+		const before = used();
+		const { status, data } = await look(ada, item.id);
+		assert.equal(status, 200, `nothing leaves, so a closed item needs no question, and nothing is counted: ${JSON.stringify(data)}`);
+		assert.equal(data.marked.length, 1);
+		assert.equal(used(), before);
+		await ada.form('/desk/settings/helpers?/forgetOwn', { collection: HARBOR });
+		assert.equal((await look(ada, item.id)).status, 403);
+	} finally {
+		program.close();
+	}
+});
+
+test('helpers: an empty answer is never shown as an all-clear', async () => {
+	const { readFileSync } = await import('node:fs');
+	const words = readFileSync('src/lib/components/PrivateDetails.svelte', 'utf8');
+	assert.ok(words.includes(NO));
+	assert.doesNotMatch(words, /nothing (was )?found|all clear|notice good|looks (fine|safe)|safe to publish/i);
 });
 
 test('helpers: the model files come from a fixed list, for people who are signed in', async () => {

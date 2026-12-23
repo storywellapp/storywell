@@ -211,7 +211,7 @@ test('files: several go on one item in order, once each, and only if they were r
 	assert.equal((await sendFiles([about(front, '1994.1.2.png')])).data.added, 1);
 	assert.equal((await sendFiles([about(front, '1994.1.2.png'), about(back, '1994.1.2_back.png')])).data.added, 1);
 	assert.deepEqual(sql(`SELECT name FROM file WHERE item_id = '${itemId}' ORDER BY sort`).map((file) => file.name), ['1994.1.2.png', '1994.1.2_back.png']);
-	assert.equal(sql(`SELECT COUNT(*) AS n FROM event WHERE action = 'import.files_added'`)[0].n, 1);
+	assert.equal(sql(`SELECT COUNT(*) AS n FROM event WHERE action = 'import.files_added' AND target_id = '${first.importId}'`)[0].n, 1);
 	const list = await ada.get(`${API}?id=${first.importId}`);
 	const { items } = await list.json();
 	assert.equal(items.length, ROWS);

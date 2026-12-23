@@ -1,15 +1,18 @@
 <script lang="ts">
-	/** Places on a drawn grid. No map company is asked for anything, so none learns who is looking. */
+	/** Places on a drawn grid, or on the archive's own street map where it has one. No map company is asked for anything, so none learns who is looking. */
 	import { inline, typeset } from '#lib/shared/markdown.ts';
 	import Head from './Head.svelte';
 	import { drawMap } from './layout.ts';
 	import { getSite } from './site.ts';
 	import Spans from './Spans.svelte';
 	import type { ExhibitBlock } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { block, level }: { block: Extract<ExhibitBlock, { kind: 'map' }>; level: number } = $props();
 	const site = getSite();
-	const drawn = $derived(drawMap(block.places));
+	const drawn = $derived(drawMap(block.places, t));
 	const uid = $props.id();
 	const placeUrl = (id: string) => `${site.base}/p/${encodeURIComponent(id)}`;
 </script>
@@ -22,18 +25,20 @@
 				<li class="sw-place" data-place={thing.id}>
 					<span class="sw-place-number" aria-hidden="true">{index + 1}</span>
 					<p class="sw-label-title"><a href={placeUrl(thing.id)}>{thing.name}</a></p>
-					{#if thing.summary}<p class="sw-label-made">{typeset(thing.summary)}</p>{/if}
+					{#if thing.summary}<p lang={t.own(thing.summary)} class="sw-label-made">{typeset(thing.summary)}</p>{/if}
 					{#if caption}<p class="sw-label-caption"><Spans nodes={inline(caption)} /></p>{/if}
 					{#if !thing.point}
-						<p class="sw-label-credit">Not drawn on the map.</p>
+						<p class="sw-label-credit">{t('Not drawn on the map.')}</p>
 					{:else if thing.point.approximate}
-						<p class="sw-label-credit">Shown as an area. The exact place is not given.</p>
+						<p class="sw-label-credit">{t('Shown as an area. The exact place is not given.')}</p>
 					{/if}
 				</li>
 			{/each}
 		</ol>
-		{#if drawn}
-			<svg class="sw-map" role="img" aria-label="A drawn map of {drawn.spots.length === 1 ? 'one place' : `${drawn.spots.length} places`}, which are listed beside it">
+		{#if site.map && drawn}
+			{@render site.map(block.places)}
+		{:else if drawn}
+			<svg class="sw-map" role="group" aria-label={t.n(drawn.spots.length, 'A drawn map of one place, which is listed beside it', 'A drawn map of {n} places, which are listed beside it')}>
 				<defs>
 					<pattern id="{uid}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 						<line x1="0" y1="0" x2="0" y2="6" class="sw-map-hatch" />

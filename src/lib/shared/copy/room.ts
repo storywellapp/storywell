@@ -65,6 +65,8 @@ export type RoomPart =
 	| { kind: 'heading'; text: string }
 	| { kind: 'text'; text: string }
 	| { kind: 'quote'; text: string; by: string; item: string }
+	/** A recording, or part of one, in seconds. */
+	| { kind: 'sound'; title: string; text: string; item: string; from: number | null; to: number | null; caption: string }
 	| { kind: 'items'; title: string; text: string; items: { number: string; caption: string }[] }
 	| { kind: 'places'; title: string; text: string; places: { name: string; at: string; caption: string }[] };
 
@@ -203,6 +205,8 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 	const defaults = guideDefaults({ title: say(collection.title), prefix: say(collection.prefix), summary: say(collection.summary) }, say(copy.site?.name));
 	const notes = new Map(rows(copy, 'series_notes').map((note) => [say(note.slug), note]));
 	const inSeries = group(items.filter((item) => item.series).map((item) => ({ ...item, slug: seriesSlug(say(item.series)) })), 'slug');
+	const second = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+	const part = (item: unknown, from: unknown, to: unknown) => ({ item: number(item), from: second(from), to: second(to) });
 	return {
 		guide: guide
 			? {
@@ -244,6 +248,7 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 					const from = block.start_s === null || block.start_s === undefined ? '' : `From ${clock(Number(block.start_s) * 1000)}${block.end_s === null ? '' : ` to ${clock(Number(block.end_s) * 1000)}`}. `;
 					if (block.kind === 'quote') return [{ kind: 'quote', text: say(block.body), by: say(block.attribution), item: number(inside[0]?.item_id) }];
 					if (block.kind === 'map') return [{ kind: 'places', title, text: say(block.body), places: inside.flatMap((one) => placed(one.place_id, say(one.caption))) }];
+					if (block.kind === 'recording' && number(inside[0]?.item_id)) return [{ kind: 'sound', title, text: say(block.body), ...part(inside[0]?.item_id, block.start_s, block.end_s), caption: say(inside[0]?.caption) }];
 					const head: RoomPart[] = block.kind === 'section' && title ? [{ kind: 'heading', text: title }] : [];
 					const text = from + say(block.body);
 					const list = inside.flatMap((one) => listed(one.item_id, say(one.caption)));
@@ -270,9 +275,10 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 					const place = placeById.get(stop.place_id as string);
 					const heading = say(stop.title) || say(place?.name);
 					const pictures = rows(copy, 'tour_pictures').filter((row) => row.stop_id === stop.id).toSorted((a, b) => Number(a.sort) - Number(b.sort));
-					const shown = [...listed(stop.item_id, ''), ...listed(stop.voice_item_id, ''), ...pictures.flatMap((row) => listed(row.item_id, say(row.caption)))];
+					const shown = [...listed(stop.item_id, ''), ...pictures.flatMap((row) => listed(row.item_id, say(row.caption)))];
 					return [
 						{ kind: 'heading', text: `${index + 1}. ${heading}` },
+						...(number(stop.voice_item_id) ? [{ kind: 'sound', title: '', text: '', ...part(stop.voice_item_id, stop.voice_start_s, stop.voice_end_s), caption: '' } as RoomPart] : []),
 						...[stop.landmark, stop.body, stop.sources, stop.onward].filter(Boolean).map((text): RoomPart => ({ kind: 'text', text: say(text) })),
 						...(shown.length ? [{ kind: 'items', title: '', text: '', items: shown } as RoomPart] : []),
 						{ kind: 'places', title: '', text: '', places: placed(stop.place_id, '') }

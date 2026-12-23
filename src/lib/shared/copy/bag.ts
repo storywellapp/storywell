@@ -1,4 +1,5 @@
 import { exhibitTexts } from './exhibits.ts';
+import { lookCss, type Font } from './look.ts';
 import { withPaths } from './names.ts';
 import { readerData, readerPage } from './reader.ts';
 import { roomFrom } from './room.ts';
@@ -32,13 +33,14 @@ export function planFiles(copy: Copy): Placed[] {
 	return withPaths(allFiles(copy), rows(copy, 'items')).map((file) => ({ ...file, path: top + file.path }));
 }
 
-export function planTexts(copy: Copy, files: Placed[]): Text[] {
+export function planTexts(copy: Copy, files: Placed[], fonts: Font[] = []): Text[] {
 	const top = copy.scope === 'public' ? '' : 'data/';
 	const inside = files.map((file) => ({ ...file, path: file.path.slice(top.length) }));
 	const title = String(copy.collection.title ?? 'Archive');
 	const room = roomFrom(copy, inside, top);
 	return [
-		{ path: copy.scope === 'public' ? 'index.html' : 'START-HERE.html', text: readerPage(title, `${top}reading%20room/archive.js`) },
+		{ path: copy.scope === 'public' ? 'index.html' : 'START-HERE.html', text: readerPage(title, `${top}reading%20room/`) },
+		{ path: `${top}reading room/look.css`, text: lookCss(copy, fonts) },
 		{ path: `${top}reading room/archive.js`, text: readerData(room) },
 		...[...catalogTexts(copy, inside), ...standardTexts(copy), ...exhibitTexts(copy, inside)].map((one) => ({ path: top + one.path, text: one.text })),
 		{ path: 'READ-ME.txt', text: readMe(copy) }

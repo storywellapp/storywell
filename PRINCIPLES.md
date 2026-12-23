@@ -58,7 +58,7 @@ Stewards can take a full copy at any time, without asking anyone.
 
 People may come to these records in grief, or in fear. Reading them should leave no trace.
 
-**In the code:** there are no analytics, no third-party scripts, no fonts, images or map tiles from elsewhere, and a security policy that forbids them. Maps are drawn in the page from the archive's own data. On a walking tour, a visitor's location is used only on their phone and never sent. QR markers redirect without recording the scan. Visitors get no cookie. An exhibit shown on another website comes straight from the archive, sets no cookie there, and asks no other company for anything. Request logs are off by default. Contact details from visitors, depositors and narrators are deleted 30 days after a decision.
+**In the code:** there are no analytics, no third-party scripts, no fonts, images or map tiles from elsewhere, and a security policy that forbids them. Cloudflare adds a visitor counter to the pages of the domains it looks after, unless a page refuses it, and every page of Storywell does. Maps are drawn in the page from the archive's own data. On a walking tour, a visitor's location is used only on their phone and never sent. QR markers redirect without recording the scan. Visitors get no cookie, except one that remembers a language they choose. An exhibit shown on another website comes straight from the archive, sets no cookie there, and asks no other company for anything. Request logs are off by default. Contact details from visitors, depositors and narrators are deleted 30 days after a decision.
 
 ## 10. No AI use without consent
 

@@ -69,17 +69,21 @@ export function siteAllowed(sites: string[], origin: string | null | undefined):
 	return sites.includes(ANY_SITE) || sites.includes(name + (url.port ? `:${url.port}` : ''));
 }
 
-/** The same list as a frame-ancestors rule, for the version shown in a frame. */
+/**
+ * The same list as a rule for the version shown in a frame. When any website may show it
+ * there is no rule: Google Sites refuses every page that has one, whatever it says.
+ */
 export function frameAncestors(sites: string[]): string {
-	if (sites.length === 0) return "'none'";
-	if (sites.includes(ANY_SITE)) return 'https: http:';
-	return sites
+	if (sites.length === 0) return "frame-ancestors 'none'";
+	if (sites.includes(ANY_SITE)) return '';
+	const list = sites
 		.flatMap((site) => {
 			if (LOCAL.has(site)) return [`http://${site}:*`, `https://${site}:*`];
 			// Browsers let an http rule match https as well, so one entry covers both.
 			return LOCAL.has(site.replace(/:\d+$/, '')) ? [`http://${site}`] : [`http://${site}`, `https://${site}`, `http://www.${site}`, `https://www.${site}`];
 		})
 		.join(' ');
+	return `frame-ancestors ${list}`;
 }
 
 /** Looks a page can ask for. `page` takes its colours from the website around it. */

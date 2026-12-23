@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
+import { forgetOwn, saveOwn } from '#lib/server/decisions.ts';
 import { forgetService, helpFor, saveHelp, saveService } from '#lib/server/helpers.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,6 +19,9 @@ export const actions: Actions = {
 			read: text(form, 'read', 20),
 			describe: text(form, 'describe', 20),
 			suggest: text(form, 'suggest', 20),
+			decide: text(form, 'decide', 20),
+			translate: text(form, 'translate', 20),
+			onReview: form.get('on_review') === 'on',
 			limit: Number(text(form, 'limit', 10) || NaN)
 		});
 		if (problem) return fail(400, { problem });
@@ -37,6 +41,22 @@ export const actions: Actions = {
 		});
 		if (problem) return fail(400, { problem });
 		return { added: true };
+	},
+	own: async (event) => {
+		const form = await event.request.formData();
+		const collectionId = text(form, 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		if (!hasRecentConfirmation(event)) return fail(403, { ownProblem: 'Please confirm with your passkey.' });
+		const problem = await saveOwn(event.locals.env, viewer, collectionId, text(form, 'address', 300));
+		if (problem) return fail(400, { ownProblem: problem });
+		return { ownAdded: true };
+	},
+	forgetOwn: async (event) => {
+		const form = await event.request.formData();
+		const collectionId = text(form, 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		await forgetOwn(event.locals.db, viewer, collectionId);
+		return { ownForgotten: true };
 	},
 	forget: async (event) => {
 		const form = await event.request.formData();

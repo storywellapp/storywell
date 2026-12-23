@@ -9,12 +9,15 @@
 	let {
 		path,
 		collection,
-		published
+		published,
+		what = 'exhibit'
 	}: {
 		/** The ordinary address of the page, starting with a slash. */
 		path: string;
 		collection: { id: string; slug: string; embed_sites?: string };
 		published: boolean;
+		/** What it is called in the instructions. */
+		what?: 'exhibit' | 'tour';
 	} = $props();
 
 	const uid = $props.id();
@@ -55,7 +58,7 @@
 </script>
 
 <div class="panel">
-	<h2>Show this on your website</h2>
+	<h2>Show this {what === 'tour' ? 'tour ' : ''}on your website</h2>
 	<p class="muted">
 		Paste two lines into a page of your own website, and this appears there in your website’s own type and colors. It stays up to date by itself. If it is taken down here,
 		it is gone from there too.
@@ -110,7 +113,7 @@
 	<div class="where">
 		<details>
 			<summary>WordPress</summary>
-			<p>Edit the page and add a block called <strong>Custom HTML</strong>. Press <strong>Edit HTML</strong>, paste the lines under the HTML tab, press <strong>Update</strong>, and save the page. While you are editing, WordPress shows only a link. Look at the page itself to see the exhibit.</p>
+			<p>Edit the page and add a block called <strong>Custom HTML</strong>. Press <strong>Edit HTML</strong>, paste the lines under the HTML tab, press <strong>Update</strong>, and save the page. While you are editing, WordPress shows only a link. Look at the page itself to see the {what}.</p>
 			<p>An administrator or editor has to do it, because WordPress removes scripts other people paste. They can save the block as a synced pattern, which an author can then add to a post. On WordPress.com this needs a paid plan with hosting features turned on.</p>
 			<p>If you cannot do that, paste this page’s ordinary address on a line of its own. WordPress then shows it in a frame that scrolls.</p>
 		</details>
@@ -133,7 +136,7 @@
 		</details>
 		<details>
 			<summary>Someone else looks after our website</summary>
-			<p>Send them the lines above and say: “Please paste this where the exhibit should appear on the page.” The website’s address also has to be on the list in Settings.</p>
+			<p>Send them the lines above and say: “Please paste this where the {what} should appear on the page.” The website’s address also has to be on the list in Settings.</p>
 		</details>
 		<details>
 			<summary>My website builder does not allow scripts</summary>

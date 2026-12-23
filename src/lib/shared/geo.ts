@@ -1,3 +1,5 @@
+import { english, phrase, type Translate } from '../i18n/say.ts';
+
 export interface Point {
 	lat: number;
 	lng: number;
@@ -23,18 +25,23 @@ export function bearing(a: Point, b: Point): number {
 	return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
-export function compass(degrees: number): string {
-	return ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round(degrees / 45) % 8];
+export function compass(degrees: number, t: Translate = english): string {
+	const ways = [phrase('north'), phrase('northeast'), phrase('east'), phrase('southeast'), phrase('south'), phrase('southwest'), phrase('west'), phrase('northwest')];
+	return t(ways[Math.round(degrees / 45) % 8]);
 }
 
+/** Closer than this, in meters, is "here". Further than FAR, a distance no longer helps. */
+export const HERE = 60 / 3.28084;
+export const FAR = 80000;
+
 /** In plain words, in feet and miles, since most users will be walking in the US. */
-export function describeDistance(meters: number): string {
-	if (meters > 80000) return 'far from here';
+export function describeDistance(meters: number, t: Translate = english): string {
+	if (meters > FAR) return t('far from here');
 	const feet = meters * 3.28084;
-	if (feet < 60) return 'here';
-	if (feet < 1000) return `${Math.round(feet / 10) * 10} feet`;
+	if (meters < HERE) return t('here');
+	if (feet < 1000) return t('{n} feet', { n: Math.round(feet / 10) * 10 });
 	const miles = meters / 1609.34;
-	return `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} miles`;
+	return t('{n} miles', { n: miles < 10 ? miles.toFixed(1) : t.number(Math.round(miles)) });
 }
 
 /**

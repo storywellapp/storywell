@@ -1,3 +1,5 @@
+import { english, type Translate } from '../i18n/say.ts';
+
 /**
  * What a phone works out while somebody takes a tour. Everything here runs on
  * the phone. Nothing about where the walker is, or which stop they have reached,
@@ -116,4 +118,4 @@ export function guessView(width: number | null, height: number | null): View {
 	return { h: Math.max(30, Math.min(360, Math.round(58 * shape))), v: 58, facing: 0 };
 }
 
-export const megabytes = (bytes: number): string => (bytes < 100_000 ? 'under 1 MB' : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);
+export const megabytes = (bytes: number, t: Translate = english): string => (bytes < 100_000 ? t('under 1 MB') : `${(bytes / 1_000_000).toFixed(bytes < 10_000_000 ? 1 : 0)} MB`);

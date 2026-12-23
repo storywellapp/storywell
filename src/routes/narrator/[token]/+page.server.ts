@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { all, one } from '#lib/server/db.ts';
 import { limitStrict, text } from '#lib/server/guards.ts';
@@ -6,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 async function loadReview(event: RequestEvent) {
 	const interview = await findByReviewToken(event.locals.db, event.params.token!);
-	if (!interview) error(404, 'We could not find that.');
+	if (!interview) error(404, phrase('We could not find that.'));
 	return interview;
 }
 
@@ -47,7 +48,7 @@ export const actions: Actions = {
 	approve: async (event) => {
 		await limitStrict(event, 'narrator');
 		const interview = await loadReview(event);
-		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: phrase('This interview was withdrawn.') });
 		const form = await event.request.formData();
 		const listen = form.get('listen') === 'stewards' ? 'stewards' : 'public';
 		const year = Number(text(form, 'sealed_until', 4));
@@ -61,7 +62,7 @@ export const actions: Actions = {
 			sealed_until: sealed,
 			private_ranges: mergeRanges(cues.map((cue) => [cue.start_ms, cue.end_ms] as [number, number]))
 		};
-		await narratorDecides(event.locals.db, interview, { kind: 'approve', terms, contact: text(form, 'contact', 300) });
+		await narratorDecides(event.locals.db, interview, { kind: 'approve', terms, contact: text(form, 'contact', 300) }, event.locals.t.lang);
 		return { done: 'approved' };
 	},
 
@@ -69,10 +70,10 @@ export const actions: Actions = {
 	machine: async (event) => {
 		await limitStrict(event, 'narrator');
 		const interview = await loadReview(event);
-		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: phrase('This interview was withdrawn.') });
 		const answer = (await event.request.formData()).get('machine');
-		if (answer !== 'yes' && answer !== 'no') return fail(400, { problem: 'Choose yes or no.' });
-		const result = await answerMachine(event.locals.db, interview, answer === 'yes', 'narrator', { memberId: null, name: interview.narrator });
+		if (answer !== 'yes' && answer !== 'no') return fail(400, { problem: phrase('Choose yes or no.') });
+		const result = await answerMachine(event.locals.db, interview, answer === 'yes', 'narrator', { memberId: null, name: interview.narrator }, '', event.locals.t.lang);
 		if (!result.ok) return fail(403, { problem: result.reason });
 		return { done: 'machine', removed: result.removed };
 	},
@@ -80,11 +81,11 @@ export const actions: Actions = {
 	changes: async (event) => {
 		await limitStrict(event, 'narrator');
 		const interview = await loadReview(event);
-		if (interview.review_status === 'withdrawn') return fail(400, { problem: 'This interview was withdrawn.' });
+		if (interview.review_status === 'withdrawn') return fail(400, { problem: phrase('This interview was withdrawn.') });
 		const form = await event.request.formData();
 		const note = text(form, 'note', 4000);
-		if (!note) return fail(400, { problem: 'Tell the stewards what you would like changed.' });
-		await narratorDecides(event.locals.db, interview, { kind: 'changes', note, contact: text(form, 'contact', 300) });
+		if (!note) return fail(400, { problem: phrase('Tell the stewards what you would like changed.') });
+		await narratorDecides(event.locals.db, interview, { kind: 'changes', note, contact: text(form, 'contact', 300) }, event.locals.t.lang);
 		return { done: 'changes' };
 	},
 
@@ -92,8 +93,8 @@ export const actions: Actions = {
 		await limitStrict(event, 'narrator');
 		const interview = await loadReview(event);
 		const form = await event.request.formData();
-		if (form.get('sure') !== 'on') return fail(400, { problem: 'Tick the box to confirm.' });
-		await narratorDecides(event.locals.db, interview, { kind: 'withdraw' });
+		if (form.get('sure') !== 'on') return fail(400, { problem: phrase('Tick the box to confirm.') });
+		await narratorDecides(event.locals.db, interview, { kind: 'withdraw' }, event.locals.t.lang);
 		return { done: 'withdrawn' };
 	}
 };

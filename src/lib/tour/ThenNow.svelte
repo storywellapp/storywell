@@ -8,6 +8,9 @@
 	import { failed } from './failed.ts';
 	import { pictureUrl } from './files.ts';
 	import Shown from './Shown.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { then, now, src = (url) => url }: { then: StopPicture; now: StopPicture; src?: (url: string) => string } = $props();
 
@@ -19,8 +22,8 @@
 	let missing = $state(false);
 	onMount(() => (live = true));
 
-	const before = $derived(then.date || 'Then');
-	const after = $derived(now.date && now.date !== before ? now.date : 'Now');
+	const before = $derived(then.date || t('Then'));
+	const after = $derived(now.date && now.date !== before ? now.date : t('Now'));
 
 	function drag(event: PointerEvent) {
 		if (!frame || (event.type === 'pointermove' && !event.buttons)) return;
@@ -43,13 +46,13 @@
 		</div>
 		<div class="turn">
 			<button type="button" onclick={() => (old = 100)} aria-pressed={old === 100}>{before}</button>
-			<label class="visually-hidden" for="{uid}-old">How much of the older picture to show</label>
-			<input id="{uid}-old" type="range" min="0" max="100" bind:value={old} aria-valuetext="{old} percent of the older picture" />
+			<label class="visually-hidden" for="{uid}-old">{t('How much of the older picture to show')}</label>
+			<input id="{uid}-old" type="range" min="0" max="100" bind:value={old} aria-valuetext={t('{old} percent of the older picture', { old })} />
 			<button type="button" onclick={() => (old = 0)} aria-pressed={old === 0}>{after}</button>
 		</div>
 		<figcaption>
 			{#each [then, now] as one, i (i)}
-				<p>{#if one.caption}<span>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a href="/i/{one.accession}">{one.title}</a>. {one.credit}</p>
+				<p>{#if one.caption && !(i ? after : before).includes(one.caption)}<span lang={t.own(one.caption)}>{one.caption}</span>{/if}<strong>{i ? after : before}:</strong> <a lang={t.own(one.title)} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own(one.credit)}>{one.credit}</span></p>
 			{/each}
 		</figcaption>
 	</figure>
@@ -63,7 +66,7 @@
 		position: relative;
 		overflow: hidden;
 		max-height: 80vh;
-		border-radius: 4px;
+		border-radius: var(--r);
 		background: var(--wash);
 		cursor: ew-resize;
 		/* A finger moving up or down still scrolls the page. */
@@ -123,7 +126,7 @@
 	}
 	figcaption span {
 		display: block;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.05rem;
 		color: var(--ink);
 	}

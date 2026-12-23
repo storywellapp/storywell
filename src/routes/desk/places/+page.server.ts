@@ -1,10 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ANONYMOUS } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
+import { mapFor, mapKept, removeMap } from '#lib/server/basemap.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { limitStrict, requireSteward, text } from '#lib/server/guards.ts';
+import { deskOldMaps } from '#lib/server/old-maps.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
-import { drawStreets, removeStreets, streetsDrawn } from '#lib/server/streets.ts';
+import { streetsDrawn } from '#lib/server/streets.ts';
 import { storySlug } from '#lib/server/stories.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -15,16 +17,20 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	await requireFeature(locals.db, active.id, 'places');
 	const db = locals.db;
 	const [places, tours, markers, stories, items, exhibits] = await Promise.all([
-		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; items: number }>(
+		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; lng: number | null; items: number; thumb: string | null }>(
 			db,
-			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat,
-				(SELECT COUNT(*) FROM item_place WHERE item_place.place_id = place.id) AS items
+			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat, place.lng,
+				(SELECT COUNT(*) FROM item_place WHERE item_place.place_id = place.id) AS items,
+				(SELECT item.thumb_file_id FROM item_place JOIN item ON item.id = item_place.item_id
+				 WHERE item_place.place_id = place.id AND item.thumb_file_id IS NOT NULL AND item.status != 'withdrawn' ORDER BY item.date_sort IS NULL, item.date_sort, item.accession LIMIT 1) AS thumb
 			 FROM place WHERE collection_id = ? ORDER BY name COLLATE NOCASE`,
 			[active.id]
 		),
-		all<{ id: string; slug: string; title: string; status: string; stops: number }>(
+		all<{ id: string; slug: string; title: string; status: string; stops: number; thumb: string | null }>(
 			db,
-			`SELECT tour.id, tour.slug, tour.title, tour.status, (SELECT COUNT(*) FROM tour_stop WHERE tour_stop.tour_id = tour.id) AS stops
+			`SELECT tour.id, tour.slug, tour.title, tour.status, (SELECT COUNT(*) FROM tour_stop WHERE tour_stop.tour_id = tour.id) AS stops,
+				(SELECT item.thumb_file_id FROM tour_stop LEFT JOIN tour_picture ON tour_picture.stop_id = tour_stop.id JOIN item ON item.id = COALESCE(tour_picture.item_id, tour_stop.item_id)
+				 WHERE tour_stop.tour_id = tour.id AND item.thumb_file_id IS NOT NULL AND item.status != 'withdrawn' ORDER BY tour_stop.sort, tour_picture.sort LIMIT 1) AS thumb
 			 FROM tour WHERE collection_id = ? ORDER BY title COLLATE NOCASE`,
 			[active.id]
 		),
@@ -57,25 +63,19 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}))
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
-	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : null;
-	return { places, drawn, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
+	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : false;
+	const kept = tab === 'places' ? await mapKept(db, locals.viewer, { collectionId: active.id, tourId: null }) : null;
+	const source = tab === 'places' ? await mapFor(db, locals.viewer, active.id) : null;
+	const overlays = tab === 'places' ? await deskOldMaps(db, locals.viewer, { collectionId: active.id, tourId: null }) : [];
+	return { places, drawn, kept, source, overlays, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {
-	streets: async (event) => {
+	unmap: async (event) => {
 		const collectionId = text(await event.request.formData(), 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
 		await requireFeature(event.locals.db, collectionId, 'places');
-		await limitStrict(event, 'streets');
-		const result = await drawStreets(event.locals.env, event.locals.db, viewer, { collectionId, tourId: null });
-		return result.ok ? { drew: true } : fail(400, { problem: result.reason });
-	},
-
-	unstreets: async (event) => {
-		const collectionId = text(await event.request.formData(), 'collection', 40);
-		const viewer = requireSteward(event, collectionId);
-		await requireFeature(event.locals.db, collectionId, 'places');
-		await removeStreets(event.locals.db, viewer, { collectionId, tourId: null });
+		await removeMap(event.locals.env, viewer, { collectionId, tourId: null });
 		return { saved: true };
 	},
 

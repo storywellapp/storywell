@@ -10,10 +10,12 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) redirect(303, '/desk');
 	await requireFeature(locals.db, active.id, 'stories');
-	const stories = await all<{ id: string; slug: string; title: string; summary: string; status: string; updated_at: number; blocks: number }>(
+	const stories = await all<{ id: string; slug: string; title: string; summary: string; status: string; updated_at: number; blocks: number; thumb: string | null }>(
 		locals.db,
 		`SELECT story.id, story.slug, story.title, story.summary, story.status, story.updated_at,
-			(SELECT COUNT(*) FROM story_block WHERE story_block.story_id = story.id) AS blocks
+			(SELECT COUNT(*) FROM story_block WHERE story_block.story_id = story.id) AS blocks,
+			(SELECT item.thumb_file_id FROM story_block JOIN item ON item.id = story_block.item_id
+			 WHERE story_block.story_id = story.id AND item.thumb_file_id IS NOT NULL AND item.status != 'withdrawn' ORDER BY story_block.sort LIMIT 1) AS thumb
 		 FROM story WHERE collection_id = ? ORDER BY story.updated_at DESC`,
 		[active.id]
 	);

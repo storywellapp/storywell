@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -108,6 +109,7 @@
 	</div>
 	<div class="row">
 		<HelpLink topic="telling-a-story" />
+		<OtherLanguages kind="story" id={story.id} />
 		<a class="btn quiet" href={publicUrl}>{story.status === 'published' ? 'Open the story' : 'Preview'}</a>
 	</div>
 </div>
@@ -309,7 +311,8 @@
 		border: 0;
 		border-bottom: 1px solid transparent;
 		background: none;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(2rem, 4.5vw, 2.9rem);
 		line-height: 1.1;
 		color: var(--ink);
@@ -359,7 +362,7 @@
 		background: var(--raised);
 		border: 1px solid var(--rule);
 		border-left: 3px solid var(--rule-2);
-		border-radius: 4px;
+		border-radius: var(--r);
 		transition: border-color 0.2s;
 	}
 	.block:focus-within {
@@ -390,7 +393,7 @@
 		height: 1.9rem;
 		padding: 0;
 		border: 1px solid transparent;
-		border-radius: 3px;
+		border-radius: var(--r);
 		background: none;
 		color: var(--ink-2);
 		font-size: 1rem;
@@ -405,13 +408,14 @@
 		cursor: default;
 	}
 	.h-input {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.5rem;
 	}
 	.prose-input,
 	.quote-input {
 		width: 100%;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 		line-height: 1.6;
 		resize: vertical;
@@ -424,7 +428,8 @@
 	}
 	.found {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.05rem;
 	}
 	.found.missing {

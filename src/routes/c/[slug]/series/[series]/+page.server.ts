@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import { facets, listItems } from '#lib/server/items.ts';
 import { seriesSlug } from '#lib/shared/series.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
 const PAGE_SIZE = 60;
@@ -22,11 +23,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		limit: PAGE_SIZE + 1,
 		offset: (page - 1) * PAGE_SIZE
 	});
-	return {
+	return inTheirLanguage({ locals, url }, {
 		collection: { slug: collection.slug, title: collection.title },
 		series: { name: found.name, slug: found.slug, n: found.n },
 		items: items.slice(0, PAGE_SIZE),
 		hasMore: items.length > PAGE_SIZE,
 		page
-	};
+	});
 };

@@ -64,9 +64,28 @@ Before you publish, fill in **How it is run** under Settings: who the stewards a
 
 ## Bringing in an existing catalog
 
-If your catalog is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
+In the Desk, open **Items**, then **Bring in a catalog**. It begins by asking what you have now, and shows the steps for that.
 
-Start with twenty rows, look at the result with your second steward, and then do the rest. Allow several days for a large collection. The computer's part is quick, and deciding what may be public takes care and time.
+| What you have | What to do first | What comes across |
+|---|---|---|
+| **PastPerfect, CatalogIt, Artwork Archive, Omeka, ArchivesSpace, CONTENTdm, TMS or eMuseum, FileMaker, Access or Airtable** | Save the list from that program. Storywell shows which menus to use, and says when the maker has to help | The records, and the pictures if you add the folder they are kept in |
+| **Excel or Google Sheets** | Nothing for Excel. From Google Sheets, download the sheet as Excel | Every sheet in the file, with your own headings |
+| **A table in Word, or a web page** | Save the file as it is, or copy the table and paste it | The table |
+| **A folder of scans and no list** | Nothing | One draft for each picture. The front and back of a photograph go together. Titles, captions and dates typed into the pictures are used |
+| **A list on paper, or in somebody's head** | Download a sample sheet: one is for a museum, one for a family or community group, and one for an artist | What you type in |
+| **Library files**, such as MARC, Dublin Core or EAD | Nothing | The records |
+
+Then it goes like this:
+
+1. **Choose the file.** A spreadsheet, a CSV file and most exports can be used as they are. Nothing has to be converted first.
+2. **Check the columns.** Most of them already have a suggestion, such as *Object Name* for the kind of thing. Each column shows three of your own values, and the first three records show how they will look. A column with no place of its own can become a field of yours. Columns such as donor, price and storage place are suggested as fields that only stewards see.
+3. **Read what it found.** It lists rows without a title, dates it cannot place on a timeline, and numbers that are used twice. You can fix the sheet and choose it again.
+4. **Bring them in.** Everything arrives as a private draft, so nothing is shown by accident.
+5. **Add the folder of scans.** Each picture goes to its record by the file name in your list, or by your own object number. You see the matches first, and you can type a number for the ones left over.
+
+**Do twenty rows first**, look at them with your second steward, and then do the rest. One button removes every draft from an import that nobody has worked on since, so a first try costs nothing. A list can have 25,000 rows. Allow several days for a large collection: the computer's part takes minutes, and deciding what may be public takes longer.
+
+Most picture files work as they are, including TIFF from a scanner and HEIC from an iPhone. Visitors get a smaller copy, and the original stays as it was. A few kinds, such as Photoshop files, raw files from a camera and old film formats, need a copy made with a free program. [Bringing in a catalog](importing.md) has the list, and the steps for each program with its menus.
 
 Keep using your present catalog for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
 
@@ -76,12 +95,12 @@ An exhibit you make in Storywell can appear inside a page of the website you alr
 
 ## Keeping it safe
 
-Archives are lost when one person leaves, one card expires or one company closes. Set aside an hour in the first week, open **Safekeeping** in the Desk, and do the list at the top:
+Archives are lost when the one person with the password leaves, when the credit card that pays for the account expires, or when a company closes. Set aside an hour in the first week, open **Safekeeping** in the Desk, and do the list at the top:
 
 - **Two stewards who can sign in**, each with a second passkey or a recovery code on paper.
 - **A copy on a drive.** Press **Save it to a folder or a drive**. Keep the drive away from the building. It includes private material, so guard it as you would the originals. Do it again twice a year, into the same folder.
 - **A second copy every night**, at another company, in an account your organization opens. It costs a few dollars a month for 500 GB or less.
-- **The safe key**, printed and locked away with whatever else you could not afford to lose. If everyone who could sign in has gone, whoever has the sheet can take over.
+- **The safe key**, a code that you print on paper and lock away with whatever else you could not afford to lose. If everyone who could sign in has gone, the person who has that paper can use the code to get in.
 - **The accounts sheet.** It says who holds the Cloudflare account, the GitHub account and the domain, who pays, and when each is renewed.
 
 Two more things live outside Storywell:
