@@ -1,0 +1,155 @@
+{
+	"slug": "a-street-of-its-own",
+	"title": "A street of its own",
+	"subtitle": "Auburn Avenue, Atlanta",
+	"summary": "What Black Atlantans built along one avenue, in photographs from the 1910s to today.",
+	"look": "light",
+	"cover": "odd-fellows-1910s",
+	"credits": "A sample exhibit made with Storywell. Every record in it is real, and each label leads to its rights and its source. The Library of Congress, the churches and the photographers have no part in Storywell.",
+	"blocks": [
+		{
+			"kind": "text",
+			"layout": "large",
+			"title": "",
+			"body": "After the Civil War, Black Atlantans lived and traded in every part of the city. Segregation pushed them together. Much of what they made next was on Auburn Avenue."
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Money of their own",
+			"body": "Most of these photographs were made in July 1979, when a federal team surveyed the street."
+		},
+		{
+			"kind": "item",
+			"layout": "beside-right",
+			"title": "A barber’s company",
+			"body": "Alonzo Herndon was born into slavery in 1858. The insurance company he built had its offices behind these columns.",
+			"entries": [
+				{
+					"record": "atlanta-life-1979"
+				}
+			]
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "Face to face",
+			"body": "The Odd Fellows opened their building in 1913. Herndon put up his own office building across the street ten years later.",
+			"entries": [
+				{
+					"record": "odd-fellows-1979"
+				},
+				{
+					"record": "herndon-1979"
+				}
+			]
+		},
+		{
+			"kind": "quote",
+			"layout": "large",
+			"title": "",
+			"body": "the richest Negro street in the world",
+			"attribution": "John Wesley Dobbs, as quoted by the Historic American Buildings Survey"
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Two churches",
+			"body": ""
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "bethel-corner-1979"
+				},
+				{
+					"record": "bethel-2016"
+				},
+				{
+					"record": "bethel-2020"
+				}
+			]
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "Ebenezer",
+			"body": "The church in 1979 and in 2015.",
+			"entries": [
+				{
+					"record": "ebenezer-1979"
+				},
+				{
+					"record": "ebenezer-2015"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Then and now",
+			"body": ""
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "The Royal Peacock",
+			"body": "",
+			"entries": [
+				{
+					"record": "peacock-1979"
+				},
+				{
+					"record": "peacock-2019"
+				}
+			]
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "501 Auburn Avenue",
+			"body": "Dr. Martin Luther King Jr. was born in this house.",
+			"entries": [
+				{
+					"record": "birth-home-1979"
+				},
+				{
+					"record": "birth-home-2019"
+				}
+			]
+		},
+		{
+			"kind": "map",
+			"layout": "wide",
+			"title": "Along the avenue",
+			"body": "From west to east.",
+			"entries": [
+				{
+					"place": "Atlanta Life Insurance Company"
+				},
+				{
+					"place": "The Royal Peacock"
+				},
+				{
+					"place": "Big Bethel AME Church"
+				},
+				{
+					"place": "Odd Fellows Building"
+				},
+				{
+					"place": "Wheat Street Baptist Church"
+				},
+				{
+					"place": "Ebenezer Baptist Church"
+				},
+				{
+					"place": "Birth home of Dr. Martin Luther King Jr."
+				}
+			]
+		}
+	]
+}

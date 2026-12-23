@@ -1,0 +1,181 @@
+{
+	"slug": "sweet-auburn-walk",
+	"title": "Sweet Auburn, on foot",
+	"summary": "Seven stops along Auburn Avenue in Atlanta, from an insurance company that a barber built to the house where Dr. Martin Luther King Jr. was born.",
+	"length_note": "About an hour, under a mile one way",
+	"care_note": "The walk follows a city street with a streetcar line and passes under a highway. Two of the stops are churches in use.",
+	"credits": "A sample tour made with Storywell. The older photographs are from the Historic American Buildings Survey at the Library of Congress, except the one of the Odd Fellows Building before 1920, which is from Wikimedia Commons. The photographs of today are by Warren LeMay, JJonahJackalope, Luckiewiki and Fallaner, under the license named in each record. Building points are from OpenStreetMap, © OpenStreetMap contributors.\n\nNo church, business, museum or agency on this street has any part in this sample.",
+	"stops": [
+		{
+			"place": "Atlanta Life Insurance Company",
+			"title": "Atlanta Life",
+			"landmark": "A pale front with tall columns, on the north side of the avenue just west of Piedmont Avenue.",
+			"body": "Alonzo Herndon was born into slavery in Walton County in 1858. He became a barber, and his shop on Peachtree Street was known for its chandeliers. In 1905 he bought a failing mutual aid association. By 1922 it had become the Atlanta Life Insurance Company.\n\nThis building was first a YMCA. The front with the columns was added in 1927, the year Herndon died. The National Register nomination gives its number as 148, and the 1979 survey gives it as 154.",
+			"onward": "Walk east on Auburn Avenue and cross Piedmont Avenue. The Royal Peacock is in the next block, on your left.",
+			"sources": [
+				"[New Georgia Encyclopedia, Alonzo Herndon](https://www.georgiaencyclopedia.org/articles/business-economy/alonzo-herndon-1858-1927/)",
+				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)"
+			],
+			"pictures": [
+				{
+					"role": "picture",
+					"record": "atlanta-life-1979",
+					"caption": "The company’s front in July 1979"
+				}
+			]
+		},
+		{
+			"place": "The Royal Peacock",
+			"title": "The Royal Peacock",
+			"landmark": "A two-story brick building with tall, narrow windows upstairs.",
+			"body": "A club called the Top Hat opened on Auburn Avenue in 1938. Later it was renamed the Royal Peacock.\n\nThe street was called Wheat Street until 1893. John Wesley Dobbs, who led the Prince Hall Masons of Georgia, gave it the name Sweet Auburn. He called it the richest Negro street in the world. In 1949 the city put up street lamps here, a promise Mayor William Hartsfield had made during his campaign.",
+			"onward": "Keep walking east on the same side. The stone church is at the next corner.",
+			"sources": [
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)",
+				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
+				"[New Georgia Encyclopedia, John Wesley Dobbs](https://www.georgiaencyclopedia.org/articles/history-archaeology/john-wesley-dobbs-1882-1961/)"
+			],
+			"pictures": [
+				{
+					"role": "then",
+					"record": "peacock-1979",
+					"caption": "July 1979",
+					"zoom": 1,
+					"shift_x": 0,
+					"shift_y": 0
+				},
+				{
+					"role": "now",
+					"record": "peacock-2019",
+					"caption": "March 2019",
+					"zoom": 1.06,
+					"shift_x": -0.026,
+					"shift_y": 0
+				}
+			]
+		},
+		{
+			"place": "Big Bethel AME Church",
+			"title": "Big Bethel AME Church",
+			"landmark": "A gray stone church with two towers that do not match.",
+			"body": "The church was built in 1891 of rough granite. After a fire, the towers and the inside were rebuilt, in 1924.\n\nThe congregation is older than the building, but the sources do not agree on how much older. The National Register nomination says it was founded in 1865. The 1979 survey says it began before the Civil War, as a church slaveholders set up for the people they enslaved. Morris Brown College was founded in 1881, and its first classes met at Big Bethel.",
+			"onward": "Cross the side street, which was called Butler Street, and stay on the left side of the avenue. The Odd Fellows Building is the tall brick one.",
+			"sources": [
+				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)"
+			],
+			"pictures": [
+				{
+					"role": "picture",
+					"record": "bethel-1979",
+					"caption": "The front in July 1979"
+				},
+				{
+					"role": "picture",
+					"record": "bethel-2020",
+					"caption": "The front in October 2020, from closer up"
+				}
+			]
+		},
+		{
+			"place": "Odd Fellows Building",
+			"title": "The Odd Fellows Building",
+			"landmark": "Six stories of brick on the corner. Look for the carved faces by the door.",
+			"body": "Benjamin J. Davis edited a newspaper, the Atlanta Independent, and led the effort to build this for the Grand United Order of Odd Fellows. It went up between 1911 and 1913. William A. Edwards was the architect and Robert E. Pharrow was the builder.\n\nInside were 42 offices, six stores, six lodge rooms and an auditorium. People danced in a garden on the roof. The terra-cotta figures at the entrance have African features. The order had to sell the building in the 1930s.",
+			"onward": "Keep going east and walk under the highway. Wheat Street Baptist Church is about a quarter of a mile ahead, on your right.",
+			"sources": [
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)",
+				"[National Register nomination, Sweet Auburn Historic District](https://npgallery.nps.gov/NRHP/GetAsset/NHLS/76000631_text)",
+				"[Library of Congress record, Odd Fellows Building and Auditorium](https://www.loc.gov/item/ga0209/)",
+				"[Library of Congress record, Herndon Building](https://www.loc.gov/item/ga0208/)"
+			],
+			"pictures": [
+				{
+					"role": "then",
+					"record": "odd-fellows-1910s",
+					"caption": "Before 1920",
+					"zoom": 1,
+					"shift_x": 0,
+					"shift_y": 0
+				},
+				{
+					"role": "now",
+					"record": "odd-fellows-2020",
+					"caption": "October 2020",
+					"zoom": 1.13,
+					"shift_x": -0.05,
+					"shift_y": 0.03
+				},
+				{
+					"role": "picture",
+					"record": "herndon-1979",
+					"caption": "Across the avenue in 1979: Alonzo Herndon’s office building"
+				}
+			]
+		},
+		{
+			"place": "Wheat Street Baptist Church",
+			"title": "Wheat Street Baptist Church",
+			"landmark": "The large church on the south side of the avenue.",
+			"body": "The Reverend William Holmes Borders was pastor here from 1937 to 1988.\n\nOn January 9, 1957, Borders and five other Black ministers got on a city bus and sat in the front rows, which the law kept for white riders. The driver took the bus back to the barn. The ministers returned to this church and were arrested here later. They had told the mayor beforehand what they meant to do. Atlanta’s buses stayed segregated for two more years.",
+			"onward": "Go on east for about 500 feet. Ebenezer Baptist Church is on the same side.",
+			"sources": [
+				"[New Georgia Encyclopedia, William Holmes Borders](https://www.georgiaencyclopedia.org/articles/arts-culture/william-holmes-borders-1905-1993/)"
+			],
+			"pictures": []
+		},
+		{
+			"place": "Ebenezer Baptist Church",
+			"title": "Ebenezer Baptist Church",
+			"landmark": "A red brick church with two square towers.",
+			"body": "The Reverend John Parker founded Ebenezer in 1886 and was its pastor until he died in 1894. The Library of Congress dates this building to 1922, with more work in 1956.\n\nAfter Parker, three generations of one family led the church. First came the grandfather of Dr. Martin Luther King Jr., on his mother’s side, and then his father. Dr. King served here himself until his death in 1968. His father came back to the pulpit that year.",
+			"onward": "Walk east for about 900 feet, past the King Center and the red brick fire station at Boulevard. The house is on your right, just after the station.",
+			"sources": [
+				"[Library of Congress record, Ebenezer Baptist Church](https://www.loc.gov/item/ga0474/)",
+				"[Historic American Buildings Survey, Sweet Auburn Historic District, 1979](https://www.loc.gov/item/ga0207/)"
+			],
+			"pictures": [
+				{
+					"role": "picture",
+					"record": "ebenezer-1979",
+					"caption": "From the balcony, March 13, 1979"
+				},
+				{
+					"role": "picture",
+					"record": "ebenezer-pulpit-2017",
+					"caption": "The pulpit in 2017"
+				}
+			]
+		},
+		{
+			"place": "Birth home of Dr. Martin Luther King Jr.",
+			"title": "The King birth home",
+			"landmark": "A two-story yellow wooden house with a deep porch, number 501.",
+			"body": "Dr. Martin Luther King Jr. was born in this house, at 501 Auburn Avenue. It was built in the late 1800s in the Queen Anne style. The walls are wood, with shingles in the gables. The porch has turned posts and brackets cut with a scroll saw.\n\nWork to restore the house began in 1974. The blocks around it became part of the National Park Service in 1980. The park can tell you whether the house is open today.",
+			"onward": "The walk ends here. To go back, follow Auburn Avenue west.",
+			"sources": [
+				"[Library of Congress record, Martin Luther King, Jr. Birth Home](https://www.loc.gov/item/ga0206/)",
+				"[Library of Congress record, Ebenezer Baptist Church, for the national park](https://www.loc.gov/item/ga0474/)"
+			],
+			"pictures": [
+				{
+					"role": "then",
+					"record": "birth-home-1979",
+					"caption": "December 1979",
+					"zoom": 1,
+					"shift_x": 0,
+					"shift_y": 0
+				},
+				{
+					"role": "now",
+					"record": "birth-home-2019",
+					"caption": "January 2019",
+					"zoom": 1.05,
+					"shift_x": -0.016,
+					"shift_y": 0.025
+				}
+			]
+		}
+	]
+}
