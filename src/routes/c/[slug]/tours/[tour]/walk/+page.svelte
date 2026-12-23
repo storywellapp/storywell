@@ -43,7 +43,8 @@
 	let said = $state('');
 	let ready = $state(false);
 	let canStayAwake = $state(false);
-	let heading = $state<HTMLElement>();
+	/** The name on the way, the name at the stop, and the end: where the keyboard goes when each one appears. */
+	let headings = $state<{ going?: HTMLElement; here?: HTMLElement; end?: HTMLElement }>({});
 	let map = $state<ArchiveMap>();
 	let panel = $state<HTMLElement>();
 	let options = $state<HTMLDialogElement>();
@@ -153,11 +154,14 @@
 		const turns = setInterval(() => {
 			if (stage === 'walk' && phase === 'here' && !reading && !calm.matches && frames.length > 1 && !document.hidden) frame = (frame + 1) % frames.length;
 		}, 6500);
+		const signal = () => keep.state === 'short' && void keep.again();
+		addEventListener('online', signal);
 		const seen = () => {
 			if (document.visibilityState === 'visible' && awake && stage === 'walk') stayAwake();
 		};
 		document.addEventListener('visibilitychange', seen);
 		return () => {
+			removeEventListener('online', signal);
 			document.removeEventListener('visibilitychange', seen);
 			size.removeEventListener('change', resized);
 			clearInterval(turns);
@@ -195,9 +199,34 @@
 	}
 	async function top() {
 		await tick();
-		heading?.focus({ preventScroll: true });
+		headings[stage === 'end' ? 'end' : phase === 'going' ? 'going' : 'here']?.focus({ preventScroll: true });
 		scrollTo({ top: 0, behavior: 'instant' });
 	}
+
+	/** What came of loading everything. */
+	const loaded = $derived(
+		keep.state === 'short'
+			? t.n(keep.failed, 'One picture or recording has not loaded. The words are all here.', '{n} pictures or recordings have not loaded. The words are all here.')
+			: keep.state === 'ready' && at === 0 && phase === 'going'
+				? t('Everything is loaded. Keep this page open: if you close it where there is no signal, it cannot come back.')
+				: ''
+	);
+	/** Why the phone does not show the way. */
+	const astray = $derived(
+		finding === 'refused'
+			? t('Your location is off, so this page cannot tell when you arrive. Follow the map, and press “I’m here” at each stop.')
+			: finding === 'lost'
+				? t('Your phone cannot find where it is just now. Press “I’m here” when you get there.')
+				: ''
+	);
+	// Each of these is said once, when it happens, and not again at every stop.
+	$effect(() => void (loaded && untrack(() => say(loaded))));
+	$effect(() => {
+		if (!astray) return;
+		// A phone often loses its place for a second or two. That is not worth a word.
+		const soon = setTimeout(() => void say(astray), finding === 'lost' ? 8000 : 0);
+		return () => clearTimeout(soon);
+	});
 
 	/** Runs inside the tap on Start, because sound and location both need one. */
 	function start(from: Progress | null = null) {
@@ -296,7 +325,8 @@
 
 	function arrive(how: 'button' | 'phone', play = auto) {
 		phase = 'here';
-		void say(t('You are at stop {n}, {title}.', { n: stop.n, title: stop.title }));
+		// Whoever pressed the button hears the name when the keyboard moves to it.
+		if (how === 'phone') void say(t('You are at stop {n}, {title}.', { n: stop.n, title: stop.title }));
 		if (how === 'phone') navigator.vibrate?.(250);
 		// A recording with something to read first waits for a tap.
 		if (play && stop.voice && !stop.voice.note) void sound.play();
@@ -306,11 +336,23 @@
 		if (stage === 'walk' && phase === 'going' && near === 'here') untrack(() => arrive('phone'));
 	});
 
+	// Said once on the way to each stop, however much the phone's idea of the place moves about.
+	let told = -1;
+	$effect(() => {
+		if (stage !== 'walk' || phase !== 'going' || near !== 'near') return;
+		untrack(() => {
+			if (told !== at) void say(t('You are near'));
+			told = at;
+		});
+	});
+
 	function go(to: number, how: Phase = 'going') {
 		at = to;
 		phase = how;
+		told = -1;
 		prepare();
-		void say(how === 'going' ? t('Next: {title}.', { title: stop.title }) : t('Stop {n}, {title}.', { n: stop.n, title: stop.title }));
+		// From the buttons on a locked phone the keyboard does not move, so this is said.
+		if (how === 'here') void say(t('Stop {n}, {title}.', { n: stop.n, title: stop.title }));
 		void top();
 	}
 	const readOn = () => story?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -341,13 +383,12 @@
 	</div>
 {/snippet}
 {#snippet loading()}
+	<div class="toasts">
 	{#if keep.state === 'loading' && keep.total}
-		<p class="toast">{t('Loading {got} of {total}. You can go on while it loads.', { got: megabytes(keep.got, t), total: megabytes(keep.total, t) })}</p>
-	{:else if keep.state === 'short'}
-		<p class="toast">{t.n(keep.failed, 'One picture or recording has not loaded. The words are all here.', '{n} pictures or recordings have not loaded. The words are all here.')} <button type="button" class="link-btn" onclick={keep.again}>{t('Try again')}</button></p>
-	{:else if keep.state === 'ready' && at === 0 && phase === 'going'}
-		<p class="toast brief">{t('Everything is loaded. Keep this page open: if you close it where there is no signal, it cannot come back.')}</p>
-	{/if}
+		<p class="toast">{t('Loading {got} of {total}. You can go on while it loads.', { got: megabytes(keep.got, t), total: megabytes(keep.total, t) })}</p>{/if}
+	{#if keep.state === 'short'}<p class="toast">{loaded} <button type="button" class="link-btn" onclick={keep.again}>{t('Try again')}</button></p>
+	{:else if loaded}<p class="toast brief">{loaded}</p>{/if}
+	</div>
 {/snippet}
 
 {#if stage === 'start'}
@@ -411,9 +452,9 @@
 			<div class="top">
 				<div>
 					<p class="label">{near === 'near' ? t('You are near') : at ? t('Next') : t('First stop')}</p>
-					<h1 tabindex="-1" bind:this={heading}><b aria-hidden="true">{stop.n}</b> {stop.title}</h1>
+					<h1 tabindex="-1" bind:this={headings.going}><b aria-hidden="true">{stop.n}</b> {stop.title}</h1>
 				</div>
-				{#if frames[0]}<img class="looks" src={keep.src(pictureUrl(frames[0].image.id))} alt="" />{/if}
+				{#if frames[0]}<img class="looks" src={keep.src(pictureUrl(frames[0].image.id))} alt="" onerror={(event) => ((event.currentTarget as HTMLElement).hidden = true)} onload={(event) => ((event.currentTarget as HTMLElement).hidden = false)} />{/if}
 			</div>
 			{#if away}<p class="away">{away}</p>{:else if leg}<p class="away">{legWords(leg, t)}</p>{/if}
 			{#if before?.onward}<p lang={t.own()}>{before.onward}</p>{/if}
@@ -424,8 +465,7 @@
 				{#if you}<button type="button" class="round" onclick={() => show()} aria-label={t('Show me and the next stop on the map')}><Icon name="aim" /></button>{/if}
 			</div>
 			{#if finding === 'asking'}<p class="small">{t('Finding where you are…')}</p>
-			{:else if finding === 'refused'}<p class="small">{t('Your location is off, so this page cannot tell when you arrive. Follow the map, and press “I’m here” at each stop.')}</p>
-			{:else if finding === 'lost'}<p class="small">{t('Your phone cannot find where it is just now. Press “I’m here” when you get there.')}</p>
+			{:else if astray}<p class="small">{astray}</p>
 			{:else if near === 'lost'}<p class="small">{t('Your phone is only guessing where it is. Press “I’m here” when you get there.')}</p>
 			{:else if near === 'near'}<p class="small">{t('Your phone is not sure enough to tell that you are there. Press “I’m here” when you are.')}</p>{/if}
 		</section>
@@ -439,7 +479,7 @@
 			<div class="over">
 				<div class="arrival">
 					<p class="n" aria-hidden="true">{stop.n}</p>
-					<h1 lang={t.own()} tabindex="-1" bind:this={heading}>{stop.title}</h1>
+					<h1 lang={t.own()} tabindex="-1" bind:this={headings.here}>{stop.title}</h1>
 					{#if line && !reading}
 						<p class="spoken" aria-hidden="true">{#key line.at}<span lang={t.own()}>{line.text}</span>{/key}</p>
 					{:else}
@@ -502,7 +542,7 @@
 		</div>
 		<div class="over ending">
 			<div class="card">
-				<h1 tabindex="-1" bind:this={heading}>{t('The end of the walk')}</h1>
+				<h1 tabindex="-1" bind:this={headings.end}>{t('The end of the walk')}</h1>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
 					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own()}>{item.credit}</span>{/if}</li>{/each}</ul>
@@ -683,6 +723,7 @@
 	.map {
 		position: relative;
 		margin-bottom: -1.25rem;
+		--map-foot: 1.25rem;
 	}
 	.map > :global(*) {
 		position: absolute;
@@ -755,13 +796,16 @@
 	.panel .small {
 		color: var(--ink-2);
 	}
-	.toast {
+	.toasts {
 		position: absolute;
 		top: calc(4.4rem + env(safe-area-inset-top));
 		left: 50%;
 		z-index: 4;
 		width: max-content;
 		max-width: calc(100% - 7.5rem);
+		translate: -50% 0;
+	}
+	.toast {
 		margin: 0;
 		padding: 0.55rem 1rem;
 		font-size: 0.92rem;
@@ -770,7 +814,6 @@
 		color: #fff;
 		background: rgb(12 13 24 / 84%);
 		border-radius: var(--r-2);
-		translate: -50% 0;
 	}
 	.brief {
 		animation: leave 0.6s 9s both;
