@@ -1,0 +1,132 @@
+[
+	{
+		"name": "Dr. Martin Luther King Jr. Drive",
+		"lat": 41.8095,
+		"lng": -87.6163,
+		"precision": "approximate",
+		"description": "The Bud Billiken parade came down this street in August 1973.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556274",
+			"nara-556277",
+			"nara-556278",
+			"nara-556279",
+			"nara-556282",
+			"nara-556273"
+		]
+	},
+	{
+		"name": "22nd and South State Street",
+		"lat": 41.853,
+		"lng": -87.6273,
+		"precision": "approximate",
+		"description": "A newsstand stood at this corner.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556208"
+		]
+	},
+	{
+		"name": "47th Street",
+		"lat": 41.8095,
+		"lng": -87.619,
+		"precision": "approximate",
+		"description": "A busy street of small businesses on the South Side.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556215",
+			"nara-556217",
+			"nara-556224"
+		]
+	},
+	{
+		"name": "33rd and Giles Streets",
+		"lat": 41.8345,
+		"lng": -87.619,
+		"precision": "approximate",
+		"description": "Ron Blackburn painted a mural on a wall here in 1973.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556229"
+		]
+	},
+	{
+		"name": "Ida B. Wells Homes",
+		"lat": 41.8255,
+		"lng": -87.611,
+		"precision": "approximate",
+		"description": "The caption calls it one of Chicago’s oldest housing projects, with 1,652 apartments in 124 buildings.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556160"
+		]
+	},
+	{
+		"name": "Stateway Gardens",
+		"lat": 41.828,
+		"lng": -87.627,
+		"precision": "approximate",
+		"description": "Eight apartment buildings, with 1,633 apartments, according to the caption.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556162"
+		]
+	},
+	{
+		"name": "Sox Park",
+		"lat": 41.8315,
+		"lng": -87.634,
+		"precision": "approximate",
+		"description": "A baseball field on the South Side. It also held conventions.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556242"
+		]
+	},
+	{
+		"name": "Robert Taylor Homes",
+		"lat": 41.813,
+		"lng": -87.6265,
+		"precision": "approximate",
+		"description": "Twenty-eight apartment buildings between the 3900 and 5400 blocks, according to the caption.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556176"
+		]
+	},
+	{
+		"name": "Washington Park",
+		"lat": 41.793,
+		"lng": -87.616,
+		"precision": "approximate",
+		"description": "A large park on the South Side where families picnic in summer.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556291"
+		]
+	},
+	{
+		"name": "12th Street Beach",
+		"lat": 41.864,
+		"lng": -87.607,
+		"precision": "approximate",
+		"description": "A beach on Lake Michigan.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556295",
+			"nara-556296"
+		]
+	},
+	{
+		"name": "Lake Meadows Shopping Center",
+		"lat": 41.832,
+		"lng": -87.617,
+		"precision": "approximate",
+		"description": "A shopping center on the South Side. Bands played outdoors here in August 1973.",
+		"note": "Placed by hand from the street names in the caption. Not checked against a survey.",
+		"records": [
+			"nara-556304",
+			"nara-556305"
+		]
+	}
+]

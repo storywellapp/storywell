@@ -1,0 +1,227 @@
+{
+	"slug": "summer-on-the-south-side",
+	"title": "Summer on the South Side",
+	"subtitle": "Chicago, 1973",
+	"summary": "Photographs John H. White made in Chicago between May and August 1973, for a federal project about how Americans lived.",
+	"look": "light",
+	"cover": "nara-556217",
+	"credits": "A sample exhibit made with Storywell. All the photographs are by John H. White. They are in the public domain and are held by the U.S. National Archives, where each label leads. Neither the photographer nor the National Archives has any part in Storywell.",
+	"blocks": [
+		{
+			"kind": "text",
+			"layout": "large",
+			"title": "",
+			"body": "In 1973 the Environmental Protection Agency sent photographers out to record the country for a project called DOCUMERICA. John H. White was one of them. He photographed Chicago."
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "The parade",
+			"body": "In August the Bud Billiken Day parade came down Dr. Martin Luther King Jr. Drive. The captions say that up to half a million people came to see it."
+		},
+		{
+			"kind": "item",
+			"layout": "full",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556274"
+				}
+			]
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556279"
+				},
+				{
+					"record": "nara-556278"
+				},
+				{
+					"record": "nara-556282"
+				},
+				{
+					"record": "nara-556273"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "wide",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556277",
+					"caption": "The other half of a parade is the curb."
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Open for business",
+			"body": "White’s captions return again and again to people who worked for themselves."
+		},
+		{
+			"kind": "item",
+			"layout": "beside-right",
+			"title": "Price Allen",
+			"body": "The caption calls him “the Peanut Man”. He sold on the sidewalks of the South Side in July.",
+			"entries": [
+				{
+					"record": "nara-556133"
+				}
+			]
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556211"
+				},
+				{
+					"record": "nara-556215"
+				},
+				{
+					"record": "nara-556217"
+				},
+				{
+					"record": "nara-556208"
+				},
+				{
+					"record": "nara-556154"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "beside-left",
+			"title": "A wall at 33rd and Giles",
+			"body": "Ron Blackburn painted this mural outdoors, where anybody walking by could see it.",
+			"entries": [
+				{
+					"record": "nara-556229"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "No school until September",
+			"body": ""
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556160"
+				},
+				{
+					"record": "nara-556162"
+				},
+				{
+					"record": "nara-556287"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "wide",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556135"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Sunday",
+			"body": ""
+		},
+		{
+			"kind": "compare",
+			"layout": "side",
+			"title": "A baptism",
+			"body": "The Church of the Messiah, August 1973.",
+			"entries": [
+				{
+					"record": "nara-556234"
+				},
+				{
+					"record": "nara-556235"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "wide",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556242"
+				}
+			]
+		},
+		{
+			"kind": "section",
+			"layout": "plain",
+			"title": "Down by the lake",
+			"body": ""
+		},
+		{
+			"kind": "gallery",
+			"layout": "wall",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556291"
+				},
+				{
+					"record": "nara-556296"
+				},
+				{
+					"record": "nara-556295"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "beside-right",
+			"title": "Lake Meadows",
+			"body": "Bands set up outside the stores in August. The caption says this one was “not well known”.",
+			"entries": [
+				{
+					"record": "nara-556304"
+				}
+			]
+		},
+		{
+			"kind": "item",
+			"layout": "full",
+			"title": "",
+			"body": "",
+			"entries": [
+				{
+					"record": "nara-556305"
+				}
+			]
+		}
+	]
+}
