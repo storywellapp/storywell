@@ -79,14 +79,21 @@ function shapes(exhibit) {
 }
 
 /**
- * The color behind the exhibit, for the one strip that covers what is under it.
- * Nothing when there is a picture or a see-through color there, and then no strip is made.
+ * The color behind the exhibit: for the one strip that covers what is under it, and for
+ * words that must be readable on it. Nothing when there is a picture or a see-through
+ * color there, and then no strip is made.
  */
 function behind(from) {
 	for (let node = from; node; node = node.parentElement ?? node.getRootNode().host) {
-		const { backgroundColor: color, backgroundImage: picture } = getComputedStyle(node);
-		if (/^transparent$|, 0\)$|\/ 0\)$/.test(color) && picture === 'none') continue;
-		return picture !== 'none' || /^rgba|\//.test(color) ? '' : color;
+		// Wix paints a section on a layer of its own, beside what stands on it.
+		const layer = node.querySelector(':scope > [data-hook="bgLayers"]');
+		if (layer?.querySelector('img, video, wow-image')) return '';
+		for (const painted of [layer?.querySelector('[data-testid="colorUnderlay"]'), node]) {
+			if (!painted) continue;
+			const { backgroundColor: color, backgroundImage: picture } = getComputedStyle(painted);
+			if (/^transparent$|, 0\)$|\/ 0\)$/.test(color) && picture === 'none') continue;
+			return picture !== 'none' || /^rgba|\//.test(color) ? '' : color;
+		}
 	}
 	return 'Canvas';
 }

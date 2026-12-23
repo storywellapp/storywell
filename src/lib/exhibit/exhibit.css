@@ -167,12 +167,15 @@
 }
 .sw-title,
 .sw-room-title,
-.sw-quote,
-.sw-summary,
-.sw-text-large,
 .sw-when,
 .sw-slip-title {
 	font-family: var(--sw-heading-font, var(--_font));
+}
+/* Whole sentences. A typeface that a website has only in bold is for titles, so there these use the reading face. */
+.sw-quote,
+.sw-summary,
+.sw-text-large {
+	font-family: var(--sw-sentence-font, var(--sw-heading-font, var(--_font)));
 }
 .sw-exhibit :is(.sw-title, .sw-room-title) {
 	font-weight: var(--sw-heading-weight, 400);

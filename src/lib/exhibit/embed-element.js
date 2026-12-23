@@ -5,7 +5,7 @@
 // It sets no cookie, stores nothing, and tells the archive only which website
 // it is on, never which page.
 
-/* global enhance, EMBED_CSS */
+/* global behind, enhance, EMBED_CSS */
 
 (() => {
 	const NAME = 'storywell-embed';
@@ -14,10 +14,15 @@
 	const RESTYLE = ['accent', 'font', 'heading-font', 'width'];
 	/** How light a color is, from 0 to 1, or null if it is written in a way this does not read. */
 	const lightness = (color) => {
-		const parts = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+		const parts = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color)?.slice(1) ?? /^#(\w\w)(\w\w)(\w\w)$/.exec(color)?.slice(1).map((part) => parseInt(part, 16));
 		if (!parts) return null;
-		const [r, g, b] = parts.slice(1).map((part) => (part / 255 <= 0.04045 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4));
+		const [r, g, b] = parts.map((part) => (part / 255 <= 0.04045 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4));
 		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	/** Whether one color can be read on another. When either is unknown, the website's own choice stands. */
+	const readable = (color, ground) => {
+		const [one, two] = [lightness(color), lightness(ground)];
+		return one === null || two === null || (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05) >= 3;
 	};
 	// The blue a browser gives links that a website never styled.
 	const PLAIN_LINK = ['rgb(0, 0, 238)', 'rgb(158, 158, 255)', '-webkit-link'];
@@ -257,43 +262,70 @@
 			return this.getAttribute('intro') === 'off' ? Math.max(1, level - 1) : level;
 		}
 
+		/** What the website's own paragraph or title would look like at this point. */
+		sample(tag, name) {
+			const words = document.createElement(tag);
+			words.className = name;
+			words.style.cssText = 'position:absolute;visibility:hidden';
+			this.after(words);
+			const { fontFamily, fontSize, fontWeight, color } = getComputedStyle(words);
+			words.remove();
+			return { fontFamily, fontSize, fontWeight, color };
+		}
+
 		/** Takes what it can from the page: its heading font and link colour. The rest is inherited. */
 		dress() {
 			const set = (name, value) => (value ? this.stage.style.setProperty(name, value) : this.stage.style.removeProperty(name));
 			const own = getComputedStyle(this);
 			// A site can also set any of these itself, in its stylesheet, on storywell-embed.
 			const theirs = (name) => own.getPropertyValue(name).trim();
+			const looks = LOOKS.includes(this.getAttribute('look'));
 
-			set('--sw-font', this.getAttribute('font'));
+			// Wix gives its typeface, size and color to its own paragraphs only, so nothing is inherited from it.
+			const wix = this.parentElement && theirs('--font_8') ? this.sample('p', 'font_8') : null;
+			set('--sw-font', this.getAttribute('font') || theirs('--sw-font') || wix?.fontFamily);
+			set('--sw-size', theirs('--sw-size') || wix?.fontSize);
+			const ground = looks ? '' : behind(this);
+			let ink = wix?.color ?? own.color;
+			if (!readable(ink, ground)) ink = lightness(ground) > 0.18 ? '#1b1d1f' : '#edebe5';
+			set('--sw-ink', theirs('--sw-ink') || (looks || ink === own.color ? '' : ink));
 
-			// Not the website's own banner. Many themes also put a page's title in a header, inside the article.
+			// Not the website's own banner, nor a heading in a menu nobody has opened. Many themes also put a page's title in a header, inside the article.
 			const heading = [...document.querySelectorAll('h1, h2, h3')].find((h) => {
-				const part = h.closest('header, nav, footer');
-				return h.textContent.trim() && (!part || (part.tagName === 'HEADER' && part.closest('main, article')));
+				const part = h.closest('header, nav, footer, aside, dialog, [role="dialog"]');
+				if (!h.textContent.trim() || (part && !(part.tagName === 'HEADER' && part.closest('main, article')))) return false;
+				const { width, height } = h.getBoundingClientRect();
+				return width > 2 && height > 2 && getComputedStyle(h).visibility !== 'hidden';
 			});
-			const type = heading ? getComputedStyle(heading) : null;
+			const type = heading ? getComputedStyle(heading) : wix && this.sample('h2', 'font_2');
 			set('--sw-heading-font', this.getAttribute('heading-font') || theirs('--sw-heading-font') || (this.getAttribute('font') ? '' : type?.fontFamily));
 
 			// On the page's own ground the exhibit is one part of the page, so its title is no larger than the page's.
-			const alone = LOOKS.includes(this.getAttribute('look')) || this.getAttribute('width') === 'full';
-			const above = heading && heading.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING;
+			const alone = looks || this.getAttribute('width') === 'full';
+			const above = heading ? heading.compareDocumentPosition(this) & Node.DOCUMENT_POSITION_FOLLOWING : wix;
 			set('--sw-title-size', theirs('--sw-title-size') || (above && !alone ? type.fontSize : ''));
 			set('--sw-heading-weight', theirs('--sw-heading-weight') || (alone ? '' : type?.fontWeight));
+			const heavy = !this.getAttribute('heading-font') && !theirs('--sw-heading-font') && type?.fontWeight >= 600;
+			set('--sw-sentence-font', heavy ? this.getAttribute('font') || theirs('--sw-font') || wix?.fontFamily || own.fontFamily : '');
 			// A heading in white over a photograph would vanish on the page below it, so both must suit the same ground.
-			const [title, words] = [type && lightness(type.color), lightness(own.color)];
+			const [title, words] = [type && lightness(type.color), lightness(ink)];
 			const suits = title !== null && words !== null && (words < 0.18 ? title <= 0.3 : title >= 0.2);
-			set('--sw-heading-ink', theirs('--sw-heading-ink') || (suits && !alone ? type.color : ''));
+			set('--sw-heading-ink', theirs('--sw-heading-ink') || (suits && !alone && readable(type.color, ground) ? type.color : ''));
 			// Words on a filled button stand on the page's own text color.
-			set('--_opposite', LOOKS.includes(this.getAttribute('look')) ? '' : words !== null && words > 0.4 ? '#000' : '#fff');
+			set('--_opposite', looks ? '' : words !== null && words > 0.4 ? '#000' : '#fff');
 
 			let link = '';
 			const sample = this.querySelector('a') ?? document.querySelector('main a, article a, p a');
 			if (sample) link = getComputedStyle(sample).color;
 			// A link colour chosen for the page may not be readable on another ground.
-			if (PLAIN_LINK.includes(link) || link === own.color || LOOKS.includes(this.getAttribute('look'))) link = '';
-			set('--sw-accent', this.getAttribute('accent') || theirs('--sw-accent') || link || this.site);
+			if (PLAIN_LINK.includes(link) || link === own.color || looks || !readable(link, ground)) link = '';
+			set('--sw-accent', this.getAttribute('accent') || theirs('--sw-accent') || link || (readable(this.site, ground) ? this.site : ''));
 
 			this.spread();
+			// Some builders give a pasted part no margin at all, and words would touch the edge of the screen.
+			const box = this.getBoundingClientRect();
+			const across = box.width > 0 && box.left < 8 && box.right > document.documentElement.clientWidth - 8;
+			set('--sw-gutter', theirs('--sw-gutter') || (across ? 'clamp(1rem, 4.5cqi, 3.5rem)' : ''));
 		}
 
 		/** width="full" reaches both edges of the window, unless something around it would cut it off. */
@@ -326,7 +358,12 @@
 				this.frame = requestAnimationFrame(() => this.isConnected && this.dress());
 			};
 			if ('ResizeObserver' in window) {
-				this.sizes = new ResizeObserver(() => this.wide && this.redress());
+				let last = 0;
+				this.sizes = new ResizeObserver(() => {
+					const { clientWidth } = document.documentElement;
+					if (clientWidth !== last) this.redress();
+					last = clientWidth;
+				});
 				this.sizes.observe(document.documentElement);
 			}
 			// Follows a website that switches between light and dark.

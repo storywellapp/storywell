@@ -67,8 +67,9 @@ Some older Squarespace sites, on version 7.0, change pages without loading them 
 2. Under **Choose Source**, choose **Server URL** and enter `https://archive.example.org/embed/v1.js`.
 3. For **Tag Name**, enter `storywell-embed`.
 4. Choose **Set Attributes**, add one named `src`, and give it the address of the page you want to show.
+5. Drag the element as wide as you want the exhibit to be. On the phone version of your page, stretch it to the full width there too.
 
-The element grows as tall as the exhibit. If what comes after it on the page is covered, set the element's height to **Auto**, or leave it as the last thing on the page. Look at the published page to judge this, because Wix shows custom elements in a frame while you edit.
+It uses the typeface, size and color of your site's own **Paragraph 2** and **Heading 2**, and the page grows as tall as the exhibit. Look at the published page to judge it, because Wix shows custom elements in a frame while you edit.
 
 Do not use Wix's **Embed HTML** for these lines. It keeps them in a frame of a fixed height, on an address that is not your website's, so the archive will not answer unless any website may show the collection.
 
