@@ -1,7 +1,9 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import DescribePicture from '#lib/components/DescribePicture.svelte';
+	import PrivateDetails from '#lib/components/PrivateDetails.svelte';
 	import Suggestions from '#lib/components/Suggestions.svelte';
 	import FileCare from '#lib/components/FileCare.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
@@ -57,11 +59,19 @@
 
 </script>
 
+{#snippet privateDetails()}
+	{#if data.checking}
+		<!-- Saved words are new words, so what was marked before them is cleared. -->
+		{#key data.checking.version}<PrivateDetails itemId={item.id} help={data.checking.help} auto={data.checking.auto} />{/key}
+	{/if}
+{/snippet}
+
 {#snippet nextStep()}
 <section class="ledger step">
 	<div class="margin label">Next step</div>
 	<div class="body">
 		{#if item.status === 'draft'}
+			{@render privateDetails()}
 			<form method="POST" action="?/submit" use:enhance>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will look at it before it goes live.' : 'This will publish it.'}</p>
@@ -78,6 +88,7 @@
 			{#if data.steward && !(data.secondReview && data.isSubmitter)}
 				<h2>Approve this?</h2>
 				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.{#if data.files.some((file) => file.web_width)}&#32;Under Files, compare the copy visitors get with the original.{/if}</p>
+				{@render privateDetails()}
 				<div class="row">
 					<Approve revision={item.revision} />
 					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>
@@ -128,7 +139,7 @@
 		<p class="number">{item.accession} · {stateLabel[item.status]}</p>
 		<h1>{item.title}</h1>
 	</div>
-	<a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a>
+	<div class="row"><OtherLanguages kind="item" id={item.id} /><a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a></div>
 </div>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
@@ -264,7 +275,7 @@
 							<li>
 								<form method="POST" action="?/link#links" use:enhance>
 									<input type="hidden" name="how" value={linking.how} /><input type="hidden" name="other_id" value={other.id} />
-									<button class="link-btn pick">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
+									<button class="link-btn other">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
 								</form>
 							</li>
 						{/each}
@@ -419,7 +430,7 @@
 </section>
 
 <style>
-	.pick {
+	.other {
 		min-height: 2.5rem;
 		text-align: left;
 	}
@@ -427,7 +438,7 @@
 		margin-top: 0.75rem;
 	}
 	.interview .narrator {
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: 1.35rem;
 		margin: 0 0 0.35rem;
 	}

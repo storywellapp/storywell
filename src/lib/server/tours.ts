@@ -1,5 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { canSeeEntity, isSteward, recordClause, type Viewer } from './access.ts';
+import { mapFor } from './basemap.ts';
+import { oldMapsFor } from './old-maps.ts';
+import { routeFor } from './routes.ts';
 import { collectionBySlug, readFeatures } from './collections.ts';
 import { all, one } from './db.ts';
 import { exhibitItems } from './exhibits.ts';
@@ -7,6 +10,7 @@ import { chooseFiles } from './files.ts';
 import { stopsFor, type ShownStop, type TourRow } from './places.ts';
 import { streetsFor } from './streets.ts';
 import type { ExhibitItem } from '../exhibit/types.ts';
+import { readEmbedSites } from '../shared/embed.ts';
 import { ARRIVE, guessView, numbersIn, sourceLines, type View } from '../shared/walk.ts';
 
 export type PictureRole = 'picture' | 'then' | 'now' | 'around';
@@ -45,6 +49,8 @@ export interface StopPicture {
 	/** Something to read before looking. */
 	note: string;
 	image: { id: string; width: number | null; height: number | null; alt: string };
+	/** A view of something, which can fill the window. A page or a plan is shown whole instead. */
+	scenic: boolean;
 	bytes: number;
 	zoom: number;
 	shift_x: number;
@@ -112,6 +118,7 @@ async function fillStops(db: D1Database, viewer: Viewer, tour: TourRow): Promise
 			date: item.date_text,
 			caption: row.caption,
 			image: item.image,
+			scenic: ['photograph', 'artwork', 'print', 'video', 'object', 'sculpture'].includes(item.kind),
 			bytes: bytes(item.image.id),
 			zoom: row.zoom,
 			shift_x: row.shift_x,
@@ -160,7 +167,13 @@ export async function loadTour(db: D1Database, viewer: Viewer, slug: string, tou
 	if (!readFeatures(collection.features).places) error(404, 'We could not find that.');
 	const tour = await one<TourRow>(db, 'SELECT * FROM tour WHERE collection_id = ? AND slug = ?', [collection.id, tourSlug]);
 	if (!tour || !canSeeEntity(viewer, tour)) error(404, 'We could not find that.');
-	const [stops, streets] = await Promise.all([fillStops(db, viewer, tour), streetsFor(db, collection.id, tour.id)]);
+	const [stops, streets, source, way, overlays] = await Promise.all([
+		fillStops(db, viewer, tour),
+		streetsFor(db, collection.id, tour.id),
+		mapFor(db, viewer, collection.id, tour.id),
+		routeFor(db, tour.id),
+		oldMapsFor(db, viewer, { collectionId: collection.id, tourId: tour.id })
+	]);
 	return {
 		collection: { slug: collection.slug, title: collection.title },
 		tour: {
@@ -177,6 +190,9 @@ export async function loadTour(db: D1Database, viewer: Viewer, slug: string, tou
 		},
 		stops,
 		streets,
-		steward: isSteward(viewer, collection.id)
+		/** For ArchiveMap. Every part is null or empty when there is nothing this reader may see. */
+		map: { source, ...way, overlays },
+		steward: isSteward(viewer, collection.id),
+		shareable: tour.status === 'published' && tour.access === 'public' && readEmbedSites(collection.embed_sites).length > 0
 	};
 }

@@ -29,7 +29,7 @@
 {:else}
 	<dl class="sums">
 		<div><dt>Interviews</dt><dd>{sum.interviews}</dd></div>
-		<div><dt>Hours recorded</dt><dd>{hours(sum.recorded_ms)}</dd></div>
+		{#if sum.recorded_ms < 3600000}<div><dt>Minutes recorded</dt><dd>{Math.ceil(sum.recorded_ms / 60000)}</dd></div>{:else}<div><dt>Hours recorded</dt><dd>{hours(sum.recorded_ms)}</dd></div>{/if}
 		<div><dt>Transcribed</dt><dd>{sum.transcribed}</dd></div>
 		<div><dt>Drafts to check</dt><dd>{sum.drafts}</dd></div>
 		<div><dt>Approved</dt><dd>{sum.approved}</dd></div>
@@ -104,7 +104,8 @@
 	}
 	.sums dd {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.9rem;
 		line-height: 1.15;
 	}
@@ -150,7 +151,8 @@
 	.who a {
 		display: inline-block;
 		padding-block: 0.15rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		line-height: 1.25;
 	}

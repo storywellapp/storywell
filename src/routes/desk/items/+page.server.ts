@@ -48,6 +48,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const [items, count, circles, seriesList, batch, every] = await Promise.all([
 		all<{
 			id: string;
+			kind: string;
+			thumb: string | null;
 			accession: string;
 			local_id: string;
 			title: string;
@@ -60,7 +62,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}>(
 			db,
 			`SELECT item.id, item.accession, item.local_id, item.title, item.status, item.record_access, item.file_access,
-				item.date_text, item.updated_at, item.revision
+				item.date_text, item.updated_at, item.revision, item.kind, item.thumb_file_id AS thumb
 			 ${from} ORDER BY item.updated_at DESC, item.accession LIMIT ${PER_PAGE} OFFSET ${(page - 1) * PER_PAGE}`,
 			params
 		),

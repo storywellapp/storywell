@@ -3,6 +3,10 @@
 	import { page } from '$app/state';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import ExhibitPage from '#lib/components/ExhibitPage.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const exhibit = $derived(data.exhibit);
@@ -25,19 +29,19 @@
 {#if data.editId}
 	<div class="page">
 		<p class="notice">
-			{#if data.status === 'draft'}This is a draft. Only stewards can see it.
-			{:else if data.status === 'review'}This is waiting for review. Only stewards can see it.
-			{:else}You are signed in as a steward, so items that are not public show here too.{/if}
-			<a href="/desk/exhibits/{data.editId}/preview">See it as a visitor</a> or <a href="/desk/exhibits/{data.editId}">edit it</a>.
+			{#if data.status === 'draft'}{t('This is a draft. Only stewards can see it.')}
+			{:else if data.status === 'review'}{t('This is waiting for review. Only stewards can see it.')}
+			{:else}{t('You are signed in as a steward, so items that are not public show here too.')}{/if}
+			<T of="<a>See it as a visitor</a> or <a2>edit it</a2>.">{#snippet a(words)}<a href="/desk/exhibits/{data.editId}/preview">{words}</a>{/snippet}{#snippet a2(words)}<a href="/desk/exhibits/{data.editId}">{words}</a>{/snippet}</T>
 		</p>
 	</div>
 {/if}
 
 {#if page.url.searchParams.get('room') === 'no'}
-	<div class="page"><p class="notice" role="status">The room could not open in this browser. Everything in it is here on this page.</p></div>
+	<div class="page"><p class="notice" role="status">{t('The room could not open in this browser. Everything in it is here on this page.')}</p></div>
 {/if}
 
-<ExhibitPage {exhibit} />
+<ExhibitPage {exhibit} source={data.source} />
 
 <style>
 	.notice {

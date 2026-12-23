@@ -6,6 +6,7 @@
  * The visitor walks away from us, toward smaller z. Each room opens into the next
  * through a doorway in its far wall, to the right of what hangs there.
  */
+import { english, type Translate } from '../i18n/say.ts';
 import type { Entry, ExhibitBlock, ExhibitItem, ShownExhibit } from '../exhibit/types.ts';
 import { enlargement, type Shown, type Size } from './size.ts';
 
@@ -129,8 +130,8 @@ export function hungSize(size: Size | null | undefined, shape: number, times: nu
 	return { height: round(height), width: round(width), shown };
 }
 
-export function hang(exhibit: ShownExhibit): Hall {
-	const wanted = things(exhibit);
+export function hang(exhibit: ShownExhibit, t: Translate = english): Hall {
+	const wanted = things(exhibit, t);
 	const real = exhibit.room === 'real';
 	const sizes = wanted.flatMap(({ list }) => list.flatMap((item) => ('item' in item && item.item.thing.size ? [item.item.thing.size] : [])));
 	const times = real ? 1 : enlargement(sizes, { height: MOST.height * 1000, width: MOST.width * 1000 });
@@ -140,7 +141,7 @@ export function hang(exhibit: ShownExhibit): Hall {
 	let pictures = 0;
 	const parts = wanted.flatMap(({ title, anchor, list }, index) => {
 		const loose = list.map((one) => size(one, times));
-		return split(loose, index === 0).map((run, part) => ({ title: part ? `${title}, continued` : title, anchor, run }));
+		return split(loose, index === 0).map((run, part) => ({ title: part ? t('{title}, continued', { title }) : title, anchor, run }));
 	});
 
 	let middle = 0;
@@ -203,12 +204,12 @@ type Words = { words: Partial<Loose> & Pick<Loose, 'kind'> };
 type Held = { item: Entry<ExhibitItem>; block: ExhibitBlock; title?: string; body?: string; together?: boolean };
 type Wanted = Words | Held;
 
-function things(exhibit: ShownExhibit) {
+function things(exhibit: ShownExhibit, t: Translate) {
 	const rooms: { title: string; anchor: string; list: Wanted[] }[] = [{ title: exhibit.title, anchor: '', list: [] }];
 	const panel = (title: string, body: string, block: ExhibitBlock | null = null): Wanted[] => (title || body ? [{ words: { kind: 'text', title, body, block } }] : []);
 	for (const block of exhibit.blocks) {
 		if (block.kind === 'section') {
-			rooms.push({ title: block.title || 'The next room', anchor: block.anchor, list: panel('', block.body, block) });
+			rooms.push({ title: block.title || t('The next room'), anchor: block.anchor, list: panel('', block.body, block) });
 			if (block.cover) rooms.at(-1)!.list.push({ item: { thing: block.cover, caption: '' }, block });
 			continue;
 		}
@@ -218,7 +219,7 @@ function things(exhibit: ShownExhibit) {
 		else if (block.kind === 'item' || block.kind === 'recording') list.push({ item: block.item, block, title: block.title, body: block.body });
 		else if (block.kind === 'gallery' || block.kind === 'compare') {
 			list.push(...panel(block.title, block.body, block), ...block.items.map((item, index) => ({ item, block, together: block.kind === 'compare' && index > 0 })));
-		} else list.push({ words: { kind: 'pointer', title: block.title || (block.kind === 'map' ? 'On the map' : 'In order of time'), body: block.body, block } });
+		} else list.push({ words: { kind: 'pointer', title: block.title || (block.kind === 'map' ? t('On the map') : t('In order of time')), body: block.body, block } });
 	}
 	// The cover hangs at the entrance, unless it is waiting further in.
 	const cover = exhibit.cover;

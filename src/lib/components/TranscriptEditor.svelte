@@ -747,10 +747,10 @@
 		padding: 0.25rem 0.4rem;
 		margin-left: -0.4rem;
 		border: 1px solid transparent;
-		border-radius: 3px;
+		border-radius: var(--r);
 		background: none;
 		color: var(--ink);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.12rem;
 		line-height: 1.5;
 		resize: none;

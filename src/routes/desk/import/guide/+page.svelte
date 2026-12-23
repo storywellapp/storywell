@@ -8,7 +8,7 @@
 
 <svelte:head><title>Bringing in a catalog · Desk</title></svelte:head>
 
-<p class="label"><a href="/desk/import">Bring in a spreadsheet</a></p>
+<p class="label"><a href="/desk/import">Bring in a catalog</a></p>
 <h1>Bringing in a catalog</h1>
 <div class="prose text"><Markdown {blocks} /></div>
 

@@ -7,6 +7,7 @@
 import { fail, isHttpError, type RequestEvent } from '@sveltejs/kit';
 import { render } from 'svelte/server';
 import ExhibitView from '../exhibit/ExhibitView.svelte';
+import { clock } from '../exhibit/layout.ts';
 import type { Entry, ExhibitBlock, ExhibitItem, ExhibitPlace, ShownExhibit } from '../exhibit/types.ts';
 import { ANY_SITE, frameAncestors, parseSites, readEmbedSites, siteAllowed } from '../shared/embed.ts';
 import { toVtt } from '../shared/transcript.ts';
@@ -14,14 +15,16 @@ import { ANONYMOUS, canSeeEntity, canSeeRecord, loadItemCircles } from './access
 import { record } from './audit.ts';
 import { readFeatures, type CollectionRow } from './collections.ts';
 import { shownCue } from './cues.ts';
-import { all, one, placeholders, randomToken, run, sha256Hex } from './db.ts';
+import { all, one, placeholders, run, sha256Hex } from './db.ts';
 import { addressFor, forElsewhere } from './embed-html.ts';
 import { exhibitItems, showExhibit } from './exhibits.ts';
 import { chooseFile, serveFile } from './files.ts';
 import { requireSteward, text } from './guards.ts';
 import type { ItemRow } from './items.ts';
 import { placeForPage, visiblePlaces } from './places.ts';
+import { seal, sealHolds } from './signed.ts';
 import { blocksFor, itemFor, type StoryRow } from './stories.ts';
+import { loadTour, type StopPicture } from './tours.ts';
 
 // ---------------------------------------------------------------------------
 // Who may ask
@@ -107,6 +110,7 @@ export async function findPath(db: D1Database, archive: string, address: string)
 	const collection = await collectionWhere(db, 'WHERE slug = ?', key);
 	if (section === 'places' && parts.length === 3) return found(collection, (c) => showPlaces(db, archive, c));
 	if (section === 'stories' && parts.length === 4) return found(collection, (c) => showStory(db, archive, c, name));
+	if (section === 'tours' && parts.length === 4) return found(collection, (c) => showTour(db, archive, c, name));
 	if (section === 'exhibits' && parts.length === 4) return found(collection, (c) => showExhibit(db, ANONYMOUS, name, c));
 	return null;
 }
@@ -230,6 +234,102 @@ async function showPlaces(db: D1Database, archive: string, collection: Collectio
 	});
 }
 
+/** A picture at a stop, as an exhibit hangs it. */
+const hung = (picture: StopPicture, caption = picture.caption): Entry<ExhibitItem> => ({
+	thing: {
+		accession: picture.accession,
+		title: picture.title,
+		kind: 'photograph',
+		creator: '',
+		date_text: caption.includes(picture.date) ? '' : picture.date,
+		date_sort: null,
+		credit: picture.credit,
+		content_note: picture.note,
+		image: picture.image,
+		media: null
+	},
+	caption
+});
+
+/**
+ * A walking tour: each stop a section, with its pictures, words and recording in
+ * the same blocks an exhibit has. It is built from what loadTour() gives a
+ * stranger, so nothing here decides who may see what.
+ */
+async function showTour(db: D1Database, archive: string, collection: CollectionRow, slug: string): Promise<ShownExhibit | null> {
+	let data: Awaited<ReturnType<typeof loadTour>>;
+	try {
+		data = await loadTour(db, ANONYMOUS, collection.slug, slug);
+	} catch (error) {
+		if (isHttpError(error, 404)) return null;
+		throw error;
+	}
+	const { tour, stops } = data;
+	const path = `/c/${collection.slug}/tours/${tour.slug}`;
+	const onFoot = tour.travel !== 'anywhere';
+	const things = await itemsByNumber(db, stops.flatMap((stop) => stop.item?.accession ?? []));
+	const blocks: ExhibitBlock[] = [];
+	for (const stop of stops) {
+		blocks.push({
+			kind: 'section',
+			anchor: `stop-${stop.n}`,
+			layout: 'plain',
+			title: stop.title,
+			body: '',
+			cover: null,
+			stop: { n: stop.n, place: stop.title === stop.place.name ? null : { id: stop.place.id, name: stop.place.name }, landmark: stop.landmark }
+		});
+		const named = (word: string, picture: StopPicture) => hung(picture, [`**${word}.**`, picture.caption].filter(Boolean).join(' '));
+		const [first, ...others] = stop.pictures;
+		if (stop.pair) blocks.push({ kind: 'compare', layout: 'side', title: '', body: '', items: [named('Then', stop.pair.then), named('Now', stop.pair.now)] });
+		else if (first) blocks.push({ kind: 'item', layout: 'wide', title: '', body: '', item: hung(first) });
+		if (stop.body) blocks.push({ kind: 'text', layout: 'column', title: '', body: stop.body });
+		if (stop.voice) {
+			const { media, lines, start, end, accession, title, credit, note } = stop.voice;
+			const thing: ExhibitItem = { accession, title, kind: 'interview', creator: '', date_text: '', date_sort: null, credit, content_note: note, image: null, media: { ...media, captions: lines.length > 0, lines } };
+			blocks.push({ kind: 'recording', layout: 'player', title: '', body: '', item: { thing, caption: '' }, start: start || null, end });
+		}
+		const more = stop.pair ? stop.pictures : others;
+		if (more.length === 1) blocks.push({ kind: 'item', layout: 'wide', title: '', body: '', item: hung(more[0]) });
+		else if (more.length) blocks.push({ kind: 'gallery', layout: 'wall', title: '', body: '', items: more.map((picture) => hung(picture)) });
+		if (stop.around) blocks.push({ kind: 'item', layout: 'wide', title: '', body: '', item: hung(stop.around, `${stop.around.caption} [Look around in this picture](${path}#stop-${stop.n})`.trim()) });
+		const thing = stop.item && things.get(stop.item.accession);
+		const met = [stop.voice, stop.pair?.then, stop.pair?.now, stop.around, ...stop.pictures].some((one) => one?.accession === stop.item?.accession);
+		if (thing && !met) {
+			// A long recording is played on its own page, from the moment the stop is about.
+			const caption = stop.at === null ? '' : `[Play from ${clock(stop.at)}](/i/${thing.accession}?t=${stop.at})`;
+			blocks.push({ kind: 'item', layout: 'wide', title: '', body: '', item: { thing: { ...thing, media: null }, caption } });
+		}
+	}
+	const pictures = stops.flatMap((stop) => [...(stop.pair ? [stop.pair.then] : []), ...stop.pictures]).filter((picture) => !picture.note);
+	const cover = pictures.find((picture) => picture.scenic) ?? pictures[0];
+	const heard = stops.filter((stop) => stop.voice).length;
+	const far = data.map.legs.reduce((sum, leg) => sum + leg.meters, 0);
+	return shell(archive, collection, {
+		path,
+		title: tour.title,
+		summary: tour.summary,
+		credits: tour.credits,
+		cover: cover ? hung(cover).thing : null,
+		blocks,
+		tour: {
+			facts: [
+				`${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}`,
+				heard ? `${heard} with something to hear` : '',
+				tour.length_note || (far > 80 && onFoot ? `${(far / 1609.34).toFixed(1)} miles on foot` : '')
+			]
+				.filter(Boolean)
+				.join(' · '),
+			care: tour.care_note,
+			walk: onFoot && stops.length ? `${path}/walk` : null,
+			stops: stops.map(({ n, title, place }) => ({ n, name: title, point: place.point })),
+			route: data.map.route,
+			from_streets: data.streets !== null || data.map.legs.some((leg) => !leg.straight),
+			streets: data.streets
+		}
+	});
+}
+
 // ---------------------------------------------------------------------------
 // How it is sent
 
@@ -255,6 +355,8 @@ export function asData(shown: ShownExhibit, origin: string) {
 	const entry = ({ thing, caption }: Entry<ExhibitItem>) => ({ thing: item(thing), caption });
 	return {
 		...shown,
+		// The streets are only lines to draw. What is left is what a tour is made of.
+		tour: shown.tour && { ...shown.tour, walk: shown.tour.walk && origin + shown.tour.walk, streets: undefined },
 		url: origin + shown.path,
 		cover: shown.cover && item(shown.cover),
 		blocks: shown.blocks.map((block) => {
@@ -325,28 +427,15 @@ export async function publicFile(env: Env, request: Request, fileId: string, nam
  */
 const PASS_HOURS = 12;
 
-async function passKey(db: D1Database): Promise<CryptoKey> {
-	const read = () => one<{ value: string }>(db, "SELECT value FROM setting WHERE key = 'embed_key'");
-	let row = await read();
-	if (!row) {
-		await run(db, "INSERT INTO setting (key, value) VALUES ('embed_key', ?) ON CONFLICT(key) DO NOTHING", [randomToken()]);
-		row = await read();
-	}
-	return crypto.subtle.importKey('raw', new TextEncoder().encode(row!.value), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-}
-
-const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-
 export async function makePass(db: D1Database, collectionId: string): Promise<string> {
 	const words = `${collectionId}.${Math.floor(Date.now() / 1000) + PASS_HOURS * 3600}`;
-	return `${words}.${hex(await crypto.subtle.sign('HMAC', await passKey(db), new TextEncoder().encode(words)))}`;
+	return `${words}.${await seal(db, 'embed_key', words)}`;
 }
 
 export async function passOpens(db: D1Database, pass: string, collectionId: string): Promise<boolean> {
 	const match = pass.match(/^(([^.]+)\.(\d+))\.([0-9a-f]{64})$/);
 	if (!match || match[2] !== collectionId || Number(match[3]) < Date.now() / 1000) return false;
-	const signature = Uint8Array.from(match[4].match(/../g)!, (pair) => parseInt(pair, 16));
-	return crypto.subtle.verify('HMAC', await passKey(db), signature, new TextEncoder().encode(match[1]));
+	return sealHolds(db, 'embed_key', match[1], match[4]);
 }
 
 export { frameAncestors };

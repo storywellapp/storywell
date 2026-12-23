@@ -6,6 +6,7 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { leftOver, planFiles, planTexts, readManifest, safePath, seal, VISITOR_LIST, visitorList, wrongFolder, type Sealed } from '../src/lib/shared/copy/bag.ts';
 import { readCopy } from '../src/lib/shared/copy/fetch.ts';
+import { readFonts } from '../src/lib/shared/copy/look.ts';
 import { EXTENSIONS } from '../src/lib/shared/copy/names.ts';
 import { csv } from '../src/lib/shared/copy/texts.ts';
 
@@ -84,7 +85,7 @@ async function exportArchive({ from, key, to, public: open }: Record<string, str
 	}
 	if (files.length) process.stdout.write('\n');
 
-	const texts = planTexts(copy, files);
+	const texts = planTexts(copy, files, await readFonts(copy, (path) => fetch(new URL(path, from))));
 	const gone = [];
 	for (const one of scope === 'everything' ? leftOver(before, files) : []) {
 		const size = await sizeOf(join(to, one.path));

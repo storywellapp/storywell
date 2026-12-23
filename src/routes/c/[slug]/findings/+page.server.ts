@@ -2,9 +2,10 @@ import { recordClause } from '#lib/server/access.ts';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import { all } from '#lib/server/db.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const collection = await collectionBySlug(locals.db, params.slug);
 	await requireFeature(locals.db, collection.id, 'findings');
 	const visible = recordClause(locals.viewer, 'item');
@@ -18,5 +19,5 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			finding.updated_at DESC`,
 		[...visible.params, collection.id]
 	);
-	return { collection: { slug: collection.slug, title: collection.title }, findings };
+	return inTheirLanguage({ locals, url }, { collection: { slug: collection.slug, title: collection.title }, findings });
 };

@@ -1,18 +1,21 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import CollectionList from '#lib/components/CollectionList.svelte';
+	import CollectionCards from '#lib/components/front/CollectionCards.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Collections · {data.site.name}</title></svelte:head>
+<svelte:head><title>{t('Collections')} · {data.site.name}</title></svelte:head>
 
 <div class="page">
-	<header><h1>Collections</h1></header>
-	<CollectionList list={data.list} />
+	<header><h1>{t('Collections')}</h1></header>
+	{#if data.cards.length}<CollectionCards cards={data.cards} heading="h2" />{:else}<p class="muted">{t('Nothing has been published yet.')}</p>{/if}
 </div>
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3.25rem) clamp(1.25rem, 2.6vw, 2rem);
 	}
 </style>

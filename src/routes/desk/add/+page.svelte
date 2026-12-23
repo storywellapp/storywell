@@ -4,7 +4,8 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
-	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
+	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, EMPTY, UNOPENED } from '#lib/client/intake.ts';
+	import { isStray } from '#lib/shared/match-files.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { byFileName } from '#lib/shared/pages.ts';
@@ -54,7 +55,13 @@
 	const allSaved = $derived(entries.length > 0 && drafts === 0);
 	const anySaved = $derived(whole.saved !== null || single.some((entry) => entry.saved));
 
-	async function add(files: FileList | File[]) {
+	/** Small files that a Mac or Windows puts beside the real ones. */
+	let strays = $state(0);
+
+	async function add(chosen: FileList | File[]) {
+		const files = [...chosen].filter((file) => !isStray(file.name));
+		strays = chosen.length - files.length;
+		if (files.length === 0) return;
 		for (const file of files) {
 			const entry: Entry = {
 				key: nextKey++,
@@ -72,9 +79,16 @@
 			entries.push(entry);
 		}
 		joinPages(entries.slice(-files.length));
+		void showForm();
 		for (const entry of entries.filter((e) => !e.prepared && !e.problem && e.stage === 'Waiting')) {
 			await prepare(entry);
 		}
+	}
+
+	/** On a phone the form opens below the screen, and it would look as if nothing had happened. */
+	async function showForm() {
+		await tick();
+		if (form && form.getBoundingClientRect().top > innerHeight - 160) form.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 	}
 
 	function kindForAll(kind: string) {
@@ -99,6 +113,7 @@
 	}
 
 	let pageList = $state<HTMLOListElement>();
+	let form = $state<HTMLDivElement>();
 	let saveButton = $state<HTMLButtonElement>();
 	let draftsButton = $state<HTMLButtonElement>();
 
@@ -124,9 +139,10 @@
 				entry.stage = stage;
 				entry.fraction = fraction;
 			});
+			if (entry.prepared.title && entry.title === titleFromFileName(entry.file.name)) entry.title = entry.prepared.title;
 			entry.stage = 'Ready';
 		} catch {
-			entry.problem = 'This file could not be read.';
+			entry.problem = entry.file.size === 0 ? EMPTY : 'This file could not be read.';
 			order = order.filter((key) => key !== entry.key);
 		}
 	}
@@ -252,7 +268,7 @@
 </a>
 {/if}
 
-<p class="many">Do you have a list already? <a href="/desk/import">Bring in a spreadsheet</a> with a row for each item, and the scans that go with it.</p>
+<p class="many">Do you have a list already? <a href="/desk/import">Bring in a catalog</a> from Excel, PastPerfect, CatalogIt, Omeka and others, or a whole folder of pictures.</p>
 
 <label
 	class="drop"
@@ -265,7 +281,7 @@
 	ondrop={drop}
 >
 	<input class="visually-hidden" type="file" multiple onchange={(event) => event.currentTarget.files && add(event.currentTarget.files)} />
-	<span class="big">Drop files here, or choose them</span>
+	<span class="big"><span class="mouse">Drop files here, or choose them</span><span class="finger">Choose photos or files</span></span>
 	<span class="muted">Papers, photographs, recordings, scans. Text in PDFs is read here in your browser.</span>
 </label>
 
@@ -299,6 +315,7 @@
 	{:else if entry.prepared?.scan && entry.prepared.size > HEAVY_GLB}
 		<p class="notice about">This scan is {formatBytes(entry.prepared.size)}. It will open slowly on a phone. Under 10 MB is better, so if your scanning app offers a smaller size, try that.</p>
 	{/if}
+	{#if entry.prepared?.unopened}<p class="notice about">{UNOPENED}</p>{/if}
 	{#if entry.prepared && entry.prepared.inside > 1}
 		<p class="notice about">This file holds {entry.prepared.inside} pages, and visitors will see only the first. To show them all, save each page as its own picture and add those here together, as pages of one thing.</p>
 	{/if}
@@ -306,6 +323,9 @@
 		<p class="notice about">This browser cannot open this kind of picture, so visitors will not see it yet. The original will be kept safe. Afterwards, add a JPEG copy on its page.</p>
 	{/if}
 {/snippet}
+
+<div bind:this={form}></div>
+{#if strays}<p class="muted" role="status">{strays === 1 ? 'One system file was' : `${strays} system files were`} left out.</p>{/if}
 
 {#if (scans.length > 1 && !allSaved) || together}
 	<fieldset class="grouping" disabled={saving || whole.saved !== null}>
@@ -360,7 +380,7 @@
 {#if entries.length}
 	{#if !allSaved}
 		<fieldset class="shared">
-			<legend>The same for all of these <span class="muted">(optional)</span></legend>
+			<legend>{single.length > 1 || pages.length ? 'The same for all of these' : 'Where it comes from'} <span class="muted">(optional)</span></legend>
 			<div class="field"><label for="shared-creator">By</label><input id="shared-creator" type="text" bind:value={shared.creator} maxlength="300" /></div>
 			<div class="field"><label for="shared-series">Part of</label><input id="shared-series" type="text" bind:value={shared.series} maxlength="300" placeholder="Auburn Avenue, 1978-1984" /></div>
 			<div class="field">
@@ -440,6 +460,18 @@
 {/if}
 
 <style>
+	.finger {
+		display: none;
+	}
+	/* A phone has nothing to drop. */
+	@media (hover: none) {
+		.mouse {
+			display: none;
+		}
+		.finger {
+			display: inline;
+		}
+	}
 	.interview-card {
 		display: grid;
 		grid-template-columns: auto 1fr auto;
@@ -449,7 +481,7 @@
 		margin: 1.25rem 0 1.5rem;
 		padding: 0.9rem 1.1rem;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		background: var(--raised);
 		color: inherit;
 		text-decoration: none;
@@ -492,28 +524,6 @@
 	.many {
 		margin-bottom: 1.5rem;
 	}
-	.drop {
-		display: grid;
-		gap: 0.3rem;
-		justify-items: center;
-		text-align: center;
-		padding: clamp(2.5rem, 8vw, 4.5rem) 1.25rem;
-		border: 1px dashed var(--rule-2);
-		background: var(--raised);
-		cursor: pointer;
-		transition:
-			border-color 0.15s,
-			background 0.15s;
-	}
-	.drop:hover,
-	.drop.over {
-		border-color: var(--accent-text);
-		background: var(--wash);
-	}
-	.drop:focus-within {
-		outline: 2px solid var(--accent-text);
-		outline-offset: 2px;
-	}
 	.theirs {
 		max-width: 40rem;
 		margin-top: 1.5rem;
@@ -525,10 +535,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 		gap: 0 0.75rem;
-	}
-	.big {
-		font-family: var(--serif);
-		font-size: clamp(1.4rem, 3vw, 1.85rem);
 	}
 	.shared {
 		display: grid;

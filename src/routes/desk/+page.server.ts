@@ -4,17 +4,20 @@ import { gettingStarted } from '#lib/server/guide.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { countKeptBack } from '#lib/server/scans.ts';
+import { alertsFor } from '#lib/server/alerts.ts';
+import { mailFor } from '#lib/server/mail.ts';
+import { waitingTranslations } from '#lib/server/translations.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
-	if (!active) return { queue: null };
+	if (!active) return { queue: null, mailTrouble: null };
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
-	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides] = await Promise.all([
-		all<{ id: string; accession: string; title: string; updated_at: number; submitted_by: string | null; submitter: string | null }>(
+	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides, translations] = await Promise.all([
+		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number; submitted_by: string | null; submitter: string | null }>(
 			db,
-			`SELECT item.id, item.accession, item.title, item.updated_at, item.submitted_by, member.name AS submitter
+			`SELECT item.id, item.accession, item.title, item.kind, item.thumb_file_id AS thumb, item.updated_at, item.submitted_by, member.name AS submitter
 			 FROM item LEFT JOIN member ON member.id = item.submitted_by
 			 WHERE item.collection_id = ? AND item.status = 'review' ORDER BY item.updated_at`,
 			[active.id]
@@ -26,16 +29,16 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			 FROM deposit WHERE deposit.collection_id = ? AND deposit.status = 'received' ORDER BY deposit.created_at`,
 			[active.id]
 		),
-		all<{ id: string; kind: string; name: string; body: string; created_at: number; accession: string | null; title: string | null }>(
+		all<{ id: string; kind: string; about_me: number; name: string; body: string; created_at: number; accession: string | null; title: string | null }>(
 			db,
-			`SELECT request.id, request.kind, request.name, request.body, request.created_at, item.accession, item.title
+			`SELECT request.id, request.kind, request.about_me, request.name, request.body, request.created_at, item.accession, item.title
 			 FROM request LEFT JOIN item ON item.id = request.item_id
-			 WHERE request.collection_id = ? AND request.status = 'open' ORDER BY request.kind = 'removal' DESC, request.created_at`,
+			 WHERE request.collection_id = ? AND request.status = 'open' ORDER BY request.kind = 'removal' DESC, request.about_me DESC, request.created_at`,
 			[active.id]
 		),
-		all<{ id: string; accession: string; title: string; updated_at: number }>(
+		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number }>(
 			db,
-			`SELECT id, accession, title, updated_at FROM item WHERE collection_id = ? AND status = 'draft'
+			`SELECT id, accession, title, kind, thumb_file_id AS thumb, updated_at FROM item WHERE collection_id = ? AND status = 'draft'
 			 ORDER BY updated_at DESC LIMIT 50`,
 			[active.id]
 		),
@@ -67,15 +70,21 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			`SELECT 'finding_aid' AS kind, finding_aid.id, 'Guide to this collection' AS title, finding_aid.updated_at, member.name AS submitter, '' AS collection_slug
 			 FROM finding_aid LEFT JOIN member ON member.id = finding_aid.submitted_by WHERE finding_aid.collection_id = ? AND finding_aid.status = 'review'`,
 			[active.id]
-		)
+		),
+		waitingTranslations(db, active.id)
 	]);
-	const others = [...entities, ...guides].sort((a, b) => a.updated_at - b.updated_at);
+	const others: { kind: string; id: string; title: string; updated_at: number; submitter: string | null; collection_slug: string; href?: string }[] = [...entities, ...guides, ...translations].sort((a, b) => a.updated_at - b.updated_at);
 	const tabs = ['review', 'deposits', 'requests', 'drafts'] as const;
 	const counts = { review: review.length + others.length, deposits: deposits.length, requests: requests.length, drafts: drafts.length };
 	const chosen = tabs.find((tab) => tab === url.searchParams.get('tab'));
 	const tab = chosen ?? tabs.find((key) => counts[key] > 0) ?? 'review';
 	const showGuide = dismissed?.guide_dismissed !== 1 && steps.some((step) => !step.done);
-	return { queue: { review, deposits, requests, drafts, others }, counts, tab, keptBack, steps: showGuide ? steps : null };
+	const viewer = locals.viewer;
+	const mail = viewer.isOwner ? await mailFor(db) : null;
+	const mine = (await alertsFor(db, viewer))?.trouble;
+	// What stops everybody's email is shown to the owner, and what stops one person's to that person.
+	const mailTrouble = mine ? { reason: mine, href: '/account#alerts' } : mail?.stopped ? { reason: 'The person who connected the mailbox no longer owns the archive.', href: '/desk/settings/mail' } : mail?.trouble ? { reason: mail.trouble, href: '/desk/settings/mail' } : null;
+	return { mailTrouble, queue: { review, deposits, requests, drafts, others }, counts, tab, keptBack, steps: showGuide ? steps : null };
 };
 
 export const actions: Actions = {

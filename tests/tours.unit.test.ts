@@ -1,23 +1,32 @@
-// What a phone decides on a walk, and what is asked for and kept when a steward
-// draws the streets.
+// What a phone decides on a walk, and the streets that come out of a kept map: for
+// the way on foot, and for the plain drawing.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { afterEach, test } from 'node:test';
+import { test } from 'node:test';
+import { PMTiles, zxyToTileId } from 'pmtiles';
 import { ANONYMOUS } from '../src/lib/server/access.ts';
 import { placeForPage } from '../src/lib/server/places.ts';
-import { drawStreets, publicPoints, removeStreets, streetsFor } from '../src/lib/server/streets.ts';
-import { boxAround, fromOverpass, KINDS, layStreets, overpassQuery, type Box } from '../src/lib/shared/streets.ts';
+import { keepStreets, publicPoints, streetsDrawn, streetsFor } from '../src/lib/server/streets.ts';
+import { thingsIn, thingsOn } from '../src/lib/map/squares.ts';
+import { apart, measure, network, streetLeg, waysFrom } from '../src/lib/shared/route.ts';
+import { boxAround, drawStreets, KINDS, layStreets, readStreets, type Streets } from '../src/lib/shared/streets.ts';
+import { tileAt } from '../src/lib/shared/tiles.ts';
 import { guessView, lineAt, nearness, numbersIn, readProgress, sourceLines } from '../src/lib/shared/walk.ts';
 // @ts-expect-error plain JavaScript
 import { database } from './support/d1.mjs';
+// @ts-expect-error plain JavaScript
+import { square } from './support/world.mjs';
 
-const answer = readFileSync(new URL('./fixtures/streets/downtown-atlanta.json', import.meta.url), 'utf8');
 const DOWNTOWN = [
 	{ lat: 33.7541, lng: -84.3916 },
 	{ lat: 33.7553, lng: -84.3882 },
 	{ lat: 33.7535, lng: -84.38 }
 ];
+/** The real streets there, © OpenStreetMap contributors. */
+const file = new Uint8Array(readFileSync(new URL('./fixtures/streets/downtown-atlanta.pmtiles', import.meta.url)));
+const BOX = boxAround(DOWNTOWN)!;
+const downtown = await thingsOn(new PMTiles({ getKey: () => 'downtown', getBytes: async (offset, length) => ({ data: file.slice(offset, offset + length).buffer }) }), BOX);
 const gate = { lat: 33.7541, lng: -84.3916, approximate: false };
 /** So many meters north of the gate. */
 const north = (meters: number, accuracy: number) => ({ lat: gate.lat + meters / 111320, lng: gate.lng, accuracy });
@@ -81,34 +90,55 @@ test('streets: the box holds the points with room around them, and has a limit',
 	assert.equal(boxAround([DOWNTOWN[0], { lat: 34.2, lng: -84.1 }]), null, 'too far apart');
 });
 
-test('streets: a real answer becomes small, stays inside its box and keeps its names', () => {
-	const box = boxAround(DOWNTOWN)!;
-	const streets = fromOverpass(JSON.parse(answer), box)!;
-	const size = JSON.stringify(streets).length;
-	assert.ok(size < answer.length / 8, `${size} of ${answer.length}`);
+test('streets: squares cut a street at their edges and leave out its corners, and both are put back', () => {
+	const [, x, y] = tileAt(DOWNTOWN[0], 15);
+	const four = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].map(([x, y]) => ({ x, y, bytes: square(zxyToTileId(15, x, y)) as Uint8Array }));
+	const things = thingsIn(four);
+	assert.equal(things.length, 8, 'two streets in each square');
+	const net = network(waysFrom(things, BOX)!);
+	assert.ok(net.main.every(Boolean), 'all joined into one');
+	assert.equal(net.next.filter((next) => next.length === 4).length, 4, 'each square has one crossing');
+	assert.deepEqual(thingsIn([]), []);
+});
+
+test('streets: the way through the real streets of downtown Atlanta is joined up, and not much longer than the crow flies', () => {
+	const net = network(waysFrom(downtown, BOX)!);
+	const [from, to] = [DOWNTOWN[0], DOWNTOWN[2]].map((point, i) => ({ id: String(i), ...point }));
+	const { line, straight } = streetLeg(net, from, to);
+	const long = measure(line).at(-1)!;
+	const crow = apart([from.lng, from.lat], [to.lng, to.lat]);
+	assert.ok(!straight && line.length > 8 && long > crow && long < crow * 1.6, `${Math.round(long)} against ${Math.round(crow)} meters`);
+	const corners = new Set(net.spots.map((spot) => spot.map((n) => n.toFixed(6)).join()));
+	for (const spot of line.slice(1, -1)) assert.ok(corners.has(spot.map((n) => n.toFixed(6)).join()), 'every bend is a corner of a street');
+	assert.ok(downtown.some(({ drawn, walked }) => drawn === 'road' && !walked), 'nobody is sent along the motorway');
+});
+
+test('streets: the plain map is small, stays inside its box and keeps its names', () => {
+	const streets = drawStreets(downtown, BOX)!;
+	assert.ok(JSON.stringify(streets).length < 40_000, String(JSON.stringify(streets).length));
 	assert.ok(streets.names.some((name) => name.startsWith('Peachtree Street')), streets.names.slice(0, 20).join(', '));
-	const [width, height] = [Math.round((box[3] - box[1]) * 1e5), Math.round((box[2] - box[0]) * 1e5)];
-	for (const [kind, name, steps] of streets.lines) {
-		assert.ok(KINDS[kind] && (name === -1 || streets.names[name]) && steps.length >= 4 && steps.length % 2 === 0);
-		let [x, y] = [0, 0];
-		for (let i = 0; i < steps.length; i += 2) {
-			x += steps[i];
-			y += steps[i + 1];
-			assert.ok(x >= -1 && y >= -1 && x <= width + 1 && y <= height + 1, `${x}, ${y}`);
-		}
-	}
-	const less = fromOverpass(JSON.parse(answer), box, 12_000)!;
+	const sent = JSON.parse(JSON.stringify(streets));
+	assert.deepEqual(readStreets(sent, BOX), sent);
+	const less = drawStreets(downtown, BOX, 12_000)!;
 	assert.ok(JSON.stringify(less).length <= 12_000);
 	assert.ok(less.lines.some(([kind]) => KINDS[kind] === 'road'), 'main streets are the last to go');
-	assert.equal(fromOverpass(JSON.parse(answer), box, 100), null);
-	for (const wrong of [null, {}, { elements: 'x' }, { elements: [] }, { elements: [null, { type: 'way' }, { type: 'way', tags: { highway: 'primary' }, geometry: [null, { lat: 'x' }] }] }]) assert.equal(fromOverpass(wrong, box), null);
+	assert.equal(drawStreets(downtown, BOX, 100), null);
+	assert.equal(drawStreets([], BOX), null);
+});
+
+test('streets: only a drawing of the same box is kept', () => {
+	const good: Streets = { box: BOX, names: ['Elm Street'], lines: [[7, 0, [0, 0, 100, 50]], [4, -1, [5, 5, -5, 10]]] };
+	assert.deepEqual(readStreets(good, BOX), good);
+	const line = (...one: unknown[]) => ({ ...good, lines: [one] });
+	for (const bad of [null, 'x', [], {}, { ...good, box: [0, 0, 1, 1] }, { ...good, more: 1 }, { ...good, names: 'Elm' }, { ...good, names: [5] }, { ...good, names: ['x'.repeat(81)] }, { ...good, lines: [] }, line(8, 0, [0, 0, 1, 1]), line(7, 1, [0, 0, 1, 1]), line('length', 0, [0, 0, 1, 1]), line(7, 0, [0, 0]), line(7, 0, [0, 0, 1]), line(7, 0, [0, 0, 1, '1']), line(7, 0, [0, 0, 1, 0.5]), line(7, 0, [0, 0, 99999, 0]), line(7, 0, [0, 0, -9, 0]), { ...good, names: Array(3000).fill('x'.repeat(60)) }]) {
+		assert.equal(readStreets(bad, BOX), null, JSON.stringify(bad)?.slice(0, 80));
+	}
 });
 
 test('streets: each name is written once, on the map, and never over a stop', () => {
-	const box = boxAround(DOWNTOWN)!;
-	const streets = fromOverpass(JSON.parse(answer), box)!;
+	const streets = drawStreets(downtown, BOX)!;
 	const [W, H] = [800, 460];
-	const project = ({ lat, lng }: { lat: number; lng: number }) => ({ x: ((lng - box[1]) / (box[3] - box[1])) * W, y: H - ((lat - box[0]) / (box[2] - box[0])) * H });
+	const project = ({ lat, lng }: { lat: number; lng: number }) => ({ x: ((lng - BOX[1]) / (BOX[3] - BOX[1])) * W, y: H - ((lat - BOX[0]) / (BOX[2] - BOX[0])) * H });
 	const stop = { x: 400, y: 230, r: 60 };
 	const { paths, labels } = layStreets(streets, project, W, H, [stop]);
 	assert.ok(paths.length >= 3 && paths.every(({ d }) => d.startsWith('M') && !d.includes('NaN')));
@@ -118,11 +148,6 @@ test('streets: each name is written once, on the map, and never over a stop', ()
 		assert.ok(x > 0 && y > 0 && x < W && y < H && Math.abs(angle) <= 90);
 		assert.ok(Math.hypot(x - stop.x, y - stop.y) > stop.r);
 	}
-});
-
-const real = globalThis.fetch;
-afterEach(() => {
-	globalThis.fetch = real;
 });
 
 function archive() {
@@ -140,7 +165,9 @@ function archive() {
 }
 const steward = { ...ANONYMOUS, memberId: null, steward: ['c'] };
 const map = { collectionId: 'c', tourId: 't' };
-const env = { OVERPASS_URL: 'http://maps.test/' } as unknown as Env;
+const POINTS = [{ id: 'gate', lat: 33.7541, lng: -84.3916 }, { id: 'market', lat: 33.7535, lng: -84.38 }];
+const AROUND = boxAround(POINTS)!;
+const kept = { collection_id: 'c', tour_id: 't', points: JSON.stringify(POINTS), box: JSON.stringify(AROUND) };
 
 test('places: the link to a tour opens the stop this reader will find there', async () => {
 	const { db, sqlite } = archive();
@@ -152,59 +179,27 @@ test('places: the link to a tour opens the stop this reader will find there', as
 	assert.deepEqual((await placeForPage(db, ANONYMOUS, 'gate'))?.tours, []);
 });
 
-test('streets: nothing hidden, private or approximate is sent, and nothing about the archive', async () => {
+test('streets: the plain map is kept with the public points its map was made around', async () => {
 	const { db } = archive();
-	assert.deepEqual((await publicPoints(db, map)).map(({ id }) => id), ['gate', 'market']);
-	let sent: { url: string; body: string; headers: Record<string, string> } | undefined;
-	globalThis.fetch = (async (url: string, options: RequestInit) => {
-		sent = { url: String(url), body: String(options.body), headers: options.headers as Record<string, string> };
-		return new Response(answer);
-	}) as typeof fetch;
-	assert.deepEqual(await drawStreets(env, db, steward, map), { ok: true });
-	assert.equal(sent!.url, 'http://maps.test/');
-	assert.equal(sent!.headers['User-Agent'], 'Storywell');
-	const query = new URLSearchParams(sent!.body).get('data')!;
-	const box = boxAround([{ lat: 33.7541, lng: -84.3916 }, { lat: 33.7535, lng: -84.38 }]) as Box;
-	assert.equal(query, overpassQuery(box), 'the box around the two public places, and nothing else');
-	for (const secret of ['33.788', '84.344', '33.765', '84.365', '33.722', 'gate', 'Walk']) assert.ok(!sent!.body.includes(secret), secret);
+	assert.deepEqual(await publicPoints(db, map), POINTS, 'nothing hidden, private or approximate');
+	assert.equal(await streetsDrawn(db, map), false);
+	const drawing = drawStreets(downtown, AROUND)!;
+	assert.equal(await keepStreets(db, steward, kept, { ...drawing, box: BOX.map((side) => side + 1) }), false);
+	assert.equal(await keepStreets(db, steward, kept, drawing), true);
+	assert.equal(await streetsDrawn(db, map), true);
 	assert.ok((await streetsFor(db, 'c', 't'))!.lines.length > 50);
 	assert.equal(await streetsFor(db, 'c'), null, 'the collection’s own map has none');
-	await removeStreets(db, steward, map);
-	assert.equal(await streetsFor(db, 'c', 't'), null);
+	const small = { ...drawing, lines: drawing.lines.slice(0, 3) };
+	await keepStreets(db, steward, kept, small);
+	assert.deepEqual(await streetsFor(db, 'c', 't'), small, 'one for each map');
 });
 
-test('streets: a place that is hidden or moved later takes the drawing off the map', async () => {
+test('streets: a place that is hidden or moved later takes the plain map away', async () => {
 	for (const change of ["precision = 'hidden'", "precision = 'approximate'", "access = 'stewards'", "status = 'draft'", 'lat = 33.7544']) {
 		const { db, sqlite } = archive();
-		globalThis.fetch = (async () => new Response(answer)) as typeof fetch;
-		await drawStreets(env, db, steward, map);
+		await keepStreets(db, steward, kept, drawStreets(downtown, AROUND));
 		assert.ok(await streetsFor(db, 'c', 't'));
 		sqlite.exec(`UPDATE place SET ${change} WHERE id = 'gate'`);
 		assert.equal(await streetsFor(db, 'c', 't'), null, change);
 	}
-});
-
-test('streets: when the service is down, busy or silly, what was there stays', async () => {
-	const { db, sqlite } = archive();
-	globalThis.fetch = (async () => new Response(answer)) as typeof fetch;
-	await drawStreets(env, db, steward, map);
-	const before = JSON.stringify(await streetsFor(db, 'c', 't'));
-	const failures: (() => Promise<Response>)[] = [
-		async () => new Response('busy', { status: 429 }),
-		async () => new Response('gateway', { status: 504 }),
-		async () => { throw new TypeError('fetch failed'); },
-		async () => new Response('<html>'),
-		async () => new Response('{"elements":[]}'),
-		async () => new Response(new ReadableStream({ pull: (stream) => stream.enqueue(new Uint8Array(1024 * 1024)) }))
-	];
-	for (const fail of failures) {
-		globalThis.fetch = fail as typeof fetch;
-		const result = await drawStreets(env, db, steward, map);
-		assert.equal(result.ok, false);
-		assert.match(result.ok ? '' : result.reason, /Nothing was changed/);
-	}
-	assert.equal(JSON.stringify(await streetsFor(db, 'c', 't')), before);
-	globalThis.fetch = (async () => assert.fail('nothing should be asked')) as typeof fetch;
-	sqlite.exec("UPDATE place SET precision = 'hidden'");
-	assert.match(JSON.stringify(await drawStreets(env, db, steward, map)), /no place here that visitors can see/);
 });

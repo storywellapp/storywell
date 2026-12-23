@@ -1,14 +1,32 @@
 <script lang="ts">
+	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
+	import { dock } from '#lib/client/dock.svelte.ts';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import { formatTime } from '#lib/shared/transcript.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const story = $derived(data.story);
+
+	/** Plays the sentence here when the recording is open to this reader. Otherwise the link goes to it. */
+	function hear(event: MouseEvent, block: { item: { accession: string; title: string } | null; at: number | null; attribution: string }) {
+		const media = block.item && data.media[block.item.accession];
+		if (!block.item || !media || block.at === null) return;
+		event.preventDefault();
+		const href = `/i/${block.item.accession}?t=${block.at}`;
+		if (dock.playing && dock.now?.href === href) return dock.pause();
+		dock.play(`/file/${media}/recording`, block.at, { title: block.item.title, line: block.attribution, href });
+	}
 </script>
 
 <svelte:head>
@@ -20,193 +38,154 @@
 
 <article class="page story">
 	{#if story.status !== 'published'}
-		<p class="notice banner">{story.status === 'review' ? 'Waiting for review. Not public yet.' : 'Draft. Only stewards can see this.'}{#if data.steward} <a href="/desk/stories/{story.id}">Edit</a>{/if}</p>
+		<p class="notice banner">{story.status === 'review' ? t('Waiting for review. Not public yet.') : t('Draft. Only stewards can see this.')}{#if data.steward} <a href="/desk/stories/{story.id}">{t('Edit')}</a>{/if}</p>
 	{/if}
 
-	<header>
-		<p class="label"><a href="/c/{data.collection.slug}/stories">Stories</a> · <a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
-		<h1>{story.title}</h1>
-		{#if story.summary}<p class="lede">{story.summary}</p>{/if}
-		{#if story.published_at}<p class="label">Published {formatDay(story.published_at)}</p>{/if}
+	<header class:pictured={data.cover?.thumb}>
+		<div>
+			<p class="over"><T of={'<a>Stories</a> from <a2>{title}</a2>'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="/c/{data.collection.slug}/stories">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}">{words}</a>{/snippet}</T></p>
+			<h1 lang={t.own(story.title)}>{story.title}</h1>
+			{#if story.summary}<p lang={t.own(story.summary)} class="lede">{story.summary}</p>{/if}
+			<Translated of={[story.title, story.summary, ...data.blocks.map((block) => ('body' in block ? block.body : ''))]} />
+			{#if story.published_at}<p class="label">{t('Published {date}', { date: formatDay(story.published_at, t.lang) })}</p>{/if}
+		</div>
+		{#if data.cover?.thumb}
+			<a class="cover" href="/i/{data.cover.accession}" aria-label={t('Open {title}', { title: [data.cover.title, data.cover.alt].filter(Boolean).join('. ') })}><img src="/file/{data.cover.thumb}/cover?size=web" alt={data.cover.alt} /></a>
+		{/if}
 	</header>
-
-	{#if data.cover?.thumb}
-		<figure class="cover">
-			<a href="/i/{data.cover.accession}" aria-label="Open {data.cover.title}{data.cover.alt ? `. ${data.cover.alt}` : ''}"><img src="/file/{data.cover.thumb}/thumb" alt={data.cover.alt} /></a>
-			<figcaption class="label">{data.cover.accession} · {data.cover.title}</figcaption>
-		</figure>
-	{/if}
 
 	<div class="flow">
 		{#each data.blocks as block, index (index)}
 			{#if block.kind === 'heading'}
-				<h2>{block.body}</h2>
+				<h2 lang={t.own(block.body)}>{block.body}</h2>
 			{:else if block.kind === 'text'}
-				<div class="text"><Markdown blocks={renderMarkdown(block.body)} /></div>
+				<div class="text"><Markdown words={block.body} blocks={renderMarkdown(block.body)} /></div>
 			{:else if block.kind === 'item'}
-				<figure class="item" class:slip={!block.item.thumb}>
-					<a class="object" href="/i/{block.item.accession}" aria-label="Open {block.item.title}{block.item.alt ? `. ${block.item.alt}` : ''}">
-						{#if block.item.thumb}
-							<img src="/file/{block.item.thumb}/thumb" alt={block.item.alt} loading="lazy" />
-						{:else}
-							<span class="card">
-								<span class="label">{block.item.noted ? 'Has a note to read first' : kindLabel(block.item.kind)}</span>
-								<span class="card-title">{block.item.title}</span>
-								{#if block.item.date_text}<span class="label">{block.item.date_text}</span>{/if}
-							</span>
-						{/if}
+				<figure class="item come">
+					<a href="/i/{block.item.accession}" aria-label={t('Open {title}', { title: [block.item.title, block.item.alt].filter(Boolean).join('. ') })} data-item={block.item.accession}>
+						{#if block.item.thumb}<span class="face"><img src="/file/{block.item.thumb}/thumb" alt={block.item.alt} loading="lazy" /></span>
+						{:else}<ItemThumb thumb={null} title={block.item.title} kind={block.item.kind} noted={block.item.noted} shape={1.7} />{/if}
 					</a>
 					<figcaption>
-						<span class="label">{block.item.accession}{block.item.date_text ? ` · ${block.item.date_text}` : ''}</span>
-						<a class="item-title" href="/i/{block.item.accession}">{block.item.title}</a>
-						{#if block.caption}<span class="caption">{block.caption}</span>{/if}
+						<a lang={t.own(block.item.title)} class="item-title" href="/i/{block.item.accession}">{block.item.title}</a>
+						<span class="label">{[t(kindLabel(block.item.kind)), block.item.date_text].filter(Boolean).join(' · ')}</span>
+						{#if block.caption}<span lang={t.own(block.caption)} class="caption">{block.caption}</span>{/if}
 					</figcaption>
 				</figure>
 			{:else if block.kind === 'quote'}
-				<blockquote class="quote">
-					<p>{block.body}</p>
+				<blockquote class="quote come">
+					<p lang={t.own(block.body)}>“{block.body}”</p>
 					<footer>
-						{#if block.attribution}<span class="who">{block.attribution}</span>{/if}
+						{#if block.attribution}<span lang={t.own(block.attribution)} class="who">{block.attribution}</span>{/if}
 						{#if block.item}
-							<a href="/i/{block.item.accession}{block.at !== null ? `?t=${block.at}` : ''}">
-								{block.at !== null ? `Listen from ${formatTime(block.at * 1000)}` : block.item.title}
+							<a class:hear={block.at !== null} href="/i/{block.item.accession}{block.at !== null ? `?t=${block.at}` : ''}" onclick={(event) => hear(event, block)}>
+								{#if block.at !== null}<Icon name="play" size={18} />{/if} {block.at !== null ? t('Listen from {time}', { time: formatTime(block.at * 1000) }) : block.item.title}
 							</a>
 						{/if}
 					</footer>
 				</blockquote>
 			{:else if block.kind === 'place'}
 				<a class="place" href="/p/{block.place.id}">
-					<span class="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.6" /></svg></span>
+					<span class="pin"><Icon name="pin" size={26} /></span>
 					<span>
-						<span class="label">Place{block.place.point?.approximate ? ' · approximate' : block.place.point ? '' : ' · location not shown'}</span>
+						<span class="label">{t('Place')}{block.place.point?.approximate ? ` · ${t('approximate')}` : block.place.point ? '' : ` · ${t('location not shown')}`}</span>
 						<span class="place-name">{block.place.name}</span>
-						{#if block.caption || block.place.summary}<span class="muted">{block.caption || block.place.summary}</span>{/if}
+						{#if block.caption || block.place.summary}<span lang={t.own(block.caption || block.place.summary)} class="muted">{block.caption || block.place.summary}</span>{/if}
 					</span>
 				</a>
 			{/if}
 		{:else}
-			<p class="muted">This story has nothing in it yet.</p>
+			<p class="muted">{t('This story has nothing in it yet.')}</p>
 		{/each}
 	</div>
 
 	<footer class="end">
-		<p class="muted">Everything in this story is part of <a href="/c/{data.collection.slug}">{data.collection.title}</a>. <a href="/ask?collection={data.collection.slug}&kind=correction">Suggest a correction</a>.</p>
+		<p class="muted"><T of={'Everything in this story is part of <a>{title}</a>. <a2>Suggest a correction</a2>.'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="/c/{data.collection.slug}">{words}</a>{/snippet}{#snippet a2(words)}<a href="/ask?collection={data.collection.slug}&kind=correction">{words}</a>{/snippet}</T></p>
 	</footer>
 </article>
 
 <style>
 	.story {
-		--measure: 40rem;
-		padding-block: 3rem 5rem;
+		--measure: 44rem;
 	}
-	.banner {
-		max-width: var(--measure);
-		margin-inline: auto;
-	}
-	header,
+	.banner,
 	.flow,
 	.end {
 		max-width: var(--measure);
 		margin-inline: auto;
 	}
 	header {
-		padding-bottom: 2.25rem;
+		max-width: var(--measure);
+		margin-inline: auto;
+		padding-block: clamp(2rem, 6vw, 5rem) clamp(1.75rem, 4vw, 3rem);
 	}
-	header .label a {
-		color: inherit;
+	header.pictured {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(1.5rem, 5vw, 4.5rem);
+		max-width: none;
+		padding-top: clamp(1rem, 3vw, 2.5rem);
+	}
+	.over {
+		margin-bottom: 0.9rem;
+		font-weight: 600;
 	}
 	h1 {
-		margin: 0.6rem 0 1rem;
-		font-size: clamp(2.5rem, 6.5vw, 4.25rem);
-		line-height: 1.02;
-		letter-spacing: -0.015em;
+		font-size: calc(clamp(2.6rem, 6.4vw, 5.4rem) * var(--title-size));
 	}
 	.lede {
-		margin-bottom: 1rem;
-	}
-	.cover {
-		display: grid;
-		justify-items: center;
-		max-width: 52rem;
-		margin: 0 auto 3rem;
+		margin: 1.2rem 0;
 	}
 	.cover img {
-		display: block;
-		max-height: 24rem;
-		width: auto;
-		max-width: 100%;
-		box-shadow: 0 0 0 1px var(--rule), 0 10px 30px rgb(0 0 0 / 8%);
-	}
-	.cover figcaption {
-		margin-top: 0.75rem;
+		width: 100%;
+		max-height: 74svh;
+		object-fit: cover;
+		border-radius: var(--r-3);
 	}
 	.flow > :global(*) {
-		margin-block: 0 1.6rem;
+		margin-block: 0 1.75rem;
 	}
 	.flow h2 {
-		margin: 3rem 0 1rem;
-		font-size: clamp(1.6rem, 3.5vw, 2.1rem);
+		margin: 3.5rem 0 1rem;
 	}
 	.text :global(p) {
-		font-family: var(--serif);
-		font-size: 1.2rem;
+		margin: 0 0 1.2rem;
+		font-family: var(--read);
+		font-size: 1.22rem;
 		line-height: 1.68;
-		margin: 0 0 1.1rem;
-	}
-	.text :global(a) {
-		text-decoration-thickness: 1px;
-		text-underline-offset: 0.2em;
 	}
 	.item {
-		margin-inline: 0;
+		margin: 3rem 0 !important;
+	}
+	.item > a {
+		display: block;
+	}
+	.item .face {
 		display: grid;
-		grid-template-columns: minmax(0, 15rem) 1fr;
-		gap: 1.5rem;
-		align-items: end;
-		margin-block: 2.5rem !important;
-		padding: 1.25rem 0;
-		border-top: 1px solid var(--rule);
-		border-bottom: 1px solid var(--rule);
+		place-items: center;
+		overflow: hidden;
+		background: var(--wash);
+		border-radius: var(--r-3);
 	}
-	.object img {
-		width: 100%;
+	.item img {
+		width: auto;
+		max-width: 100%;
 		height: auto;
-		box-shadow: 0 0 0 1px var(--rule), 0 4px 14px rgb(0 0 0 / 7%);
-		transition: transform 0.4s var(--ease);
+		max-height: 34rem;
+		transition: transform 0.7s var(--ease);
 	}
-	.object:hover img {
-		transform: translateY(-2px);
-	}
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		aspect-ratio: 4 / 5;
-		padding: 0.85rem;
-		background: var(--raised);
-		box-shadow: 0 0 0 1px var(--rule), 0 4px 14px rgb(0 0 0 / 5%);
-		color: var(--ink);
-		text-decoration: none;
-	}
-	.card-title {
-		font-family: var(--serif);
-		font-size: 1.1rem;
-		line-height: 1.25;
-	}
-	.card .label:last-child {
-		margin-top: auto;
-	}
-	.object {
-		text-decoration: none;
+	.item > a:hover img {
+		transform: scale(1.02);
 	}
 	figcaption {
 		display: grid;
-		gap: 0.3rem;
+		gap: 0.15rem;
+		margin-top: 0.8rem;
 	}
 	.item-title {
-		font-family: var(--serif);
-		font-size: 1.3rem;
-		line-height: 1.25;
+		font-weight: 600;
+		font-size: 1.12rem;
 		text-decoration: none;
 	}
 	.item-title:hover {
@@ -214,75 +193,95 @@
 		text-underline-offset: 0.2em;
 	}
 	.caption {
+		margin-top: 0.25rem;
 		color: var(--ink-2);
-		line-height: 1.5;
 	}
 	.quote {
-		position: relative;
-		margin: 2.75rem 0 !important;
-		padding: 0 0 0 1.75rem;
-		border-left: 2px solid var(--accent-text);
+		margin: 3rem 0 !important;
+		padding: clamp(1.5rem, 4vw, 2.75rem);
+		color: var(--on-c2);
+		background: var(--c2);
+		border-radius: var(--r-3);
 	}
 	.quote p {
-		margin: 0 0 0.85rem;
-		font-family: var(--serif);
-		font-size: clamp(1.35rem, 3vw, 1.65rem);
-		font-style: italic;
-		line-height: 1.45;
+		margin: 0 0 1.25rem;
+		font-family: var(--title);
+		font-weight: var(--title-weight);
+		font-stretch: var(--title-width);
+		font-size: calc(clamp(1.5rem, 3.4vw, 2.3rem) * var(--title-size));
+		letter-spacing: calc(var(--title-track) * 0.8);
+		line-height: calc(var(--title-lead) + 0.1);
 	}
 	.quote footer {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1.25rem;
-		font-size: 0.92rem;
+		align-items: center;
+		gap: 0.5rem 1.25rem;
+		font-weight: 600;
 	}
-	.who {
-		color: var(--ink-2);
+	.quote a {
+		text-decoration-color: currentColor;
+	}
+	.hear {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.9rem;
+		padding: 0 1.25rem;
+		color: var(--c2);
+		background: var(--on-c2);
+		border-radius: var(--r);
+		text-decoration: none;
 	}
 	.place {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 1rem;
+		gap: 1.1rem;
 		align-items: center;
-		padding: 1rem 1.1rem;
-		border: 1px solid var(--rule);
-		border-radius: 6px;
-		background: var(--raised);
-		color: inherit;
+		padding: 1.1rem 1.25rem;
+		background: var(--tile-4);
+		border-radius: var(--r-2);
 		text-decoration: none;
-		transition: border-color 0.2s;
-	}
-	.place:hover {
-		border-color: var(--accent-text);
 	}
 	.place > span:last-child {
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.1rem;
+	}
+	.place .label,
+	.place .muted {
+		color: var(--ink-2);
 	}
 	.place-name {
-		font-family: var(--serif);
-		font-size: 1.25rem;
+		font-weight: 600;
+		font-size: 1.2rem;
 	}
-	.pin svg {
-		width: 2.4rem;
-		fill: none;
-		stroke: var(--accent-text);
-		stroke-width: 1.2;
+	.place:hover .place-name {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
 	}
-	.pin circle:last-child {
-		fill: var(--accent-text);
+	.pin {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		color: var(--ground);
+		background: var(--ink);
+		border-radius: 50%;
 	}
 	.end {
 		margin-top: 4rem;
 		padding-top: 1.25rem;
 		border-top: 1px solid var(--rule);
 	}
-	@media (max-width: 36rem) {
-		.item {
-			grid-template-columns: 1fr;
+	@media (max-width: 48rem) {
+		header.pictured {
+			grid-template-columns: minmax(0, 1fr);
 		}
-		.object {
-			max-width: 16rem;
+		.cover {
+			order: -1;
+		}
+		.cover img {
+			max-height: 50svh;
 		}
 	}
 </style>

@@ -4,6 +4,8 @@ import { record } from './audit.ts';
 import { all, one, run, sha256Hex } from './db.ts';
 import { requireOwner, text } from './guards.ts';
 import { readLogo, saveSetting } from './site.ts';
+import { readFront } from '../shared/front.ts';
+import { readLook } from '../shared/looks.ts';
 import { deleteLogo, storeLogo } from './files.ts';
 
 /** How the archive presents itself: its logo, the way back to the main website, and what the home page opens with. */
@@ -94,6 +96,16 @@ export async function saveLook(event: RequestEvent) {
 	const stored = new Map((await all<{ key: string; value: string }>(db, "SELECT key, value FROM setting WHERE key IN ('home_url', 'front')")).map((r) => [r.key, r.value]));
 	if ((stored.get('home_url') ?? '') !== homeUrl) changed.home_url = homeUrl;
 	if ((stored.get('front') ?? 'wall') !== front) changed.front = front;
+	// Only what the two readers know gets through, so nothing else can reach a page.
+	if (form.has('look')) {
+		const look = readLook(text(form, 'look', 2000));
+		await saveSetting(db, 'look', JSON.stringify(look));
+		changed.look = look.look;
+	}
+	if (form.has('front_page')) {
+		await saveSetting(db, 'front_page', JSON.stringify(readFront(text(form, 'front_page', 6000))));
+		changed.front_page = 'changed';
+	}
 	await saveSetting(db, 'home_url', homeUrl);
 	await saveSetting(db, 'front', front);
 	if (logo) await saveSetting(db, 'logo', JSON.stringify(logo));

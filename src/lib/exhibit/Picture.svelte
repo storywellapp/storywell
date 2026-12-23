@@ -3,6 +3,9 @@
 	import Noted from './Noted.svelte';
 	import { getSite, imageUrl, recordUrl } from './site.ts';
 	import type { ExhibitItem } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** `first` is for a picture at the very top, which should not wait to load. */
 	let { item, first = false }: { item: ExhibitItem; first?: boolean } = $props();
@@ -28,7 +31,7 @@
 {:else}
 	<!-- With no picture to show, the item hangs as a catalog slip. Its label repeats the words. -->
 	<div class="sw-slip" aria-hidden="true">
-		<span class="sw-slip-kind">{kindLabel(item.kind)}</span>
-		<span class="sw-slip-title">{item.title}</span>
+		<span class="sw-slip-kind">{t(kindLabel(item.kind))}</span>
+		<span lang={t.own(item.title)} class="sw-slip-title">{item.title}</span>
 	</div>
 {/if}

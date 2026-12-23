@@ -19,6 +19,10 @@
 	// and a steward presses the button. Safe to delete if you never want it.
 	// It has no copy that runs on your own computer, so use `wrangler dev --local`.
 	"ai": { "binding": "AI" },
+	// Email alerts for stewards, through Cloudflare. Nothing is sent until the owner
+	// chooses it in Settings and has added a domain under Email Service. Safe to
+	// delete. Alerts can also go through any mail server, which needs nothing here.
+	"send_email": [{ "name": "EMAIL" }],
 	// Every hour. Most of the work, such as reading files again to see that they
 	// are sound, is done once a day. See runJobs in src/lib/server/jobs.ts.
 	"triggers": { "crons": ["17 * * * *"] },

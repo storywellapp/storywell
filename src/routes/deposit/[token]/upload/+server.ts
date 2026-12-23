@@ -1,3 +1,4 @@
+import { phrase } from '#lib/i18n/say.ts';
 import { error } from '@sveltejs/kit';
 import { one } from '#lib/server/db.ts';
 import { DEPOSIT_FILE_LIMIT, DEPOSIT_LINK_LIMIT, requireDepositLink } from '#lib/server/deposits.ts';
@@ -18,7 +19,7 @@ const accept: RequestHandler = async (event) => {
 			'UPDATE deposit_link SET bytes_received = bytes_received + ? WHERE id = ? AND bytes_received + ? <= ? RETURNING id',
 			[incoming, link.id, incoming, DEPOSIT_LINK_LIMIT]
 		);
-		if (!room) error(413, 'This link has taken in as much as it can. Ask a steward for a new one.');
+		if (!room) error(413, phrase('This link has taken in as much as it can. Ask a steward for a new one.'));
 	}
 	return handleUpload(event.locals.env, event.request, event.url, `link:${link.id}`, DEPOSIT_FILE_LIMIT);
 };

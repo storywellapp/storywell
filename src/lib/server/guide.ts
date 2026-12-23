@@ -144,8 +144,8 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 			done: row.fields > 0
 		},
 		import: {
-			title: 'Bring in your spreadsheet',
-			why: 'Most catalog programs can save one. You see what will be brought in first, and it all arrives as private drafts. You can also add items one at a time.',
+			title: 'Bring in your catalog',
+			why: 'From a spreadsheet, a catalog program or a folder of pictures. You see what will be brought in first, and it all arrives as private drafts. You can also add items one at a time.',
 			href: '/desk/import',
 			done: row.imports > 0 || row.items > 0
 		},

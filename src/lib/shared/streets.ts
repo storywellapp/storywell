@@ -1,6 +1,7 @@
 /**
- * Streets, water, rail lines and parks for the drawn map. They come from
- * OpenStreetMap once, when a steward asks, and are kept as compact lines: whole
+ * Streets, water, rail lines and parks for the plain map: on paper, in old
+ * browsers and on other websites. A steward's browser draws it from the map the
+ * archive keeps (src/lib/map/squares.ts), and it is kept as compact lines: whole
  * numbers, a hundred-thousandth of a degree each, counted from the corner of the
  * box, with every point after the first given as a step from the one before.
  */
@@ -24,13 +25,26 @@ export interface Streets {
 	lines: [number, number, number[]][];
 }
 
+/** A street, a river or a park, as it is on the kept map. */
+export interface Thing {
+	/** How it is drawn, or null for what a plain map leaves out. */
+	drawn: StreetKind | null;
+	/** How it is walked, or null where nobody may walk. */
+	walked: 'street' | 'road' | 'path' | 'lane' | 'steps' | 'sidewalk' | null;
+	name: string;
+	points: Point[];
+}
+
 const UNIT = 1e5;
 const M_PER_DEG = 111320;
+/** The plain map in characters at most. */
+const MOST = 150_000;
+export const LONGEST_NAME = 80;
 /** Closer than this, in meters, a bend cannot be seen on a map of a walk. */
 const SMOOTH = 2.5;
 
 /**
- * The box to ask for. It reaches past the points on every side, because a map on
+ * The box to draw. It reaches past the points on every side, because a map on
  * a wide screen shows more to the left and right than the walk itself covers.
  * Null when the points are too far apart for one map of streets.
  */
@@ -58,49 +72,11 @@ export function boxAround(points: Point[], mostKm2 = 30): Box | null {
 	return null;
 }
 
-const ROADS = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/;
-const STREETS = /^(unclassified|residential|living_street|pedestrian)$/;
-const PATHS = /^(footway|path|cycleway|steps|track|bridleway)$/;
-
-/** The question sent to OpenStreetMap: a box, and nothing else about the archive. */
-export function overpassQuery(box: Box): string {
-	return `[out:json][timeout:25][maxsize:67108864][bbox:${box.join(',')}];
-(
-way["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|pedestrian)$"];
-way["highway"="service"]["service"!~"parking_aisle|driveway|drive-through"]["name"];
-way["highway"~"^(footway|path|cycleway|steps|track|bridleway)$"]["footway"!~"sidewalk|crossing"]["tunnel"!="yes"];
-way["railway"~"^(rail|light_rail|tram)$"]["service"!~"."]["tunnel"!="yes"];
-way["waterway"~"^(river|canal|stream)$"]["tunnel"!~"."];
-way["natural"="water"];
-way["leisure"~"^(park|garden|nature_reserve)$"];
-way["landuse"~"^(cemetery|recreation_ground|village_green)$"];
-);
-out tags geom qt;
-(
-relation["natural"="water"];
-relation["leisure"="park"];
-);
-out geom(${box.join(',')}) qt;`;
-}
-
-type XY = [number, number];
+export type XY = [number, number];
 interface Found {
 	kind: StreetKind;
 	name: string;
 	points: XY[];
-}
-
-function kindOf(tags: Record<string, unknown>): StreetKind | null {
-	const highway = String(tags.highway ?? '');
-	if (ROADS.test(highway)) return 'road';
-	if (STREETS.test(highway)) return 'street';
-	if (highway === 'service') return 'lane';
-	if (PATHS.test(highway)) return 'path';
-	if (tags.railway) return 'rail';
-	if (tags.waterway) return 'river';
-	if (tags.natural === 'water') return 'water';
-	if (tags.leisure || tags.landuse) return 'park';
-	return null;
 }
 
 /** Joins lines that meet end to end, so one street is one line with one name. */
@@ -137,7 +113,7 @@ function join(lines: XY[][]): XY[][] {
 }
 
 /** Leaves out bends too small to see. `k` makes a step east as long as a step north. */
-function smooth(line: XY[], k: number, limit: number): XY[] {
+export function smooth(line: XY[], k: number, limit: number): XY[] {
 	if (line.length < 3) return line;
 	const keep = new Uint8Array(line.length);
 	keep[0] = keep[line.length - 1] = 1;
@@ -164,7 +140,7 @@ function smooth(line: XY[], k: number, limit: number): XY[] {
 }
 
 /** The stretches of a line that are inside the box. */
-function cutLine(line: XY[], width: number, height: number): XY[][] {
+export function cutLine(line: XY[], width: number, height: number): XY[][] {
 	const out: XY[][] = [];
 	let run: XY[] = [];
 	for (let i = 1; i < line.length; i++) {
@@ -216,36 +192,24 @@ function cutArea(ring: XY[], width: number, height: number): XY[] {
 	return shape;
 }
 
-/** Turns OpenStreetMap's answer into compact lines that fit in `most` characters, or null if it holds no streets that can be drawn. */
-export function fromOverpass(answer: unknown, box: Box, most = 150_000): Streets | null {
-	const elements = (answer as { elements?: unknown } | null)?.elements;
-	if (!Array.isArray(elements)) return null;
+/** Turns what is on the kept map into compact lines that fit in `most` characters, or null if it holds no streets that can be drawn. */
+export function drawStreets(things: Thing[], box: Box, most = MOST): Streets | null {
 	const [south, west, north, east] = box;
 	const width = Math.round((east - west) * UNIT);
 	const height = Math.round((north - south) * UNIT);
 	const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
-	const read = (geometry: unknown): XY[] =>
-		(Array.isArray(geometry) ? geometry : []).flatMap((point: { lat?: unknown; lon?: unknown } | null) =>
-			typeof point?.lat === 'number' && typeof point.lon === 'number' ? [[(point.lon - west) * UNIT, (point.lat - south) * UNIT] as XY] : []
-		);
 
 	const groups = new Map<string, Found & { lines: XY[][] }>();
-	const put = (kind: StreetKind, name: string, points: XY[]) => {
-		const key = `${kind} ${name}`;
-		if (!groups.has(key)) groups.set(key, { kind, name, points: [], lines: [] });
-		groups.get(key)!.lines.push(points);
-	};
 	const shapes: Found[] = [];
-	for (const element of elements as { type?: string; tags?: Record<string, unknown>; geometry?: unknown; members?: { role?: string; geometry?: unknown }[] }[]) {
-		const kind = element?.tags && kindOf(element.tags);
+	for (const { drawn: kind, name, points } of things) {
 		if (!kind) continue;
-		const name = String(element.tags!.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-		if (element.type === 'relation') {
-			// Only what closes into a whole shape. An edge that leaves the box is dropped, not guessed at.
-			const edges = (element.members ?? []).filter((member) => member.role !== 'inner').map((member) => read(member.geometry));
-			for (const ring of join(edges)) if (ring.length > 3 && ring[0].join() === ring.at(-1)!.join()) shapes.push({ kind, name: '', points: ring });
-		} else if (AREAS.includes(kind)) shapes.push({ kind, name: '', points: read(element.geometry) });
-		else put(kind, name, read(element.geometry));
+		const line = points.map(({ lat, lng }): XY => [(lng - west) * UNIT, (lat - south) * UNIT]);
+		if (AREAS.includes(kind)) shapes.push({ kind, name: '', points: line });
+		else {
+			const key = `${kind} ${name}`;
+			if (!groups.has(key)) groups.set(key, { kind, name, points: [], lines: [] });
+			groups.get(key)!.lines.push(line);
+		}
 	}
 
 	const limit = (SMOOTH / M_PER_DEG) * UNIT;
@@ -285,6 +249,25 @@ export function fromOverpass(answer: unknown, box: Box, most = 150_000): Streets
 		if (JSON.stringify(streets).length <= most) return streets.lines.length ? streets : null;
 	}
 	return null;
+}
+
+/** What a steward's browser drew for this box, or null when it is anything else. */
+export function readStreets(sent: unknown, box: Box): Streets | null {
+	const { names, lines, ...rest } = (sent ?? {}) as Partial<Streets>;
+	const [width, height] = [box[3] - box[1], box[2] - box[0]].map((side) => side * UNIT + 2);
+	if (JSON.stringify(rest) !== JSON.stringify({ box }) || !Array.isArray(names) || !Array.isArray(lines) || !lines.length || JSON.stringify(sent).length > MOST) return null;
+	if (!names.every((name) => typeof name === 'string' && name.length <= LONGEST_NAME)) return null;
+	const good = lines.every((line) => {
+		if (!Array.isArray(line) || line.length !== 3) return false;
+		const [kind, name, steps] = line;
+		if (!Number.isInteger(kind) || !KINDS[kind] || !Number.isInteger(name) || (name !== -1 && !names[name]) || !Array.isArray(steps) || steps.length < 4 || steps.length % 2) return false;
+		let [x, y] = [0, 0];
+		return steps.every((step, i) => {
+			const at = i % 2 ? (y += step) : (x += step);
+			return Number.isInteger(step) && at >= -2 && at <= (i % 2 ? height : width);
+		});
+	});
+	return good ? { box, names, lines } : null;
 }
 
 export interface StreetLabel {

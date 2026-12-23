@@ -111,6 +111,25 @@ test('columns: other headings people use, and fields the collection already has'
 	assert.deepEqual(weak.map((column) => column.target), ['new', 'local_id', 'title']);
 });
 
+test('columns: what a thing was recorded on is not the name of a file', () => {
+	const archive = toSheet([['Object ID', 'Title', 'Media', 'Cassette Tape'], ['1', 'Mina talks', 'Cassette Tape', 'Tape 4, side A'], ['2', 'Ada talks', 'Cassette Tape', 'Yes']]);
+	const columns = guessColumns(archive, []);
+	assert.notEqual(targets(columns).Media, 'file');
+	assert.notEqual(targets(columns)['Cassette Tape'], 'file');
+	assert.deepEqual(buildPlan(archive, columns, DEFAULT_CHOICES, []).add.map((row) => row.files), [[], []]);
+	for (const words of ['8mm', '16 mm film', 'Yes', 'Color slide']) assert.notEqual(targets(guessColumns(toSheet([['Title', 'Media'], ['A talk', words]]), [])).Media, 'file', words);
+	for (const names of [['mina.mp3', 'ada.mp3'], ['IMG_0412', 'IMG_0413'], ['house.jpg (https://example.org/a1)', 'porch.jpg (https://example.org/a2)'], ['https://example.org/view?id=mina', 'https://example.org/view?id=ada']])
+		assert.equal(targets(guessColumns(toSheet([['Title', 'Media'], ...names.map((name) => ['A talk', name])]), [])).Media, 'file', names[0]);
+	assert.equal(targets(guessColumns(toSheet([['Title', 'File name'], ['A talk', 'mina talks']]), []))['File name'], 'file', 'a plain heading is believed');
+});
+
+test('plan: a caption that is only the number again is left out, row by row', () => {
+	const sheet = toSheet([['Object ID', 'Title', 'Caption'], ['2003.2.3', 'Cup', '2003.2.3'], ['2003.2.4', 'Quilt', 'A quilt by Ada'], ['2003.2.5', 'Bowl', ' 2003-2-5. '], ['2003.2.6', 'Hat', '2003.2.6, front'], ['\u4e00', 'Fan', '\u4e8c']]);
+	const columns = guessColumns(sheet, []);
+	assert.equal(targets(columns).Caption, 'summary');
+	assert.deepEqual(buildPlan(sheet, columns, DEFAULT_CHOICES, []).add.map((row) => row.values.summary), [undefined, 'A quilt by Ada', undefined, '2003.2.6, front', '\u4e8c']);
+});
+
 test('rights and kinds: only exact statements are taken as one', () => {
 	assert.equal(matchRights('In Copyright'), 'InC');
 	assert.equal(matchRights('http://rightsstatements.org/vocab/NoC-US/1.0/'), 'NoC-US');
@@ -229,7 +248,7 @@ function zip(parts: Record<string, string>): Uint8Array {
 	return new Uint8Array(Buffer.concat([...local, directory, end]));
 }
 
-test('xlsx: words, numbers, dates and gaps from the first sheet', async () => {
+test('xlsx: words, numbers, dates and gaps', async () => {
 	const book = zip({
 		'xl/workbook.xml': '<workbook><sheets><sheet name="Catalogue" sheetId="1" r:id="rId3"/><sheet name="Other" sheetId="2" r:id="rId4"/></sheets></workbook>',
 		'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId3" Target="worksheets/sheet7.xml"/></Relationships>',
@@ -240,12 +259,13 @@ test('xlsx: words, numbers, dates and gaps from the first sheet', async () => {
 			'<row r="3"><c r="A3" t="s"><v>1</v></c><c r="B3" s="1"><v>34407</v></c><c r="C3" s="0"/><c r="D3"><v>0.30000000000000004</v></c></row>' +
 			'<row r="4"><c r="A4" t="str"><f>A3</f><v>Again</v></c><c r="B4" s="2"><v>34407</v></c></row></sheetData></worksheet>'
 	});
-	const sheet = await readXlsx(book);
+	const { tabs } = await readXlsx(book);
+	assert.deepEqual(tabs.map((tab) => tab.name), ['Catalogue']);
+	const sheet = toSheet(tabs[0].records);
 	assert.deepEqual(sheet.headings, ['Title', 'Date', 'Height']);
 	assert.deepEqual(sheet.rows, [
 		{ n: 3, cells: ['Moss & sons', '1994-03-14', '0.3'] },
 		{ n: 4, cells: ['Again', '1994-03', ''] }
 	]);
-	assert.match(sheet.notes[0], /2 sheets/);
 	await assert.rejects(readXlsx(bytes('not a workbook at all, just words')), /does not look like an Excel/);
 });

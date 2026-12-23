@@ -18,7 +18,7 @@ Each collection says on its public About page who its stewards answer to, what i
 
 **1. It arrives.** A steward drops in a file, a depositor sends one through a link, or a spreadsheet brings in a whole catalog with its scans. Several scans can be the pages of one item. The browser reads any text in a PDF and works out the file's SHA-256 fingerprint before anything is sent. Storage refuses the upload unless the bytes match the fingerprint. From then on the fingerprint is the file's name, so a copy can always be checked against the original.
 
-Large pictures get a smaller web copy for visitors. If a photograph carries the place where it was taken, visitors get only the web copy, which does not carry it, unless a steward opens the original. Videos, recordings, PDFs and other files that say where they were made stay with the stewards until one of them opens the file. So does any file Storywell cannot read.
+Large pictures get a smaller web copy for visitors. If a photograph carries the place where it was taken, or a street or an address that somebody typed into it, visitors get only the web copy, which does not carry it, unless a steward opens the original. Videos, recordings, PDFs and other files that say where they were made stay with the stewards until one of them opens the file. So does any file Storywell cannot read.
 
 **2. It is a private draft.** Only stewards, and the contributor who added it, can see that it exists. It does not appear in search, feeds or the sitemap. An import can be undone, which removes the drafts nobody has worked on since.
 
@@ -72,7 +72,7 @@ An exhibit is a set of rooms on one page. Each room holds pictures, recordings, 
 
 **It is shown.** An exhibit never opens an item further than the item itself allows. An item a reader may not see is left out for them, with its caption. Withdrawing an item removes it from every exhibit at once.
 
-**It appears elsewhere.** An exhibit can stand on a page of the organization's own website, where it takes on the typeface, text size and color of the page around it. It always comes from the archive, so a change or a withdrawal shows there the next time the page is opened. The stewards list the websites that may do this, and the list starts empty. Stories, places and single items can be shown the same way.
+**It appears elsewhere.** An exhibit can stand on a page of the organization's own website, where it takes on the typeface, text size and color of the page around it. It always comes from the archive, so a change or a withdrawal shows there the next time the page is opened. The stewards list the websites that may do this, and the list starts empty. Walking tours, stories, places and single items can be shown the same way.
 
 **It is kept.** The full export saves each exhibit as data and as a page that any browser can open.
 
@@ -86,9 +86,9 @@ A place is a site that matters to the collection: a house, a mill, a church, a g
 
 The rounding happens on the server, so the exact point never reaches a visitor's browser. Showing a place more precisely or to more people goes back to a second steward, like any other widening.
 
-Maps are drawn in the page from the places' own coordinates. There are no map tiles from another company, so nobody outside the archive learns who looked at which grave or which house. A steward can add streets. The archive's server then asks OpenStreetMap once for what is in a box around the public places, and keeps the answer. Hidden places are never part of what is sent.
+Maps are drawn in the page from the places' own coordinates. There are no map tiles from another company, so nobody outside the archive learns who looked at which grave or which house. A steward can put a real map underneath, with streets, buildings and water. The archive then copies the part around its public places from a free map of the world, once, and keeps it. Hidden places are never part of what is asked for. An old map from the archive can lie on top of today's streets, with a slider between the two.
 
-**Walking tours** put places in order, with something to read at each stop, and, if the stewards add them, a voice, an old view beside today's, a picture to look around in, directions and sources. A visitor can walk it or take it from home. The page loads the whole tour at the start, so it goes on working where the signal is weak, and tells a walker when they have arrived. A note for walkers covers the ground, access, and how to behave at a cemetery or on private land. A visitor's location is used only on their phone. Storywell never receives it.
+**Walking tours** put places in order, with something to read at each stop, and, if the stewards add them, a voice, an old view beside today's, a picture to look around in, directions and sources. A visitor can walk it or take it from home. The whole tour loads at the start and stays on the visitor's phone for a day, so it opens again where there is no signal. When a tour is taken down, the copy on a phone goes the next time that phone has a signal, and after a day in any case. Each stop opens by itself when a walker gets there. A note for walkers covers the ground, access, and how to behave at a cemetery or on private land. A visitor's location is used only on their phone. Storywell never receives it.
 
 **Markers** give a sign or plaque a QR code that opens a place, a tour, a story, an exhibit or an item. The code's address never changes. If what it opens is withdrawn, the code still works and says so plainly. Scans are not counted or recorded.
 

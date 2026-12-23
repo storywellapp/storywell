@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+	import Icon from './Icon.svelte';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
 
-	let { src, name, startPage = 1 }: { src: string; name: string; startPage?: number } = $props();
+	const t = translator();
+
+	let { src, name, startPage = 1, cover = null }: { src: string; name: string; startPage?: number; cover?: string | null } = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
 	let frame = $state<HTMLDivElement>();
@@ -11,7 +16,10 @@
 	let pageNumber = $state(1);
 	let pageCount = $state(0);
 	let failed = $state(false);
+	let drawn = $state(false);
 	let renderTask: RenderTask | null = null;
+	let turn = 0;
+	let width = 0;
 
 	onMount(() => {
 		let cancelled = false;
@@ -32,7 +40,8 @@
 				failed = true;
 			}
 		})();
-		const observer = new ResizeObserver(() => pdf && render());
+		// Drawing a page changes the height of the frame. Only a new width calls for drawing it again.
+		const observer = new ResizeObserver(() => pdf && frame && frame.clientWidth !== width && render());
 		if (frame) observer.observe(frame);
 		return () => {
 			cancelled = true;
@@ -44,7 +53,11 @@
 	async function render() {
 		if (!pdf || !canvas || !frame) return;
 		renderTask?.cancel();
+		const mine = ++turn;
+		width = frame.clientWidth;
 		const pageView = await pdf.getPage(pageNumber);
+		// Another page or another size was asked for in the meantime, and two drawings cannot share one canvas.
+		if (mine !== turn || !canvas || !frame) return;
 		const base = pageView.getViewport({ scale: 1 });
 		const scale = frame.clientWidth / base.width;
 		const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -54,7 +67,10 @@
 		canvas.style.width = `${viewport.width / ratio}px`;
 		canvas.style.height = `${viewport.height / ratio}px`;
 		renderTask = pageView.render({ canvas, viewport });
-		await renderTask.promise.catch(() => {});
+		await renderTask.promise.then(
+			() => (drawn = true),
+			() => {}
+		);
 	}
 
 	function go(number: number) {
@@ -64,17 +80,18 @@
 </script>
 
 {#if failed}
-	<p class="muted">This file could not be shown here. <a href={src}>Open it</a></p>
+	<p class="muted"><T of="This file could not be shown here. <a>Open it</a>">{#snippet a(words)}<a href={src}>{words}</a>{/snippet}</T></p>
 {:else}
 	<div class="frame" bind:this={frame}>
-		<canvas bind:this={canvas} aria-label="Page {pageNumber} of {name}"></canvas>
-		{#if !pdf}<p class="label loading">Opening…</p>{/if}
+		{#if cover && !drawn && startPage === 1}<img class="cover" src={cover} alt="" />{/if}
+		<canvas bind:this={canvas} class:waiting={cover && !drawn && startPage === 1} aria-label={t('Page {pageNumber} of {name}', { pageNumber, name })}></canvas>
+		{#if !pdf}<p class="label loading">{t('Opening…')}</p>{/if}
 	</div>
 	{#if pageCount > 1}
 		<div class="pages">
-			<button class="link-btn" onclick={() => go(pageNumber - 1)} disabled={pageNumber <= 1}>Previous page</button>
-			<span class="label">Page {pageNumber} of {pageCount}</span>
-			<button class="link-btn" onclick={() => go(pageNumber + 1)} disabled={pageNumber >= pageCount}>Next page</button>
+			<button class="btn quiet" type="button" onclick={() => go(pageNumber - 1)} disabled={pageNumber <= 1}><Icon name="left" size={18} /> {t('Previous page')}</button>
+			<span class="label" aria-live="polite">{t('Page {pageNumber} of {pageCount}', { pageNumber, pageCount })}</span>
+			<button class="btn quiet" type="button" onclick={() => go(pageNumber + 1)} disabled={pageNumber >= pageCount}>{t('Next page')} <Icon name="right" size={18} /></button>
 		</div>
 	{/if}
 {/if}
@@ -83,8 +100,24 @@
 	.frame {
 		position: relative;
 		min-height: 20rem;
+		overflow: hidden;
 		background: var(--raised);
-		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		box-shadow: 0 0 0 1px var(--rule), var(--lift);
+	}
+	canvas {
+		display: block;
+		transition: opacity 0.3s;
+	}
+	/* The small picture of the first page stands in until the page itself is drawn. */
+	.cover {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		filter: blur(2px);
+	}
+	.waiting {
+		opacity: 0;
 	}
 	.loading {
 		position: absolute;
@@ -93,17 +126,9 @@
 	.pages {
 		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
+		align-items: center;
 		gap: 1rem;
 		padding-top: 0.75rem;
 		font-size: 0.95rem;
-	}
-	.pages button {
-		min-height: 2.75rem;
-	}
-	.pages button:disabled {
-		color: var(--ink-3);
-		text-decoration: none;
-		cursor: default;
 	}
 </style>

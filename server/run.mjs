@@ -23,6 +23,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openDatabase } from './database.mjs';
 import { env } from './env.mjs';
+import { openMeaning } from './meaning.mjs';
 import { openStorage } from './storage.mjs';
 
 const args = process.argv.slice(2);
@@ -158,7 +159,7 @@ Object.assign(env, {
 	FILES: openStorage(join(data, 'files')),
 	ASSETS: {
 		async fetch(input) {
-			const asset = assetFor(new URL(typeof input === 'string' ? input : input.url).pathname);
+			const asset = assetFor(new URL(input.url ?? input).pathname);
 			return asset ? assetResponse(asset) : new Response('Not found', { status: 404 });
 		}
 	},
@@ -168,6 +169,8 @@ Object.assign(env, {
 	...(process.env.RATE_LIMITS === 'off' ? {} : { RL_STRICT: limiter(10), RL_GENERAL: limiter(120) }),
 	// Speech recognition, as a module with a run() of its own. Without it, the archive says it has none.
 	...(process.env.STORYWELL_AI ? { AI: await import(pathToFileURL(resolve(process.env.STORYWELL_AI)).href) } : {}),
+	// Search by meaning. Nothing is fetched or started until an owner turns it on. Tests put a stand-in here.
+	MEANING: process.env.STORYWELL_MEANING ? await import(pathToFileURL(resolve(process.env.STORYWELL_MEANING)).href) : openMeaning(join(data, 'models', 'meaning')),
 	SELF_HOSTED: '1'
 });
 
@@ -239,6 +242,8 @@ const checkDue = () => {
 	if (working) return;
 	(dueSince() > 23.5 * 3600000 ? nightly() : jobs('hourly')).catch(console.error);
 };
+// `kill -USR2` does the day's work now, for whoever would rather not wait.
+if (process.platform !== 'win32') process.on('SIGUSR2', () => void nightly().catch(console.error));
 setInterval(checkDue, 1800000).unref();
 setTimeout(checkDue, 60000).unref();
 
@@ -246,6 +251,7 @@ server.listen(port, host, async () => {
 	await fetch(`http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/robots.txt`).catch(() => {});
 	const claimed = await database.prepare('SELECT 1 FROM member LIMIT 1').first().catch(() => null);
 	console.log(`\nYour archive is running at ${address}\nEverything it keeps is in ${data}`);
+	if (address.startsWith('https:') && !trustProxy) console.log('\nThe address starts with https, so a web server such as Caddy has to stand in front of this one. Set TRUST_PROXY=1 as well, or nobody can sign in or save anything.');
 	if (!claimed) console.log(`\nNobody has claimed it yet. Open this link to set it up, and do not share it:\n\n  ${address}/setup?key=${env.SETUP_KEY}\n`);
 });
 

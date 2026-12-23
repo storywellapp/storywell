@@ -1,24 +1,33 @@
 <script lang="ts">
+	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
 	import CiteItem from '#lib/components/CiteItem.svelte';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import ScanView from '#lib/components/ScanView.svelte';
+	import ShareButton from '#lib/components/ShareButton.svelte';
+	import Wall from '#lib/components/Wall.svelte';
 	import ZoomView from '#lib/components/ZoomView.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { rightsPage, rightsUse } from '#lib/shared/rights.ts';
 	import { inGroups } from '#lib/shared/standard-fields.ts';
 	import { seriesSlug } from '#lib/shared/series.ts';
 	import { ACCESS_LABEL, CERTAINTY, isLicense, kindLabel, rightsLabel, rightsUri, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 
 	const item = $derived(data.item);
 	/** Pages are numbered straight through all the files of an item. */
 	const before = $derived(pagesBefore(data.files ?? []));
-	const certaintyLabel = (key: string) => CERTAINTY.find(([value]) => value === key)?.[1] ?? key;
+	const certaintyLabel = (key: string) => t(CERTAINTY.find(([value]) => value === key)?.[1] ?? key);
 
 	const pictures = $derived(
 		(data.files ?? [])
@@ -26,7 +35,7 @@
 			.map((file, index, all) => ({
 				...file,
 				page: (before.get(file.id) ?? 0) + 1,
-				alt: `${item?.alt_text || item?.title}${all.length > 1 ? `, picture ${index + 1} of ${all.length}` : ''}`
+				alt: all.length > 1 ? t('{title}, picture {n} of {total}', { title: item?.alt_text || item?.title, n: index + 1, total: all.length }) : `${item?.alt_text || item?.title}`
 			}))
 	);
 	const others = $derived((data.files ?? []).filter((file) => file.id !== data.recording?.fileId && !pictures.some((picture) => picture.id === file.id)));
@@ -38,7 +47,7 @@
 	const about = $derived((data.own ?? []).filter((fact) => fact.standard === 'description_note'));
 	const ownFacts = $derived((data.own ?? []).filter((fact) => fact.standard !== 'description_note'));
 	const beside = $derived(ownFacts.slice(0, ownFacts.length > FEW + 2 ? FEW : undefined));
-	const further = $derived(inGroups(ownFacts.slice(beside.length), 'More'));
+	const further = $derived(inGroups(ownFacts.slice(beside.length), t('More')));
 
 	const unpublished = $derived(item && item.status !== 'published');
 	const restricted = $derived(item && item.record_access !== 'public');
@@ -73,7 +82,7 @@
 				<meta property="og:image:alt" content={item.alt_text || item.title} />
 			{/if}
 			<meta name="twitter:card" content={data.facts?.picture ? 'summary_large_image' : 'summary'} />
-			{#if data.facts?.manifest}<link rel="alternate" type="application/ld+json" href={data.facts.manifest} title="IIIF manifest" />{/if}
+			{#if data.facts?.manifest}<link rel="alternate" type="application/ld+json" href={data.facts.manifest} title={t('IIIF manifest')} />{/if}
 			<!-- Data, not a script: browsers never run this type, and `<` is escaped where it is made. -->
 			{#if data.facts}{@html `<script type="application/ld+json">${data.facts.data}</scr` + 'ipt>'}{/if}
 		{/if}
@@ -85,44 +94,54 @@
 	{#if data.withdrawn}
 		<section class="gone">
 			<p class="number">{data.withdrawn.accession}</p>
-			<h1>This item has been withdrawn</h1>
+			<h1>{t('This item has been withdrawn')}</h1>
 			<p class="lede">
-				{data.withdrawn.note || 'The stewards of this collection removed it from view.'}
+				{data.withdrawn.note || t('The stewards of this collection removed it from view.')}
 			</p>
 		</section>
 	{:else if item}
 		{#if unpublished}
 			<p class="notice banner">
-				{#if item.status === 'withdrawn'}Withdrawn. Only stewards can see this.
-				{:else if item.status === 'review'}Waiting for review. Not public yet.
-				{:else}Draft. Not public yet.{/if}
+				{#if item.status === 'withdrawn'}{t('Withdrawn. Only stewards can see this.')}
+				{:else if item.status === 'review'}{t('Waiting for review. Not public yet.')}
+				{:else}{t('Draft. Not public yet.')}{/if}
 			</p>
 		{/if}
 
+		<nav class="beside" aria-label={t('Items in this collection')}>
+			<a class="up" href="/c/{data.collection?.slug}"><Icon name="left" size={18} /> {data.collection?.title}</a>
+			{#if data.sides?.before}<a class="round" href="/i/{data.sides.before.accession}" aria-label={t('Previous item: {title}', { title: data.sides.before.title })} title={data.sides.before.title}><Icon name="left" /></a>{/if}
+			{#if data.sides?.after}<a class="round" href="/i/{data.sides.after.accession}" aria-label={t('Next item: {title}', { title: data.sides.after.title })} title={data.sides.after.title}><Icon name="right" /></a>{/if}
+		</nav>
+
 		{#snippet heading()}
 			<header class="head">
-				<p class="number">{item.local_id || item.accession}</p>
-				<h1 class:long={item.title.length > 60}>{item.title}</h1>
-				{#if item.summary}<p class="lede">{item.summary}</p>{/if}
-				{#if data.steward}<p class="edit"><a href="/desk/items/{item.id}">Edit this item</a></p>{/if}
+				<p class="over">{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}</p>
+				<h1 lang={t.own(item.title, item?.language)} class:long={item.title.length > 44} class:longer={item.title.length > 90}>{item.title}</h1>
+				{#if item.summary}<p lang={t.own(item.summary, item?.language)} class="lede">{item.summary}</p>{/if}
+				<Translated of={[item.title, item.summary, item.description, item.content_note]} from={item.language} />
+				<p class="row acts">
+					<ShareButton title={item.title} url={data.address ?? ''} />
+					{#if data.steward}<a class="btn quiet" href="/desk/items/{item.id}">{t('Edit this item')}</a>{/if}
+				</p>
 			</header>
 		{/snippet}
 
 		{#snippet object()}
 			{#if data.recording}
-				<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
+				{#key item.id}<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} who={data.interview?.narrator ?? item.creator} href="/i/{item.accession}" still={item.thumb_file_id} language={item.language} />{/key}
 			{/if}
 			{#if pictures.length}
 				{#key item.id}<ZoomView {pictures} start={data.startPage} path="/i/{item.accession}" />{/key}
 			{/if}
 			{#each others as file (file.id)}
 				{#if file.model}<ScanView {file} facing={file.model.facing} still={item.thumb_file_id} title={item.title} alt={item.alt_text} steward={data.steward} />
-				{:else}<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={item.alt_text || item.title} />{/if}
+				{:else}<FileViewer {file} startPage={Math.max(1, data.startPage - (before.get(file.id) ?? 0))} alt={item.alt_text || item.title} cover={file === data.files[0] && item.thumb_file_id ? `/file/${item.thumb_file_id}/thumb` : null} />{/if}
 			{/each}
 			{#if data.words.pages && !data.recording}
 				<p class="as-text">
-					<a href="/i/{item.accession}/text{data.startPage > 1 ? `#p${data.startPage}` : ''}">Read as text</a>
-					{#if data.words.unchecked}<span class="muted">These words were read by software and may contain mistakes.</span>{/if}
+					<a href="/i/{item.accession}/text{data.startPage > 1 ? `#p${data.startPage}` : ''}">{t('Read as text')}</a>
+					{#if data.words.unchecked}<span class="muted">{t('These words were read by software and may contain mistakes.')}</span>{/if}
 				</p>
 			{/if}
 		{/snippet}
@@ -130,11 +149,11 @@
 		{#snippet shown()}
 			{#if item.content_note}
 				<div class="notice content-note">
-					<p class="label">Before you look</p>
-					<p>{item.content_note}</p>
+					<p class="label">{t('Before you look')}</p>
+					<p lang={t.own(item.content_note, item?.language)}>{item.content_note}</p>
 				</div>
 				<details class="veil">
-					<summary class="btn quiet"><span class="closed-word">Show this item</span><span class="open-word">Hide this item</span></summary>
+					<summary class="btn quiet"><span class="closed-word">{t('Show this item')}</span><span class="open-word">{t('Hide this item')}</span></summary>
 					{@render object()}
 				</details>
 			{:else}
@@ -144,38 +163,39 @@
 
 		{#snippet facts()}
 			<dl class="facts">
-				<div><dt class="label">Kind</dt><dd>{kindLabel(item.kind)}</dd></div>
+				<div><dt class="label">{t('Kind')}</dt><dd>{t(kindLabel(item.kind))}</dd></div>
 				{#if data.interview}
-					<div><dt class="label">Narrator</dt><dd>{data.interview.narrator}</dd></div>
-					{#if data.interview.interviewer}<div><dt class="label">Interviewer</dt><dd>{data.interview.interviewer}</dd></div>{/if}
-				{:else if item.creator}<div><dt class="label">By</dt><dd>{item.creator}</dd></div>{/if}
-				{#if item.date_text}<div><dt class="label">Date</dt><dd>{item.date_text}</dd></div>{/if}
-				{#if item.series}<div><dt class="label">Part of</dt><dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd></div>{/if}
-				{#each beside as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}
-				{#if item.publisher}<div><dt class="label">Publisher</dt><dd>{item.publisher}</dd></div>{/if}
-				{#if item.place}<div><dt class="label">Place</dt><dd>{item.place}</dd></div>{/if}
-				{#if item.title_as_found}<div><dt class="label">Title as found</dt><dd>{item.title_as_found}</dd></div>{/if}
-				{#if item.source}<div><dt class="label">Where it came from</dt><dd>{item.source}</dd></div>{/if}
+					<div><dt class="label">{t('Narrator')}</dt><dd>{data.interview.narrator}</dd></div>
+					{#if data.interview.interviewer}<div><dt class="label">{t('Interviewer')}</dt><dd>{data.interview.interviewer}</dd></div>{/if}
+				{:else if item.creator}<div><dt class="label">{t('By')}</dt><dd>{item.creator}</dd></div>{/if}
+				{#if item.date_text}<div><dt class="label">{t('Date')}</dt><dd>{item.date_text}</dd></div>{/if}
+				{#if item.series}<div><dt class="label">{t('Part of')}</dt><dd><a href="/c/{data.collection?.slug}/series/{encodeURIComponent(seriesSlug(item.series))}">{item.series}</a></dd></div>{/if}
+				{#each beside as fact (fact.key)}<div><dt class="label">{t(fact.label)}</dt><dd lang={t.own(fact.value, item?.language)} class="own">{fact.value}</dd></div>{/each}
+				{#if item.publisher}<div><dt class="label">{t('Publisher')}</dt><dd>{item.publisher}</dd></div>{/if}
+				{#if item.place}<div><dt class="label">{t('Place')}</dt><dd>{item.place}</dd></div>{/if}
+				{#if item.title_as_found}<div><dt class="label">{t('Title as found')}</dt><dd>{item.title_as_found}</dd></div>{/if}
+				{#if item.source}<div><dt class="label">{t('Where it came from')}</dt><dd lang={t.own(item.source, item?.language)}>{item.source}</dd></div>{/if}
 				{#if data.interview?.reviewed}
 					<div>
-						<dt class="label">Consent</dt>
-						<dd>The narrator agreed to be recorded, and reviewed this interview before it was shared.</dd>
+						<dt class="label">{t('Consent')}</dt>
+						<dd>{t('The narrator agreed to be recorded, and reviewed this interview before it was shared.')}</dd>
 					</div>
 				{/if}
 				{#if item.local_id}
-					<div><dt class="label">Object number</dt><dd>{item.local_id}</dd></div>
-					<div><dt class="label">Permanent number</dt><dd>{item.accession}</dd></div>
+					<div><dt class="label">{t('Object number')}</dt><dd>{item.local_id}</dd></div>
+					<div><dt class="label">{t('Permanent number')}</dt><dd>{item.accession}</dd></div>
+				{:else}<div><dt class="label">{t('Number')}</dt><dd>{item.accession}</dd></div>
 				{/if}
-				<div><dt class="label">Collection</dt><dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
+				<div><dt class="label">{t('Collection')}</dt><dd><a lang={t.own(data.collection?.title, item?.language)} href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
 				<div>
-					<dt class="label">Rights</dt>
+					<dt class="label">{t('Rights')}</dt>
 					<dd>
-						<a href="#use">{rightsLabel(item.rights)}</a>
+						<a href="#use">{t(rightsLabel(item.rights))}</a>
 						{#if item.rights_holder}<br />{item.rights_holder}{/if}
 					</dd>
 				</div>
 				{#if data.steward}
-					<div><dt class="label">Who can see it</dt><dd>Record: {ACCESS_LABEL[item.record_access]}<br />Files: {ACCESS_LABEL[item.file_access]}</dd></div>
+					<div><dt class="label">{t('Who can see it')}</dt><dd>{t('Record: {who}', { who: t(ACCESS_LABEL[item.record_access]) })}<br />{t('Files: {who}', { who: t(ACCESS_LABEL[item.file_access]) })}</dd></div>
 				{/if}
 			</dl>
 			{#if data.subjects.length}
@@ -187,71 +207,59 @@
 			{/if}
 		{/snippet}
 
-		<article>
-			{#if data.canOpen && pictureFirst}
-				<div class="hung">{@render shown()}</div>
-				<div class="caption">
-					{@render heading()}
-					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
-				</div>
-			{:else}
-				{@render heading()}
-				<div class="object">
-					<div class="viewer">
-						{#if data.canOpen && data.files.length}
-							{@render shown()}
-						{:else if !data.canOpen}
-							<div class="closed">
-								{#if data.sealedUntil}
-									<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
-									<p class="muted">The record stays here so people know it exists.</p>
-								{:else if item.file_access === 'none'}
-									<p>There is no copy of this here.</p>
-									{#if item.source}<p class="muted">{item.source}</p>{/if}
-								{:else}
-									<p>The file is not open to everyone. Stewards can tell you more.</p>
-									<p class="act"><a class="btn quiet" href="/ask?item={item.accession}&kind=access">Ask for access</a></p>
-								{/if}
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
-							</div>
-						{:else}
-							<div class="closed">
-								<p>There is no copy of this here.</p>
-								{#if item.source}<p class="muted">{item.source}</p>{/if}
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
-							</div>
-						{/if}
+		<article class:pictured={data.canOpen && pictureFirst}>
+			{#if !pictureFirst || !data.canOpen}{@render heading()}{/if}
+			<div class="stage-of">
+				{#if data.canOpen && data.files.length}
+					{@render shown()}
+				{:else}
+					<div class="closed">
+						<div class="sign"><ItemThumb thumb={null} title={item.title} kind={item.kind} /></div>
+						<div>
+							{#if !data.canOpen && data.sealedUntil}
+								<p class="why">{data.interview ? t('This interview is closed until {year}, as the narrator asked.', { year: new Date(data.sealedUntil).getUTCFullYear() }) : t('This is closed until {year}.', { year: new Date(data.sealedUntil).getUTCFullYear() })}</p>
+								<p>{t('The record stays here so people know it exists.')}</p>
+							{:else if data.canOpen || item.file_access === 'none'}
+								<p class="why">{t('There is no copy of this here.')}</p>
+								{#if item.source}<p lang={t.own(item.source, item?.language)}>{item.source}</p>{/if}
+							{:else}
+								<p class="why">{t('The file is not open to everyone. Stewards can tell you more.')}</p>
+								<p><a class="btn" href="/ask?item={item.accession}&kind=access">{t('Ask for access')}</a></p>
+							{/if}
+							{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">{t('See it where it is kept')}</a></p>{/if}
+						</div>
 					</div>
-					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
-				</div>
-			{/if}
-
+				{/if}
+			</div>
+			{#if pictureFirst && data.canOpen}{@render heading()}{/if}
+			<div class="rest">
+			<aside aria-label={t('About this item')}>{@render facts()}</aside>
 			{#if item.description}
-				<section class="ledger">
-					<div class="margin label">Description</div>
-					<div class="body prose"><p>{item.description}</p></div>
+				<section class="part">
+					<h2>{t('Description')}</h2>
+					<div class="prose"><p lang={t.own(item.description, item?.language)}>{item.description}</p></div>
 				</section>
 			{/if}
 
 			{#if further.length}
-				<section class="ledger">
-					<div class="margin label">More details</div>
+				<section class="part">
+					<h2>{t('More details')}</h2>
 					<div class="body">
 						{#each further as group (group.label)}
-							{#if further.length > 1}<h2 class="group">{group.label}</h2>{/if}
-							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}</dl>
+							{#if further.length > 1}<h3 class="group">{t(group.label)}</h3>{/if}
+							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{t(fact.label)}</dt><dd lang={t.own(fact.value, item?.language)} class="own">{fact.value}</dd></div>{/each}</dl>
 						{/each}
 					</div>
 				</section>
 			{/if}
 
 			{#if data.links.length}
-				<section class="ledger">
-					<div class="margin label">Belongs with</div>
+				<section class="part">
+					<h2>{t('Belongs with')}</h2>
 					<div class="body">
 						<ul class="rows">
 							{#each data.links as link (link.link)}
-								<li><span class="label">{link.label}</span><br /><a class="statement" href="/i/{link.accession}">{link.title}</a></li>
+								<li><span class="label">{t(link.label)}</span><br /><a lang={t.own(link.title, item?.language)} class="statement" href="/i/{link.accession}">{link.title}</a></li>
 							{/each}
 						</ul>
 					</div>
@@ -259,15 +267,15 @@
 			{/if}
 
 			{#if data.findings.length}
-				<section class="ledger">
-					<div class="margin label">Findings this supports</div>
+				<section class="part">
+					<h2>{t('Findings this supports')}</h2>
 					<div class="body">
 						<ul class="rows">
 							{#each data.findings as finding (finding.id)}
 								<li>
-									<a class="statement" href="/f/{finding.id}">{finding.statement}</a>
+									<a lang={t.own(finding.statement, item?.language)} class="statement" href="/f/{finding.id}">{finding.statement}</a>
 									<p class="label">
-										{certaintyLabel(finding.certainty)} · {SUPPORT_LABEL[finding.support]}{#if finding.page}&#32;· page {finding.page}{/if}
+										{certaintyLabel(finding.certainty)} · {t(SUPPORT_LABEL[finding.support])}{#if finding.page} · {t('page {page}', { page: finding.page })}{/if}
 									</p>
 								</li>
 							{/each}
@@ -277,18 +285,18 @@
 			{/if}
 
 			{#if data.mentions.length}
-				<section class="ledger">
-					<div class="margin label">Names in this record</div>
+				<section class="part">
+					<h2>{t('Names in this record')}</h2>
 					<div class="body">
 						<ul class="names plain">
 							{#each data.mentions as mention (mention.person_id + mention.page)}
 								<li>
 									<a href="/n/{mention.person_id}">{mention.name}</a>
 									{#if mention.as_written && mention.as_written !== mention.name}
-										<span class="muted">written “{mention.as_written}”</span>
+										<span class="muted">{t('written “{as_written}”', { as_written: mention.as_written })}</span>
 									{/if}
-									{#if mention.reading === 'uncertain'}<span class="tag">Uncertain reading</span>{/if}
-									{#if mention.page}<span class="label">page {mention.page}</span>{/if}
+									{#if mention.reading === 'uncertain'}<span class="tag">{t('Uncertain reading')}</span>{/if}
+									{#if mention.page}<span class="label">{t('page {page}', { page: mention.page })}</span>{/if}
 								</li>
 							{/each}
 						</ul>
@@ -296,33 +304,33 @@
 				</section>
 			{/if}
 
-			<section class="ledger">
-				<div class="margin label">Voices</div>
+			<section class="part">
+				<h2>{t('What people know about this')}</h2>
 				<div class="body">
 					{#each data.voices as voice (voice.id)}
 						<figure class="voice">
-							<blockquote class="prose"><p>{voice.body}</p></blockquote>
-							<figcaption class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if} · {formatDay(voice.created_at)}</figcaption>
+							<blockquote class="prose"><p lang={t.own(voice.body, item?.language)}>{voice.body}</p></blockquote>
+							<figcaption class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if} · {formatDay(voice.created_at, t.lang)}</figcaption>
 						</figure>
 					{:else}
-						<p class="muted">No one has added an account of this item yet.</p>
+						<p class="muted">{t('No one has added an account of this item yet.')}</p>
 					{/each}
-					<p><a href="/ask?item={item.accession}&kind=note">Add what you know</a></p>
+					<p><a href="/ask?item={item.accession}&kind=note">{t('Add what you know')}</a></p>
 				</div>
 			</section>
 
-			<section class="ledger" id="use">
-				<div class="margin label">Use this</div>
-				<div class="body use">
-					<p>{rightsUse(item.rights)}</p>
-					{#if item.rights_note}<p>{item.rights_note}</p>{/if}
-					<p class="muted">Other rights, such as the privacy of the people shown, can still apply.</p>
-					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full {isLicense(item.rights) ? 'license' : 'statement'}: {rightsLabel(item.rights)}</a></p>
+			<details class="fold">
+				<summary>{t('Use this')}</summary>
+				<div class="body use" id="use">
+					<p>{t(rightsUse(item.rights))}</p>
+					{#if item.rights_note}<p lang={t.own(item.rights_note, item?.language)}>{item.rights_note}</p>{/if}
+					<p class="muted">{t('Other rights, such as the privacy of the people shown, can still apply.')}</p>
+					<p><a href={rightsPage(item.rights)} rel="noreferrer">{isLicense(item.rights) ? t('Read the full license: {name}', { name: t(rightsLabel(item.rights)) }) : t('Read the full statement: {name}', { name: t(rightsLabel(item.rights)) })}</a></p>
 				</div>
-			</section>
+			</details>
 
-			<section class="ledger">
-				<div class="margin label">Cite this</div>
+			<details class="fold">
+				<summary>{t('Cite this')}</summary>
 				<div class="body">
 					<CiteItem
 						item={{
@@ -337,46 +345,170 @@
 						}}
 					/>
 				</div>
-			</section>
+			</details>
 
 			{#if about.length}
-				<section class="ledger">
-					<div class="margin label">About this description</div>
-					<div class="body prose">{#each about as fact (fact.key)}<p class="own">{fact.value}</p>{/each}</div>
-				</section>
+				<details class="fold">
+					<summary>{t('About this description')}</summary>
+					<div class="body prose">{#each about as fact (fact.key)}<p lang={t.own(fact.value, item?.language)} class="own">{fact.value}</p>{/each}</div>
+				</details>
 			{/if}
 
 			{#if data.facts?.manifest}
-				<section class="ledger">
-					<div class="margin label">For viewers</div>
+				<details class="fold">
+					<summary>{t('Open in another viewer')}</summary>
 					<div class="body">
-						<p>Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a href={data.facts.manifest}>IIIF address</a>.</p>
+						<p><T of="Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a>IIIF address</a>.">{#snippet a(words)}<a href={data.facts!.manifest}>{words}</a>{/snippet}</T></p>
 					</div>
-				</section>
+				</details>
 			{/if}
 
-			<section class="ledger">
-				<div class="margin label">Something wrong?</div>
+			<details class="fold">
+				<summary>{t('Something wrong?')}</summary>
 				<div class="body">
 					<p class="row">
-						<a href="/ask?item={item.accession}&kind=correction">Suggest a correction</a>
-						<a href="/ask?item={item.accession}&kind=removal">Ask for this to be removed</a>
+						<a href="/ask?item={item.accession}&kind=correction">{t('Suggest a correction')}</a>
+						<a href="/ask?item={item.accession}&kind=removal">{t('Ask for this to be removed')}</a>
 					</p>
 				</div>
-			</section>
+			</details>
+			</div>
 		</article>
+		{#if data.near?.length}
+			<section class="near">
+				<h2>{t('More like this')}</h2>
+				<Wall items={data.near} heading="h3" />
+			</section>
+		{/if}
 	{/if}
 </div>
 
 <style>
+	.beside {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding-block: 0.75rem;
+	}
+	.up {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		margin-right: auto;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.up:hover {
+		text-decoration: underline;
+	}
+	/* The thing itself stands on one side and stays while its story scrolls past. */
+	article {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(21rem, 28rem);
+		grid-template-rows: auto 1fr;
+		gap: 0 clamp(1.75rem, 4vw, 4rem);
+	}
+	.stage-of {
+		grid-column: 1;
+		grid-row: 1 / 3;
+		align-self: start;
+		min-width: 0;
+	}
+	.pictured .stage-of {
+		position: sticky;
+		top: calc(var(--head) + 0.5rem);
+	}
+	.pictured .stage-of :global(.zoom:not(.full)) {
+		--tall: max(20rem, calc(100svh - var(--head) - 10.5rem));
+		--least: max(22rem, calc(100svh - var(--head) - 8rem));
+	}
+	.head,
+	.rest {
+		grid-column: 2;
+		min-width: 0;
+	}
+	.over {
+		margin: 0.25rem 0 0.6rem;
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	h1 {
+		font-size: calc(clamp(2rem, 3.4vw, 3rem) * var(--title-size));
+		overflow-wrap: break-word;
+	}
+	h1.long {
+		font-size: calc(clamp(1.7rem, 2.6vw, 2.3rem) * var(--title-size));
+		line-height: calc(var(--title-lead) + 0.05);
+	}
+	h1.longer {
+		font-size: calc(clamp(1.4rem, 2vw, 1.75rem) * var(--title-size));
+		line-height: calc(var(--title-lead) + 0.12);
+	}
+	.head .lede {
+		margin: 0.9rem 0 0;
+		font-size: 1.15rem;
+	}
+	.acts {
+		margin: 1.25rem 0 1.5rem;
+	}
+	.part,
+	.fold {
+		border-top: 1px solid var(--rule);
+	}
+	.part {
+		padding-block: 1.4rem 1.5rem;
+	}
+	.part > h2 {
+		margin-bottom: 0.7rem;
+		font: 600 1.15rem/1.3 var(--sans);
+		letter-spacing: -0.01em;
+	}
+	.part :global(> :last-child > :last-child) {
+		margin-bottom: 0;
+	}
+	.fold summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 3.4rem;
+		font-weight: 600;
+		cursor: pointer;
+		list-style: none;
+	}
+	.fold summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold summary::after {
+		content: '';
+		width: 0.6rem;
+		height: 0.6rem;
+		margin-right: 0.3rem;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: translateY(-25%) rotate(45deg);
+		transition: transform 0.2s var(--ease);
+	}
+	.fold[open] summary::after {
+		transform: translateY(15%) rotate(225deg);
+	}
+	.fold > :global(.body) {
+		padding-bottom: 1.4rem;
+	}
+	.fold:last-child {
+		border-bottom: 1px solid var(--rule);
+	}
+	.near {
+		padding-top: clamp(3rem, 7vw, 6rem);
+	}
+	.near > h2 {
+		margin-bottom: 1.5rem;
+	}
 	.group {
 		margin: 0 0 0.5rem;
-		font-size: 1.2rem;
+		font-size: 1.05rem;
 	}
 	.further {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: 0 2rem;
 		margin-bottom: 1.25rem;
 	}
 	.own {
@@ -390,49 +522,7 @@
 		margin-block: 0.5rem 1rem;
 	}
 	.banner {
-		margin-top: 1.5rem;
-	}
-	.head {
-		padding-block: clamp(1.75rem, 4vw, 3rem) 1.75rem;
-	}
-	.head .number {
-		margin: 0;
-	}
-	.head h1 {
-		margin-top: 0.4rem;
-		max-width: 22ch;
-		font-size: clamp(2rem, 4.4vw, 3.4rem);
-	}
-	/* A long title at that size pushes everything else off the screen. */
-	.head h1.long {
-		max-width: 30ch;
-		font-size: clamp(1.7rem, 3.2vw, 2.5rem);
-		line-height: 1.14;
-	}
-	.head .lede {
-		margin: 0.9rem 0 0;
-		max-width: 52ch;
-	}
-	.edit {
-		margin: 0.75rem 0 0;
-		font-size: 0.95rem;
-	}
-	/* A picture hangs first, as wide as the page, with its label underneath. */
-	.hung {
-		padding-top: clamp(0.75rem, 2vw, 1.5rem);
-	}
-	.caption {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 19rem;
-		gap: 0 clamp(1.5rem, 4vw, 3.5rem);
-		margin-bottom: 2.5rem;
-		align-items: start;
-	}
-	.caption .head {
-		padding-top: 1.5rem;
-	}
-	.caption .wall-label {
-		padding-top: 1.75rem;
+		margin-top: 0.75rem;
 	}
 	.content-note {
 		margin-bottom: 1rem;
@@ -452,49 +542,48 @@
 		display: none;
 	}
 	.as-text {
-		margin-top: 0.6rem;
-	}
-	.object {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 19rem;
-		gap: clamp(1.5rem, 4vw, 3.5rem);
-		margin-bottom: 3rem;
-		align-items: start;
-	}
-	.as-text {
-		font-size: 0.95rem;
+		margin-top: 0.4rem;
+		font-size: 0.97rem;
 	}
 	.as-text a {
 		display: inline-block;
 		padding-block: 0.6rem;
 		margin-right: 0.6rem;
+		font-weight: 600;
 	}
 	.closed {
-		padding: 1.5rem 1.6rem 1.6rem;
+		display: grid;
+		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(1.25rem, 4vw, 3rem);
+		padding: clamp(1.25rem, 4vw, 3rem);
 		background: var(--wash);
+		border-radius: var(--r-3);
 	}
 	.closed p {
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.8rem;
 	}
-	.closed > p:last-child {
+	.closed p:last-child {
 		margin-bottom: 0;
 	}
-	.closed .act {
-		margin-top: 1rem;
-	}
-	.wall-label {
-		font-size: 0.975rem;
+	.why {
+		font-size: 1.25rem;
+		font-weight: 600;
+		line-height: 1.35;
 	}
 	.facts {
 		margin: 0;
 	}
 	.facts > div {
-		padding-block: 0.45rem;
+		display: grid;
+		grid-template-columns: 8.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-block: 0.55rem;
 		border-top: 1px solid var(--rule);
 	}
-	.facts > div:first-child {
-		padding-top: 0;
-		border-top: 0;
+	.facts dt {
+		padding-top: 0.1rem;
+		font-size: 0.92rem;
 	}
 	dd {
 		margin: 0;
@@ -503,50 +592,86 @@
 	.subjects {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
-		margin-top: 1rem;
+		gap: 0.4rem;
+		padding-block: 0.9rem 1.4rem;
 	}
-	.subjects a {
-		text-decoration: none;
-	}
-	.use p:last-child {
-		margin-bottom: 0;
+	.subjects .tag {
+		padding: 0.35rem 0.85rem;
+		font-size: 0.92rem;
 	}
 	.statement {
-		font-family: var(--serif);
-		font-size: 1.2rem;
-		line-height: 1.25;
-		text-decoration: none;
+		font-weight: 600;
+		font-size: 1.08rem;
+		line-height: 1.32;
 	}
 	.names li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.2rem 0.6rem;
-		padding-block: 0.2rem;
+		padding-block: 0.25rem;
+	}
+	.names a {
+		font-weight: 600;
 	}
 	.voice {
 		margin: 0 0 1.5rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--tile-3);
+		border-radius: var(--r-2);
 	}
 	.voice blockquote {
 		margin: 0;
+	}
+	.voice figcaption {
+		color: var(--ink-2);
 	}
 	.voice p {
 		margin-bottom: 0.3rem;
 	}
 	.row {
-		gap: 0.3rem 1.5rem;
+		gap: 0.5rem 0.75rem;
+	}
+	.rows {
+		border-top: 0;
+	}
+	.rows > li:first-child {
+		padding-top: 0;
+	}
+	.rows > li:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
 	}
 	.rows li p {
 		margin: 0.2rem 0 0;
 	}
-	@media (max-width: 58rem) {
-		.object,
-		.caption {
+	@media (max-width: 62rem) {
+		article {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: none;
+		}
+		.stage-of,
+		.head,
+		.rest {
+			grid-column: 1;
+			grid-row: auto;
+		}
+		.pictured .stage-of {
+			position: static;
+			margin-inline: calc(var(--gutter) * -0.5);
+		}
+		.pictured .stage-of :global(.zoom:not(.full)) {
+			--tall: 62svh;
+			--least: 0;
+		}
+		.stage-of {
+			margin-bottom: 1.5rem;
+		}
+		.closed {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.caption .head {
-			padding-bottom: 0;
+		.sign {
+			max-width: 13rem;
 		}
 	}
 </style>

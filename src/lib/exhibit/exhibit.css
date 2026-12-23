@@ -167,12 +167,15 @@
 }
 .sw-title,
 .sw-room-title,
-.sw-quote,
-.sw-summary,
-.sw-text-large,
 .sw-when,
 .sw-slip-title {
 	font-family: var(--sw-heading-font, var(--_font));
+}
+/* Whole sentences. A typeface that a website has only in bold is for titles, so there these use the reading face. */
+.sw-quote,
+.sw-summary,
+.sw-text-large {
+	font-family: var(--sw-sentence-font, var(--sw-heading-font, var(--_font)));
 }
 .sw-exhibit :is(.sw-title, .sw-room-title) {
 	font-weight: var(--sw-heading-weight, 400);
@@ -1024,6 +1027,153 @@ video.sw-media + .sw-deck {
 	font-size: 0.9em;
 }
 
+/* A walking tour: the way at the start, then a numbered head for every stop. */
+
+.sw-unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+.sw-tour .sw-walk {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6em 0.75em;
+}
+/* On another website the ink is the page's own text color and there may be no ground. The words, one step further in, take the opposite. */
+.sw-exhibit .sw-walk .sw-walk-first {
+	color: inherit;
+	background: currentColor;
+}
+.sw-walk-first span {
+	color: var(--sw-ground, var(--_opposite, var(--_ground)));
+	font-weight: 600;
+}
+.sw-tour .sw-walk a:hover {
+	color: inherit;
+	text-decoration: underline;
+}
+.sw-tour .sw-walk a:not(.sw-walk-first):hover {
+	background: var(--_wash);
+}
+.sw-walk-first:hover span {
+	text-decoration: underline;
+}
+.sw-way-body {
+	display: grid;
+	gap: 1.5em var(--_between);
+	align-items: start;
+}
+.sw-way-drawing {
+	min-width: 0;
+}
+.sw-way .sw-way-map {
+	aspect-ratio: var(--sw-map-shape, 1.5);
+}
+.sw-street {
+	fill: none;
+	stroke: var(--_ink);
+	stroke-linejoin: round;
+	stroke-linecap: round;
+	stroke-width: 2px;
+	vector-effect: non-scaling-stroke;
+	opacity: 0.13;
+}
+.sw-street-lane {
+	stroke-width: 1px;
+}
+.sw-street-road {
+	stroke-width: 4px;
+	opacity: 0.17;
+}
+.sw-street-rail {
+	stroke-width: 1.2px;
+	stroke-dasharray: 6 4;
+	stroke-linecap: butt;
+	opacity: 0.4;
+}
+.sw-street-river {
+	stroke-width: 4px;
+}
+.sw-street-park,
+.sw-street-water {
+	fill: var(--_ink);
+	stroke: none;
+	opacity: 0.05;
+}
+.sw-street-water {
+	opacity: 0.12;
+}
+.sw-street-names {
+	display: none;
+	font-size: 0.72em;
+	opacity: 0.8;
+}
+.sw-way-line {
+	fill: none;
+	stroke: var(--_accent);
+	stroke-width: 4px;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+.sw-way-dot,
+.sw-way-exact {
+	fill: var(--_ink);
+}
+.sw-way-spot:hover .sw-way-dot {
+	fill: var(--_accent);
+}
+.sw-map .sw-way-number {
+	fill: var(--sw-ground, var(--_opposite, var(--_ground)));
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.sw-exhibit .sw-way-credit {
+	margin-top: 0.5em;
+	text-align: end;
+}
+.sw-way .sw-rooms a {
+	display: grid;
+	grid-template-columns: 1.6em minmax(0, 1fr);
+}
+.sw-way-n {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.sw-stop-head {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: baseline;
+	gap: 0.35em 0.9em;
+	border-top: 1px solid var(--_ink);
+	margin-inline: var(--_edge);
+	padding: 0.7em 0 0;
+}
+.sw-exhibit .sw-stop-n {
+	font-family: var(--sw-heading-font, var(--_font));
+	font-size: min(clamp(1.75em, 5.2cqi, 3.5em), max(1.3em, 0.78 * var(--_most)));
+	line-height: 1.04;
+	color: var(--_accent);
+	font-variant-numeric: tabular-nums;
+}
+.sw-exhibit .sw-stop-head .sw-room-title {
+	border: 0;
+	padding: 0;
+	grid-column: 2;
+}
+.sw-exhibit .sw-stop-place {
+	grid-column: 2;
+	font-family: var(--_label-font);
+	font-size: 0.92em;
+	color: var(--_soft);
+}
+.sw-stop-place > * {
+	display: block;
+}
+
 /* The end */
 
 .sw-credits {
@@ -1300,6 +1450,9 @@ video.sw-media + .sw-deck {
 	.sw-map-name {
 		display: inline;
 	}
+	.sw-street-names {
+		display: block;
+	}
 	.sw-moment > .sw-figure {
 		display: grid;
 		grid-template-columns: minmax(0, 17em) minmax(0, 1fr);
@@ -1308,6 +1461,11 @@ video.sw-media + .sw-deck {
 	}
 	.sw-moment .sw-label {
 		margin-top: 0;
+	}
+}
+@container sw-exhibit (max-width: 25.99em) {
+	.sw-compare .sw-figure + .sw-figure {
+		margin-top: 1.8em;
 	}
 }
 @container sw-exhibit (min-width: 26em) {
@@ -1326,6 +1484,9 @@ video.sw-media + .sw-deck {
 	.sw-text-large .sw-head > :only-child,
 	.sw-head > .sw-words {
 		grid-column: 2;
+	}
+	.sw-way-body:not(.sw-way-undrawn) {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 	}
 	.sw-room-head,
 	.sw-head,

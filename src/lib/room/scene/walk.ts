@@ -1,4 +1,5 @@
 /** Draws the rooms and moves the visitor through them. The page around it holds the words. */
+import type { Translate } from '../../i18n/say.ts';
 import { CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, type Object3D, PerspectiveCamera, Raycaster, Scene, SRGBColorSpace, Vector2, WebGLRenderer, WebGLRenderTarget } from 'three';
 import type { Look } from '../../exhibit/types.ts';
 import { EYE, standAt, type Hall, type Standing, type Thing } from '../hang.ts';
@@ -8,6 +9,8 @@ import { boards, grain, PALETTES, plaster, softShadow } from './materials.ts';
 import type { Scan } from './scan.ts';
 
 export interface WalkOptions {
+	/** The language of the few words the room writes itself. */
+	t?: Translate;
 	canvas: HTMLCanvasElement;
 	hall: Hall;
 	look: Look;
@@ -51,6 +54,7 @@ export async function startWalk(options: WalkOptions) {
 	const mirror = new WebGLRenderTarget(4, 4, { samples: 0 });
 	mirror.texture.minFilter = mirror.texture.magFilter = LinearFilter;
 	const shared: Shared = {
+		t: options.t,
 		palette,
 		plaster: plaster(),
 		wood: boards(palette.boards),

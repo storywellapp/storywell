@@ -2,6 +2,88 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
+## 0.4.0
+
+**This version has a privacy fix.** If your archive has a web address of its own at Cloudflare, Cloudflare may have added its visitor counter to your pages without asking. It counts visits and page speed, sets no cookie, and shows the numbers only in your own Cloudflare account. Storywell promises that nobody is counted, so its pages now refuse the counter. You do not need to change anything. To throw away what was counted, open **Web Analytics** in Cloudflare.
+
+The database changes by itself when the new version starts. Your records stay as they are.
+
+**A new look, and yours to change**
+
+- The pages that visitors see have been designed again: larger pictures, a home page that opens with your own photographs, and movement that stops for people whose device asks for less.
+- The owner can choose from six looks under **Look** in the Desk, then change the colors, the typefaces, the corners, and what the home page shows and in which order. A picture of your home page shows every change before visitors see it.
+- After the update your archive has the look called Front porch. If you had chosen a color of your own, it stays. If you would like another look, it takes a minute to change.
+- An item's page leads on to the people, the places and other items like it.
+- On phones, menus, buttons and long titles fit better.
+
+**Walking tours**
+
+- Tours have been built again around a map that visitors can move, come closer to and tilt, with streets, buildings, water and parks. Press **Get the map for these places** at the tour in the Desk. Your archive keeps the map itself, so no map company learns who looked at what.
+- **The way follows the streets** from stop to stop, with the distance and the walking time. You can pull it along another street.
+- **An old map can lie on top of today's streets**, and visitors slide from one to the other. Two matching street corners are enough to place it.
+- On a phone, the map leads the walker to the next stop, and its story opens when they get there. Their location stays on their phone. A sign with a code, or a button, works too, and the whole tour can be taken from home.
+- A walk that somebody started opens again without a signal for a day, with its map, pictures and sound.
+- The map of the whole collection, under Places, can have streets as well.
+- Look at your published tours after the update. Their words, pictures and recordings are as they were, and they show a plain drawing until you get the map.
+
+**Copies to a drive**
+
+- The page that opens a copy, `START-HERE.html`, has a new design in your archive's own colors and typefaces. It shows exhibits, tours and places as well as items.
+
+**Help from software**
+
+- When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. You check every one.
+- Before you publish, it can mark sentences that may give away something private about a living person. It misses things, so please keep reading for yourself.
+- The question on the giving form is clearer. It asks whether an AI service may work on what somebody gives, and says that stewards may still read handwriting with software on their own computer, which sends it to nobody. A no that somebody gave to the old question still means that no software is used.
+- The first two are off until a steward turns them on. They run in your own Cloudflare account or, if your archive runs on your own computer, on that computer. No other company is asked.
+
+**Searching**
+
+- **Search by meaning**, if the owner turns it on, under Settings. Under the results for the words somebody typed, a second list shows records that are about the same thing in other words. It is off to begin with. The page says where the reading happens, what it costs, and in which languages it does not work.
+
+**Email alerts**
+
+- Stewards can get an email when something is waiting: at once when someone asks to take something down or corrects a record about themselves, or once a day for everything new. It is off until the owner chooses how the archive sends email, under **Settings**, **Email alerts**, and each steward adds an address on their account page.
+- An email holds what kind of thing is waiting and how many. It never holds names, titles or what people wrote.
+- It works with a mailbox you already have, or through Cloudflare.
+- Someone who asks for a correction can tick that the record is about them or their family.
+
+**On your own website**
+
+- A walking tour can now appear inside a page of your own website, like an exhibit: its picture, a drawn map with the numbered stops, and each stop with its pictures, words and recording. Buttons lead to the full tour and to the walk. The lines to copy are at the end of the tour's page in the Desk. The collection's list of websites applies, as before.
+- Exhibits, tours, stories and single items were tried on real pages made with Wix, Squarespace, WordPress, Shopify and Google Sites. The guide has the steps for each.
+
+**Other languages**
+
+- The pages that visitors, givers and people you interview see can be read in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic. The owner turns each one on under Settings, then Languages. All are off to begin with.
+- Software made these translations. Until somebody who speaks the language has read them, the pages say so, and every question about consent, rights and removal shows the English below it.
+- You can correct any sentence yourself.
+- The history keeps the language in which somebody agreed to something, and what they agreed to in English.
+- **What you wrote can be translated too**: titles, descriptions, tours, exhibits, stories and places. Write the translation beside the original, or let software write a first draft for somebody to check. If you change the original, its old translation disappears at once. Search finds an item by its translation, for visitors who read in that language.
+
+**Bringing in a catalog**
+
+- **Bring in a catalog** starts by asking what you have now: PastPerfect, CatalogIt, Artwork Archive, Excel, Google Sheets, Airtable, Access, FileMaker, Omeka, ArchivesSpace, CONTENTdm, TMS, a folder of pictures, or a list on paper. For each one it shows how to get the list and the pictures out, and says when the maker has to help.
+- More files can be read as they are: every sheet of a workbook, the web page that PastPerfect 5 makes, database tables (.dbf), Word tables, Dublin Core, OAI-PMH, MARCXML, EAD, and pages saved from Omeka or eMuseum. You can also paste a table.
+- A ZIP with a list and its pictures works by itself.
+- A folder of pictures with no list becomes one draft for each picture. Fronts and backs, and numbered pages, are put together, and you can change that. Titles, captions, makers, dates and keywords typed into the pictures are used. Where a picture was taken is never copied into a record.
+- Sample sheets to download for a museum, a family or community group, and an artist.
+- While you match the columns, the first three records show how they will look. The next list from the same program starts with the choices you made last time.
+- The guide says what visitors see for each kind of file, and which free program can change the ones they cannot.
+- It was tried with real exports from ArchivesSpace, AtoM, CollectiveAccess, CONTENTdm, DSpace, FileMaker, Omeka, PastPerfect, TMS and others, and with lists that museums publish. Many more headings go to the right place by themselves, and so do questions that people write as headings, such as “When” or “Who took it”. FileMaker’s XML, packed library records (.mrc) and lists with one record on each line can be read too.
+- A list can have 25,000 rows. If it has more columns than a collection can have fields, the emptiest ones go together into one field for stewards only.
+- A ZIP inside a ZIP is opened. You are told about empty files, and about pictures and PDFs that do not open.
+
+**Pictures**
+
+- Black-and-white pages from an office scanner now get a copy that visitors can see, in every browser. These are the TIFF files that are packed the way a fax is. So do TIFFs in the four inks of a printer (CMYK), and pages that were scanned on their side.
+- Photos straight from an iPhone (HEIC) get one too when you add them with Chrome, Edge or Firefox. Until now that took Safari. The copy is the right way up and does not say where the photo was taken.
+- If your archive already holds files like these, open **Scans** and make the missing copies there.
+
+**Places in photographs**
+
+- A street, the name of a spot or an address that somebody typed into a photograph now counts like the place a phone writes. The original stays with the stewards, and visitors get a copy without it, until a steward opens the original. Storywell looks at your pictures again after the update, so some originals that visitors could download may be kept back. The **Scans** page lists published files that visitors now cannot open.
+
 ## 0.3.0
 
 **This version has a security fix.** In 0.2.0, words quoted in a finding, or written beside a name, could stay visible after the narrator or a steward closed the line they came from. If you use findings or names with interviews, update soon.

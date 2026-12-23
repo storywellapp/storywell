@@ -5,6 +5,9 @@
 	 * under it, when there are some, are kept in the archive itself.
 	 */
 	import { layStreets, type Streets } from '#lib/shared/streets.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	interface Spot {
 		id: string;
@@ -23,8 +26,9 @@
 		current = null,
 		streets = null,
 		height = 360,
-		label = 'Map'
-	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; label?: string } = $props();
+		full = false,
+		label = t('Map')
+	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; /** As high as asked, however narrow it is. */ full?: boolean; label?: string } = $props();
 
 	const uid = $props.id();
 	const PAD = 46;
@@ -34,7 +38,7 @@
 
 	let measured = $state(0);
 	const WIDTH = $derived(measured || 800);
-	const tall = $derived(Math.round(Math.min(height, Math.max(220, WIDTH * 0.78))));
+	const tall = $derived(Math.round(full ? Math.max(height, 220) : Math.min(height, Math.max(220, WIDTH * 0.78))));
 
 	const frame = $derived.by(() => {
 		if (!points.length && !you) return null;
@@ -51,8 +55,9 @@
 		const maxX0 = Math.max(...xs) + extra;
 		const minY0 = Math.min(...ys) - extra;
 		const maxY0 = Math.max(...ys) + extra;
-		const innerW = WIDTH - PAD * 2;
-		const innerH = tall - PAD * 2;
+		// Never less than nothing, for the moment before the page has a width.
+		const innerW = Math.max(40, WIDTH - PAD * 2);
+		const innerH = Math.max(40, tall - PAD * 2);
 		const scale = Math.min(innerW / Math.max(maxX0 - minX0, 300), innerH / Math.max(maxY0 - minY0, 300 * (innerH / innerW)));
 		const cx = (minX0 + maxX0) / 2;
 		const cy = (minY0 + maxY0) / 2;
@@ -64,7 +69,7 @@
 		const target = span / 4;
 		const steps = [25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000, 100000];
 		const meters = steps.reduce((best, step) => (Math.abs(step - target) < Math.abs(best - target) ? step : best), steps[0]);
-		const barLabel = meters >= 1609 ? `${(meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1)} mi` : `${Math.round((meters * 3.28084) / 50) * 50} ft`;
+		const barLabel = meters >= 1609 ? t('{n} mi', { n: (meters / 1609.34).toFixed(meters >= 16000 ? 0 : 1) }) : t('{n} ft', { n: Math.round((meters * 3.28084) / 50) * 50 });
 		return { project, scale, bar: meters * scale, barLabel, grid: meters * scale };
 	});
 
@@ -151,8 +156,8 @@
 		{#if path}<path d={path} class="route" />{/if}
 
 		{#each placed as p (p.id)}
-			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate} aria-label={p.n ? `${p.n}. ${p.name}` : p.name}>
-				<title>{p.name}{p.approximate ? ' (approximate)' : ''}</title>
+			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate}>
+				<title>{p.n ? `${p.n}. ` : ''}{p.name}{p.approximate ? t('(approximate)') : ''}</title>
 				{#if p.approximate}
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} class="area" />
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} fill="url(#hatch-{uid})" />
@@ -175,7 +180,7 @@
 		{#if me}
 			<circle cx={me.x} cy={me.y} r="14" class="you-halo" />
 			<circle cx={me.x} cy={me.y} r="6" class="you" />
-			<text x={me.x + 12} y={me.y + 18} class="you-label">You</text>
+			<text x={me.x + 12} y={me.y + 18} class="you-label">{t('You')}</text>
 		{/if}
 
 		<g transform="translate(20, {tall - 20})" class="scale">
@@ -189,7 +194,7 @@
 			<text x="0" y="22">N</text>
 		</g>
 	</svg>
-	{#if under}<p class="credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">Streets © OpenStreetMap contributors</a></p>{/if}
+	{#if under}<p class="credit"><a href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener">{t('Streets © OpenStreetMap contributors')}</a></p>{/if}
 {/if}
 </div>
 
@@ -202,7 +207,7 @@
 		width: 100%;
 		height: auto;
 		border: 1px solid var(--rule);
-		border-radius: 6px;
+		border-radius: var(--r);
 		font-family: var(--sans);
 	}
 	.ground {

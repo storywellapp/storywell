@@ -72,6 +72,8 @@ test('sign-in: a challenge works only once', async () => {
 const SENTINELS = /SENTINEL-(TITLE|SUMMARY)|SENTINELQUOTE|appears only for|is not published yet|must not reach search|never forgave the Pruitts|12\.3456|45\.6789|0\.0049|0\.0023/;
 const hiddenItems = ['HS-0090', 'HS-0091', 'HS-0093'];
 const publicPaths = [
+	'/alerts/stop',
+	'/alerts/stop?t=nobody.0000',
 	'/',
 	'/c/harbor-street-mill',
 	'/c/harbor-street-mill?view=list',
@@ -112,15 +114,59 @@ const publicPaths = [
 	'/c/harbor-street-mill/tours/canal-row-walk/6',
 	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room',
 	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room/__data.json',
+	'/browse',
+	'/browse/__data.json',
+	'/browse?view=time',
+	'/exhibits',
+	'/exhibits/__data.json',
+	'/stories',
+	'/stories/__data.json',
+	'/voices',
+	'/voices/__data.json',
+	'/map',
+	'/map/__data.json',
+	'/collections',
+	'/collections/__data.json',
+	'/search/quick?q=SENTINEL',
+	'/search/quick?q=Pruitt',
+	'/embed/v1/show?path=/c/harbor-street-mill/tours/canal-row-walk',
+	'/embed/frame?path=/c/harbor-street-mill/tours/canal-row-walk',
+	'/map/secretmap',
 	'/m/secretplace',
 	'/m/millgate'
 ];
 
 test('leaks: no public route ever shows restricted material', async () => {
+	// The address a steward gets email at is in no page, whoever's page it is.
+	sql("INSERT OR REPLACE INTO alert_choice (member_id, address, urgent) SELECT id, 'only-for-alerts@example.org', 1 FROM member LIMIT 1");
 	for (const path of publicPaths) {
 		const { body, status } = await visitor.text(path);
+		assert.doesNotMatch(body, /only-for-alerts/, `an email address at ${path}`);
 		assert.ok(status < 500, `${path} gave ${status}`);
 		assert.doesNotMatch(body, SENTINELS, `leak at ${path}`);
+	}
+});
+
+test('leaks: with search by meaning turned on, nothing restricted is found or read', async () => {
+	assert.equal((await owner.form('/desk/settings/meaning?/on')).type, 'success');
+	try {
+		for (let more = true, turn = 0; more; turn++) {
+			assert.ok(turn < 50, 'the reading comes to an end');
+			({ more } = (await owner.json('/desk/api/meaning', {})).data);
+		}
+		assert.ok(sql('SELECT COUNT(*) AS n FROM meaning')[0].n > 0);
+		const questions = ['SENTINELTEXTSTEWARDS', 'SENTINELTEXTCIRCLE', 'SENTINELTEXTCLOSEDFILE', 'SENTINELTEXTDRAFT', 'a record nobody may see', 'laundry strike flood kitchen'];
+		for (const path of [...publicPaths, ...questions.flatMap((words) => [`/search?q=${encodeURIComponent(words)}`, `/search/__data.json?q=${encodeURIComponent(words)}`])]) {
+			const { body, status } = await visitor.text(path);
+			assert.ok(status < 500, `${path} gave ${status}`);
+			assert.doesNotMatch(body, SENTINELS, `leak at ${path}`);
+			if (path.startsWith('/search')) for (const accession of hiddenItems) assert.ok(!body.includes(accession), `${accession} at ${path}`);
+		}
+		// Drafts and withdrawn items are read in neither home, and closed ones never leave for Cloudflare.
+		const open = process.env.STORYWELL_TEST_HOST === 'node' ? '' : " OR item.record_access != 'public' OR (meaning.scope != 'record' AND item.file_access != 'public')";
+		assert.deepEqual(sql(`SELECT item.accession, meaning.scope FROM meaning JOIN item ON item.id = meaning.item_id WHERE item.status != 'published'${open}`), []);
+	} finally {
+		assert.equal((await owner.form('/desk/settings/meaning?/off')).type, 'success');
 	}
 });
 
@@ -530,7 +576,7 @@ test('deposits: a researcher can share work with no account', async () => {
 
 	const researcher = new Person('Jordan Researcher');
 	const page = await researcher.text(`/deposit/${depositToken}`);
-	assert.match(page.body, /Share your work/);
+	assert.match(page.body, /Share what you have/);
 	assert.match(page.body, /Thank you/);
 
 	const bytes = Buffer.from('a thesis, as bytes');
@@ -766,7 +812,7 @@ test('headers: pages carry a strict security policy', async () => {
 
 test('headers: signed-in pages are never cached', async () => {
 	const { response } = await stewardA.text('/desk');
-	assert.equal(response.headers.get('cache-control'), 'private, no-store');
+	assert.equal(response.headers.get('cache-control'), 'private, no-store, no-transform');
 });
 
 test('files: uploads cannot run as pages on this site', async () => {
@@ -1260,4 +1306,21 @@ test('exports: interviews, places, stories and tours come along, without contact
 	assert.ok(manifest.places.length >= 2 && manifest.tours.length >= 1 && manifest.stories.length >= 1);
 	assert.ok(manifest.files.some((file) => file.sha256 === sha256(recording)), 'the original recording comes along');
 	assert.doesNotMatch(JSON.stringify(manifest), /nia@example|review_token_hash/);
+});
+
+test('pages: nobody may add to them on the way, and they travel packed for a browser that can unpack them', async () => {
+	for (const path of ['/', '/browse', '/signin']) {
+		const packed = await fetch(ORIGIN + path, { headers: { accept: 'text/html', 'accept-encoding': 'gzip' } });
+		assert.match(packed.headers.get('cache-control'), /\bno-transform\b/, `${path}: Cloudflare would add its visitor counter`);
+		assert.equal(packed.headers.get('content-encoding'), 'gzip', path);
+		assert.match(packed.headers.get('vary'), /accept-encoding/i);
+		const plain = await fetch(ORIGIN + path, { headers: { accept: 'text/html', 'accept-encoding': 'identity' } });
+		assert.equal(plain.headers.get('content-encoding'), null, path);
+		const [one, other] = await Promise.all([packed.text(), plain.text()]);
+		assert.match(one, /<\/html>\s*$/);
+		assert.ok(Math.abs(one.length - other.length) < 200, 'both are the whole page');
+		assert.doesNotMatch(one, /<script[^>]+src="(https?:)?\/\//, 'no program comes from another company');
+	}
+	const signedIn = await fetch(`${ORIGIN}/desk`, { headers: stewardA.headers({ accept: 'text/html' }) });
+	assert.equal(signedIn.headers.get('cache-control'), 'private, no-store, no-transform');
 });

@@ -1,7 +1,10 @@
 import { dateSort } from '../shared/dates.ts';
+import { sendAlerts } from './alerts.ts';
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
+import { clearLostMaps } from './basemap.ts';
 import { blobKey, lookInside } from './files.ts';
+import { readSome, readUnsealed } from './meaning.ts';
 import { settleKeys } from './safe-key.ts';
 import { sendAllHomes } from './second-home.ts';
 
@@ -131,7 +134,8 @@ export async function settleDates(db: D1Database): Promise<number> {
 
 /**
  * Runs every hour. The daily work is done once, early in the morning, and in the
- * other hours only a second home that is still being filled goes on. One part
+ * other hours only email alerts are sent, and a second home that is still being
+ * filled goes on. One part
  * that fails does not stop the rest, and reading files comes last because it is
  * the longest.
  */
@@ -143,13 +147,19 @@ export async function runJobs(env: Env, daily: boolean) {
 			console.error(problem);
 		}
 	};
+	// First, because somebody may be waiting for an answer, and it takes no time.
+	await each(() => sendAlerts(env, { daily }));
 	if (daily) {
 		await each(() => purgeContacts(env.DB));
 		await each(() => settleKeys(env.DB));
 		await each(() => clearAbandonedUploads(env));
 		await each(() => clearStaleUploads(env));
+		await each(() => clearLostMaps(env));
 		await each(() => settleDates(env.DB));
 	}
+	if (daily) await each(() => readUnsealed(env.DB));
+	// A free plan at Cloudflare allows 50 questions to the database in one go. A computer of one's own has time.
+	await each(() => readSome(env, env.MEANING ? { steps: Infinity, until: Date.now() + 8 * MINUTE } : { steps: 5 }));
 	await each(() => sendAllHomes(env, { files: 2000, bytes: 50 * 1024 * MB, until: Date.now() + 9 * MINUTE }, !daily));
 	if (daily) {
 		await each(() => lookInside(env, 100));

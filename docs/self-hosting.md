@@ -111,3 +111,7 @@ node storywell-server.mjs recover --data /srv/storywell/data --origin https://ar
 ```
 
 With Docker: `docker compose exec storywell node /storywell/storywell-server.mjs recover`. It prints a link that works once, for a day, and puts whoever opens it in the owner's place.
+
+## Search by meaning
+
+If the owner turns on [search by meaning](helpers.md#search-by-meaning), the software for it is kept in `models/meaning` in the data folder. It is 222 MB, and it is the only thing there that you do not need to back up: it can be fetched again. It needs about 1 GB of memory while it works, and gives it back after ten quiet minutes. Turning it off deletes the folder.

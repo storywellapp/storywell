@@ -53,6 +53,14 @@ async function fromOutside() {
 		else say('todo', 'Nobody has claimed it yet.', `Open ${url}/setup and enter the setup key.`);
 	} else say('ok', 'It has an owner.');
 
+	// A company between the archive and its visitors can add programs of its own to the pages, such as a visitor counter.
+	const page = await get('/', { headers: { Accept: 'text/html', 'User-Agent': 'Mozilla/5.0 (storywell-doctor)' }, redirect: 'follow' }).then((r) => r.text());
+	const added = [...new Set([...page.matchAll(/<script[^>]+src=["']?(?:https?:)?\/\/([^/"'\s>]+)/gi)].map(([, host]) => host).filter((host) => host !== new URL(url).host))];
+	if (added.some((host) => host.endsWith('cloudflareinsights.com')))
+		say('bad', 'Cloudflare adds its own visitor counter to your pages.', 'Update to version 0.4.0 or later, which keeps it out. Or turn it off in Cloudflare: open Web Analytics, choose Manage site next to your domain, and then Disable.');
+	else if (added.length) say('bad', `Something adds a program from ${added.join(', ')} to your pages.`, 'Storywell never does this. Look at the settings of the company that looks after your domain.');
+	else say('ok', 'The pages load no program from another company.');
+
 	const elsewhere = settings.vars?.PUBLIC_ORIGIN;
 	if (elsewhere && elsewhere !== url) say('todo', `Sign-in belongs to ${elsewhere}, and you asked about ${url}.`, 'Give people the first of these addresses.');
 }

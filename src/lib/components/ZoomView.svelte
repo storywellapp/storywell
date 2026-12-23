@@ -2,6 +2,11 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { browsersShow } from '#lib/shared/photo.ts';
+	import Icon from './Icon.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	export interface Picture {
 		id: string;
@@ -336,16 +341,9 @@
 
 <svelte:document {onfullscreenchange} />
 
-{#snippet turnTo(number: number, label: string)}
-	{#if pictures[number]}
-		<a class="btn quiet" href="{path}?page={pictures[number].page}" onclick={(event) => choose(event, number)} data-sveltekit-noscroll>{label}</a>
-	{:else}
-		<span class="btn quiet off" aria-hidden="true">{label}</span>
-	{/if}
-{/snippet}
-
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="zoom" class:full bind:this={root} {onkeydown}>
+	<div class="view">
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<div
 		class="stage"
@@ -353,7 +351,7 @@
 		class:moving
 		bind:this={stage}
 		role="group"
-		aria-label={ready ? 'Picture. Press plus or minus to go closer or further, the arrow keys to move, R to turn it, and F for the full screen.' : undefined}
+		aria-label={ready ? t('Picture. Press plus or minus to go closer or further, the arrow keys to move, R to turn it, and F for the full screen.') : undefined}
 		tabindex={ready ? 0 : undefined}
 		{onwheel}
 		{onpointerdown}
@@ -364,9 +362,9 @@
 	>
 		{#if failed || (!drawn && !web)}
 			{#if picture.held && !web}
-				<p class="muted">This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.</p>
+				<p class="muted">{t('This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.')}</p>
 			{:else}
-				<p class="muted">Browsers cannot show this picture. <a href={address(picture, 'download')} onclick={(event) => event.stopPropagation()}>Download it to open it on your computer</a></p>
+				<p class="muted"><T of="Browsers cannot show this picture. <a>Download it to open it on your computer</a>">{#snippet a(words)}<a href={address(picture, 'download')} onclick={(event) => event.stopPropagation()}>{words}</a>{/snippet}</T></p>
 			{/if}
 		{:else}
 			{#key picture.id}
@@ -376,6 +374,7 @@
 						alt={picture.alt}
 						width={shape?.width}
 						height={shape?.height}
+						data-shown
 						draggable="false"
 						decoding="async"
 						fetchpriority="high"
@@ -389,30 +388,29 @@
 	</div>
 
 	{#if ready && !failed && (drawn || web)}
-		<div class="tools">
-			<div class="group" role="group" aria-label="Size">
-				<button type="button" aria-label="Zoom out" onclick={() => zoomTo(zoom / 1.6)} disabled={!zoomed}>−</button>
-				<button type="button" aria-label="Zoom in" onclick={() => zoomTo(zoom * 1.6)}>+</button>
-				<button type="button" onclick={fit} disabled={!zoomed}>Fit</button>
-				<button type="button" onclick={() => zoomTo(actual())} aria-label="Actual size, 100%">100%</button>
-				<button type="button" onclick={rotate}>Turn</button>
-				<button type="button" onclick={toggleFull}>{full ? 'Close' : 'Full screen'}</button>
-			</div>
-			<p class="label" class:busy={loading} aria-live="polite">{#if loading}Fetching the full picture{:else if percent}Shown at {percent}%{/if}</p>
+		<div class="tools" role="group" aria-label={t('Size')}>
+			<button type="button" aria-label={t('Zoom out')} title={t('Zoom out')} onclick={() => zoomTo(zoom / 1.6)} disabled={!zoomed}><Icon name="minus" /></button>
+			<button type="button" class="size" onclick={() => (zoomed ? fit() : zoomTo(actual()))} aria-label={`${percent || 100}%. ${zoomed ? 'Fit the picture to the page' : 'Show it at actual size'}`} title={zoomed ? t('Fit') : t('Actual size')}>{percent || 100}%</button>
+			<button type="button" aria-label={t('Zoom in')} title={t('Zoom in')} onclick={() => zoomTo(zoom * 1.6)}><Icon name="plus" /></button>
+			<span class="split" aria-hidden="true"></span>
+			<button type="button" aria-label={t('Turn')} title={t('Turn')} onclick={rotate}><Icon name="turn" /></button>
+			<button type="button" aria-label={full ? t('Close') : t('Full screen')} title={full ? t('Close') : t('Full screen')} onclick={toggleFull}><Icon name={full ? 'close' : 'full'} /></button>
 		</div>
+		<p class="busy" class:on={loading} aria-live="polite">{#if loading}{t('Fetching the full picture')}{/if}</p>
 	{/if}
+	{#if pictures.length > 1}
+		{#if pictures[index - 1]}<a class="round side back" href="{path}?page={pictures[index - 1].page}" onclick={(event) => choose(event, index - 1)} data-sveltekit-noscroll aria-label={t('Previous picture')}><Icon name="left" /></a>{/if}
+		{#if pictures[index + 1]}<a class="round side on" href="{path}?page={pictures[index + 1].page}" onclick={(event) => choose(event, index + 1)} data-sveltekit-noscroll aria-label={t('Next picture')}><Icon name="right" /></a>{/if}
+	{/if}
+	</div>
 
 	{#if pictures.length > 1}
-		<div class="turner">
-			{@render turnTo(index - 1, 'Previous')}
-			<span aria-live="polite">Picture {index + 1} of {pictures.length}</span>
-			{@render turnTo(index + 1, 'Next')}
-		</div>
-		<nav class="strip" aria-label="Pictures in this item">
+		<p class="count" aria-live="polite">{t('Picture {n} of {total}', { n: index + 1, total: pictures.length })}</p>
+		<nav class="strip" aria-label={t('Pictures in this item')}>
 			<ol class="plain">
 				{#each pictures as other, number (other.id)}
 					<li>
-						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label="Picture {number + 1} of {pictures.length}" onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
+						<a href="{path}?page={other.page}" aria-current={number === index ? 'true' : undefined} aria-label={t('Picture {n} of {total}', { n: number + 1, total: pictures.length })} onclick={(event) => choose(event, number)} data-sveltekit-noscroll>
 							{#if other.web || (!other.held && browsersShow(other.mime) && other.size < 600_000)}
 								<img src={address(other, other.web ? 'size=web' : '')} alt="" width={other.web?.width ?? other.width} height={other.web?.height ?? other.height} loading="lazy" decoding="async" />
 							{/if}
@@ -427,7 +425,7 @@
 	{#if !full}
 		<p class="file label">
 			{#if !picture.held || web}
-				<a href={address(picture, 'download')}>{picture.held ? 'Download this picture' : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} ·&#32;{/if}{formatBytes(picture.size)}
+				<a href={address(picture, 'download')}>{picture.held ? t('Download this picture') : picture.name}</a> · {#if picture.width && picture.height}{picture.width} × {picture.height} ·&#32;{/if}{formatBytes(picture.size)}
 			{/if}
 		</p>
 	{/if}
@@ -437,12 +435,17 @@
 	.zoom {
 		--tall: 66svh;
 	}
+	.view {
+		position: relative;
+	}
 	.stage {
 		display: grid;
 		place-items: center;
 		overflow: hidden;
-		padding: clamp(0rem, 1.6vw, 1.25rem);
+		min-height: var(--least, 0);
+		padding: clamp(0rem, 1.8vw, 1.5rem);
 		background: var(--wash);
+		border-radius: var(--r-3);
 		touch-action: pan-y;
 		cursor: zoom-in;
 		user-select: none;
@@ -487,53 +490,84 @@
 		transition: none;
 	}
 	.tools {
+		position: absolute;
+		left: 50%;
+		bottom: 1rem;
+		transform: translateX(-50%);
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0 1rem;
-		border-bottom: 1px solid var(--rule);
+		padding: 0.25rem;
+		color: #fff;
+		background: rgb(16 17 24 / 84%);
+		border-radius: 99px;
+		backdrop-filter: blur(10px);
+		box-shadow: var(--lift);
 	}
-	.tools p {
-		margin: 0;
-	}
-	.group {
-		display: flex;
-		margin-left: -0.75rem;
-	}
-	.group button {
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0 0.75rem;
-		font: 500 0.95rem/1 var(--sans);
-		color: var(--ink);
+	.tools button {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		color: inherit;
 		background: none;
 		border: 0;
+		border-radius: 99px;
 		cursor: pointer;
-		white-space: nowrap;
 	}
-	.group button:hover:not(:disabled) {
-		color: var(--accent-text);
+	.tools .size {
+		width: 3.7rem;
+		font: 600 0.9rem/1 var(--sans);
+		font-variant-numeric: tabular-nums;
 	}
-	.group button:disabled {
-		color: var(--ink-3);
+	.tools button:hover:not(:disabled) {
+		background: rgb(255 255 255 / 18%);
+	}
+	.tools button:disabled {
+		opacity: 0.4;
 		cursor: default;
 	}
-	.group button:nth-child(-n + 2) {
-		font-size: 1.35rem;
+	.tools :focus-visible {
+		outline-color: #fff;
+		outline-offset: -3px;
 	}
-	.turner {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding-top: 0.75rem;
+	.split {
+		width: 1px;
+		height: 1.4rem;
+		margin-inline: 0.25rem;
+		background: rgb(255 255 255 / 28%);
+	}
+	.busy {
+		position: absolute;
+		top: 1rem;
+		left: 50%;
+		transform: translateX(-50%);
+		margin: 0;
+		padding: 0.35rem 0.9rem;
+		font-size: 0.9rem;
+		color: #fff;
+		background: rgb(16 17 24 / 84%);
+		border-radius: 99px;
+	}
+	.busy:not(.on) {
+		visibility: hidden;
+	}
+	.side {
+		position: absolute;
+		top: calc(50% - 1.4rem);
+		border-color: transparent;
+		box-shadow: var(--lift);
+	}
+	.side.back {
+		left: 0.9rem;
+	}
+	.side.on {
+		right: 0.9rem;
+	}
+	.count {
+		margin: 0.75rem 0 0;
 		font-size: 0.95rem;
 		color: var(--ink-2);
-	}
-	.off {
-		opacity: 0.4;
-		pointer-events: none;
 	}
 	.strip ol {
 		display: flex;
@@ -550,10 +584,12 @@
 		min-height: 2.75rem;
 		height: 100%;
 		text-decoration: none;
-		border-bottom: 2px solid transparent;
+		padding: 3px;
+		border: 2px solid transparent;
+		border-radius: var(--r);
 	}
 	.strip a[aria-current] {
-		border-bottom-color: var(--accent-text);
+		border-color: var(--ink);
 	}
 	.strip a[aria-current] .label {
 		color: var(--ink);
@@ -563,6 +599,7 @@
 		width: auto;
 		max-width: 7rem;
 		object-fit: contain;
+		border-radius: calc(var(--r) * 0.5);
 	}
 	.file {
 		margin: 0.6rem 0 0;
@@ -579,10 +616,16 @@
 		padding: 0 max(0.75rem, env(safe-area-inset-left)) max(0.25rem, env(safe-area-inset-bottom));
 		background: var(--ground);
 	}
-	.full .stage {
+	.full .view {
+		display: flex;
 		flex: 1;
 		min-height: 0;
 		margin-inline: -0.75rem;
+	}
+	.full .stage {
+		flex: 1;
+		min-height: 0;
+		border-radius: 0;
 		padding: 0;
 		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 	}
@@ -596,31 +639,37 @@
 	.full .shaped img {
 		width: min(100cqw, var(--w) * 1px, 100cqh * var(--w) / var(--h));
 	}
-	.full .tools {
-		border-bottom: 0;
-	}
 	.full .strip {
 		order: 3;
 	}
 	.full .strip img {
 		height: 3rem;
 	}
-	@media (max-width: 30rem) {
-		.group {
-			flex: 1;
-			justify-content: space-between;
-			margin-right: -0.5rem;
+	@media (max-width: 40rem) {
+		/* On a phone the picture is small, so the buttons stand under it. */
+		.zoom:not(.full) .tools {
+			position: static;
+			transform: none;
+			width: fit-content;
+			margin: 0.6rem auto 0;
+			color: var(--ink);
+			background: var(--wash);
+			box-shadow: none;
 		}
-		.group button {
-			padding-inline: 0.5rem;
+		.zoom:not(.full) .split {
+			background: var(--rule-2);
 		}
-		.zoom:not(.full) .tools p:not(.busy) {
-			display: none;
+		.zoom:not(.full) .side {
+			top: calc(50% - 3rem);
+		}
+		.file {
+			text-align: center;
 		}
 	}
 	@media print {
 		.tools,
-		.turner,
+		.side,
+		.count,
 		.strip {
 			display: none;
 		}

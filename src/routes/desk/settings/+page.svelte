@@ -6,7 +6,6 @@
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import ExampleText from '#lib/components/ExampleText.svelte';
 	import OwnFields from '#lib/components/OwnFields.svelte';
-	import SiteLook from '#lib/components/SiteLook.svelte';
 	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import { FEATURES, readFeatures, type Feature } from '#lib/shared/features.ts';
 	import { startingPoint } from '#lib/shared/starting-points.ts';
@@ -48,7 +47,7 @@
 		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
 		<a href="/desk/settings/helpers">Help from software</a>
-		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a>{/if}
+		{#if data.isOwner}<a href="/desk/settings/mail">Email alerts</a><a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/languages">Languages</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
 	</nav>
 
 	<section class="ledger first" id="keeping">
@@ -165,7 +164,8 @@
 	<section class="ledger" id="look">
 		<div class="margin label">How the archive looks</div>
 		<div class="body fields">
-			<SiteLook site={data.site} exhibits={data.frontExhibits} />
+			<p>Colors, typefaces, the logo and what the home page shows are on a page of their own, where you can watch the home page change as you choose.</p>
+			<p><a class="btn quiet" href="/desk/look">Change the look</a></p>
 		</div>
 	</section>
 
@@ -183,10 +183,25 @@
 					</select>
 					<span class="hint">Dates and times in the Desk are shown as they are there.</span>
 				</div>
-				<div class="field"><label for="accent">Accent color</label><input id="accent" name="accent" type="text" value={data.site.accent} pattern="#[0-9a-fA-F]{'{6}'}" /><span class="hint">A hex color, such as #a63d2f.</span></div>
 				<label class="check"><input type="checkbox" name="ai_crawlers" checked={data.site.aiCrawlers} /> <span>Let AI companies’ crawlers read public pages. Off by default. Respectful crawlers honor this; others can ignore it.</span></label>
 				<p><button class="btn quiet">Save</button></p>
 			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="languages">
+		<div class="margin label">Languages</div>
+		<div class="body">
+			<p class="muted">The menus and buttons visitors see are in {data.site.languages.offered.length > 1 ? `${data.site.languages.offered.length} languages` : 'English'}. Titles, descriptions and tours can be translated too.</p>
+			<p class="row"><a class="btn quiet" href="/desk/settings/languages">Choose the languages</a>{#if data.site.languages.offered.length > 1}<a class="btn quiet" href="/desk/translations">Translate what you wrote</a>{/if}</p>
+		</div>
+	</section>
+
+	<section class="ledger" id="meaning">
+		<div class="margin label">Search by meaning</div>
+		<div class="body">
+			<p class="muted">Lets people find a record when they do not have the words that are in it. It is {data.site.meaning ? 'on' : 'off'}.</p>
+			<p><a class="btn quiet" href="/desk/settings/meaning">{data.site.meaning ? 'See how far it is' : 'Read about it, and choose'}</a></p>
 		</div>
 	</section>
 

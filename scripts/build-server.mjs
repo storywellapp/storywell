@@ -21,9 +21,9 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const bundle = await rolldown({
-	input: { 'storywell-server': at('server/run.mjs') },
+	input: { 'storywell-server': at('server/run.mjs'), 'storywell-meaning': at('server/meaning-worker.mjs') },
 	platform: 'node',
-	resolve: { alias: { 'cloudflare:workers': at('server/env.mjs') } },
+	resolve: { alias: { 'cloudflare:workers': at('server/env.mjs'), 'cloudflare:sockets': at('server/sockets.mjs') } },
 	onLog(level, log, handler) {
 		if (level === 'warn' && ['CIRCULAR_DEPENDENCY', 'EVAL', 'UNRESOLVED_IMPORT'].includes(log.code) === false) return;
 		handler(level, log);

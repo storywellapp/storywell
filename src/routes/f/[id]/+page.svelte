@@ -1,91 +1,125 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { formatDay } from '#lib/shared/dates.ts';
-	import { CERTAINTY, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
+	import Certainty from '#lib/components/Certainty.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
+	import { SUPPORT_LABEL } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
-	const certainty = $derived(CERTAINTY.find(([key]) => key === data.finding.certainty));
 </script>
 
 <svelte:head><title>{data.finding.statement} · {data.site.name}</title></svelte:head>
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.finding.slug}/findings">Findings in {data.finding.title}</a></p>
-		<h1>{data.finding.statement}</h1>
-		<p class="certainty"><span class="tag on">{certainty?.[1]}</span> <span class="muted">{certainty?.[2]}</span></p>
+		<p class="over"><a href="/c/{data.finding.slug}/findings">{t('Findings in {title}', { title: data.finding.title })}</a></p>
+		<h1 lang={t.own(data.finding.statement)}>{data.finding.statement}</h1>
+		<p class="certainty"><Certainty certainty={data.finding.certainty} meaning /></p>
 	</header>
 
 	{#if data.finding.note}
-		<section class="ledger">
-			<div class="margin label">Stewards’ note</div>
-			<div class="body prose"><p>{data.finding.note}</p></div>
+		<section class="note prose">
+			<h2>{t('Stewards’ note')}</h2>
+			<p lang={t.own(data.finding.note)}>{data.finding.note}</p>
 		</section>
 	{/if}
 
-	<section class="ledger">
-		<div class="margin label">Evidence</div>
-		<div class="body">
-			<ul class="rows">
-				{#each data.evidence as source (source.id)}
-					<li>
-						<p class="label">{SUPPORT_LABEL[source.support]}</p>
-						{#if source.quote}<blockquote>{source.quote}</blockquote>{/if}
-						<a class="title" href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}">{source.item_title}</a>
-						<p class="label">{source.accession}{#if source.page}&#32;· page {source.page}{/if}{#if source.date_text}&#32;· {source.date_text}{/if}</p>
-					</li>
-				{/each}
-			</ul>
-			{#if data.hidden > 0}
-				<p class="muted note">{data.hidden} more {data.hidden === 1 ? 'source is' : 'sources are'} restricted.</p>
-			{/if}
-		</div>
+	<section>
+		<h2>{t('Evidence')}</h2>
+		<ul class="plain evidence">
+			{#each data.evidence as source (source.id)}
+				{@const look = data.looks[source.accession]}
+				<li class="come">
+					<a href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}" data-item={source.accession}>
+						<span class="picture"><ItemThumb thumb={look?.thumb ?? null} title={source.item_title} kind={look?.kind ?? 'document'} noted={look?.noted} shape={1} /></span>
+						<span class="words">
+							<span class="label">{t(SUPPORT_LABEL[source.support])}</span>
+							{#if source.quote}<q lang={t.own(source.quote)}>{source.quote}</q>{/if}
+							<strong>{source.item_title}</strong>
+							<span class="label">{[source.date_text, source.page && t('page {page}', { page: source.page })].filter(Boolean).join(' · ')}</span>
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+		{#if data.hidden > 0}
+			<p class="muted">{t.n(data.hidden, '{n} more source is restricted.', '{n} more sources are restricted.')}</p>
+		{/if}
 	</section>
 
-	<p class="label updated">Last changed {formatDay(data.finding.updated_at)}</p>
+	<p class="label updated">{t('Last changed {date}', { date: formatDay(data.finding.updated_at, t.lang) })}</p>
 </div>
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 5vw, 4rem) 1rem;
+	}
+	.over {
+		margin-bottom: 0.8rem;
+		font-weight: 600;
 	}
 	h1 {
-		margin-block: 0.5rem 1rem;
-		font-size: clamp(2rem, 4.5vw, 3.25rem);
-		max-width: 26ch;
+		max-width: 24ch;
+		font-size: calc(clamp(2.1rem, 5.4vw, 4.4rem) * var(--title-size));
 	}
 	.certainty {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 0.6rem;
-		align-items: baseline;
+		margin: 1.4rem 0 0;
 	}
-	blockquote {
-		margin: 0.35rem 0 0.5rem;
-		padding-left: 0.85rem;
-		border-left: 2px solid var(--rule-2);
-		font-family: var(--serif);
-		font-size: 1.15rem;
-		max-width: 60ch;
+	section {
+		padding-top: clamp(2rem, 4vw, 3rem);
 	}
-	.title {
-		font-family: var(--serif);
-		font-size: 1.15rem;
+	h2 {
+		margin-bottom: 1rem;
+	}
+	.evidence {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+		gap: 1rem;
+	}
+	.evidence a {
+		display: grid;
+		grid-template-columns: 8.5rem minmax(0, 1fr);
+		gap: 1.4rem;
+		height: 100%;
+		padding: 1.1rem;
+		background: var(--wash);
+		border-radius: var(--r-2);
 		text-decoration: none;
 	}
-	.rows p {
-		margin: 0.1rem 0;
+	.picture :global(.kind) {
+		display: none;
 	}
-	.note {
-		margin-top: 0.75rem;
+	.words {
+		display: grid;
+		align-content: center;
+		gap: 0.3rem;
+	}
+	q {
+		margin-block: 0.2rem 0.4rem;
+		font-family: var(--read);
+		font-size: 1.3rem;
+		line-height: 1.4;
+	}
+	strong {
+		font-weight: 600;
+	}
+	a:hover strong {
+		text-decoration: underline;
+		text-underline-offset: 0.18em;
 	}
 	.updated {
-		margin-top: 1rem;
-		padding-left: calc(var(--margin-col) + 1.5rem);
+		margin-top: 2rem;
 	}
-	@media (max-width: 44rem) {
-		.updated {
-			padding-left: 0;
+	@media (max-width: 36rem) {
+		.evidence a {
+			grid-template-columns: 5rem minmax(0, 1fr);
+			gap: 1rem;
+		}
+		q {
+			font-size: 1.15rem;
 		}
 	}
 </style>

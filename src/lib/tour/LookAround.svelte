@@ -8,6 +8,9 @@
 	import type { View } from '#lib/shared/walk.ts';
 	import { pictureUrl } from './files.ts';
 	import Shown from './Shown.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { picture, src = (url) => url }: { picture: StopPicture & { view: View }; src?: (url: string) => string } = $props();
 
@@ -25,7 +28,7 @@
 		document.head.appendChild(script);
 		return new Promise((resolve, reject) => {
 			script.onload = () => resolve();
-			script.onerror = () => (script.remove(), reject(new Error('not loaded')));
+			script.onerror = () => (script.remove(), reject(new Error(t('not loaded'))));
 		});
 	}
 
@@ -101,22 +104,22 @@
 	onDestroy(() => viewer?.destroy());
 </script>
 
-<section class="around" aria-label="A picture to look around in">
+<section class="around" aria-label={t('A picture to look around in')}>
 	{#if stage === 'open'}
-		{#if picture.caption}<p class="says">{picture.caption}</p>{/if}
+		{#if picture.caption}<p lang={t.own(picture.caption)} class="says">{picture.caption}</p>{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-		<div class="box" bind:this={box} tabindex="0" role="application" aria-label="{picture.image.alt}. Use the left and right arrow keys to turn, and plus and minus to look closer." onkeydown={key}></div>
+		<div class="box" bind:this={box} tabindex="0" role="application" aria-label={t('{alt}. Use the left and right arrow keys to turn, and plus and minus to look closer.', { alt: picture.image.alt })} onkeydown={key}></div>
 		<div class="buttons">
-			<button type="button" onclick={() => turn(-30)}>← Turn left</button>
-			<button type="button" onclick={() => turn(30)}>Turn right →</button>
-			<button type="button" onclick={() => closer(15)}>Closer</button>
-			<button type="button" onclick={() => closer(-15)}>Wider</button>
+			<button type="button" onclick={() => turn(-30)}>{t('← Turn left')}</button>
+			<button type="button" onclick={() => turn(30)}>{t('Turn right →')}</button>
+			<button type="button" onclick={() => closer(15)}>{t('Closer')}</button>
+			<button type="button" onclick={() => closer(-15)}>{t('Wider')}</button>
 		</div>
-		<p class="muted small"><a href="/i/{picture.accession}">{picture.title}</a>. {picture.credit}</p>
+		<p class="muted small"><a lang={t.own(picture.title)} href="/i/{picture.accession}">{picture.title}</a>. <span lang={t.own(picture.credit)}>{picture.credit}</span></p>
 	{:else}
 		<Shown {picture} {src} />
-		{#if stage === 'failed'}<p class="muted small" role="status">This browser cannot turn the picture. The whole of it is shown above.</p>
-		{:else}<p class="ask"><button type="button" class="open" onclick={open} disabled={stage === 'opening'}>{stage === 'opening' ? 'Opening…' : 'Look around in this picture'}</button></p>{/if}
+		{#if stage === 'failed'}<p class="muted small" role="status">{t('This browser cannot turn the picture. The whole of it is shown above.')}</p>
+		{:else}<p class="ask"><button type="button" class="open" onclick={open} disabled={stage === 'opening'}>{stage === 'opening' ? t('Opening…') : t('Look around in this picture')}</button></p>{/if}
 	{/if}
 </section>
 
@@ -129,13 +132,13 @@
 	}
 	.says {
 		margin: 0 0 0.6rem;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 	}
 	.box {
 		width: 100%;
 		height: min(60vh, 26rem);
-		border-radius: 4px;
+		border-radius: var(--r);
 		overflow: hidden;
 		background: var(--wash);
 	}

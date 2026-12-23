@@ -39,7 +39,7 @@
 		margin: 0 0 0.4rem;
 		padding-left: 0.9rem;
 		border-left: 1px solid var(--rule-2);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.08rem;
 	}
 	.blank {

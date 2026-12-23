@@ -4,8 +4,11 @@
  * says, an answer ends up here as plain text or as checked JSON, and nowhere else.
  */
 
-export type Job = 'read' | 'describe' | 'suggest';
-export type Engine = '' | 'browser' | 'cloudflare' | 'service';
+export type Job = 'read' | 'describe' | 'suggest' | 'decide' | 'translate';
+/** `own` is a program on the organization's own computer, and only picks answers. */
+export type Engine = '' | 'browser' | 'cloudflare' | 'service' | 'own';
+/** Whether what is sent leaves the archive's own computers. */
+export const leaves = (engine: Engine) => engine === 'cloudflare' || engine === 'service';
 
 /** Pages a month that may be sent to a service, until a steward says otherwise. */
 export const MONTHLY_PAGES = 300;
@@ -185,7 +188,11 @@ export function plainDescription(raw: string): string {
 		out += sentence;
 	}
 	out = out.trim();
-	return out.length <= LONGEST_DESCRIPTION ? out : `${out.slice(0, LONGEST_DESCRIPTION).replace(/\s+\S*$/, '')}…`;
+	if (out.length <= LONGEST_DESCRIPTION) return out;
+	// One very long sentence ends at a comma if it can, so that what is left still reads as a sentence.
+	const cut = out.slice(0, LONGEST_DESCRIPTION);
+	const comma = cut.search(/[,;:][^,;:]*$/);
+	return comma > LONGEST_DESCRIPTION / 2 ? `${cut.slice(0, comma)}.` : `${cut.replace(/\s+\S*$/, '')}…`;
 }
 
 export type Mark = [start: number, end: number];

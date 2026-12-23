@@ -89,9 +89,9 @@ At the bottom of an item, **Links** ties it to another: goes with, part of, anot
 
 If you already number your things, write that number in **Your own number**, such as 1994.12.3. Visitors see it at the top of the item's page. Storywell also gives every item a number of its own, such as HS-0001. That one is part of the item's web address and never changes.
 
-### Bringing in a spreadsheet
+### Bringing in a catalog
 
-If you have a list already, you can bring in the whole catalog at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
+If you have a list already, or a folder of pictures, you can bring in everything at once. Open **Items** and choose **Bring in a catalog**. Choose what you have now, such as PastPerfect, Excel or a folder of pictures, and the page shows the steps for getting your list and your pictures out of it. If you start from paper, there are sample sheets to download. You match the columns and check the rows before anything is saved. The link **The whole guide, with file kinds** on that page has the details.
 
 Everything arrives as a private draft. If it went wrong, open the import and choose **Undo this import**. That removes the drafts nobody has worked on since, and their files. Items that someone has changed, sent for review or used somewhere else stay.
 
@@ -105,7 +105,7 @@ When you add several scans of one letter, album or ledger, choose **Pages of one
 
 ### Web copies
 
-Large scans are slow to open, and browsers cannot show some kinds at all, such as TIFF. So Storywell makes a smaller copy for visitors to look at. The original stays exactly as it is.
+Large scans are slow to open, and browsers cannot show some kinds at all, such as TIFF, or the HEIC pictures that iPhones save. So Storywell makes a smaller copy for visitors to look at. The original stays exactly as it is.
 
 This usually happens when you add a picture. If some pictures still need a copy, open **Scans** and press **Make the copies**. Your browser does the work, so keep the page open. If your browser cannot open a picture, save it as a JPEG with other software, and add that copy on the item's page.
 
@@ -113,7 +113,9 @@ One TIFF can hold several pages. Visitors see only the first, and **Add** tells 
 
 ### Where a file was made
 
-Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
+Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. People also type places into photographs: a newspaper may fill in the street, and a photographer may leave their own address there. Storywell looks for those too. The name of a city, a state or a country alone does not count.
+
+If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
 
 Videos, recordings, PDFs, Word files and ZIPs are searched too. One that says where it was made stays with the stewards until one of you opens the file to visitors, and so does any file Storywell cannot read. The **Queue** and **Scans** pages list published files that are held back this way.
 
@@ -159,11 +161,12 @@ On the item's page, turn the object until its best side faces you, then press "M
 
 ### Help from software
 
-Software can do three more things, and all three are off until a steward turns them on:
+Software can do more, and all of it is off until a steward turns it on:
 
 - **Read handwriting**, and give you a draft of the words on a page.
 - **Describe a picture**, and give you a draft for people who cannot see it.
 - **Suggest names, dates, places and subjects** from an item's text, each with the words it came from.
+- **Draft a translation** of your own words. See [Languages](#languages).
 
 Go to **Settings**, then **Help from software**. For each one, choose who does it:
 
@@ -179,13 +182,60 @@ On clear handwriting, software gets most words right. On faint, cramped or tabul
 
 **Suggestions.** On an item's page, under **Suggestions**, press **Look for names and dates**. Change the wording if you need to, and use or ignore each one. Nothing goes into the record until you do. Transcripts of interviews are not looked through.
 
-**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
+**Matching columns, and private details.** The same page has one more switch, for two small jobs. When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. Before you approve an item, press **Look for private details**, and it marks sentences that may give a phone number, an illness or something else private about a living person. It misses things. If it marks nothing, read the item all the same.
+
+**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. If the person who gave it said no to AI services, it is not sent to one. You may still read its handwriting in your own browser, which sends it to nobody. If they gave it before version 0.4, when the question was about all AI tools, no software is used at all. The recording of an interview is sent only after the narrator has said yes, and only to the speech program in your own Cloudflare account. It never goes to Anthropic, OpenAI or Google.
+
+### Search by meaning
+
+A search normally finds the words that somebody typed. With this turned on, it can also list records that are about the same thing in other words. Somebody who types “women who worked in the laundry” can be shown “shirt ironers at the Harbor plant”.
+
+The owner of the archive turns it on, under **Settings**, then **Search by meaning**. The page says where the reading happens and what it costs. Turning it off deletes everything it made.
+
+- Results for words come first. The others stand under them, with the heading “Close in meaning”.
+- Put words in quotes to leave the second list out.
+- Some of those results will be wrong. A good description is still the best way to be found.
+- It never reads private notes, private parts of an interview, or fields that only stewards see. On Cloudflare it reads only what every visitor can see.
+- An interview is left out if the narrator said no to software. On Cloudflare it is also left out if nobody asked.
+- It works best in English. It failed in our tests in Amharic, Swahili and Yoruba.
 
 ### Describing a picture
 
 Under **What the picture shows**, say who and what is in it in a sentence or two. This is for people who cannot see the picture. Their screen reader says these words aloud.
 
 If **Help from software** is on for this, press **Ask software for a draft**. Software is told not to say who someone is, or to guess their race, age or feelings. It can still get things wrong, so compare the draft with the picture. You know who the people are, and software does not.
+
+## Languages
+
+The pages that visitors, givers and people you interview see can be read in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic as well as English. The owner turns each one on under **Settings**, then **Languages**.
+
+- A visitor gets the language their browser asks for, if you offer it. They can choose another at the foot of every page, and Storywell remembers it.
+- To send somebody a page in Spanish, add `?lang=es` to the end of its address. This works for a link for giving or for reviewing an interview too.
+- What you wrote stays as you wrote it until you translate it: see below. Transcripts and your agreement always stay as they are. If your agreement is in English, the page says so.
+- The Desk is in English.
+
+**Have somebody read it.** Software made the translation. Until a person who speaks the language has read it, a line on every page says so. Where people are asked about consent, rights or removal, the English stands under the translation. When somebody has read the pages, write down their name on the same settings page, and both go away.
+
+**Correcting a sentence.** On that page, search for a word in either language, change the sentence and save. Keep anything in curly brackets, such as `{name}`, because the page puts a name or a number there. To go back to the first translation, empty the box and save.
+
+The history keeps what a person agreed to in English, with the language they read it in.
+
+### Translating what you wrote
+
+Titles, descriptions, tours, exhibits, stories, places and the words about a collection can be translated too. When you offer a second language, **Other languages** appears in the menu of the Desk, and on the page of each thing.
+
+1. Open **Other languages** and choose the language. The list shows what is not begun, what is a draft and what is published.
+2. Open something. Every piece of text has the original on the left and a box on the right. Write in the boxes. If a steward has turned on **Draft a translation** under **Help from software**, you can press **Draft it with software** first.
+3. Read each one beside the original, and correct it. Storywell points to a few kinds of mistake, such as a number that is not the same. It cannot tell whether the meaning is right.
+4. Press **I have read it all**. If your collection has a second review, another steward approves it.
+
+Contributors can write translations, and a steward publishes them.
+
+Visitors who read in that language see the translation, with a line that says so and a link to the original. Where a piece has no translation, they see what you wrote. If you change the original later, the old translation of that piece disappears at once, so that nothing you took out stays visible in another language. The page in the Desk keeps the old words for you to copy from.
+
+Search finds an item by the words of its translation as well, for visitors who read in that language.
+
+Other websites that show your exhibits and items show them as you wrote them.
 
 ## Inviting someone to share their work
 
@@ -324,13 +374,13 @@ If your collection asks for a second steward, then turning the room on or off, o
 
 ## Showing it on your own website
 
-An exhibit, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
+An exhibit, a walking tour, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
 
 No other website can show your collection until you allow it.
 
 1. Open **Settings** and find **Showing this on other websites**.
 2. Choose **Only the websites listed here**, write your website's address, and save.
-3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**.
+3. Open the exhibit or story in the Desk and find **Show this on your website**. In an exhibit, it is under **Check and publish**. In a tour, it is at the end of the page.
 4. Press **Copy the lines** and paste them into your page. The Desk says where they go in WordPress, Squarespace, Wix, Shopify and Google Sites.
 
 Other websites only get what any visitor can see. Drafts, private lines and anything kept to a circle are never sent. To show a single item or a place, or if something does not appear, read [Showing your archive on your website](https://github.com/storywellapp/storywell/blob/main/docs/embedding.md).
@@ -380,9 +430,13 @@ Write a **note for walkers**: whether the way is accessible, and anything they s
 
 **Before you go out to take pictures,** press **Field card**. It prints a list of what each stop still needs. The code beside each stop opens it on your phone, if you are signed in there.
 
-**The streets.** At first the map shows the stops and nothing else. Press **Draw the streets** to add streets, water, rail lines and parks. Your archive's server asks OpenStreetMap, a free public map, for what is inside a box around the tour's public places. It does this once, and keeps the answer. Hidden places, and the real spot of approximate ones, are not sent. Visitors never contact OpenStreetMap. If you later hide or move one of the places, the streets come off the map until you draw them again. The same button is under **Places**, for the map of the whole collection.
+**The map.** At first the map shows the stops and nothing else. Press **Get the map for these places** to put streets, buildings, water and parks under them. Your archive copies the part around the tour's public places from Protomaps, a free map of the world made from OpenStreetMap, and keeps it. A town takes about 3 MB. Hidden places, and the real spot of approximate ones, are not used, and visitors never contact a map company. If you later hide or move one of the places, the map comes off until you get it again. The same button is under **Places**, for the map of the whole collection.
 
-**What visitors get.** They choose between walking it and taking it from home. Everything loads when they press Start, after the page has said how large it is, so the stops still work where the signal is weak. Someone walking sees how far the next stop is and in which direction, and the page tells them when they arrive. **I'm here** always works, with or without a location. Their location stays on their phone. Storywell never receives it. There is also a page for each stop, for browsers without JavaScript, and a version to print for a visitor without a phone.
+**The way.** Press **Find the way along the streets**, and a line follows the streets from stop to stop, with the length and the walking time. Drag a small circle on the line to pull it along another street. Any part can also be a straight line, for a path or a field that is not on the map. Then press **Save the way**. Look at it before you publish: a map does not show a locked gate or a road without a sidewalk.
+
+**An old map.** If the archive has an old map or plan of the area, press **Lay an old map over the streets**. Press a street corner on the old map, then the same corner on today's streets. Two spots are enough to begin, and one or two more, far apart, make it more exact. Visitors get a slider between today and then.
+
+**What visitors get.** They choose between walking it and taking it from home. The first page shows how much will load, and it all loads when they press Start. For a day after that, the walk opens again even without a signal. Someone walking sees how far the next stop is and in which direction, and the stop opens by itself when they get there. **I'm here** always works, with or without a location. Their location stays on their phone. Storywell never receives it. There is also a page for each stop, for browsers without JavaScript, and a version to print for a visitor without a phone.
 
 Walk the whole route yourself before you publish it, with the phone you would expect a visitor to have.
 
@@ -395,6 +449,26 @@ A marker's address never changes. If what it points to is withdrawn, the code st
 ## When someone asks for something to be removed
 
 Take it seriously and act first. Open the request and press **Hide it now while you look into this**. The item leaves public view and search at once, and every story and exhibit it was in. Nothing is lost, so you can decide what to do with care. Then talk to the person, and to your fellow stewards.
+
+## Email alerts
+
+The archive can send a steward an email when something is waiting. It sends nothing until two people have turned it on: the owner, and each steward for themselves.
+
+**The owner** opens **Settings**, then **Email alerts**, and chooses how the archive sends email:
+
+- **A mailbox you already have.** For Gmail or Google Workspace, make an [app password](https://support.google.com/accounts/answer/185833), which works only for this. Other services give you the name of a mail server, a user name and a password. Microsoft [has announced](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) that it turns this kind of sign-in off at the end of December 2026, and that administrators can turn it on again for now.
+- **Cloudflare**, if the archive runs there and your web address does too. Cloudflare calls [the service](https://developers.cloudflare.com/email-service/) a beta. On the free plan it sends only to addresses you also confirm in the Cloudflare dashboard.
+
+Press **Send me a test**. The page shows what the mail service answered.
+
+**Each steward** opens their account page, types an address, and then types the code that arrives there. They choose one, both or neither:
+
+- **At once**, when someone asks to take something down, or corrects a record about them or their family.
+- **Once a day**, if anything new is waiting in the Queue.
+
+An email holds what kind of thing is waiting, how many there are, and a link to the Queue. Names, titles and what people wrote stay in the archive. Nobody is told twice about the same thing. Every email has a link that stops them without signing in.
+
+If an email cannot be sent, the Desk shows the reason, and the archive tries again every hour. An address is shown only to the person it belongs to, and copies of the archive do not hold it.
 
 ## Old words
 
@@ -438,7 +512,17 @@ Open **Safekeeping**. The list at the top says what is safe and what is not yet.
 
 ## How the archive looks
 
-In **Settings**, under **How the archive looks**, the owner can add a logo and a link back to your main website. The owner also chooses what the home page opens with: the newest items, a list of collections, or one exhibit that is open to everyone.
+The owner opens **Look** in the Desk. What you change shows at once in a picture of your home page, as a computer or as a phone, and visitors see it after you press **Save**. You can come back and change it as often as you like. Nothing in the archive is touched.
+
+- **Start from a look.** There are six: Front porch, Gallery, Night, Reading room, Poster and Studio. Each sets the colors, the typefaces and the shapes, and you can stop there.
+- **Colors.** Choose another set, or pick a color of your own, such as the one in your logo. If words in that color would be hard to read, a darker or lighter shade is used for them. The page can be light, dark, or whatever each visitor's device is set to.
+- **Typefaces**, one for titles and one for reading. They come with Storywell, so no visitor's browser asks a type company for them. Atkinson Hyperlegible was drawn for people with low vision.
+- **Shapes.** Square or round corners, and how pictures are laid out in lists.
+- **The top of the home page.** One large picture that changes, a wall of pictures, words beside a picture, or words only. Choose up to six pictures, or let the newest large ones be used. Pictures stand still for visitors whose device asks for less motion, and everyone gets a button to pause them.
+- **What follows.** Exhibits, voices, walking tours, new items, collections, years, stories, and a few words of your own, such as how to visit. Turn each one on or off and move it up or down. A part with nothing in it stays hidden.
+- **Your logo**, and a link back to your main website.
+
+Instead of all that, the home page can open one exhibit that everyone may see.
 
 ## Handing over, and leaving
 

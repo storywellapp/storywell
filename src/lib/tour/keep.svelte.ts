@@ -7,11 +7,12 @@ export interface Wanted {
 
 /**
  * Loads everything a walk needs and holds it while the page stays open, so the
- * stops still work where the signal does not. It is not saved: closing or
- * reloading the page lets go of it, and the page says so.
+ * stops still work where the signal does not. `offline.ts` puts the same files
+ * away, so that the page can be opened again.
  */
 export class Keep {
 	held = new SvelteMap<string, string>();
+	files = new Map<string, Blob>();
 	wanted: Wanted[] = [];
 	total = $state(0);
 	got = $state(0);
@@ -52,7 +53,9 @@ export class Keep {
 				seen += step.value.byteLength;
 				this.got += step.value.byteLength;
 			}
-			this.held.set(url, URL.createObjectURL(new Blob(parts, { type: response.headers.get('content-type') ?? '' })));
+			const file = new Blob(parts, { type: response.headers.get('content-type') ?? '' });
+			this.files.set(url, file);
+			this.held.set(url, URL.createObjectURL(file));
 		} catch {
 			this.got -= seen;
 			this.failed++;
@@ -62,5 +65,6 @@ export class Keep {
 	letGo() {
 		for (const url of this.held.values()) URL.revokeObjectURL(url);
 		this.held.clear();
+		this.files.clear();
 	}
 }

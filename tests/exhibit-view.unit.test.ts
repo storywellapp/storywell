@@ -5,6 +5,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createServer, type ViteDevServer } from 'vite';
 import { chronology, clock, drawMap, hang, sharedCredit } from '../src/lib/exhibit/layout.ts';
 import { sample } from '../src/lib/exhibit/sample.ts';
+import { drawWay } from '../src/lib/exhibit/way.ts';
 import { EXHIBIT_BLOCK_KINDS, LAYOUTS, type ExhibitBlock, type ExhibitItem, type ShownExhibit } from '../src/lib/exhibit/types.ts';
 
 let vite: ViteDevServer;
@@ -184,4 +185,37 @@ test('the stylesheet and script can be handed to other websites', () => {
 	for (const [, name] of css.matchAll(/\.([a-z][\w-]*)/gi)) assert.ok(/^sw-/.test(name), name);
 	const js = readFileSync('src/lib/exhibit/enhance.js', 'utf8');
 	assert.doesNotMatch(js, /\bimport\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|https?:\/\/(?!www\.w3\.org)/);
+});
+
+const at = (n: number, lat: number, lng: number, approximate = false) => ({ n, name: `Stop ${n}`, point: { lat, lng, approximate } });
+
+test('the way of a tour is drawn inside its frame, and close numbers do not cover each other', () => {
+	const stops = [at(1, 33.755, -84.381), at(2, 33.7551, -84.3808), at(3, 33.7555, -84.372), { n: 4, name: 'Kept', point: null }, at(5, 33.76, -84.37, true)];
+	const drawn = drawWay({ stops, route: [[-84.381, 33.755], [-84.375, 33.7552], [-84.372, 33.7555]], streets: null })!;
+	assert.deepEqual(drawn.spots.map(({ n }) => n), [1, 2, 3], 'a hidden place is not drawn, nor an area too large for the drawing');
+	for (const { x, y } of drawn.spots) assert.ok(x > 5 && x < 95 && y > 5 && y < 95);
+	const [one, two, three] = drawn.spots;
+	assert.equal(three.lift, 0);
+	assert.ok(one.lift && two.lift && one.lift !== two.lift, 'one goes above the line and the other below it');
+	assert.match(drawn.route, /^M[\d.]+ [\d.]+(L[\d.]+ [\d.]+){2}$/);
+	assert.ok(drawn.shape >= 1.2 && drawn.shape <= 1.9);
+
+	assert.equal(drawWay({ stops: [{ n: 1, name: 'Kept', point: null }], route: null, streets: null }), null);
+	assert.equal(drawWay({ stops: [at(1, 33.755, -84.381)], route: null, streets: null }), null, 'one dot on an empty ground helps nobody');
+	const vague = drawWay({ stops: [at(1, 33.75, -84.38, true), at(2, 33.76, -84.39, true)], route: null, streets: null })!;
+	assert.equal(vague.route, '', 'nobody is led to a guess');
+	assert.ok(vague.spots.every((spot) => spot.approximate && spot.r > 3));
+});
+
+test('a tour names its stops, and has a way out to the archive even without its introduction', () => {
+	const tour = { facts: '2 stops', care: 'Mind the curb.', walk: '/c/a/tours/b/walk', stops: [at(1, 33.755, -84.381), { n: 2, name: 'Kept', point: null }], route: null, from_streets: false };
+	const section = (n: number): ExhibitBlock => ({ kind: 'section', anchor: `stop-${n}`, layout: 'plain', title: `Stop ${n}`, body: '', cover: null, stop: { n, place: null, landmark: 'By the pump' } });
+	const html = show(only([section(1), { kind: 'text', layout: 'column', title: '', body: 'Words' }, section(2)], { path: '/c/a/tours/b', tour }), { base: 'https://archive.example', heading: 2 });
+	assert.equal(html.match(/href="https:\/\/archive\.example\/c\/a\/tours\/b"><span>Open the full tour/g)?.length, 2);
+	assert.equal(html.match(/tours\/b\/walk"/g)?.length, 2);
+	assert.match(html, /<nav class="sw-rooms" aria-label="The stops"/);
+	assert.match(html, /data-part="Stop"/);
+	assert.doesNotMatch(html, /This exhibit/);
+	const classes = [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, value]) => value.split(/\s+/)).filter(Boolean);
+	assert.deepEqual(classes.filter((name) => !name.startsWith('sw-')), []);
 });

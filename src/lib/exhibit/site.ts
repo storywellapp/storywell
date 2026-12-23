@@ -1,11 +1,13 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, setContext, type Snippet } from 'svelte';
 import { safeHref } from '#lib/shared/markdown.ts';
-import type { ExhibitImage, ExhibitItem } from './types.ts';
+import type { Entry, ExhibitImage, ExhibitItem, ExhibitPlace } from './types.ts';
 
 /** Where links and pictures point. `base` is empty on the archive's own pages. */
 export interface Site {
 	base: string;
 	filePath: string;
+	/** The archive's own street map, on its own pages. Without it, places stand on a drawn grid. */
+	map?: Snippet<[Entry<ExhibitPlace>[]]>;
 }
 
 const KEY = Symbol('exhibit site');

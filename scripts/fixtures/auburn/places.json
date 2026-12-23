@@ -1,0 +1,101 @@
+[
+	{
+		"name": "Atlanta Life Insurance Company",
+		"lat": 33.7558,
+		"lng": -84.38275,
+		"precision": "exact",
+		"description": "Alonzo Herndon was born into slavery in Walton County in 1858. He became a barber, and his shop on Peachtree Street was known for its chandeliers. In 1905 he bought a failing mutual aid association. By 1922 it had become the Atlanta Life Insurance Company.",
+		"coordinate_source": "OpenStreetMap way 102163018, which stands where the 1911 insurance map shows the YMCA",
+		"records": [
+			"atlanta-life-1979",
+			"ymca-1911"
+		]
+	},
+	{
+		"name": "The Royal Peacock",
+		"lat": 33.75568,
+		"lng": -84.381627,
+		"precision": "exact",
+		"description": "A club called the Top Hat opened on Auburn Avenue in 1938. Later it was renamed the Royal Peacock.",
+		"coordinate_source": "OpenStreetMap node 1139929666",
+		"records": [
+			"peacock-1979",
+			"peacock-2019"
+		]
+	},
+	{
+		"name": "Big Bethel AME Church",
+		"lat": 33.755839,
+		"lng": -84.380498,
+		"precision": "exact",
+		"description": "The church was built in 1891 of rough granite. After a fire, the towers and the inside were rebuilt, in 1924.",
+		"coordinate_source": "OpenStreetMap way 97337613",
+		"records": [
+			"bethel-1979",
+			"bethel-corner-1979",
+			"bethel-2020",
+			"bethel-2016"
+		]
+	},
+	{
+		"name": "Odd Fellows Building",
+		"lat": 33.755756,
+		"lng": -84.379922,
+		"precision": "exact",
+		"description": "Benjamin J. Davis edited a newspaper, the Atlanta Independent, and led the effort to build this for the Grand United Order of Odd Fellows. It went up between 1911 and 1913. William A. Edwards was the architect and Robert E. Pharrow was the builder.",
+		"coordinate_source": "OpenStreetMap way 102163024",
+		"records": [
+			"odd-fellows-1910s",
+			"odd-fellows-1979",
+			"odd-fellows-2020",
+			"herndon-1979"
+		]
+	},
+	{
+		"name": "Wheat Street Baptist Church",
+		"lat": 33.7552,
+		"lng": -84.375742,
+		"precision": "exact",
+		"description": "The Reverend William Holmes Borders was pastor here from 1937 to 1988.",
+		"coordinate_source": "OpenStreetMap way 270494082",
+		"records": []
+	},
+	{
+		"name": "Ebenezer Baptist Church",
+		"lat": 33.755218,
+		"lng": -84.374122,
+		"precision": "exact",
+		"description": "The Reverend John Parker founded Ebenezer in 1886 and was its pastor until he died in 1894. The Library of Congress dates this building to 1922, with more work in 1956.",
+		"coordinate_source": "OpenStreetMap way 173532779",
+		"records": [
+			"ebenezer-1979",
+			"ebenezer-pulpit-2017",
+			"ebenezer-2015"
+		]
+	},
+	{
+		"name": "Fire Station No. 6",
+		"lat": 33.755338,
+		"lng": -84.371903,
+		"precision": "exact",
+		"description": "A brick fire station at Boulevard and Auburn Avenue. The date 1894 is cut above the tower door.",
+		"coordinate_source": "OpenStreetMap way 173532783",
+		"records": [
+			"fire-station-2016",
+			"fire-engine-1927",
+			"fire-station-1911"
+		]
+	},
+	{
+		"name": "Birth home of Dr. Martin Luther King Jr.",
+		"lat": 33.755223,
+		"lng": -84.371163,
+		"precision": "exact",
+		"description": "Dr. Martin Luther King Jr. was born in this house, at 501 Auburn Avenue. It was built in the late 1800s in the Queen Anne style. The walls are wood, with shingles in the gables. The porch has turned posts and brackets cut with a scroll saw.",
+		"coordinate_source": "OpenStreetMap way 173532784",
+		"records": [
+			"birth-home-1979",
+			"birth-home-2019"
+		]
+	}
+]

@@ -1,8 +1,14 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { invited } from '#lib/shared/invited.ts';
 	import { goto, invalidateAll } from '$app/navigation';
+	import Guest from '#lib/components/Guest.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	let name = $state('');
@@ -42,57 +48,61 @@
 			await invalidateAll();
 			await goto('/account');
 		} else {
-			problem = 'That did not work. The link may have expired.';
+			problem = t('That did not work. The link may have expired.');
 		}
 	}
+
+	const known = $derived(invited(data.label));
 </script>
 
-<svelte:head><title>Join {data.site.name}</title></svelte:head>
+{#snippet why()}{#if known}<T of={known.sentence} values={known.values} both />{:else if data.label}{data.label}{:else}<T of="You have been invited to {name}." values={{ name: data.site.name }} both />{/if}{/snippet}
 
-<div class="wrap">
-	{#if recoveryCode}
+<svelte:head><title>{t('Join {name}', { name: data.site.name })}</title></svelte:head>
+
+{#if recoveryCode}
+	<Guest title={t('You are in, {name}', { name: name.split(/\s+/)[0] })} label={data.site.name} icon="check" tone={3}>
+		{#snippet words()}<p><T of="One last thing. It takes a minute, and it matters if you ever lose this device." both /></p>{/snippet}
 		<RecoveryCode code={recoveryCode} next="/account" />
-	{:else if !data.valid}
-		<h1>This link has ended</h1>
-		<p class="muted">Links work once and expire after a few days. Ask a steward for a new one.</p>
-	{:else if data.recover}
-		<h1>Make a new passkey</h1>
-		<p class="muted">This will let you sign in from this device.</p>
+	</Guest>
+{:else if !data.valid}
+	<Guest title={t('This link has ended')} icon="lock" tone={2}>
+		<p class="lede"><T of="An invitation works once, and for a few days. Ask the person who sent it for a new one." both /></p>
+		<p><a class="btn quiet" href="/">{t('Go to the archive')}</a></p>
+	</Guest>
+{:else if data.recover}
+	<Guest title={t('Make a new passkey')} label={data.site.name} icon="lock">
+		{#snippet words()}<p><T of="You will be able to sign in from this device with your face, fingerprint or screen lock." both /></p>{/snippet}
 		<form onsubmit={join}>
-			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
+			<button class="btn go" disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 		</form>
-	{:else if data.viewer.signedIn}
-		<h1>Accept this invitation</h1>
-		<p class="muted">{data.label || `You have been invited to ${data.site.name}.`}</p>
-		{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-		<button class="btn" onclick={accept} disabled={busy}>Accept as {data.viewer.name}</button>
-	{:else}
-		<h1>Join {data.site.name}</h1>
-		<p class="muted">{data.label || 'You have been invited.'} There is no password. You will make a passkey that uses your face, fingerprint or phone lock.</p>
+	</Guest>
+{:else if data.viewer.signedIn}
+	<Guest title={t('Accept this invitation')} label={data.site.name} icon="people">
+		{#snippet words()}<p>{@render why()}</p>{/snippet}
+		{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
+		<button class="btn go" onclick={accept} disabled={busy}>{t('Accept as {name}', { name: data.viewer.name })}</button>
+	</Guest>
+{:else}
+	<Guest title={t('Join {name}', { name: data.site.name })} icon="people">
+		{#snippet words()}<p>{@render why()}</p>{/snippet}
 		<form onsubmit={join}>
 			<div class="field">
-				<label for="name">Your name</label>
+				<label for="name">{t('Your name')}</label>
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
-				<span class="hint">Stewards will see this.</span>
+				<span class="hint"><T of="The stewards will see this." both /></span>
 			</div>
-			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			<p class="muted"><T of="There is no password. Your device will make a passkey: from then on you sign in with your face, your fingerprint or your screen lock." both /></p>
+			{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
+			<button class="btn go" disabled={busy}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 		</form>
-	{/if}
-</div>
+	</Guest>
+{/if}
 
 <style>
-	.wrap {
-		max-width: 28rem;
-		margin-inline: auto;
-		padding: clamp(3rem, 12vh, 7rem) 1.25rem;
-	}
-	h1 {
-		margin-bottom: 0.75rem;
-		font-size: clamp(2.25rem, 7vw, 3.25rem);
-	}
-	form {
-		margin-top: 1.5rem;
+	.go {
+		width: 100%;
+		min-height: 3.6rem;
+		font-size: 1.1rem;
 	}
 </style>

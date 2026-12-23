@@ -1,9 +1,14 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
-	import { bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
+	import { FAR, HERE, bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
 	import { soundUrl } from '#lib/tour/files.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const stop = $derived(data.stop);
@@ -19,10 +24,10 @@
 	const away = $derived.by(() => {
 		if (!you || !stop.place.point) return '';
 		const meters = distance(you, stop.place.point);
-		const words = describeDistance(meters);
-		if (words === 'here') return 'You are here.';
-		if (stop.place.point.approximate) return `About ${words} from you, roughly ${compass(bearing(you, stop.place.point))}.`;
-		return `${words[0].toUpperCase()}${words.slice(1)} ${compass(bearing(you, stop.place.point))} of you.`;
+		const words = describeDistance(meters, t);
+		if (meters < HERE) return t('You are here.');
+		if (stop.place.point.approximate) return t('About {distance} from you, roughly {direction}.', { distance: words, direction: compass(bearing(you, stop.place.point), t) });
+		return meters > FAR ? t('A long way from where you are.') : t('{distance} {direction} of you.', { distance: words, direction: compass(bearing(you, stop.place.point), t) });
 	});
 
 	function locate() {
@@ -34,17 +39,17 @@
 			return;
 		}
 		if (!navigator.geolocation) {
-			status = 'This browser cannot find its location.';
+			status = t('This browser cannot find its location.');
 			return;
 		}
-		status = 'Finding where you are…';
+		status = t('Finding where you are…');
 		watcher = navigator.geolocation.watchPosition(
 			(position) => {
 				you = { lat: position.coords.latitude, lng: position.coords.longitude };
 				status = '';
 			},
 			() => {
-				status = 'Your location could not be found. You can still follow the stops in order.';
+				status = t('Your location could not be found. You can still follow the stops in order.');
 				watcher = null;
 			},
 			{ enableHighAccuracy: true, maximumAge: 10000 }
@@ -62,154 +67,122 @@
 </svelte:head>
 
 <div class="page stop-page">
-	<nav class="crumbs label" aria-label="Tour">
-		<a href={base}>{data.tour.title}</a>
-		<span>Stop {stop.n} of {total}</span>
+	<nav class="crumbs" aria-label={t('Tour')}>
+		<a href={base}><Icon name="left" size={18} /> {data.tour.title}</a>
+		<span>{t('Stop {n} of {total}', { n: stop.n, total })}</span>
 	</nav>
-	<div class="progress" aria-hidden="true"><span style:width="{(stop.n / total) * 100}%"></span></div>
 
 	<header>
-		<span class="n number" aria-hidden="true">{stop.n}</span>
-		<div>
-			<h1>{stop.title}</h1>
-			{#if stop.title !== stop.place.name}<p class="muted"><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
-		</div>
+		<p class="n" aria-hidden="true">{stop.n}</p>
+		<h1 lang={t.own(stop.title)}>{stop.title}</h1>
+		{#if stop.title !== stop.place.name}<p><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
+		{#if stop.landmark}<p class="find">{t('Look for: {landmark}', { landmark: stop.landmark })}</p>{/if}
 	</header>
+
+	<StopParts {stop} wide>
+		{#if stop.voice}
+			<section class="voice" aria-label={t('The recording at this stop')}>
+				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own(stop.voice.note)}>{stop.voice.note}</span></p>{/if}
+				<!-- The part to play is in the address, which browsers understand without any help. -->
+				<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
+				{#if stop.voice.lines.length}
+					<details>
+						<summary>{t('Read what is said in the recording')}</summary>
+						{#each stop.voice.lines as line (line.at)}<p lang={t.own()}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+					</details>
+				{/if}
+				<p class="muted small"><T of={'From <a>{title}</a>, {accession}'} values={{ title: stop.voice.title, accession: stop.voice.accession }}>{#snippet a(words)}<a href="/i/{stop.voice!.accession}{stop.voice!.start ? `?t=${stop.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
+			</section>
+		{/if}
+	</StopParts>
 
 	{#if stop.place.point}
 		<div class="finding">
 			<div class="map">
-				<PlaceMap
-					points={(stop.place.point.approximate ? [stop] : data.stops.filter((s) => s.place.point && !s.place.point.approximate)).map((s) => ({ id: `${s.place.id}-${s.n}`, name: s.n === stop.n ? s.title : '', lat: s.place.point!.lat, lng: s.place.point!.lng, approximate: s.place.point!.approximate, n: s.n, href: `${base}/${s.n}` }))}
+				<ArchiveMap
+					points={(stop.place.point.approximate ? [stop] : data.stops.filter((s) => s.place.point && !s.place.point.approximate)).map((s) => ({ id: `${s.place.id}-${s.n}`, name: s.title, lat: s.place.point!.lat, lng: s.place.point!.lng, approximate: s.place.point!.approximate, n: s.n, href: `${base}/${s.n}` }))}
 					current="{stop.place.id}-{stop.n}"
+					source={data.map.source}
+					route={data.map.route}
+					walked={1}
 					streets={data.streets}
-					route
-					you={you && stop.place.point && distance(you, stop.place.point) < 3000 ? you : null}
-					height={260}
-					label="Where this stop is"
+					you={you && stop.place.point && distance(you, stop.place.point) < 3000 ? { ...you, accuracy: 20 } : null}
+					height={data.map.source ? 400 : 260}
+					label={t('Where this stop is')}
 				/>
 			</div>
 			<div class="where">
-				<button class="btn quiet" type="button" onclick={locate}>{watcher !== null ? 'Stop using my location' : 'Use my location'}</button>
+				<h2>{t('Getting there')}</h2>
+				<button class="btn quiet" type="button" onclick={locate}><Icon name="aim" size={18} /> {watcher !== null ? t('Stop using my location') : t('Use my location')}</button>
 				{#if away}<p class="away">{away}</p>{/if}
-				{#if status}<p class="muted small">{status}</p>{/if}
-				{#if !stop.place.point.approximate}<p class="small"><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">Directions in a map</a></p>{/if}
-				<p class="muted tiny">Your location stays on your phone.</p>
+				{#if status}<p class="muted">{status}</p>{/if}
+				{#if !stop.place.point.approximate}<p><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">{t('Directions in OpenStreetMap')}</a></p>{/if}
+				<p class="muted small">{t('Your location stays on your phone.')}</p>
+				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own(stop.onward)}>{stop.onward}</p>{/if}
 			</div>
 		</div>
+	{:else if stop.onward && next}
+		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p lang={t.own(stop.onward)}>{stop.onward}</p></div>
 	{/if}
 
-	{#if stop.landmark}<p class="find"><span class="label">Look for</span>{stop.landmark}</p>{/if}
-
-	{#if stop.voice}
-		<section class="voice" aria-label="The recording at this stop">
-			<p class="label">Listen · {stop.voice.title}</p>
-			{#if stop.voice.note}<p><strong>Before you listen:</strong> {stop.voice.note}</p>{/if}
-			<!-- The part to play is in the address, which browsers understand without any help. -->
-			<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
-			{#if stop.voice.lines.length}
-				<details>
-					<summary>Read the words</summary>
-					{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
-				</details>
-			{/if}
-			<p class="muted small">From <a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">the whole recording</a>, {stop.voice.accession}</p>
-		</section>
-	{/if}
-
-	<StopParts {stop} />
-	{#if stop.onward && next}<p class="find"><span class="label">On to {next.title}</span>{stop.onward}</p>{/if}
-
-	<nav class="steps" aria-label="Stops">
-		{#if previous}<a class="btn quiet" href="{base}/{previous.n}" rel="prev">← {previous.n}. {previous.title}</a>{:else}<a class="btn quiet" href={base}>The route</a>{/if}
-		{#if next}<a class="btn" href="{base}/{next.n}" rel="next">{next.n}. {next.title} →</a>{:else}<a class="btn" href={base}>End of the walk</a>{/if}
+	<nav class="steps" aria-label={t('Stops')}>
+		{#if previous}<a class="btn quiet" href="{base}/{previous.n}" rel="prev"><Icon name="left" size={18} /> {previous.n}. {previous.title}</a>{:else}<a class="btn quiet" href={base}>{t('The whole tour')}</a>{/if}
+		{#if next}<a class="btn" href="{base}/{next.n}" rel="next">{next.n}. {next.title} <Icon name="right" size={18} /></a>{:else}<a class="btn" href={base}>{t('The end. Back to the tour')}</a>{/if}
 	</nav>
 </div>
 
 <style>
 	.stop-page {
-		max-width: 44rem;
-		padding-block: 1.5rem 4rem;
+		max-width: 82rem;
+		padding-block: 1.25rem 4rem;
 	}
 	.crumbs {
 		display: flex;
 		justify-content: space-between;
 		gap: 1rem;
+		align-items: center;
 	}
 	.crumbs a {
+		display: inline-flex;
+		gap: 0.35rem;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 600;
 		color: inherit;
+		text-decoration: none;
 	}
-	.progress {
-		height: 3px;
-		margin: 0.6rem 0 2rem;
-		background: var(--wash);
-		border-radius: 2px;
-		overflow: hidden;
-	}
-	.progress span {
-		display: block;
-		height: 100%;
-		background: var(--accent-text);
+	.crumbs a:hover {
+		text-decoration: underline;
 	}
 	header {
-		display: grid;
-		grid-template-columns: auto 1fr;
-		gap: 1rem;
-		align-items: start;
-		margin-bottom: 1.5rem;
-	}
-	.n {
-		display: grid;
-		place-items: center;
-		width: 2.6rem;
-		height: 2.6rem;
-		margin-top: 0.35rem;
-		border-radius: 50%;
-		background: var(--accent-text);
-		color: var(--on-accent);
-	}
-	h1 {
-		margin: 0;
-		font-size: clamp(2rem, 7vw, 3rem);
-		line-height: 1.05;
+		margin: clamp(1.5rem, 5vw, 3.5rem) 0 clamp(1.5rem, 4vw, 2.75rem);
 	}
 	header p {
-		margin: 0.4rem 0 0;
+		margin: 0.7rem 0 0;
 	}
-	.finding {
-		display: grid;
-		grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-		gap: 1.25rem;
-		align-items: start;
-		margin-bottom: 2rem;
+	.n {
+		margin: 0;
+		font-family: var(--title);
+		font-weight: var(--title-weight);
+		font-size: calc(clamp(2.6rem, 6vw, 4.6rem) * var(--title-size));
+		line-height: 0.95;
+		color: var(--accent-text);
 	}
-	.where p {
-		margin: 0.6rem 0 0;
-	}
-	.away {
-		font-family: var(--serif);
-		font-size: 1.25rem;
-		line-height: 1.3;
-	}
-	.tiny {
-		font-size: 0.8rem;
+	h1 {
+		margin: 0.2rem 0 0;
+		font-size: calc(clamp(2.5rem, 7vw, 5.2rem) * var(--title-size));
+		line-height: 0.98;
+		text-wrap: balance;
 	}
 	.find {
-		margin: 0 0 1.5rem;
-		font-family: var(--serif);
-		font-size: 1.2rem;
-		line-height: 1.5;
-	}
-	.find .label,
-	.voice details .label {
-		display: block;
+		max-width: 46ch;
+		font-size: 1.12rem;
 	}
 	.voice {
-		margin: 0 0 2rem;
-		padding: 1rem 1.2rem;
-		border: 1px solid var(--rule);
-		border-radius: 10px;
-		background: var(--raised);
+		margin: 0 0 1.75rem;
+		padding: 1rem 1.1rem;
+		background: var(--wash);
+		border-radius: var(--r-2);
 	}
 	.voice audio {
 		width: 100%;
@@ -218,30 +191,53 @@
 		margin: 0 0 0.6rem;
 	}
 	.voice summary {
-		padding: 0.5rem 0;
+		min-height: 2.75rem;
+		padding-block: 0.6rem;
+		font-weight: 600;
 		cursor: pointer;
-		color: var(--accent-text);
 	}
 	.voice details p {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
+		line-height: 1.6;
+	}
+	.voice details .label {
+		display: block;
+	}
+	.finding {
+		display: grid;
+		grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+		gap: clamp(1.25rem, 3vw, 2.5rem);
+		align-items: start;
+		margin-top: 2.5rem;
+	}
+	.where p {
+		margin: 0.6rem 0 0;
+	}
+	.where h2 {
+		margin: 0 0 0.6rem;
+		font-size: calc(1.35rem * var(--title-size));
+	}
+	.where p + h2 {
+		margin-top: 1.5rem;
+	}
+	.away {
+		font-size: 1.25rem;
+		font-weight: 600;
 	}
 	.steps {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0.75rem;
-		margin-top: 2.5rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--rule);
+		margin-top: 3rem;
 	}
-	@media (max-width: 36rem) {
+	@media (max-width: 48rem) {
 		.finding {
-			grid-template-columns: 1fr;
+			grid-template-columns: minmax(0, 1fr);
 		}
 		.steps .btn {
 			flex: 1 1 100%;
-			text-align: center;
 		}
 	}
 </style>

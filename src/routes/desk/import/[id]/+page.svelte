@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import type { PageProps } from './$types';
+	import { onMount } from 'svelte';
+	import { takeCarried } from '#lib/client/carried.ts';
+	import { dropped } from '#lib/client/dropped.ts';
+	import { gatherPictures, pieceOf, type Piece } from '#lib/shared/bring/gather.ts';
 	import { usePasskey } from '#lib/client/passkey.ts';
 	import { sendFiles } from '#lib/client/import-files.ts';
 	import { send } from '#lib/client/send.ts';
 	import { formatBytes, formatDay } from '#lib/shared/dates.ts';
-	import { inOrder, isStray, matchFiles, type FileMatch } from '#lib/shared/match-files.ts';
+	import { inOrder, matchFiles, type FileMatch } from '#lib/shared/match-files.ts';
 
 	let { data }: PageProps = $props();
 
@@ -18,7 +22,7 @@
 		names: string[];
 		have: { name: string; size: number }[];
 	}
-	type Entry = FileMatch & { file: File; use: boolean; typed: string; state2: 'waiting' | 'done' | 'here' | 'failed'; problem: string };
+	type Entry = FileMatch & { file: Piece; use: boolean; typed: string; state2: 'waiting' | 'done' | 'here' | 'failed'; problem: string };
 
 	let items = $state.raw<Target[]>([]);
 	let entries = $state<Entry[]>([]);
@@ -26,6 +30,8 @@
 	let looking = $state(false);
 	let sending = $state(false);
 	let problem = $state('');
+	let unopened = $state<string[]>([]);
+	let empty = $state<string[]>([]);
 	let sure = $state(false);
 	let undoing = $state(false);
 	let undone = $state<number | null>(null);
@@ -48,16 +54,21 @@
 		return item ? `${item.local_id || item.accession}, ${item.title}` : '';
 	};
 
-	async function look(files: FileList | File[]) {
+	async function look(chosen: Piece[], settled?: Map<Piece, string>) {
 		looking = true;
 		problem = '';
 		try {
 			const response = await fetch(`/desk/api/import?id=${data.batch.id}`);
 			if (!response.ok) throw new Error('The items could not be loaded. Please try again.');
 			items = ((await response.json()) as { items: Target[] }).items;
-			const real = [...files].filter((file) => !isStray(file.name));
-			strays = files.length - real.length;
-			const matches = matchFiles(real.map((file) => file.webkitRelativePath || file.name), items);
+			const found = await gatherPictures(chosen);
+			const real = found.pictures;
+			strays = found.strays + found.sidecars.length;
+			empty = found.empty.map((piece) => piece.path);
+			const matches = matchFiles(real.map((file) => file.path), items).map((match, index): FileMatch => {
+				const itemId = settled?.get(real[index]);
+				return itemId ? { ...match, state: 'matched', itemId, why: '', listed: items.find((item) => item.id === itemId)?.names.indexOf(match.name) ?? -1 } : match;
+			});
 			const here = new Map(items.map((item) => [item.id, item]));
 			entries = matches.map((match, index) => {
 				const file = real[index];
@@ -72,6 +83,20 @@
 		}
 		looking = false;
 	}
+
+	const choose = (event: Event & { currentTarget: HTMLInputElement }) => {
+		const files = [...(event.currentTarget.files ?? [])];
+		event.currentTarget.value = '';
+		if (files.length) void look(files.map((file) => pieceOf(file)));
+	};
+
+	// Pictures that were chosen with the list have come along. A folder of pictures is already settled, so it goes at once.
+	onMount(async () => {
+		const carried = takeCarried(data.batch.id);
+		if (!carried) return;
+		await look(carried.pieces, carried.settled);
+		if (carried.settled && !problem) await sendAll();
+	});
 
 	function type(entry: Entry, words: string) {
 		entry.typed = words;
@@ -91,10 +116,11 @@
 				const [itemId, group] = next;
 				const ordered = inOrder(group);
 				for (const entry of ordered) entry.problem = '';
-				await sendFiles(data.batch.id, itemId, ordered.map((entry) => entry.file), (file, trouble) => {
+				await sendFiles(data.batch.id, itemId, ordered.map((entry) => entry.file), (file, trouble, note) => {
 					const entry = ordered.find((one) => one.file === file)!;
 					entry.state2 = trouble ? 'failed' : 'done';
 					entry.problem = trouble ?? '';
+					if (note) unopened.push(entry.name);
 				});
 			}
 		};
@@ -128,7 +154,7 @@
 <svelte:head><title>{data.batch.name} · Desk</title></svelte:head>
 <svelte:window onbeforeunload={(event) => sending && event.preventDefault()} />
 
-<p class="label"><a href="/desk/import">Bring in a spreadsheet</a></p>
+<p class="label"><a href="/desk/import">Bring in a catalog</a></p>
 <h1>{data.batch.name}</h1>
 <p class="lede">
 	{#if data.batch.undone_at}This import was undone.{:else}{many(data.batch.items, 'item')} came in as private drafts.{/if}
@@ -161,17 +187,18 @@
 		<div class="body">
 			<p>
 				{#if data.files.files}{many(data.files.files, 'file')} on {many(data.files.items, 'item')} so far.{/if}
-				Choose the folder of scans. Each one is matched to an item by its file name: the object number, with anything after it, such as <span class="number">1994.12.3_front.tif</span>{#if data.named}, or the names your sheet gave{/if}. You will see the matches before anything is sent.
+				{#if data.pictures && !data.files.files && !entries.length}Choose the same folder of pictures again to add them.{:else}Choose the folder of pictures, or a ZIP file of it. Each one is matched to an item by its file name: the object number, with anything after it, such as <span class="number">1994.12.3_front.tif</span>{#if data.named}, or the names in your list{/if}. You will see the matches before anything is sent.{/if}
 			</p>
-			<div class="row">
-				<label class="btn file">Choose a folder<input class="visually-hidden" type="file" webkitdirectory multiple disabled={looking || sending} onchange={(event) => event.currentTarget.files?.length && look(event.currentTarget.files)} /></label>
-				<label class="btn quiet file">Choose files<input class="visually-hidden" type="file" multiple disabled={looking || sending} onchange={(event) => event.currentTarget.files?.length && look(event.currentTarget.files)} /></label>
+			<div class="row" role="group" aria-label="Choose pictures" ondragover={(event) => event.preventDefault()} ondrop={async (event) => { event.preventDefault(); if (!looking && !sending) await look(await dropped(event.dataTransfer)); }}>
+				<label class="btn file">Choose a folder<input class="visually-hidden" type="file" webkitdirectory multiple disabled={looking || sending} onchange={choose} /></label>
+				<label class="btn quiet file">Choose files or a ZIP<input class="visually-hidden" type="file" multiple disabled={looking || sending} onchange={choose} /></label>
 			</div>
 
 			{#if entries.length}
 				<div class="matches">
 					<h2>{many(entries.length, 'file')}</h2>
 					{#if strays}<p class="muted">{many(strays, 'system file was', 'system files were')} ignored.</p>{/if}
+					{#if empty.length}<p class="muted">{empty.length === 1 ? 'One file was' : `${empty.length} files were`} left out because there is nothing in {empty.length === 1 ? 'it' : 'them'}: {empty.slice(0, 10).join(', ')}{#if empty.length > 10}, and {empty.length - 10} more{/if}.</p>{/if}
 					{#if already}<p class="muted">{many(already, 'file is', 'files are')} already on {already === 1 ? 'its item' : 'their items'} and will not be sent again.</p>{/if}
 
 					<details>
@@ -237,6 +264,13 @@
 						</div>
 					{/if}
 
+					{#if unopened.length}
+						<div class="notice" role="status">
+							<p>{unopened.length === 1 ? 'One file' : `${unopened.length.toLocaleString('en-US')} files`} did not open here, and may be damaged or cut short, or have a password. {unopened.length === 1 ? 'It is kept exactly as it is' : 'They are kept exactly as they are'}, but look for a better copy.</p>
+							<ul>{#each unopened.slice(0, 50) as name}<li><span class="name">{name}</span></li>{/each}</ul>
+						</div>
+					{/if}
+
 					{#if sending || done > 0}
 						<p aria-live="polite">{done.toLocaleString('en-US')} of {many(going.length, 'file')} saved.</p>
 						<progress value={done} max={going.length}></progress>
@@ -259,7 +293,7 @@
 		{#if undone !== null}<p class="notice good" role="status">{many(undone, 'draft')} {undone === 1 ? 'was' : 'were'} removed.</p>{/if}
 		{#if data.outlook.canUndo > 0}
 			<p>
-				Undoing removes {data.outlook.canUndo === 1 ? 'the one draft' : `the ${data.outlook.canUndo.toLocaleString('en-US')} drafts`} from this import that nobody has worked on, with their files. It cannot be brought back, except by bringing in the sheet again. Their Storywell numbers are not used again.
+				Undoing removes {data.outlook.canUndo === 1 ? 'the one draft' : `the ${data.outlook.canUndo.toLocaleString('en-US')} drafts`} from this import that nobody has worked on, with their files. It cannot be brought back, except by bringing in the same {data.pictures ? 'pictures' : 'list'} again. Their Storywell numbers are not used again.
 			</p>
 		{:else if data.batch.undone_at}
 			<p>There is nothing left to undo.</p>

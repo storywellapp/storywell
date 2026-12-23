@@ -6,11 +6,10 @@ import { createCollectionStatements, slugify, type CollectionRow } from '#lib/se
 import { all, newId, one, run, sha256Hex } from '#lib/server/db.ts';
 import { showElsewhere } from '#lib/server/embed.ts';
 import { requireOwner, requireSteward, text } from '#lib/server/guards.ts';
-import { saveSetting, validAccent } from '#lib/server/site.ts';
+import { saveSetting } from '#lib/server/site.ts';
 import { knownTimeZone } from '#lib/shared/dates.ts';
 import { fieldActions } from '#lib/server/field-actions.ts';
 import { fieldsForSettings } from '#lib/server/fields.ts';
-import { frontExhibits, saveLook } from '#lib/server/look.ts';
 import { FEATURES, readFeatures } from '#lib/shared/features.ts';
 import { languageCode } from '#lib/shared/import.ts';
 import { isStartingKey, startingPoint, unfilledBlank } from '#lib/shared/starting-points.ts';
@@ -54,7 +53,6 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		agreement,
 		orphans,
 		fields: collection ? await fieldsForSettings(locals.db, locals.viewer, collection.id) : [],
-		frontExhibits: locals.viewer.isOwner ? await frontExhibits(locals.db) : [],
 		timeZones: locals.viewer.isOwner ? [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone'), locals.site.timeZone])].filter(Boolean).map((name) => [name, name.replaceAll('_', ' ')]) : []
 	};
 };
@@ -136,7 +134,6 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 	...fieldActions,
-	look: saveLook,
 	transcripts: async (event) => {
 		const form = await event.request.formData();
 		const id = text(form, 'collection', 40);
@@ -212,8 +209,6 @@ export const actions: Actions = {
 		await saveSetting(db, 'tagline', text(form, 'tagline', 300));
 		await saveSetting(db, 'contact', text(form, 'contact', 200));
 		await saveSetting(db, 'ai_crawlers', form.get('ai_crawlers') === 'on' ? '1' : '0');
-		const accent = validAccent(text(form, 'accent', 7));
-		if (accent) await saveSetting(db, 'accent', accent);
 		const timeZone = knownTimeZone(text(form, 'time_zone', 60));
 		if (timeZone) await saveSetting(db, 'time_zone', timeZone);
 		await record(db, { actor: viewer, action: 'archive.settings_changed' });
