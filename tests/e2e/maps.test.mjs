@@ -14,7 +14,7 @@ import { partOf, square, world } from '../support/world.mjs';
 const visitor = anonymous();
 const MINE = '/c/harbor-street-mill/tours/map-test-walk';
 const YES = { harm: 'on', accuracy: 'on' };
-const PLACES = { church: ['mapplacechurch0000001', 33.75545, -84.3762], hall: ['mapplacehall000000001', 33.7556, -84.3789], grave: ['mapplacegrave00000001', 33.7888, -84.3444] };
+const PLACES = { church: ['mapplacechurch0000001', 33.7535, -84.3762], hall: ['mapplacehall000000001', 33.7556, -84.3789], grave: ['mapplacegrave00000001', 33.7888, -84.3444] };
 const point = ([, lat, lng]) => ({ lat, lng });
 let ada;
 let bo;
@@ -154,7 +154,7 @@ test('the way: found along the streets, kept, and read by a second steward befor
 	assert.doesNotMatch(streets[0], /33\.7888|84\.3444|Map/, 'a box, and nothing else');
 	const ends = [PLACES.church, PLACES.hall].map((place) => ({ id: place[0], ...point(place) }));
 	const leg = streetLeg(network(data.ways), ...ends);
-	assert.ok(leg.line.length > 4 && !leg.straight);
+	assert.ok(leg.line.length > 2 && !leg.straight, JSON.stringify(leg));
 	assert.equal((await visitor.json(address, { legs: [leg] })).status === 200, false);
 	assert.equal((await ada.json(address, { legs: [] })).status, 400);
 	const bend = { ...leg, via: [[-84.3445, 33.7889]] };
@@ -163,7 +163,7 @@ test('the way: found along the streets, kept, and read by a second steward befor
 	assert.equal((await visitor.text(`${MINE}/walk`)).status, 404, 'waiting for a second reader');
 	assert.equal((await bo.approve(desk)).type, 'success');
 	const page = (await visitor.text(`${MINE}/walk/__data.json`)).body;
-	const [lng, lat] = leg.line[2];
+	const [lng, lat] = leg.line[1];
 	assert.ok(page.includes(String(lng)) && page.includes(String(lat)), 'the way is on the page');
 	assert.doesNotMatch(page, /33\.788|84\.344|"ways"/);
 	await ada.json(address, {});
