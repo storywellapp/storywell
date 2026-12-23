@@ -1,14 +1,14 @@
 # Storywell in a container, for a server or a computer of your own.
 # docs/self-hosting.md explains how to run it. Everything it keeps is in /data.
 
-FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS build
 WORKDIR /storywell
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN npm run build:server
 
-FROM node:22-alpine
+FROM node:26-alpine
 LABEL org.opencontainers.image.title="Storywell" \
       org.opencontainers.image.description="An online archive that a community, a museum or one person can run for themselves" \
       org.opencontainers.image.source="https://github.com/storywellapp/storywell" \
