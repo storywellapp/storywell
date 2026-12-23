@@ -226,7 +226,8 @@ async function thisWeek(db: D1Database, viewer: Viewer, collections: Listed[], n
 	return listItems(db, viewer, { collections: collections.map((collection) => collection.id), days, order: 'date', limit: 8 });
 }
 
-async function collectionCards(db: D1Database, viewer: Viewer, collections: Listed[]) {
+/** Visitors see only collections with something to show them. */
+export async function collectionCards(db: D1Database, viewer: Viewer, collections: Listed[]) {
 	const cards = await Promise.all(
 		collections.map(async (collection) => ({
 			slug: collection.slug,

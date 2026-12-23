@@ -10,7 +10,7 @@
 <div class="page">
 	<header>
 		<h1>Browse</h1>
-		<p class="muted">{data.found.total} {data.found.total === 1 ? 'item' : 'items'}{data.collections.length > 1 ? ` in ${data.collections.length} collections` : ''}</p>
+		<p class="muted">{data.found.total} {data.found.total === 1 ? 'item' : 'items'}</p>
 	</header>
 	<Browse found={data.found} />
 </div>

@@ -27,27 +27,72 @@ const q = (value) => (value === null || value === undefined ? 'NULL' : typeof va
 let counter = 0;
 const id = (prefix) => `${prefix}${String(++counter).padStart(6, '0')}demo`;
 
+// How wide each letter of Helvetica Bold is, in thousandths of the type size, so a line can be set to fill the sheet.
+const WIDTHS = { ' ': 278, A: 722, B: 722, C: 722, D: 722, E: 667, F: 611, G: 778, H: 722, I: 278, J: 556, K: 722, L: 611, M: 833, N: 722, O: 778, P: 667, Q: 778, R: 722, S: 667, T: 611, U: 722, V: 667, W: 944, X: 667, Y: 667, Z: 611, a: 556, b: 611, c: 556, d: 611, e: 556, f: 333, g: 611, h: 611, i: 278, j: 278, k: 556, l: 278, m: 889, n: 611, o: 611, p: 611, q: 611, r: 389, s: 556, t: 333, u: 611, v: 556, w: 778, x: 556, y: 556, z: 500, '.': 278, ',': 278 };
+const lineWidth = (text) => [...text].reduce((sum, letter) => sum + (WIDTHS[letter] ?? 600), 0) / 1000;
+
+/** Breaks long lines so the type can be large enough to read at a glance. */
+function fold(lines, most) {
+	return lines.flatMap((line) => {
+		const out = [];
+		let row = '';
+		for (const word of line.split(' ')) {
+			if (row && row.length + word.length + 1 > most) out.push(row), (row = word);
+			else row = row ? `${row} ${word}` : word;
+		}
+		return [...out, row];
+	});
+}
+
 // A very small PDF writer, so the sample needs no other tools.
-function pdf(pages, { font = 'Times-Roman', size = 11, leading = 15, ruled = false } = {}) {
+function pdf(pages, { font = 'Times-Roman', size = 17, leading = 27, ruled = false, paper = '0.965 0.94 0.875', poster = false, plan = null, tall = 792 } = {}) {
 	const esc = (text) => text.replaceAll('\\', '\\\\').replaceAll('(', '\\(').replaceAll(')', '\\)');
 	const objects = [];
 	const add = (body) => objects.push(body) && objects.length;
 	const catalog = add('');
 	const tree = add('');
-	const face = add(`<< /Type /Font /Subtype /Type1 /BaseFont /${font} >>`);
+	const face = add(`<< /Type /Font /Subtype /Type1 /BaseFont /${font} /Encoding /WinAnsiEncoding >>`);
 	const kids = [];
 	for (const lines of pages) {
-		let stream = '';
+		let stream = `${paper} rg 0 0 612 792 re f\n`;
 		if (ruled) {
-			stream += '0.75 0.8 0.86 RG 0.5 w\n';
-			for (let y = 740; y > 60; y -= leading) stream += `50 ${y - 3} m 562 ${y - 3} l S\n`;
-			stream += '0.75 0.3 0.25 RG 0.7 w\n110 770 m 110 40 l S\n';
+			stream += '0.62 0.7 0.78 RG 0.6 w\n';
+			for (let y = 706; y > 40; y -= leading) stream += `0 ${y - 7} m 612 ${y - 7} l S\n`;
+			stream += '0.78 0.32 0.28 RG 0.9 w\n58 792 m 58 0 l S\n';
 		}
-		stream += `BT /F1 ${size} Tf ${leading} TL 60 740 Td\n`;
-		for (const line of lines) stream += `(${esc(line)}) Tj T*\n`;
-		stream += 'ET\n';
+		stream += '0.13 0.12 0.14 rg\n';
+		if (poster) {
+			// A printed notice: shouted lines fill the sheet, the rest stand in the middle.
+			let y = tall - 44;
+			for (const line of lines) {
+				if (!line) {
+					y -= 26;
+					continue;
+				}
+				const loud = line === line.toUpperCase();
+				const type = loud ? Math.min(74, 500 / lineWidth(line)) : 25;
+				y -= type * (loud ? 0.98 : 1.45);
+				stream += `BT /F1 ${type.toFixed(1)} Tf ${(306 - (lineWidth(line) * type) / 2).toFixed(1)} ${y.toFixed(1)} Td (${esc(line)}) Tj ET\n`;
+			}
+		} else if (plan) {
+			// Houses along a canal, drawn as a plan, with who lives in each.
+			stream += '0.72 0.8 0.84 rg 0 96 612 74 re f 0.2 0.22 0.26 RG 1.6 w 0 170 m 612 170 l S 0 96 m 612 96 l S\n0.13 0.12 0.14 rg\n';
+			lines.slice(0, plan).forEach((line, index) => {
+				const [door, who] = line.split(/ {2,}/);
+				const x = 42 + index * 108;
+				stream += `${x} 330 92 190 re S ${x} 520 m ${x + 46} 574 l ${x + 92} 520 l S ${x + 34} 330 24 46 re S ${x + 14} 440 22 30 re S ${x + 56} 440 22 30 re S\n`;
+				stream += `BT /F1 17 Tf ${x + 12} 490 Td (${esc(door)}) Tj ET BT /F1 18 Tf ${x + 8} 296 Td (${esc(who)}) Tj ET\n`;
+			});
+			stream += '30 236 m 582 236 l S 30 262 m 582 262 l S\n';
+			stream += `BT /F1 24 Tf 42 664 Td (${esc('Canal Row')}) Tj ET BT /F1 17 Tf 42 122 Td (${esc('Canal')}) Tj ET\n`;
+			stream += `BT /F1 17 Tf 42 626 Td (${esc(lines.at(-1))}) Tj ET\n`;
+		} else {
+			stream += `BT /F1 ${size} Tf ${leading} TL ${ruled ? 72 : 64} 706 Td\n`;
+			for (const line of fold(lines, font === 'Courier' ? 99 : Math.floor(488 / (size * 0.455)))) stream += `(${esc(line)}) Tj T*\n`;
+			stream += 'ET\n';
+		}
 		const content = add(`<< /Length ${Buffer.byteLength(stream, 'latin1')} >>\nstream\n${stream}endstream`);
-		kids.push(add(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 612 792] /Contents ${content} 0 R /Resources << /Font << /F1 ${face} 0 R >> >> >>`));
+		kids.push(add(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 612 ${tall}] /Contents ${content} 0 R /Resources << /Font << /F1 ${face} 0 R >> >> >>`));
 	}
 	objects[catalog - 1] = `<< /Type /Catalog /Pages ${tree} 0 R >>`;
 	objects[tree - 1] = `<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`;
@@ -65,7 +110,7 @@ function pdf(pages, { font = 'Times-Roman', size = 11, leading = 15, ruled = fal
 }
 
 function thumbnail(path) {
-	const result = spawnSync('pdftoppm', ['-png', '-r', '50', '-singlefile', path, `${path}-thumb`]);
+	const result = spawnSync('pdftoppm', ['-png', '-r', '110', '-singlefile', path, `${path}-thumb`]);
 	if (result.status !== 0) return null;
 	return readFileSync(`${path}-thumb.png`);
 }
@@ -114,7 +159,7 @@ sql.push(`INSERT INTO circle (id, collection_id, name, description, created_at) 
 function item(number, fields) {
 	const itemId = `demoitem${String(number).padStart(12, '0')}`;
 	const accession = `HS-${String(number).padStart(4, '0')}`;
-	const { pages, ruled, font, title, subjects = [], recordAccess = 'public', fileAccess = 'public', circles = false, status = 'published', ...rest } = fields;
+	const { pages, ruled, font, sheet = {}, title, subjects = [], recordAccess = 'public', fileAccess = 'public', circles = false, status = 'published', ...rest } = fields;
 	const columns = {
 		id: itemId,
 		collection_id: collection,
@@ -133,7 +178,7 @@ function item(number, fields) {
 	let thumbId = null;
 	const after = [];
 	if (pages) {
-		const data = pdf(pages, { ruled, font });
+		const data = pdf(pages, { ruled, font, ...sheet });
 		const path = join(dir, `${itemId}.pdf`);
 		writeFileSync(path, data);
 		const hash = storeBlob(data, 'application/pdf');
@@ -165,7 +210,7 @@ function item(number, fields) {
 	return { id: itemId, accession };
 }
 
-const ledger = (year, rows) => [`Harbor Street Mill. Wage book, ${year}.`, '', 'Name                     Room        Weeks    Paid', '', ...rows];
+const ledger = (year, rows) => [`Harbor Street Mill. Wage book, ${year}.`, '', 'Name                      Room        Weeks    Paid', '', ...rows];
 
 const items = {
 	wages: item(1, {
@@ -182,6 +227,7 @@ const items = {
 		subjects: ['Wages', 'Spinning room'],
 		ruled: true,
 		font: 'Courier',
+		sheet: { size: 14.2, leading: 27 },
 		pages: [
 			ledger(1893, ['Hester, Martha            Spinning    52       $161.20', 'Cochran, Elias            Spinning    48       $148.80', 'Odom, Ruth                Spinning    51       $158.10']),
 			ledger(1893, ['Hestor, Martha            Spinning    12       $37.20', 'Cockran, E.               Carding     30       $93.00'])
@@ -212,6 +258,7 @@ const items = {
 		source: 'Fictional sample',
 		subjects: ['Strike of 1912', 'Labor organizing'],
 		font: 'Helvetica-Bold',
+		sheet: { poster: true, paper: '0.93 0.82 0.6', tall: 470 },
 		pages: [['TO ALL HANDS AT HARBOR STREET', '', 'We ask ten hours and a fair count.', 'We ask no child under twelve in the rooms.', '', 'WALK OUT MONDAY MORNING', '', 'Meet at Bethel Church at seven.']]
 	}),
 	minutes: item(4, {
@@ -233,7 +280,8 @@ const items = {
 		date_sort: 19050101,
 		source: 'Fictional sample',
 		subjects: ['Housing', 'Canal Row'],
-		ruled: true,
+		font: 'Times-Italic',
+		sheet: { plan: 5, paper: '0.95 0.93 0.86' },
 		pages: [['No. 1   Hester', 'No. 3   Odom', 'No. 5   Cochran', 'No. 7   vacant', 'No. 9   Sayles', '', 'Rent 90 cents a week, taken from wages.']]
 	}),
 	letter: item(6, {
@@ -249,6 +297,9 @@ const items = {
 		recordAccess: 'public',
 		fileAccess: 'circle',
 		circles: true,
+		font: 'Times-Italic',
+		ruled: true,
+		sheet: { size: 19, leading: 31 },
 		pages: [['Dear Nell,', '', 'We are on Canal Row now and I am back at the frames.', 'The baby did not live through the wet weather.', 'Elias Cochran carried the box himself and would take no pay.', '', 'Your loving sister, Martha']]
 	}),
 	oral: item(7, {

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { ListedItem } from '#lib/server/items.ts';
-	import { tile } from '#lib/shared/tile.ts';
+	import { pictureShape } from '#lib/shared/tile.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import ItemThumb from './ItemThumb.svelte';
 
 	/** Items by their pictures. The look decides whether they stand in rows, columns or squares. */
 	let { items, heading, big = false }: { items: ListedItem[]; heading?: 'h2' | 'h3'; big?: boolean } = $props();
-	const shapeOf = (item: ListedItem) => Math.min(2.6, Math.max(0.55, item.shape ?? (item.thumb ? 1.25 : tile(item.kind, item.title).shape)));
+	const shapeOf = (item: ListedItem) => Math.min(2.6, Math.max(0.55, item.shape ?? pictureShape(item.kind, item.title, item.thumb)));
 </script>
 
 <ul class="wall plain" class:big>

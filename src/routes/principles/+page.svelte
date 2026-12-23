@@ -24,14 +24,12 @@
 		<p class="lede">{data.site.name} runs on Storywell, which is built around ten promises.</p>
 	</header>
 
-	<ol class="plain">
-		{#each principles as [title, text], index}
-			<li class="ledger">
-				<div class="margin number">{String(index + 1).padStart(2, '0')}</div>
-				<div class="body">
-					<h2>{title}</h2>
-					<p class="muted">{text}</p>
-				</div>
+	<ol class="plain promises">
+		{#each principles as [title, text], index (title)}
+			<li class="come tone{(index % 4) + 1}">
+				<span class="n" aria-hidden="true">{index + 1}</span>
+				<h2>{title}</h2>
+				<p>{text}</p>
 			</li>
 		{/each}
 	</ol>
@@ -48,22 +46,46 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 5vw, 4rem) clamp(1.5rem, 3vw, 2.5rem);
 	}
 	.lede {
 		margin-top: 1rem;
 	}
-	h2 {
-		font-size: 1.55rem;
-		margin-bottom: 0.3rem;
+	.promises {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+		gap: 1rem;
 	}
-	li .body {
-		padding-bottom: 1.25rem;
+	.promises li {
+		padding: 1.4rem 1.6rem 1.7rem;
+		border-radius: var(--r-2);
+	}
+	.tone1 {
+		background: var(--tile-1);
+	}
+	.tone2 {
+		background: var(--tile-2);
+	}
+	.tone3 {
+		background: var(--tile-3);
+	}
+	.tone4 {
+		background: var(--tile-4);
+	}
+	.n {
+		font-family: var(--title);
+		font-weight: var(--title-weight);
+		font-size: 2.6rem;
+		line-height: 1.1;
+	}
+	h2 {
+		margin: 1.6rem 0 0.5rem;
+		font-size: calc(1.5rem * var(--title-size));
 	}
 	li p {
-		margin-bottom: 0;
+		margin: 0;
 	}
 	.privacy {
-		margin-top: 2rem;
+		margin-top: clamp(2.5rem, 5vw, 4rem);
 	}
 </style>

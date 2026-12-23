@@ -36,14 +36,28 @@
 
 <style>
 	.wrap {
-		max-width: 28rem;
-		margin-inline: auto;
-		padding: clamp(3rem, 12vh, 7rem) 1.25rem;
+		max-width: 32rem;
+		margin: clamp(1.5rem, 9vh, 6rem) auto clamp(3rem, 10vh, 7rem);
+		padding: clamp(1.75rem, 5vw, 3.25rem);
+		background: var(--wash);
+		border-radius: var(--r-3);
 	}
 	h1 {
-		margin-bottom: 0.75rem;
+		margin-bottom: 1rem;
+	}
+	.btn {
+		width: 100%;
+		min-height: 3.6rem;
+		margin-top: 0.5rem;
+		font-size: 1.1rem;
 	}
 	.small {
-		font-size: 0.95rem;
+		margin-bottom: 0;
+		font-size: 0.97rem;
+	}
+	@media (max-width: 34rem) {
+		.wrap {
+			margin-inline: 1rem;
+		}
 	}
 </style>

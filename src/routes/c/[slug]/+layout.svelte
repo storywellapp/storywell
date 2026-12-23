@@ -20,12 +20,19 @@
 		).filter(([, , on]) => on)
 	);
 	const home = $derived(page.url.pathname === root);
+	let bar = $state<HTMLElement>();
+	/** On a phone the row of tabs is wider than the screen, so the open one is brought into view. */
+	$effect(() => {
+		void page.url.pathname;
+		const open = bar?.querySelector<HTMLElement>('[aria-current]');
+		if (bar && open) bar.scrollLeft = open.offsetLeft - (bar.clientWidth - open.offsetWidth) / 2;
+	});
 </script>
 
 {#if shown}
 	<div class="page top" class:home>
 		{#if home}<h1>{data.tabs.title}</h1>{:else}<p class="title"><a href={root}>{data.tabs.title}</a></p>{/if}
-		<nav aria-label={data.tabs.title}>
+		<nav aria-label={data.tabs.title} bind:this={bar}>
 			{#each tabs as [href, label] (href)}<a {href} aria-current={(href === root ? home || page.url.pathname.startsWith(`${root}/series`) : page.url.pathname.startsWith(href)) ? 'page' : undefined}>{label}</a>{/each}
 		</nav>
 	</div>

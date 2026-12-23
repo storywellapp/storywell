@@ -47,3 +47,12 @@ export function tile(kind: string, words: string) {
 	const seed = seedOf(`${words}${kind}`);
 	return { art, tone: (seed % 4) + 1, shape: SHAPE[art], numbers: steps(seed, 40) };
 }
+
+/** Whether the picture of a thing is most likely the picture of a page, which is upright and read from the top. */
+export const isPage = (kind: string, words = '') => ['paper', 'sound'].includes(tile(kind, words).art);
+
+/** How wide a thing is for its height, for a picture whose own size is not known: a page stands upright, a photograph lies flat. */
+export function pictureShape(kind: string, words: string, thumb: string | null): number {
+	const drawn = tile(kind, words);
+	return thumb ? (isPage(kind, words) ? 0.78 : 1.25) : drawn.shape;
+}

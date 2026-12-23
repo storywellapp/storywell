@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { fileClause, isSteward, recordClause } from '#lib/server/access.ts';
 import { all, one } from '#lib/server/db.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { listItems } from '#lib/server/items.ts';
 import { hushWords } from '#lib/server/quotes.ts';
 import type { PageServerLoad } from './$types';
 
@@ -49,6 +50,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		[...file.params, finding.id, ...record.params]
 	);
 	const evidence = (isSteward(viewer, finding.collection_id) ? found : await hushWords(db, found, ['quote'])).map(({ item_id: _item, ...row }) => row);
+	const items = await listItems(db, viewer, { ids: found.map((row) => row.item_id), limit: 100 });
 	// The page says when published evidence is restricted. Drafts and withdrawn items are not counted.
 	const total = await one<{ n: number }>(
 		db,
@@ -56,5 +58,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		 WHERE evidence.finding_id = ? AND item.status = 'published'`,
 		[finding.id]
 	);
-	return { finding, evidence, hidden: Math.max(0, (total?.n ?? 0) - evidence.length) };
+	const looks = Object.fromEntries(items.map((item) => [item.accession, { thumb: item.thumb, kind: item.kind, noted: Boolean(item.noted) }]));
+	return { finding, evidence, looks, hidden: Math.max(0, (total?.n ?? 0) - evidence.length) };
 };

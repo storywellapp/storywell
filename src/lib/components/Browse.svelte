@@ -144,6 +144,16 @@
 		border-color: var(--ink);
 		box-shadow: inset 0 0 0 1px var(--ink);
 	}
+	@media (max-width: 40rem) {
+		.more {
+			flex-wrap: nowrap;
+			width: 100%;
+		}
+		select {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+	}
 	/* One bar for each decade. Pressing one shows only those years. */
 	.years {
 		display: flex;

@@ -22,7 +22,7 @@
 		{@const line = path(tour.points)}
 		<li class="come">
 			<a href="/c/{tour.collection}/tours/{tour.slug}">
-				<span class="art">
+				<span class="art" class:bare={!tour.picture}>
 					{#if tour.picture}<img src="/file/{tour.picture.id}/cover?size=web" alt="" loading="lazy" decoding="async" />{/if}
 					{#if line}
 						<svg viewBox="0 0 100 100" aria-hidden="true">
@@ -98,6 +98,28 @@
 		padding: 0.5rem;
 		background: color-mix(in oklab, var(--raised) 92%, transparent);
 		border-radius: var(--r-2);
+	}
+	/* With no photograph, the route itself is the picture. */
+	.art.bare svg {
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 1.5rem;
+		color: var(--on-c4);
+		background: none;
+	}
+	.art.bare path {
+		stroke: var(--on-c4);
+		stroke-width: 1.6;
+	}
+	.art.bare circle {
+		fill: var(--on-c4);
+	}
+	.art.bare circle.first {
+		fill: var(--on-c4);
+		stroke: var(--c4);
+		stroke-width: 1.6;
+		r: 5.2px;
 	}
 	.art path {
 		fill: none;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tile } from '#lib/shared/tile.ts';
+	import { isPage, pictureShape, tile } from '#lib/shared/tile.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 
 	let {
@@ -15,7 +15,7 @@
 </script>
 
 <!-- With its shape known, the picture's place is held, and nothing jumps when it arrives. -->
-<span class="face" class:pictured={thumb} style="--s: {(shape ?? (thumb ? 1.25 : drawn.shape)).toFixed(3)}; --tone: var(--tile-{drawn.tone})">
+<span class="face" class:pictured={thumb} class:sheet-face={thumb && isPage(kind, title)} style="--s: {(shape ?? pictureShape(kind, title, thumb)).toFixed(3)}; --tone: var(--tile-{drawn.tone})">
 	{#if thumb}
 		<img src="/file/{thumb}/thumb" alt="" loading={eager ? undefined : 'lazy'} decoding="async" />
 	{:else}
@@ -72,6 +72,10 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	/* A page is read from its top. */
+	.sheet-face img {
+		object-position: top;
 	}
 	svg {
 		position: absolute;

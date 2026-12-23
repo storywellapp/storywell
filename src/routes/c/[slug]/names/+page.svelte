@@ -1,6 +1,18 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { listedUnder } from '#lib/shared/names.ts';
+
 	let { data }: PageProps = $props();
+	/** Everyone, under the first letter of the family name. */
+	const letters = $derived.by(() => {
+		const groups = new Map<string, { key: string; person: (typeof data.people)[number] }[]>();
+		const listed = data.people.map((person) => ({ key: listedUnder(person.name), person }));
+		for (const row of listed.sort((a, b) => a.key.localeCompare(b.key, 'en', { sensitivity: 'base' }))) {
+			const letter = row.key.normalize('NFD').charAt(0).toUpperCase() || '#';
+			groups.set(letter, [...(groups.get(letter) ?? []), row]);
+		}
+		return [...groups];
+	});
 	const matchLabel = { exact: 'Same spelling', spelling: 'Similar spelling', sound: 'Sounds alike' } as const;
 </script>
 
@@ -39,23 +51,21 @@
 		</section>
 	{/if}
 
-	<section class="ledger">
-		<div class="margin label">Everyone</div>
-		<div class="body">
-			{#if data.people.length === 0}
-				<p class="muted">No names have been published yet.</p>
-			{:else}
-				<ul class="columns plain">
-					{#each data.people as person (person.id)}
-						<li>
-							<a href="/n/{person.id}">{person.name}</a>
-							{#if person.mentions}<span class="label">{person.mentions}</span>{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
-	</section>
+	{#if letters.length > 5}
+		<nav class="jump" aria-label="Letters">{#each letters as [letter] (letter)}<a href="#letter-{letter}">{letter}</a>{/each}</nav>
+	{/if}
+	{#each letters as [letter, people] (letter)}
+		<section class="letter" id="letter-{letter}">
+			<h2>{letter}</h2>
+			<ul class="plain">
+				{#each people as { person } (person.id)}
+					<li><a href="/n/{person.id}">{person.name}</a>{#if person.mentions}<small title="{person.mentions} {person.mentions === 1 ? 'record' : 'records'}">{person.mentions}</small>{/if}</li>
+				{/each}
+			</ul>
+		</section>
+	{:else}
+		<p class="muted">No names have been published yet.</p>
+	{/each}
 </div>
 
 <style>
@@ -68,34 +78,75 @@
 	.find {
 		display: flex;
 		gap: 0.5rem;
-		max-width: 30rem;
+		max-width: 34rem;
 		margin-top: 1.5rem;
 	}
 	.name {
-		font-family: var(--title);
-		font-weight: var(--title-weight);
-		font-size: 1.28rem;
+		font-weight: 600;
+		font-size: 1.2rem;
 		text-decoration: none;
 	}
 	.small {
-		font-size: 0.93rem;
-		margin-top: 0.5rem;
+		font-size: 0.95rem;
+		margin-top: 0.6rem;
 	}
-	.columns {
-		columns: 16rem 3;
-		column-gap: 2rem;
-		font-family: var(--serif);
-		font-size: 1.1rem;
+	.jump {
+		position: sticky;
+		top: var(--head);
+		z-index: 2;
+		display: flex;
+		gap: 0.15rem;
+		overflow-x: auto;
+		padding-block: 0.4rem;
+		background: var(--ground);
+		scrollbar-width: none;
 	}
-	.columns li {
-		break-inside: avoid;
-		padding-block: 0.12rem;
-	}
-	.columns a {
+	.jump a {
+		display: grid;
+		place-items: center;
+		min-width: 2.75rem;
+		height: 2.75rem;
+		font-weight: 600;
+		border-radius: 99px;
 		text-decoration: none;
 	}
-	.columns a:hover {
+	.jump a:hover {
+		background: var(--wash);
+	}
+	.letter {
+		display: grid;
+		grid-template-columns: clamp(3rem, 9vw, 8rem) minmax(0, 1fr);
+		padding-block: 1.5rem;
+		border-top: 1px solid var(--rule);
+		scroll-margin-top: calc(var(--head) + 3.6rem);
+	}
+	.letter h2 {
+		font-size: calc(clamp(2rem, 5vw, 3.6rem) * var(--title-size));
+		line-height: 1;
+		color: var(--accent-text);
+	}
+	.letter ul {
+		columns: 17rem;
+		column-gap: 2rem;
+	}
+	.letter li {
+		break-inside: avoid;
+		padding-block: 0.3rem;
+	}
+	.letter a {
+		font-size: clamp(1.15rem, 2vw, 1.4rem);
+		font-weight: 600;
+		line-height: 1.3;
+		text-decoration: none;
+	}
+	.letter a:hover {
 		text-decoration: underline;
 		text-decoration-color: var(--accent-text);
+		text-underline-offset: 0.18em;
+	}
+	small {
+		margin-left: 0.45rem;
+		color: var(--ink-3);
+		font-variant-numeric: tabular-nums;
 	}
 </style>
