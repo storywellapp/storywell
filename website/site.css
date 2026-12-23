@@ -369,9 +369,15 @@ footer ul { display: flex; flex-wrap: wrap; gap: 12px 30px; font-weight: 700; ju
 .moving .notes [data-come]:nth-child(3) { transition-delay: .18s; }
 
 /* ---------- Smaller screens ---------- */
-@media (max-width: 1020px) {
+/* The menu, the GitHub mark and the button do not all fit beside each other on a small laptop. */
+@media (max-width: 1340px) {
+	.top .keycap { display: none; }
+}
+@media (max-width: 1140px) {
 	.top { gap: 18px; }
-	.top nav a:not([href='/#start'], [href='/guides']), .top .keycap { display: none; }
+	.top nav a:not([href='/#start'], [href='/guides']) { display: none; }
+}
+@media (max-width: 1020px) {
 	.head, .landed, .mine .in, .start .in, .place .in, .listen .in, .origin .in, .second, .price, .helper, .hosts { grid-template-columns: minmax(0, 1fr); }
 	.helper blockquote, .helper .go { grid-area: auto; }
 	.helper blockquote { margin-top: 26px; }
@@ -518,4 +524,10 @@ footer ul { display: flex; flex-wrap: wrap; gap: 12px 30px; font-weight: 700; ju
 	.top nav { font-size: 16px; }
 	.top nav a[href='/guides'] { display: none; }
 	.hub { width: 28px; height: 28px; }
+}
+@media (max-width: 374px) {
+	.top { gap: 10px; }
+	.top .logo { font-size: 21px; }
+	.top nav { font-size: 14px; }
+	.keycap { white-space: normal; }
 }

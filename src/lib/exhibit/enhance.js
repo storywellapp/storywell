@@ -254,7 +254,8 @@ function recordings(exhibit, undo) {
 			seek.max = String(long);
 			for (const { mark, at, until: stop } of lines) {
 				mark.style.left = `${within(((at - start) / long) * 100, 0, 100)}%`;
-				mark.style.width = `${within(((stop - at) / long) * 100, 0, 100)}%`;
+				// The last line may run on past the part that was chosen.
+				mark.style.width = `${within(((Math.min(stop, start + long) - Math.max(at, start)) / long) * 100, 0, 100)}%`;
 			}
 			show();
 		};
