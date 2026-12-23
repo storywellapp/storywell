@@ -89,9 +89,9 @@ At the bottom of an item, **Links** ties it to another: goes with, part of, anot
 
 If you already number your things, write that number in **Your own number**, such as 1994.12.3. Visitors see it at the top of the item's page. Storywell also gives every item a number of its own, such as HS-0001. That one is part of the item's web address and never changes.
 
-### Bringing in a spreadsheet
+### Bringing in a catalog
 
-If you have a list already, you can bring in the whole catalog at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
+If you have a list already, or a folder of pictures, you can bring in everything at once. Open **Items** and choose **Bring in a catalog**. Choose what you have now, such as PastPerfect, Excel or a folder of pictures, and the page shows the steps for getting your list and your pictures out of it. If you start from paper, there are sample sheets to download. You match the columns and check the rows before anything is saved. The link **The whole guide, with file kinds** on that page has the details.
 
 Everything arrives as a private draft. If it went wrong, open the import and choose **Undo this import**. That removes the drafts nobody has worked on since, and their files. Items that someone has changed, sent for review or used somewhere else stay.
 
