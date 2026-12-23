@@ -7,7 +7,7 @@ import { anonymous, fetch, ORIGIN, Person } from '../support/client.mjs';
 import { HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
 
 const SETTINGS = '/desk/settings/languages';
-const NOTICE = /Esta traducción la hizo un programa de computadora/;
+const NOTICE = /Un programa de computadora tradujo los menús y botones/;
 let owner;
 let ana;
 
@@ -108,7 +108,7 @@ test('only the words of the page’s language are sent for', async () => {
 test('a page in Spanish says that nobody has read the translation, in both languages', async () => {
 	const page = await visit('/', { cookie: 'lang=es' });
 	assert.match(page.body, NOTICE);
-	assert.match(page.body, /lang="en"[^>]*>(<!--.*?-->)*This translation was made by software\. Nobody in the archive has checked it yet\./);
+	assert.match(page.body, /lang="en"[^>]*>(?:<!--[^>]*-->)*The menus and buttons here were translated by software\. Nobody in the archive has checked them yet\./);
 });
 
 test('what the archive wrote stays as it is, and is marked as English', async () => {
@@ -154,8 +154,8 @@ test('a person giving something reads the choices in both languages, and the rec
 	const luis = new Person('Luis');
 	const page = await luis.text(`${path}?lang=es`);
 	assert.match(page.body, /Comparta lo que tiene/);
-	assert.match(page.body, /Permitir que herramientas de inteligencia artificial lo procesen/);
-	assert.match(page.body, /Let AI tools process it/);
+	assert.match(page.body, /Permitir que un servicio de inteligencia artificial trabaje con ello/);
+	assert.match(page.body, /Let an AI service work on it/);
 	assert.match(page.body, /I have read this and I agree\./);
 	assert.match(page.body, /está en inglés/);
 	assert.match(page.body, /<div class="agreement[^>]*lang="en"/);
@@ -179,7 +179,7 @@ test('a person giving something reads the choices in both languages, and the rec
 	assert.equal(deposit.agreement_hash, sha256(agreement.body), 'the fingerprint is still that of the agreement itself');
 	const kept = detail('deposit.received');
 	assert.equal(kept.shown_in, 'es');
-	assert.deepEqual(kept.answers, ['Yes: Show it to the public', 'No: Let people download it', 'Yes: Let people search the words in it', 'No: Let AI tools process it', 'Yes: I have read this and I agree.']);
+	assert.deepEqual(kept.answers, ['Yes: Show it to the public', 'No: Let people download it', 'Yes: Let people search the words in it', 'No: Let an AI service work on it', 'Yes: I have read this and I agree.']);
 	assert.match((await ana.text(`/desk/deposits/${deposit.id}`)).body, /The page was in Spanish/);
 	assert.match((await luis.text(done.data.receipt)).body, /Lo que envió/);
 });

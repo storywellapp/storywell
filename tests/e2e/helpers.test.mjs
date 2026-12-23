@@ -101,7 +101,7 @@ test('helpers: everything is off to begin with, and only stewards can turn it on
 	assert.match((await choose({ read: 'service' })).value.problem, /not set up/, 'a service needs a key first');
 	assert.match((await choose({ describe: 'browser' })).value.problem, /not set up/, 'a browser only reads');
 	assert.equal((await choose({ read: 'cloudflare' })).type, 'success');
-	assert.deepEqual(history('collection.software_help_set').at(-1), { read: 'Cloudflare', describe: 'off', suggest: 'off', decide: 'off', pages_a_month: 300 });
+	assert.deepEqual(history('collection.software_help_set').at(-1), { read: 'Cloudflare', describe: 'off', suggest: 'off', decide: 'off', translate: 'off', pages_a_month: 300 });
 	assert.equal((await call(ada, 'POST', `/desk/api/helpers/describe/${item.file}`, pictureSaying(jpeg(), { first: 'x' }), 'image/jpeg')).status, 403, 'each job has its own switch');
 });
 
@@ -184,6 +184,23 @@ test('helpers: what a depositor or a narrator said is a limit', async () => {
 	assert.equal((await call(ada, 'POST', `/desk/api/helpers/suggest/${item.id}`, {})).status, 403);
 	given({ allow_ai: true, allow_search: false });
 	assert.match((await read(ada, item.file, { first: 'Dear Dee' })).data.message, /searchable/);
+
+	// A no from before the question named AI services means all software. Since then it means services, and people were told so.
+	const here = (body) => call(ada, 'POST', `/desk/api/helpers/read/${item.file}?page=1`, { body });
+	await choose({ read: 'browser' });
+	given({ allow_ai: false, allow_search: true });
+	assert.equal((await here('Read in the browser')).status, 403);
+	given({ allow_ai: false, allow_search: true, own_computer: true });
+	assert.equal((await here('Read in the browser')).status, 200);
+	assert.match((await ada.text(`/desk/items/${item.id}/words`)).body, /Read in the browser/);
+	given({ allow_ai: false, allow_search: true });
+	assert.doesNotMatch((await ada.text(`/desk/items/${item.id}/words`)).body, /Read in the browser/);
+	await choose({ read: 'cloudflare', suggest: 'cloudflare', translate: 'cloudflare' });
+	given({ allow_ai: false, allow_search: true, own_computer: true });
+	const service = await read(ada, item.file, { first: 'Dear Dee' }, { sure: 'Cloudflare' });
+	assert.equal(service.status, 403);
+	assert.match(service.data.message, /did not agree to AI services.*your own browser may be used/);
+	assert.equal((await call(ada, 'POST', `/desk/api/helpers/suggest/${item.id}`, {})).status, 403);
 
 	const told = await add();
 	openToAll(told.id);

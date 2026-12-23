@@ -5,6 +5,7 @@ import { closeBox, openBox } from './box.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { requireFeature } from './features.ts';
 import { askCloudflare, askService, CLOUDFLARE_MODEL, CLOUDFLARE_SECOND, HelpError, knownAddress, tryService, type Ask, type Service, type Trouble } from './helper-calls.ts';
+import type { DepositTerms } from './deposits.ts';
 import { loadInterview, readTerms } from './interviews.ts';
 import { sendBackForReview, setSubjects, updateItem, type ItemRow } from './items.ts';
 import { reopenFor, type ReviewedRow } from './review.ts';
@@ -193,9 +194,13 @@ export async function whyNot(db: D1Database, item: ItemRow, engine: Engine, job:
 	if (!engine) return 'Help from software is off for this. A steward can turn it on in Settings.';
 	if (item.status === 'withdrawn') return 'This item was withdrawn.';
 	if (item.deposit_id) {
-		if (item.ai_allowed !== 1) return 'The person who gave this did not agree to AI tools, so software leaves it alone.';
 		const deposit = await one<{ terms: string }>(db, 'SELECT terms FROM deposit WHERE id = ?', [item.deposit_id]);
-		if (job === 'read' && !(JSON.parse(deposit?.terms ?? '{}') as Record<string, boolean>).allow_search) return 'The person who gave this did not agree to make its text searchable.';
+		const terms = JSON.parse(deposit?.terms ?? '{}') as Partial<DepositTerms>;
+		if (item.ai_allowed !== 1) {
+			if (!terms.own_computer) return 'The person who gave this did not agree to AI tools, so software leaves it alone.';
+			if (engine !== 'browser' && engine !== 'own') return `The person who gave this did not agree to AI services, so it is not sent to one.${job === 'read' ? ' The reader that runs in your own browser may be used. A steward can choose it in Settings.' : ''}`;
+		}
+		if (job === 'read' && !terms.allow_search) return 'The person who gave this did not agree to make its text searchable.';
 	}
 	const interview = await loadInterview(db, item.id);
 	if (interview) {
@@ -335,6 +340,9 @@ export interface PageDraft {
 const TYPED = `EXISTS (SELECT 1 FROM passage WHERE passage.file_id = helper_draft.file_id AND passage.page = helper_draft.page AND passage.source = 'typed')`;
 /** A depositor's no also hides what was drafted before it. */
 const STILL_ALLOWED = '(item.deposit_id IS NULL OR item.ai_allowed = 1)';
+/** Whether the depositor was told that software on the archive's own computers may still be used after a no. */
+const OWN_COMPUTER = "COALESCE((SELECT json_extract(deposit.terms, '$.own_computer') FROM deposit WHERE deposit.id = item.deposit_id), 0) = 1";
+const DRAFT_ALLOWED = `(${STILL_ALLOWED} OR (helper_draft.engine = 'browser' AND ${OWN_COMPUTER}))`;
 
 interface DraftRow extends Omit<PageDraft, 'marks'> {
 	file_id: string;
@@ -349,7 +357,7 @@ export const draftsOf = async (db: D1Database, itemId: string, job: 'read' | 'de
 			db,
 			`SELECT helper_draft.file_id, helper_draft.page, helper_draft.body, helper_draft.marks, helper_draft.engine, helper_draft.model
 			 FROM helper_draft JOIN file ON file.id = helper_draft.file_id JOIN item ON item.id = file.item_id
-			 WHERE file.item_id = ? AND helper_draft.job = ? AND ${STILL_ALLOWED} AND (helper_draft.job = 'describe' OR NOT ${TYPED})
+			 WHERE file.item_id = ? AND helper_draft.job = ? AND ${DRAFT_ALLOWED} AND (helper_draft.job = 'describe' OR NOT ${TYPED})
 			 ORDER BY file.sort, helper_draft.page`,
 			[itemId, job]
 		)
@@ -360,7 +368,7 @@ export const listDrafts = (db: D1Database, collectionId: string) =>
 	all<{ id: string; accession: string; title: string; pages: number }>(
 		db,
 		`SELECT item.id, item.accession, item.title, COUNT(*) AS pages FROM helper_draft JOIN file ON file.id = helper_draft.file_id JOIN item ON item.id = file.item_id
-		 WHERE item.collection_id = ? AND item.status != 'withdrawn' AND helper_draft.job = 'read' AND helper_draft.body != '' AND ${STILL_ALLOWED} AND NOT ${TYPED}
+		 WHERE item.collection_id = ? AND item.status != 'withdrawn' AND helper_draft.job = 'read' AND helper_draft.body != '' AND ${DRAFT_ALLOWED} AND NOT ${TYPED}
 		 GROUP BY item.id ORDER BY item.accession LIMIT 500`,
 		[collectionId]
 	);
@@ -371,7 +379,7 @@ export async function aboutScans(db: D1Database, collectionId: string, fileIds: 
 		db,
 		`SELECT file.id, (SELECT COUNT(*) FROM helper_draft WHERE helper_draft.file_id = file.id AND helper_draft.job = 'read') AS drafted,
 			(item.record_access != 'public' OR item.file_access != 'public' OR COALESCE(item.sealed_until, 0) > ?) AS asks,
-			(NOT ${STILL_ALLOWED} OR (? != 'browser' AND EXISTS (SELECT 1 FROM interview WHERE interview.item_id = item.id))) AS refused
+			(NOT (${STILL_ALLOWED}${engine === 'browser' ? ` OR ${OWN_COMPUTER}` : ''}) OR (? != 'browser' AND EXISTS (SELECT 1 FROM interview WHERE interview.item_id = item.id))) AS refused
 		 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ? AND file.id IN (SELECT value FROM json_each(?))`,
 		[Date.now(), engine, collectionId, JSON.stringify(fileIds)]
 	);

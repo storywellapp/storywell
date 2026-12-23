@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -97,6 +98,7 @@
 	<p class="number"><a href="/desk/places?tab=tours">Tours</a> · {STATUS[tour.status]}</p>
 	<div class="row">
 		<HelpLink topic="walking-tours" />
+		<OtherLanguages kind="tour" id={tour.id} />
 		<a class="btn quiet" href="/desk/places/tours/{tour.id}/card">Field card</a>
 		<a class="btn quiet" href="/c/{data.collectionSlug}/tours/{tour.slug}">{tour.status === 'published' ? 'Open the tour' : 'Preview'}</a>
 	</div>

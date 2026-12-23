@@ -1,6 +1,23 @@
 # Help from software
 
-Storywell can ask software to do five jobs: read handwriting, describe a picture, suggest names, dates, places and subjects, match the columns of a list you bring in, and mark sentences that may be private. Everything is off until a steward turns it on. The last two share one switch. Everything it writes is a draft until a person has checked it, and visitors never see a draft.
+Storywell can ask software to do six jobs: read handwriting, describe a picture, suggest names, dates, places and subjects, match the columns of a list you bring in, mark sentences that may be private, and draft a translation. It can also draft the transcript of an interview, and search by meaning. Everything is off until a steward turns it on. Matching columns and marking sentences share one switch. Everything it writes is a draft until a person has checked it, and visitors never see a draft.
+
+## Which program does what
+
+| Job | On your own computer, sent to nobody | In your own Cloudflare account | With a key you pay for yourself |
+|---|---|---|---|
+| Read printed and typed pages | Tesseract, English. It comes with Storywell | | |
+| Read handwriting | LightOnOCR-3-1B, in your browser, 791 MB | Inkling 2 Small, with DeepSeek V4.1 Flash as a second reader | Anthropic, OpenAI, Google Gemini, or a model you run yourself, for example with Ollama |
+| Describe a picture | | Inkling 2 Small | The same |
+| Suggest names, dates, places and subjects | | Inkling 2 Small | The same |
+| Draft a translation | | Inkling 2 Small | The same |
+| Match columns, and mark private details | d3-lite, 1.1 GB, if you run the archive on your own computer | clef-flash | Not offered |
+| Draft the transcript of an interview | | Whisper large-v3-turbo | Not offered |
+| Search by meaning | EmbeddingGemma 2, 222 MB, if you run the archive on your own computer | EmbeddingGemma 2 | Not offered |
+
+Only the reader for printed pages comes with Storywell. The others are fetched the first time you use them, or run at Cloudflare. LightOnOCR, d3-lite, EmbeddingGemma 2, Inkling 2 Small, clef-flash and Tesseract are free to use under the Apache 2.0 license, and Whisper under the MIT license.
+
+If you use a key of your own, Storywell suggests the smaller model of each company to begin with: `claude-haiku-5-5`, `gpt-6-luna` or `gemini-3.5-flash-lite`. For hard handwriting you can choose the larger one: `claude-opus-5-6`, `gpt-6.2-sol` or `gemini-4-hydrogen`.
 
 ## What it can and cannot do
 
@@ -14,7 +31,9 @@ Storywell can ask software to do five jobs: read handwriting, describe a picture
 
 **Private details.** Before you publish, software can mark sentences that may give away something private about a living person. It asks seven questions about each sentence: a way to reach someone, a number such as an account, health, a child, a grave, trouble with the law, and something told in confidence. It marks and changes nothing. **It misses things. If it marks nothing, that does not mean there is nothing.** Read the item yourself. Dates of birth have no question of their own. Some are caught by the question about children.
 
-These two are not used to decide who may see an item, for takedowns, consent or cultural restrictions, or to join two records. Those are decisions for people.
+**Translations.** Software can write a first draft of your own words in another language: the title and description of an item, a tour, an exhibit, a story, a place, or the words about the collection. Somebody who reads that language checks it beside the original, and only then can visitors see it. Storywell points to a sentence when a number or a web address is not the same on both sides, when two alphabets are mixed in one word, when it is much shorter, and when nothing was translated. Those are the mistakes a program can notice. Whether it says the same thing, only a reader can tell. Agreements, and what people say in interviews, are never translated this way.
+
+Matching columns and marking private details are not used to decide who may see an item, for takedowns, consent or cultural restrictions, or to join two records. Those are decisions for people.
 
 ## What we measured
 
@@ -47,6 +66,8 @@ In December 2026, on seven public-domain pages from 1873 to 1935, 1,266 words in
 
 In 127 sentences of real descriptions from our Atlanta 1900 sample, d3-lite marked 9. All the people in them have died. A sentence is marked when the answer to any question is at least 30% sure. At 50% the two caught 18 and 16 of 20, with 1 and no harmless ones.
 
+**Translations**, December 2026. We gave two models six sentences about Sweet Auburn in Atlanta, in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic. Inkling 2 Small kept every name, number and link, and took 2 to 7 seconds. In four languages it wrote "born a slave" for a man who was born into slavery. It is now told to write that people were enslaved, and in a second try Haitian Creole and Chinese were better, while French and Korean still had the old words. Look for this yourself. DeepSeek V4.1 Flash mixed Latin letters into a Korean name, and used the word for a hanging where the original says lynching. No speaker of these languages has judged the drafts. A walking tour with 52 pieces of text took 10 to 20 seconds in most of them, and about 40 in Amharic.
+
 ## What is sent where
 
 | Way | What leaves | Who gets it |
@@ -61,10 +82,12 @@ A picture is drawn afresh in the steward's browser, at most 2,000 pixels on its 
 ## The rules
 
 - An item that is not open to everyone is asked about each time, and the question names the service. A yes for one service does not count for another.
-- Nothing is done with material from a depositor who did not allow AI tools, in any of the three ways.
-- An interview needs the narrator's yes, and goes only to Cloudflare, because that is what narrators are asked about. The check for private details can also use a computer of your own. Lines marked private are not read.
+- **When someone gives you something**, the form asks whether an AI service may work on it. It is not ticked to begin with. If they leave it empty, nothing they gave is sent to an AI service: not to Cloudflare, Anthropic, OpenAI or Google. You may still read handwriting with the software that runs inside your own browser, because it sends the page to nobody. The form tells them so. Before version 0.4 the form asked about all AI tools, so a no from then still means that no software is used at all.
+- **Interviews go to one service at most.** A recording is a person's voice, and it can name people who never agreed to anything. So the narrator is asked first whether a computer program may write down a first draft. Only after a yes is the recording sent, and only to the speech program in your own Cloudflare account. It is never sent to Anthropic, OpenAI or Google, even when you have a key for one of them. The check for private details can also run on a computer of your own. Lines marked private are not read.
+- **Suggestions of names, dates and places do not read what was said in an interview.** They read typed pages or, if there are none, the title and description. The narrator said yes to a first draft of a transcript, and not to a program that picks out the names of everyone they mentioned. A steward can still link any name by hand.
 - Matching columns and looking for private details are never done by a company you have a key for.
 - Only stewards can send anything. Contributors can use the in-browser reader on their own drafts.
+- A translation is seen only by people who can see the original, and only while the original says exactly the same as when it was translated. If you correct the original, its translation is no longer shown until somebody has looked at it again.
 - Each page, picture, 6,000 letters of text, 12 columns or 24 sentences counts toward a monthly limit, which starts at 300 for each collection. The server counts before it sends. A page read by two models counts once. If the service did not answer, the page is not counted. Work on your own computer is not counted.
 - The history records who asked, which service and which model. It never records the words.
 - Drafts, suggestions and keys are in no copy of the archive.
@@ -111,6 +134,6 @@ Reading costs $0.0017 for a million tokens, and a token is about three quarters 
 
 ## For developers
 
-`src/lib/shared/helpers.ts` holds the instructions and every check on what comes back. `src/lib/server/helpers.ts` holds the rules, the count and the drafts. `src/lib/server/helper-calls.ts` is the only place that calls a model. `src/lib/shared/decisions.ts` and `src/lib/server/decisions.ts` do the same for columns and private details. `src/lib/client/handwriting.ts` is the in-browser reader, and `src/lib/shared/reading-model.ts` lists its files with their SHA-256 fingerprints. The server hands on those files and no others. The browser refuses a part of the model whose fingerprint is different, and keeps the rest in its cache. Two of the files are programs that the browser runs: transformers.js by Hugging Face (Apache 2.0) and ONNX Runtime Web by Microsoft (MIT). The server checks those itself before it hands them on.
+`src/lib/shared/helpers.ts` holds the instructions and every check on what comes back. `src/lib/server/helpers.ts` holds the rules, the count and the drafts. `src/lib/server/helper-calls.ts` is the only place that calls a model. `src/lib/shared/decisions.ts` and `src/lib/server/decisions.ts` do the same for columns and private details. `src/lib/shared/translation.ts` and `src/lib/server/translations.ts` are for translations. `src/lib/client/handwriting.ts` is the in-browser reader, and `src/lib/shared/reading-model.ts` lists its files with their SHA-256 fingerprints. The server hands on those files and no others. The browser refuses a part of the model whose fingerprint is different, and keeps the rest in its cache. Two of the files are programs that the browser runs: transformers.js by Hugging Face (Apache 2.0) and ONNX Runtime Web by Microsoft (MIT). The server checks those itself before it hands them on.
 
 The measurements belong to the exact instructions in the code. Measure again if you change them or the models.

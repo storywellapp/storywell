@@ -6,12 +6,12 @@
 
 	let { data, form }: PageProps = $props();
 	const deposit = $derived(data.deposit);
-	const choices = [
+	const choices = $derived([
 		['show_public', 'Show it publicly'],
 		['allow_download', 'Let people download it'],
 		['allow_search', 'Let people search its text'],
-		['allow_ai', 'Allow AI processing']
-	];
+		['allow_ai', deposit.terms.own_computer ? 'Let an AI service work on it' : 'Let AI tools process it']
+	]);
 </script>
 
 <svelte:head><title>{deposit.depositor_name} · Deposits</title></svelte:head>

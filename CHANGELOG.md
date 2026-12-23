@@ -10,7 +10,8 @@ The database changes by itself when the new version starts. Your records stay as
 
 - When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. You check every one.
 - Before you publish, it can mark sentences that may give away something private about a living person. It misses things, so please keep reading for yourself.
-- Both are off until a steward turns them on. They run in your own Cloudflare account or, if your archive runs on your own computer, on that computer. No other company is asked.
+- The question on the giving form is clearer. It asks whether an AI service may work on what somebody gives, and says that stewards may still read handwriting with software on their own computer, which sends it to nobody. A no that somebody gave to the old question still means that no software is used.
+- The first two are off until a steward turns them on. They run in your own Cloudflare account or, if your archive runs on your own computer, on that computer. No other company is asked.
 
 **Searching**
 
@@ -29,10 +30,11 @@ The database changes by itself when the new version starts. Your records stay as
 
 **Other languages**
 
-- The pages that visitors, givers and people you interview see can be read in Spanish. The owner turns it on under Settings, then Languages. It is off to begin with.
-- Software made the translation. Until somebody who speaks Spanish has read it, the pages say so, and every question about consent, rights and removal shows the English below it.
+- The pages that visitors, givers and people you interview see can be read in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic. The owner turns each one on under Settings, then Languages. All are off to begin with.
+- Software made these translations. Until somebody who speaks the language has read them, the pages say so, and every question about consent, rights and removal shows the English below it.
 - You can correct any sentence yourself.
 - The history keeps the language in which somebody agreed to something, and what they agreed to in English.
+- **What you wrote can be translated too**: titles, descriptions, tours, exhibits, stories and places. Write the translation beside the original, or let software write a first draft for somebody to check. If you change the original, its old translation disappears at once.
 
 **Bringing in a catalog**
 

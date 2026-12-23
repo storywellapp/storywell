@@ -33,8 +33,9 @@
 		filePath = '/file/',
 		heading = 1,
 		roomPath,
-		map
-	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2; roomPath?: string; map?: Snippet<[Entry<ExhibitPlace>[]]> } = $props();
+		map,
+		note
+	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2; roomPath?: string; map?: Snippet<[Entry<ExhibitPlace>[]]>; note?: Snippet } = $props();
 
 	setSite({
 		get base() {
@@ -90,6 +91,7 @@
 			<div class="sw-opening-words">
 				{#if exhibit.subtitle}<p lang={t.own(exhibit.subtitle)} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
 				{#if exhibit.summary}<p lang={t.own(exhibit.summary)} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
+				{@render note?.()}
 				{#if exhibit.tour}
 					<p class="sw-part">{exhibit.tour.facts}</p>
 					{#if exhibit.tour.care}<p class="sw-part"><strong>{t('Before you go.')}</strong> <span lang={t.own(exhibit.tour.care)}>{typeset(exhibit.tour.care)}</span></p>{/if}

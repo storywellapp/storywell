@@ -62,7 +62,8 @@ export const POST: RequestHandler = async (event) => {
 		show_public: body.terms?.show_public === true,
 		allow_download: body.terms?.allow_download === true,
 		allow_search: body.terms?.allow_search === true,
-		allow_ai: body.terms?.allow_ai === true
+		allow_ai: body.terms?.allow_ai === true,
+		own_computer: body.terms?.own_computer === true
 	};
 	const depositId = newId();
 	const receipt = randomToken();
@@ -118,7 +119,7 @@ export const POST: RequestHandler = async (event) => {
 			items: body.items.length,
 			terms,
 			...answered(event.locals.t.lang, [
-				...(Object.keys(DEPOSIT_CHOICES) as (keyof DepositTerms)[]).map((key): [string, boolean] => [DEPOSIT_CHOICES[key], terms[key]]),
+				...(Object.keys(DEPOSIT_CHOICES) as (keyof typeof DEPOSIT_CHOICES)[]).map((key): [string, boolean] => [DEPOSIT_CHOICES[key], terms[key]]),
 				[DEPOSIT_AGREED, true]
 			])
 		}

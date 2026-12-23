@@ -245,7 +245,7 @@ Clearly less sure than in Spanish. The meaning should be right nearly everywhere
 - **"Item" = ቅርስ.** Natural for a museum or a family. It may sound too grand for an artist's own new work or a recent recording. The other candidate is ንጥል, which is neutral but cold.
 - **The Cloudflare sentence** ("The sound would go to Cloudflare…"). "Would" is written as "if you agree" (ከተስማሙ), and the sentence is split in two.
 - **"This is off unless you turn it on"** is written as "this is not allowed unless you choose it".
-- **"Let AI tools process it"**: እንዲያቀነባብሩት is the dictionary word for "process" and may be unclear to an older reader.
+- **"Let an AI service work on it"**: እንዲሠራበት is "to work on it". A reader should say whether people take it to mean reading and drafting.
 - **"Consent" = የተሰጠ ፈቃድ.** ፈቃድ is also "permission" and part of "license".
 - **"Without asking"** in the rights sentences is written as "without asking permission".
 - **"Give credit"** is written as "name the owner of the work" (የሥራውን ባለቤት ይጥቀሱ). Owner and maker are not always the same person.

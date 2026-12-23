@@ -161,11 +161,12 @@ On the item's page, turn the object until its best side faces you, then press "M
 
 ### Help from software
 
-Software can do three more things, and all three are off until a steward turns them on:
+Software can do more, and all of it is off until a steward turns it on:
 
 - **Read handwriting**, and give you a draft of the words on a page.
 - **Describe a picture**, and give you a draft for people who cannot see it.
 - **Suggest names, dates, places and subjects** from an item's text, each with the words it came from.
+- **Draft a translation** of your own words. See [Languages](#languages).
 
 Go to **Settings**, then **Help from software**. For each one, choose who does it:
 
@@ -183,7 +184,7 @@ On clear handwriting, software gets most words right. On faint, cramped or tabul
 
 **Matching columns, and private details.** The same page has one more switch, for two small jobs. When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. Before you approve an item, press **Look for private details**, and it marks sentences that may give a phone number, an illness or something else private about a living person. It misses things. If it marks nothing, read the item all the same.
 
-**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
+**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. If the person who gave it said no to AI services, it is not sent to one. You may still read its handwriting in your own browser, which sends it to nobody. If they gave it before version 0.4, when the question was about all AI tools, no software is used at all. The recording of an interview is sent only after the narrator has said yes, and only to the speech program in your own Cloudflare account. It never goes to Anthropic, OpenAI or Google.
 
 ### Search by meaning
 
@@ -206,11 +207,11 @@ If **Help from software** is on for this, press **Ask software for a draft**. So
 
 ## Languages
 
-The pages that visitors, givers and people you interview see can be read in Spanish as well as English. The owner turns this on under **Settings**, then **Languages**.
+The pages that visitors, givers and people you interview see can be read in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic as well as English. The owner turns each one on under **Settings**, then **Languages**.
 
 - A visitor gets the language their browser asks for, if you offer it. They can choose another at the foot of every page, and Storywell remembers it.
 - To send somebody a page in Spanish, add `?lang=es` to the end of its address. This works for a link for giving or for reviewing an interview too.
-- What you wrote stays as you wrote it: titles, descriptions, stories, transcripts and your agreement. If your agreement is in English, the page says so.
+- What you wrote stays as you wrote it until you translate it: see below. Transcripts and your agreement always stay as they are. If your agreement is in English, the page says so.
 - The Desk is in English.
 
 **Have somebody read it.** Software made the translation. Until a person who speaks the language has read it, a line on every page says so. Where people are asked about consent, rights or removal, the English stands under the translation. When somebody has read the pages, write down their name on the same settings page, and both go away.
@@ -218,6 +219,21 @@ The pages that visitors, givers and people you interview see can be read in Span
 **Correcting a sentence.** On that page, search for a word in either language, change the sentence and save. Keep anything in curly brackets, such as `{name}`, because the page puts a name or a number there. To go back to the first translation, empty the box and save.
 
 The history keeps what a person agreed to in English, with the language they read it in.
+
+### Translating what you wrote
+
+Titles, descriptions, tours, exhibits, stories, places and the words about a collection can be translated too. When you offer a second language, **Other languages** appears in the menu of the Desk, and on the page of each thing.
+
+1. Open **Other languages** and choose the language. The list shows what is not begun, what is a draft and what is published.
+2. Open something. Every piece of text has the original on the left and a box on the right. Write in the boxes. If a steward has turned on **Draft a translation** under **Help from software**, you can press **Draft it with software** first.
+3. Read each one beside the original, and correct it. Storywell points to a few kinds of mistake, such as a number that is not the same. It cannot tell whether the meaning is right.
+4. Press **I have read it all**. If your collection has a second review, another steward approves it.
+
+Contributors can write translations, and a steward publishes them.
+
+Visitors who read in that language see the translation, with a line that says so and a link to the original. Where a piece has no translation, they see what you wrote. If you change the original later, the old translation of that piece disappears at once, so that nothing you took out stays visible in another language. The page in the Desk keeps the old words for you to copy from.
+
+Other websites that show your exhibits and items show them as you wrote them.
 
 ## Inviting someone to share their work
 

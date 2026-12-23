@@ -192,8 +192,8 @@
 	<section class="ledger" id="languages">
 		<div class="margin label">Languages</div>
 		<div class="body">
-			<p class="muted">The pages visitors see can be read in {data.site.languages.offered.length > 1 ? `${data.site.languages.offered.length} languages` : 'English'}.</p>
-			<p><a class="btn quiet" href="/desk/settings/languages">Choose the languages</a></p>
+			<p class="muted">The menus and buttons visitors see are in {data.site.languages.offered.length > 1 ? `${data.site.languages.offered.length} languages` : 'English'}. Titles, descriptions and tours can be translated too.</p>
+			<p class="row"><a class="btn quiet" href="/desk/settings/languages">Choose the languages</a>{#if data.site.languages.offered.length > 1}<a class="btn quiet" href="/desk/translations">Translate what you wrote</a>{/if}</p>
 		</div>
 	</section>
 

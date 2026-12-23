@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
@@ -108,6 +109,7 @@
 	</div>
 	<div class="row">
 		<HelpLink topic="telling-a-story" />
+		<OtherLanguages kind="story" id={story.id} />
 		<a class="btn quiet" href={publicUrl}>{story.status === 'published' ? 'Open the story' : 'Preview'}</a>
 	</div>
 </div>

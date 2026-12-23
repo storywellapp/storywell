@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
@@ -42,7 +41,6 @@
 	<div class="page"><p class="notice" role="status">{t('The room could not open in this browser. Everything in it is here on this page.')}</p></div>
 {/if}
 
-<div class="page"><Translated of={[exhibit.title, exhibit.summary, ...exhibit.blocks.map((block) => block.body)]} /></div>
 <ExhibitPage {exhibit} source={data.source} />
 
 <style>

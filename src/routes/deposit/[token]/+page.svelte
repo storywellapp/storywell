@@ -33,7 +33,8 @@
 	let relation = $state('');
 	let message = $state('');
 	let agreed = $state(false);
-	let terms = $state({ show_public: true, allow_download: true, allow_search: true, allow_ai: false });
+	// `own_computer` says that this page told people what software on the stewards’ own computer may still do.
+	let terms = $state({ show_public: true, allow_download: true, allow_search: true, allow_ai: false, own_computer: true });
 	let busy = $state(false);
 	let problem = $state('');
 	let nextKey = 0;
@@ -180,7 +181,7 @@
 				<label class="option"><input type="checkbox" bind:checked={terms.show_public} /> <span><T of={DEPOSIT_CHOICES.show_public} both /></span></label>
 				<label class="option"><input type="checkbox" bind:checked={terms.allow_download} /> <span><T of={DEPOSIT_CHOICES.allow_download} both /></span></label>
 				<label class="option"><input type="checkbox" bind:checked={terms.allow_search} /> <span><T of={DEPOSIT_CHOICES.allow_search} both /></span></label>
-				<label class="option"><input type="checkbox" bind:checked={terms.allow_ai} /> <span><T of={DEPOSIT_CHOICES.allow_ai} both /><span class="muted"><T of="For example, to draft a transcript that a person then corrects. This is off unless you turn it on." both /></span></span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_ai} /> <span><T of={DEPOSIT_CHOICES.allow_ai} both /><span class="muted"><T of="For example, to draft a transcript or a translation that a person then checks. If you leave this empty, it is not sent to any AI service. The stewards may still read handwriting with software on their own computer, which sends it to nobody." both /></span></span></label>
 			</Part>
 
 			<Part n={4} title={t('The agreement')}>

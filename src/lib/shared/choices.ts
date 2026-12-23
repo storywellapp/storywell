@@ -9,7 +9,7 @@ export const DEPOSIT_CHOICES = {
 	show_public: phrase('Show it to the public'),
 	allow_download: phrase('Let people download it'),
 	allow_search: phrase('Let people search the words in it'),
-	allow_ai: phrase('Let AI tools process it')
+	allow_ai: phrase('Let an AI service work on it')
 } as const;
 export const DEPOSIT_AGREED = phrase('I have read this and I agree.');
 

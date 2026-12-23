@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import Approve from '#lib/components/Approve.svelte';
@@ -54,6 +55,7 @@
 	</div>
 	<div class="row">
 		<HelpLink topic="places" />
+		<OtherLanguages kind="place" id={place.id} />
 		<a class="btn quiet" href="/p/{place.id}">See it as visitors do</a>
 	</div>
 </div>

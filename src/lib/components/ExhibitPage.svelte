@@ -6,6 +6,7 @@
 	import { enhance } from '#lib/exhibit/enhance.js';
 	import ExhibitMap from './ExhibitMap.svelte';
 	import ExhibitView from '#lib/exhibit/ExhibitView.svelte';
+	import Translated from './Translated.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
@@ -21,6 +22,8 @@
 	});
 </script>
 
+{#snippet translated()}<Translated of={[exhibit.title, exhibit.summary, ...exhibit.blocks.map((block) => block.body)]} />{/snippet}
+
 {#snippet streets(places: Entry<ExhibitPlace>[])}{#if source}<ExhibitMap {places} {source} />{/if}{/snippet}
 
-<div class="sw-house" bind:this={holder}><ExhibitView {exhibit} {filePath} {roomPath} map={source ? streets : undefined} /></div>
+<div class="sw-house" bind:this={holder}><ExhibitView {exhibit} {filePath} {roomPath} map={source ? streets : undefined} note={translated} /></div>

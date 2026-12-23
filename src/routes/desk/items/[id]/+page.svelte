@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import DescribePicture from '#lib/components/DescribePicture.svelte';
@@ -138,7 +139,7 @@
 		<p class="number">{item.accession} · {stateLabel[item.status]}</p>
 		<h1>{item.title}</h1>
 	</div>
-	<a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a>
+	<div class="row"><OtherLanguages kind="item" id={item.id} /><a class="btn quiet" href="/i/{item.accession}">See it as visitors do</a></div>
 </div>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}

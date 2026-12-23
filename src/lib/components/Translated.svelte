@@ -26,6 +26,7 @@
 
 <style>
 	.translated {
+		margin-top: 0.75rem;
 		font-size: 0.9375rem;
 		opacity: 0.85;
 	}

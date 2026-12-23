@@ -127,7 +127,7 @@
 {/if}
 
 {#snippet unread()}
-	<div class="unread"><p class="page"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p></div>
+	<div class="unread"><p class="page"><T of="The menus and buttons here were translated by software. Nobody in the archive has checked them yet." both /></p></div>
 {/snippet}
 {#if t.unread && !filled}{@render unread()}{/if}
 

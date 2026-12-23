@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import type { SubmitFunction } from '$app/forms';
 	import { tick, untrack } from 'svelte';
@@ -223,6 +224,7 @@
 	<p class="number"><a href="/desk/exhibits">Exhibits</a> · {STATUS[exhibit.status]}</p>
 	<div class="row">
 		<HelpLink topic="making-an-exhibit" />
+		<OtherLanguages kind="exhibit" id={exhibit.id} />
 		{#if exhibit.status === 'published'}<a class="btn quiet" href={publicUrl}>Open the exhibit</a>{/if}
 	</div>
 </div>
