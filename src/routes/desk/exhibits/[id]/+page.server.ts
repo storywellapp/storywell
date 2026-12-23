@@ -118,8 +118,8 @@ export const actions: Actions = {
 					access,
 					circleId || null,
 					cover?.id ?? null,
-					form.get('room') === 'true' ? 1 : 0,
-					text(form, 'room_size', 10) === 'real' ? 'real' : 'larger',
+					form.has('room') ? Number(form.get('room') === 'true') : exhibit.room,
+					(['larger', 'real'] as const).find((value) => value === text(form, 'room_size', 10)) ?? exhibit.room_size,
 					Date.now(),
 					exhibit.id
 				]

@@ -42,9 +42,19 @@
 	});
 	/** What a screen reader says on arriving: where this is in the walk, then what there is to see. */
 	const heard = $derived.by(() => {
-		if (thing.kind === 'room') return `${place}. ${room.title}`;
+		if (thing.kind === 'room') return `${place}. ${room.title}. ${thing.room ? holds : ''}`.trim();
 		if (covered) return `${place}, covered. ${item!.title}. ${item!.content_note}`;
 		return [place, item?.title ?? thing.title, thing.kind === 'picture' || thing.kind === 'object' ? item?.image?.alt : ''].filter(Boolean).join('. ');
+	});
+
+	/** "In this room: 6 pictures, a recording and an object." */
+	const holds = $derived.by(() => {
+		const counted: [Thing['kind'], string, string][] = [['picture', 'a picture', 'pictures'], ['object', 'an object', 'objects'], ['recording', 'a recording', 'recordings'], ['quote', 'a quote', 'quotes'], ['slip', 'a record with no picture', 'records with no picture'], ['pointer', 'a map or timeline', 'maps and timelines']];
+		const parts = counted.flatMap(([kind, one, more]) => {
+			const count = room.things.filter((other) => other.kind === kind).length;
+			return count ? [count === 1 ? one : `${count} ${more}`] : [];
+		});
+		return parts.length ? `In this room: ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.` : '';
 	});
 
 	let canvas: HTMLCanvasElement;
@@ -52,6 +62,7 @@
 	let walk = $state<Walk | null>(null);
 	let started = $state(false);
 	let listening = $state(false);
+	let touch = $state(false);
 	let dialog = $state<HTMLDialogElement>();
 	let holder = $state<HTMLElement>();
 
@@ -61,6 +72,7 @@
 
 	onMount(() => {
 		let gone = false;
+		touch = matchMedia('(pointer: coarse)').matches;
 		const asked = Number(location.hash.slice(1));
 		if (Number.isInteger(asked) && asked > 0 && asked < hall.things.length) at = asked;
 		(async () => {
@@ -148,15 +160,15 @@
 		<p class="visually-hidden" aria-live="polite">{started ? heard : ''}</p>
 
 		<div class="label">
-			<p class="where">{place}{#if thing.room && thing.kind !== 'room'}<span>{room.title}</span>{/if}</p>
+			<p class="where">{place}{#if thing.room && thing.kind !== 'room'}{' · '}{room.title}{/if}</p>
 
 			{#if thing.kind === 'room'}
 				<h2>{typeset(room.title)}</h2>
 				{#if !thing.room}
 					{#if exhibit.subtitle}<p class="second">{typeset(exhibit.subtitle)}</p>{/if}
 					{#if exhibit.summary}<p>{typeset(exhibit.summary)}</p>{/if}
-					<p class="small">{matchMediaTouch() ? 'Tap Next to walk through, or tap a picture to go up to it. Drag to look around.' : 'Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.'}</p>
-				{/if}
+					<p class="small">{touch ? 'Tap Next to walk through, or tap a picture to go up to it. Drag to look around.' : 'Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.'}</p>
+				{:else if holds}<p>{holds}</p>{/if}
 			{:else if item && thing.kind !== 'quote'}
 				<h2><a href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
 				{#if item.creator || item.date_text}<p class="second">{[item.creator, item.date_text].filter(Boolean).join(', ')}</p>{/if}
@@ -182,7 +194,7 @@
 					{#if needsAsking(thing)}<p><button type="button" class="link-btn" onclick={cover}>Cover it again</button></p>{/if}
 				{/if}
 				<p class="small">
-					{#if thing.shown}{sayShown(thing.shown)}{#if item.size}&#32;It is {saySize(item.size)}.{/if}<br />{/if}
+					{#if thing.shown}{sayShown(thing.shown)}{#if item.size}{' '}It is {saySize(item.size)}.{/if}<br />{/if}
 					{item.credit}
 				</p>
 			{:else if thing.kind === 'quote'}
@@ -222,10 +234,6 @@
 		<div class="sw-exhibit" data-look={exhibit.look} bind:this={holder}><div class="sw-in"><Recording block={thing.block} start={thing.block.start} end={thing.block.end} level={2} /></div></div>
 	</dialog>
 {/if}
-
-<script lang="ts" module>
-	const matchMediaTouch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-</script>
 
 <style>
 	.walk {
@@ -298,9 +306,6 @@
 		margin-bottom: 0.4rem;
 		font-size: 0.88rem;
 		color: var(--ink-3);
-	}
-	.where span::before {
-		content: ' · ';
 	}
 	h2 {
 		margin: 0 0 0.4rem;

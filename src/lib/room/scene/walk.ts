@@ -4,7 +4,7 @@ import type { Look } from '../../exhibit/types.ts';
 import { EYE, standAt, type Hall, type Standing, type Thing } from '../hang.ts';
 import { buildRoom, type BuiltRoom, type Shared } from './build.ts';
 import { readyFaces } from './lettering.ts';
-import { boards, PALETTES, plaster, softShadow } from './materials.ts';
+import { boards, grain, PALETTES, plaster, softShadow } from './materials.ts';
 import type { Scan } from './scan.ts';
 
 export interface WalkOptions {
@@ -54,6 +54,7 @@ export async function startWalk(options: WalkOptions) {
 		palette,
 		plaster: plaster(),
 		wood: boards(palette.boards),
+		grain: grain(),
 		shadow: softShadow(),
 		mirror: { value: mirror.texture },
 		screen: { value: new Vector2(1, 1) },
@@ -224,6 +225,11 @@ export async function startWalk(options: WalkOptions) {
 		const material = rooms.get(picture.thing.room)?.art.get(picture.thing)?.material;
 		if (!material) return;
 		material.uniforms.map.value = texture;
+		const { naturalWidth: w, naturalHeight: h } = picture.image!;
+		const art = picture.thing.art!;
+		const wider = w / h / (art.width / art.height);
+		// The size on record and the scan rarely agree to the last hair, and that much is not worth a border.
+		if (Math.abs(Math.log(wider)) > 0.015) material.uniforms.fit.value.set(wider > 1 ? 1 : 1 / wider, wider > 1 ? wider : 1);
 		material.uniforms.ready.value = 1;
 		draw();
 	}
@@ -449,7 +455,7 @@ export async function startWalk(options: WalkOptions) {
 			listeners.abort();
 			watching.disconnect();
 			for (const [index, built] of [...rooms]) forget(index, built);
-			for (const texture of [shared.plaster, shared.wood, shared.shadow]) texture.dispose();
+			for (const texture of [shared.plaster, shared.wood, shared.grain, shared.shadow]) texture.dispose();
 			scene.environment?.dispose();
 			mirror.dispose();
 			renderer.dispose();

@@ -14,6 +14,14 @@ These notes are shown to the people who look after an archive when a new version
 - New items no longer start as English unless your collection says so. Existing collections keep English.
 - A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
 
+**Rooms and scanned objects**
+
+- An exhibit can be offered as a room to walk through. One switch turns it on. The order of the exhibit is the order on the walls, and the exhibit's own page stays the main one. If a visitor's browser cannot show it, they get that page.
+- Items can have a real height and width. Storywell reads them from the Size field where the words are certain, and you confirm them. Labels in the room say how much larger than life things hang, or that the size is not recorded.
+- A GLB file from a 3D scanning app can be turned around on its item's page, and stands on a plinth in a room. Files that ask for anything outside themselves are kept and never opened.
+- A picture with a content note hangs under a cloth until the visitor chooses to look.
+- The database changes. Nothing is removed.
+
 **Walking tours**
 
 - A tour is now one page that visitors can walk or take from home. It loads everything at the start, so it keeps working where the signal is weak, and it tells a walker when they have arrived. Nobody's location leaves their phone.

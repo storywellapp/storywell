@@ -49,6 +49,8 @@ interface Run {
 	leading: number;
 	/** Space above, as a share of the letter size. */
 	above?: number;
+	/** Lines of about the same length, so no word is left alone. */
+	even?: boolean;
 	/** Hangs the first mark outside the edge, as an opening quotation mark should. */
 	hung?: boolean;
 }
@@ -62,7 +64,13 @@ function compose(runs: Run[], width: number, sharp: number, room = 0): Set {
 	for (const run of runs) {
 		draw.font = run.font.replace('SIZE', `${run.size * sharp}px`);
 		y += (run.above ?? 0) * run.size;
-		wrap(draw, run.text, (width - room) * sharp).forEach((text, n) => {
+		let set = wrap(draw, run.text, (width - room) * sharp);
+		for (let most = (width - room) * sharp * 0.96; run.even && set.length > 1 && set.length < 6 && most > 40; most *= 0.96) {
+			const tighter = wrap(draw, run.text, most);
+			if (tighter.length > set.length) break;
+			set = tighter;
+		}
+		set.forEach((text, n) => {
 			if (!text && n) return void (y += run.size * 0.62);
 			y += run.size * run.leading;
 			lines.push({ text, run, y, x: run.hung && n === 0 ? room - draw.measureText('“').width / sharp : room });
@@ -84,9 +92,9 @@ const READING = `400 SIZE ${SERIF}`;
 const LABEL = `500 SIZE ${SANS}`;
 
 export function heading(title: string, subtitle: string, summary: string, letter: number, width: number, palette: Palette): Set {
-	const runs: Run[] = [{ text: typeset(title), font: HEADING, size: letter, color: palette.ink, leading: 1.04 }];
-	if (subtitle) runs.push({ text: typeset(subtitle), font: `italic 400 SIZE ${SERIF}`, size: letter * 0.42, color: palette.soft, leading: 1.2, above: 0.35 });
-	if (summary) runs.push({ text: typeset(summary), font: READING, size: Math.max(0.05, letter * 0.235), color: palette.ink, leading: 1.4, above: 1.1 });
+	const runs: Run[] = [{ text: typeset(title), font: HEADING, size: letter, color: palette.ink, leading: 1.04, even: true }];
+	if (subtitle) runs.push({ text: typeset(subtitle), font: `italic 400 SIZE ${SERIF}`, size: letter * 0.42, color: palette.soft, leading: 1.2, above: 0.5 });
+	if (summary) runs.push({ text: typeset(summary), font: READING, size: Math.max(0.05, letter * 0.27), color: palette.ink, leading: 1.4, above: 1.1, even: true });
 	return compose(runs, width, 1500 / Math.max(3, width));
 }
 
@@ -99,7 +107,7 @@ export function words(thing: Thing, palette: Palette): Set {
 	}
 	const runs: Run[] = [];
 	if (thing.kind === 'pointer') runs.push({ text: thing.block?.kind === 'map' ? 'A map' : 'A timeline', font: LABEL, size: 0.03, color: palette.soft, leading: 1.2 });
-	if (thing.title) runs.push({ text: typeset(thing.title), font: HEADING, size: thing.letter * 1.7, color: palette.ink, leading: 1.12, above: runs.length ? 0.2 : 0 });
+	if (thing.title) runs.push({ text: typeset(thing.title), font: HEADING, size: thing.letter * 1.7, color: palette.ink, leading: 1.12, even: true, above: runs.length ? 0.2 : 0 });
 	if (thing.cut) runs.push({ text: typeset(spoken(thing.cut)), font: READING, size: thing.letter, color: palette.ink, leading: 1.4, above: thing.title ? 0.35 : 0 });
 	if (thing.kind === 'pointer') runs.push({ text: 'It opens on the exhibit’s own page.', font: LABEL, size: 0.028, color: palette.soft, leading: 1.3, above: 1 });
 	else if (thing.cut.length < thing.body.trim().length) runs.push({ text: 'There is more to read on the exhibit’s own page.', font: LABEL, size: 0.026, color: palette.soft, leading: 1.3, above: 1 });

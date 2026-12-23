@@ -11,6 +11,8 @@ export interface Shared {
 	palette: Palette;
 	plaster: Texture;
 	wood: Texture;
+	/** For frames and furniture. */
+	grain: Texture;
 	shadow: Texture;
 	mirror: { value: Texture | null };
 	screen: { value: Vector2 };
@@ -84,7 +86,7 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 		for (const [a, b] of hole ? [[0, hole.from], [hole.to, length]] : [[0, length]]) {
 			const c = (u: number, y: number, out: number): P => add(at(u, y), n, out);
 			const tone = palette.wall;
-			built.quad([c(a, 0.002, 0.003), c(b, 0.002, 0.003), c(b, 0.018, 0.003), c(a, 0.018, 0.003)], BLACK);
+			built.quad([c(a, 0.002, 0.003), c(b, 0.002, 0.003), c(b, 0.018, 0.003), c(a, 0.018, 0.003)], tone, 0.16);
 			built.quad([c(a, 0.018, 0.014), c(b, 0.018, 0.014), c(b, 0.1, 0.014), c(a, 0.1, 0.014)], tone, [0.6, 0.6, 0.7, 0.7].map((s) => s * (palette.fill + palette.sky * 0.35) * 1.25) as [number, number, number, number]);
 			built.quad([c(a, 0.1, 0.014), c(b, 0.1, 0.014), c(b, 0.1, 0), c(a, 0.1, 0)], tone, (palette.fill + palette.sky) * 0.92);
 		}
@@ -128,7 +130,7 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 	rail([room.left + inset, y, room.near - 0.4], [room.left + inset, y, room.far + 0.4]);
 	rail([room.right - inset, y, room.near - 0.4], [room.right - inset, y, room.far + 0.4]);
 	rail([room.left + 0.4, y, room.far + inset], [room.right - 0.4, y, room.far + inset]);
-	for (const lamp of lamps) {
+	for (const lamp of lamps.filter((one, n) => lamps[n - 1]?.at !== one.at)) {
 		const top: P = [lamp.at[0], height - 0.06, lamp.at[2]];
 		built.rod(top, add(top, [0, -0.07, 0]), 0.009, palette.metal, 1, 0.009, 6);
 		const start = add(add(top, [0, -0.09, 0]), lamp.to, -0.05);
@@ -147,17 +149,25 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 	if (room.exit) reveal(room.exit, room.far);
 	const filled = (door: Room['exit'], z: number, turn: number) => {
 		if (!door) return null;
+		// The start of a room that is not here yet: a lit wall some way off, and the floor that leads to it.
 		const panel = new Builder();
-		const b = basis([door.x, door.height / 2, z], turn);
-		const lit = (palette.fill + palette.sky * 0.4) * 0.72;
-		const [w, h] = [door.width / 2, door.height / 2];
-		panel.quad([from(b, -w, -h, 0), from(b, w, -h, 0), from(b, w, h, 0), from(b, -w, h, 0)], palette.wall, [lit * 0.86, lit * 0.86, lit, lit]);
-		panel.quad([from(b, -0.004, -h, 0.004), from(b, 0.004, -h, 0.004), from(b, 0.004, h, 0.004), from(b, -0.004, h, 0.004)], palette.wall, lit * 0.45);
+		const b = basis([door.x, 0, z], turn);
+		const lit = palette.fill + palette.sky * 0.45;
+		const [w, h, d] = [3.2, 3.5, 4.2];
+		// Paler than the boards themselves, as polish looks from far away.
+		const board = new Color(palette.boards[0]).lerp(palette.wall, 0.42);
+		panel.quad([from(b, -w, 0, -d), from(b, w, 0, -d), from(b, w, h, -d), from(b, -w, h, -d)], palette.wall, [lit * 0.84, lit * 0.84, lit * 0.98, lit * 0.98]);
+		panel.quad([from(b, -w, 0, 0), from(b, w, 0, 0), from(b, w, 0, -d), from(b, -w, 0, -d)], board, [lit * 0.84, lit * 0.84, lit * 0.94, lit * 0.94], 0.25);
+		panel.quad([from(b, -w, h, -d), from(b, w, h, -d), from(b, w, h, 0), from(b, -w, h, 0)], palette.ceiling, lit * 0.8);
+		panel.quad([from(b, -w, 0, 0), from(b, -w, 0, -d), from(b, -w, h, -d), from(b, -w, h, 0)], palette.wall, lit * 0.76);
+		panel.quad([from(b, w, 0, -d), from(b, w, 0, 0), from(b, w, h, 0), from(b, w, h, -d)], palette.wall, lit * 0.8);
+		panel.quad([from(b, -w, 0.018, -d + 0.014), from(b, w, 0.018, -d + 0.014), from(b, w, 0.1, -d + 0.014), from(b, -w, 0.1, -d + 0.014)], palette.wall, lit * 0.94);
+		panel.quad([from(b, -w, 0, -d + 0.01), from(b, w, 0, -d + 0.01), from(b, w, 0.018, -d + 0.01), from(b, -w, 0.018, -d + 0.01)], palette.wall, 0.16);
 		return hold(new Mesh(own(panel.geometry()), builtIn));
 	};
 
 	/* What hangs. */
-	const builtIn = own(builtMaterial(shared.wood));
+	const builtIn = own(builtMaterial(shared.grain));
 	const art: BuiltRoom['art'] = new Map();
 	const cloths: BuiltRoom['cloths'] = new Map();
 	const targets: Mesh[] = [];
@@ -255,10 +265,10 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 			onFloor(thing.x, thing.z, fw, fd, 0.24, palette.shadow * 0.9);
 			const round = Math.min(w * 0.86, thing.width * 1.15);
 			shadows.shadow([thing.x - (Math.abs(out[0]) ? d * 0.4 : round / 2), top + 0.0015, thing.z + (Math.abs(out[0]) ? round / 2 : d * 0.4)], [1, 0, 0], [0, 0, -1], Math.abs(out[0]) ? d * 0.8 : round, Math.abs(out[0]) ? round : d * 0.8, 0.2, palette.shadow * 1.15, BLACK);
-			card(0, top / 2 - 0.18, { ...base, at: from(base, 0, 0, d) });
+			card(0, top / 2 - 0.1, { ...base, at: from(base, 0, 0, d) });
 		} else if (thing.kind === 'recording') {
 			post(built, b, palette, lit);
-			behind({ ...b, at: from(b, 0, 0.28, 0) }, 0.36, 0.36, 0.8);
+			for (const [across, drop, dark] of [[0.5, 0.03, 1.5], [0.86, 0.11, 0.8]]) shadows.shadow(from(b, -across / 2, 0.28 - drop - across / 2, 0.0025), b.right, b.up, across, across, across / 2, palette.shadow * dark, BLACK);
 			behind({ ...b, at: from(b, 0, -0.42, 0) }, 0.5, 0.09, 0.9);
 			card(0, -0.6);
 		} else {
@@ -303,8 +313,8 @@ export function buildRoom(room: Room, shared: Shared, covered: (thing: Thing) =>
 		const material = own(new MeshBasicMaterial({ map: own(printed(sheet.canvas, 16)), toneMapped: false }));
 		hold(new Mesh(own(sheets.geometry()), material)).renderOrder = 4;
 	}
-	const door = filled(room.exit, room.far - WALL + 0.02, 0);
-	const entrance = room.entrance && filled(room.entrance, room.near + WALL * 0.5, Math.PI);
+	const door = filled(room.exit, room.far - WALL, 0);
+	const entrance = room.entrance && filled(room.entrance, room.near, Math.PI);
 	group.updateMatrixWorld(true);
 
 	function placed<T extends Mesh<PlaneGeometry, ShaderMaterial>>(mesh: T, p: P, yaw: number): T {
