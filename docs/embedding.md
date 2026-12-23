@@ -81,9 +81,14 @@ In the theme editor, open the page, add a **Custom Liquid** section or block, pa
 
 ### Google Sites
 
-Google Sites keeps pasted code in a frame of its own, on an address that is not your website's, so an exhibit there cannot take on the look of the page. Do not paste the two lines. Use the [frame](#if-your-website-builder-does-not-allow-scripts): choose **Insert**, then **Embed**, and enter the address. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
+Google Sites keeps pasted code in a frame of its own, on an address that is not your website's. So do not paste the two lines. Use the [frame's address](#if-your-website-builder-does-not-allow-scripts) instead.
 
-Google shows it from changing addresses of its own. Expect it to work only if the collection may be shown on any website. If that is not right for your collection, add a button that links to the archive.
+1. In the archive, under **Settings**, **Showing this on other websites**, choose **Any website**. Google Sites refuses a page that names the websites it may appear on, whichever ones it names. If any website is too wide for your collection, add a button on your site that links to the archive.
+2. In Google Sites, choose **Insert**, then **Embed**, then **By URL**, and enter the frame's address.
+3. If Google says it "can't embed due to provider site permissions", it may be remembering an earlier try. Add `&look=light` to the end of the address and enter it again.
+4. Choose **Insert**, and drag the lower edge to make it as tall as you like. Longer exhibits scroll inside it.
+
+It keeps the archive's own look. ([Google: embed in Sites](https://support.google.com/sites/answer/90569))
 
 ### If your website builder does not allow scripts
 
@@ -93,7 +98,7 @@ Use this address anywhere that takes a page to embed, or an iframe:
 <iframe src="https://archive.example.org/embed/frame?path=/c/our-town/exhibits/the-strike" title="The strike, from Our Archive" style="width:100%;height:900px;border:0" allowfullscreen></iframe>
 ```
 
-It shows the same things, with the archive's look instead of yours. You choose its height.
+It shows the same things, with the archive's look instead of yours. You choose its height. To choose its ground, add `&look=light`, `&look=paper` or `&look=dark` to the end of the address.
 
 ## If it does not appear
 

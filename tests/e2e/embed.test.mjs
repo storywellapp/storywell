@@ -285,6 +285,14 @@ test('embed: the framed version is held to the same websites', async () => {
 	assert.equal(framed.response.headers.get('x-frame-options'), null);
 	assert.doesNotMatch(framed.body, SECRETS);
 
+	// Google Sites refuses every page that carries this rule, even one that allows everybody.
+	const [{ id: collection, embed_sites: listed }] = await read("SELECT collection.id, collection.embed_sites FROM collection JOIN item ON item.collection_id = collection.id WHERE item.accession = 'HS-0011'");
+	await read(`UPDATE collection SET embed_sites = '["*"]' WHERE id = '${collection}'`);
+	const open = await visitor.get(`/embed/frame?path=${encodeURIComponent('/i/HS-0011')}`, { referer: 'https://sites.google.com/' });
+	await read(`UPDATE collection SET embed_sites = '${listed}' WHERE id = '${collection}'`);
+	assert.equal(open.status, 200);
+	assert.doesNotMatch(open.headers.get('content-security-policy'), /frame-ancestors/);
+
 	// Its files come through the pass, with no word of which website it is on.
 	const file = framed.body.match(/src="([^"]+\/embed\/v1\/pass\/[^"]+demofileinterview001[^"]*)"/)[1].replace(ORIGIN, '');
 	const sound = await visitor.get(file, { range: 'bytes=0-9' });
