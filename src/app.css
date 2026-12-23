@@ -769,6 +769,12 @@ a.tag:hover {
 }
 
 @media print {
+	/* What arrives on scrolling would be missing on paper. */
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+	}
 	header,
 	footer,
 	nav,

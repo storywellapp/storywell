@@ -37,7 +37,7 @@
 	<div class="page"><p class="notice" role="status">The room could not open in this browser. Everything in it is here on this page.</p></div>
 {/if}
 
-<ExhibitPage {exhibit} />
+<ExhibitPage {exhibit} source={data.source} />
 
 <style>
 	.notice {

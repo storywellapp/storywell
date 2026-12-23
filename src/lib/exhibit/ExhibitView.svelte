@@ -5,10 +5,12 @@
 	 * holds no <style>, and names every class sw-something. Its looks are in
 	 * exhibit.css, and what moves is in enhance.js.
 	 */
+	import type { Snippet } from 'svelte';
 	import { typeset } from '#lib/shared/markdown.ts';
 	import CompareBlock from './CompareBlock.svelte';
 	import Figure from './Figure.svelte';
 	import GalleryBlock from './GalleryBlock.svelte';
+	import { ratio } from './layout.ts';
 	import ItemBlock from './ItemBlock.svelte';
 	import MapBlock from './MapBlock.svelte';
 	import QuoteBlock from './QuoteBlock.svelte';
@@ -17,7 +19,7 @@
 	import { setSite } from './site.ts';
 	import TextBlock from './TextBlock.svelte';
 	import TimelineBlock from './TimelineBlock.svelte';
-	import type { ExhibitBlock, ShownExhibit } from './types.ts';
+	import type { Entry, ExhibitBlock, ExhibitPlace, ShownExhibit } from './types.ts';
 	import Words from './Words.svelte';
 
 	let {
@@ -25,8 +27,9 @@
 		base = '',
 		filePath = '/file/',
 		heading = 1,
-		roomPath
-	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2; roomPath?: string } = $props();
+		roomPath,
+		map
+	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2; roomPath?: string; map?: Snippet<[Entry<ExhibitPlace>[]]> } = $props();
 
 	setSite({
 		get base() {
@@ -34,6 +37,9 @@
 		},
 		get filePath() {
 			return filePath;
+		},
+		get map() {
+			return map;
 		}
 	});
 	const home = $derived(base.replace(/\/+$/, ''));
@@ -67,7 +73,7 @@
 
 <article class="sw-exhibit" data-look={exhibit.look} aria-label={exhibit.title}>
 	<div class="sw-in">
-		<header class={['sw-opening', exhibit.cover?.image && 'sw-opening-pictured']} data-set>
+		<header class={['sw-opening', exhibit.cover?.image && `sw-opening-pictured sw-opening-${ratio(exhibit.cover) >= 1.3 ? 'broad' : 'tall'}`]} data-set>
 			<svelte:element this={`h${heading}`} class="sw-title">{typeset(exhibit.title)}</svelte:element>
 			<div class="sw-opening-words">
 				{#if exhibit.subtitle}<p class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}

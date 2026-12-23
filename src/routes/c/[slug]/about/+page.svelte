@@ -5,7 +5,7 @@
 
 <svelte:head><title>About · {data.collection.title}</title></svelte:head>
 
-<div class="page">
+<div class="page cards">
 	<header>
 		<h1>About this collection</h1>
 	</header>

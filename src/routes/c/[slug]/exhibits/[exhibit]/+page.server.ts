@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { isSteward } from '#lib/server/access.ts';
+import { mapFor } from '#lib/server/basemap.ts';
 import { collectionBySlug } from '#lib/server/collections.ts';
 import { exhibitFor, findExhibit } from '#lib/server/exhibits.ts';
 import { readEmbedSites } from '#lib/shared/embed.ts';
@@ -11,6 +12,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!row) error(404, 'We could not find that.');
 	return {
 		exhibit: await exhibitFor(locals.db, locals.viewer, row, collection),
+		source: await mapFor(locals.db, locals.viewer, collection.id),
 		status: row.status,
 		open: row.status === 'published' && row.access === 'public',
 		shareable: row.status === 'published' && row.access === 'public' && readEmbedSites(collection.embed_sites).length > 0,

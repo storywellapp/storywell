@@ -1,0 +1,420 @@
+/*
+ * What an exhibit gains on the archive's own pages: the type and colors chosen
+ * on the Look page, an opening that fills the window, and pictures that arrive
+ * as they are scrolled to. None of this goes to other websites, where an
+ * exhibit keeps to the manners of the page it is on.
+ */
+
+.sw-house .sw-exhibit {
+	--sw-font: var(--sans);
+	--sw-label-font: var(--sans);
+	--sw-heading-font: var(--title);
+	--sw-heading-weight: var(--title-weight);
+	--sw-width: calc(var(--page) - 2 * var(--gutter));
+	--sw-gutter: var(--gutter);
+	--sw-top: var(--head);
+	--sw-ink: var(--ink);
+	--sw-ground: var(--ground);
+	--sw-accent: var(--accent-text);
+	--sw-size: 1.08rem;
+	--_tint: var(--wash);
+	--_lift: var(--ground);
+	color-scheme: inherit;
+}
+.sw-house .sw-exhibit[data-look='paper'] {
+	--sw-ground: color-mix(in oklab, var(--tile-3) 42%, var(--wash));
+	--_tint: color-mix(in oklab, var(--ink) 7%, transparent);
+}
+.sw-house .sw-exhibit[data-look='dark'] {
+	--sw-ink: var(--d-ink);
+	--sw-ground: var(--d-ground);
+	--sw-accent: var(--d-accent-text);
+	--_tint: var(--d-wash);
+	--_lift: var(--d-ground);
+	color-scheme: dark;
+}
+
+/* The opening */
+
+.sw-house .sw-opening {
+	--_pad: clamp(1.5rem, 5cqi, 4.5rem);
+	display: grid;
+	grid-template: none;
+	gap: 1.25rem;
+	padding-top: clamp(2rem, 6cqi, 5rem);
+}
+.sw-house .sw-exhibit .sw-title {
+	max-width: 14ch;
+	font-size: calc(clamp(2.9rem, 9.6cqi, 8.25rem) * var(--title-size));
+	line-height: var(--title-lead);
+}
+.sw-house .sw-opening-words {
+	max-width: 38rem;
+}
+.sw-house .sw-exhibit .sw-subtitle {
+	margin-bottom: 0.7em;
+	font-weight: 600;
+	color: inherit;
+}
+.sw-house .sw-exhibit .sw-summary {
+	font-family: var(--sans);
+	font-size: clamp(1.15rem, 1.7cqi, 1.45rem);
+	line-height: 1.45;
+}
+.sw-house .sw-walk {
+	margin-top: 1.6rem;
+}
+.sw-house .sw-walk a {
+	min-height: 3.4rem;
+	padding-inline: 1.75rem;
+	font-size: 1.05rem;
+	font-weight: 600;
+	color: var(--on-accent);
+	background: var(--accent);
+	border: 0;
+	border-radius: var(--r);
+	transition: transform 0.25s var(--ease);
+}
+.sw-house .sw-walk a:hover {
+	color: var(--on-accent);
+	background: var(--accent);
+	transform: translateY(-2px);
+}
+
+/* A broad picture fills the window, with the words over its foot. */
+.sw-house .sw-opening-broad {
+	--_name: 'all';
+	position: relative;
+	grid-template: 'space' minmax(6rem, 1fr) 'title' auto 'words' auto 'rooms' auto / minmax(0, 1fr);
+	min-height: max(34rem, calc(100svh - var(--head)));
+	padding: 0 0 0;
+	color: #fff;
+	isolation: isolate;
+}
+.sw-house .sw-opening-broad > .sw-figure {
+	position: absolute;
+	inset: 0 0 var(--_foot, 0px);
+	z-index: -1;
+	display: block;
+}
+.sw-house .sw-opening-pictured .sw-hung,
+.sw-house .sw-opening-pictured :is(.sw-picture, .sw-noted, .sw-noted[open] .sw-picture) {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.sw-house .sw-opening-pictured .sw-picture img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 32%;
+	outline: 0;
+}
+.sw-house .sw-opening-broad .sw-hung::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(to top, rgb(8 8 16 / 90%), rgb(8 8 16 / 62%) 42%, rgb(8 8 16 / 40%) 70%, rgb(8 8 16 / 8%));
+}
+.sw-house .sw-opening-broad > .sw-title {
+	grid-area: title;
+	padding-inline: var(--_edge);
+	color: #fff;
+}
+.sw-house .sw-opening-broad > .sw-opening-words {
+	grid-area: words;
+	max-width: none;
+	padding: 0 var(--_edge) clamp(1.5rem, 4cqi, 3rem);
+}
+.sw-house .sw-opening-broad > .sw-opening-words > * {
+	max-width: 38rem;
+}
+.sw-house .sw-opening-broad > .sw-rooms {
+	grid-area: rooms;
+}
+/* The label of the opening picture stands in its corner, small. */
+.sw-house .sw-opening-broad .sw-label {
+	position: absolute;
+	right: var(--_edge);
+	bottom: clamp(5.5rem, 9cqi, 7.5rem);
+	max-width: 17rem;
+	margin: 0;
+	font-size: 0.86rem;
+	text-align: right;
+}
+.sw-house .sw-opening-broad .sw-label > * {
+	margin-top: 0.1rem;
+	color: #fff;
+}
+.sw-house .sw-opening-broad .sw-label .sw-label-credit {
+	display: none;
+}
+
+/* The parts, as a row of doors. */
+.sw-house .sw-rooms {
+	border: 0;
+	font-size: 1rem;
+}
+.sw-house .sw-rooms ol {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: minmax(12rem, 1fr);
+	gap: 1px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	counter-reset: room;
+}
+.sw-house .sw-rooms li {
+	border: 0;
+	counter-increment: room;
+}
+.sw-house .sw-rooms a {
+	gap: 0.85rem;
+	min-height: 4.6rem;
+	padding: 0.75rem 1.1rem;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color 0.2s;
+}
+.sw-house .sw-rooms a::before {
+	content: counter(room);
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	font-size: 0.95rem;
+	color: var(--ground);
+	background: var(--ink);
+	border-radius: 50%;
+}
+.sw-house [data-look='dark'] .sw-rooms a::before {
+	color: var(--d-ground);
+	background: var(--d-ink);
+}
+.sw-house .sw-opening-broad .sw-rooms {
+	padding-inline: calc(var(--_edge) - 1.1rem);
+	background: rgb(8 8 16 / 62%);
+	backdrop-filter: blur(14px);
+}
+.sw-house .sw-opening-broad .sw-rooms a::before {
+	color: #14131f;
+	background: #fff;
+}
+.sw-house .sw-opening:not(.sw-opening-broad) .sw-rooms {
+	overflow: hidden;
+	background: var(--_tint);
+	border-radius: var(--r-2);
+}
+.sw-house .sw-rooms a:hover {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+/* A tall picture takes one side of the window, and the words the other. */
+@container sw-exhibit (min-width: 54em) {
+	.sw-house .sw-opening-tall {
+		grid-template: 'title picture' 1fr 'words picture' auto 'rooms rooms' auto / minmax(0, 1fr) minmax(0, 0.92fr);
+		gap: 1.5rem clamp(2rem, 5cqi, 5rem);
+		padding-top: 0;
+		padding-right: 0;
+	}
+	.sw-house .sw-opening-tall > .sw-title {
+		align-self: end;
+		padding-top: clamp(3rem, 8cqi, 7rem);
+		font-size: calc(clamp(2.9rem, 7.4cqi, 7rem) * var(--title-size));
+	}
+	.sw-house .sw-opening-tall > .sw-opening-words {
+		padding-bottom: 1.5rem;
+	}
+	.sw-house .sw-opening-tall > .sw-figure {
+		position: relative;
+		height: min(54rem, calc(100svh - var(--head) - 6rem));
+		overflow: hidden;
+		border-radius: 0 0 0 var(--r-3);
+	}
+	.sw-house .sw-opening-tall .sw-label {
+		position: absolute;
+		inset: auto 0 0;
+		max-width: none;
+		margin: 0;
+		padding: 3.5rem 1.4rem 1rem;
+		font-size: 0.86rem;
+		color: #fff;
+		background: linear-gradient(to top, rgb(8 8 16 / 80%), transparent);
+	}
+	.sw-house .sw-opening-tall .sw-label > * {
+		margin-top: 0.1rem;
+		color: #fff;
+	}
+	.sw-house .sw-opening-tall .sw-label-credit {
+		display: none;
+	}
+	.sw-house .sw-opening-tall > .sw-rooms {
+		margin-right: var(--_edge);
+	}
+}
+@container sw-exhibit (max-width: 54em) {
+	.sw-house .sw-opening-tall :is(.sw-hung, .sw-picture, .sw-noted) {
+		height: auto;
+	}
+	.sw-house .sw-opening-tall .sw-picture img {
+		height: auto;
+		max-height: 74svh;
+		border-radius: var(--r-2);
+	}
+	.sw-house .sw-opening-broad .sw-label {
+		position: absolute;
+		top: 0.9rem;
+		bottom: auto;
+		text-shadow: 0 1px 8px rgb(0 0 0 / 70%);
+	}
+	.sw-house .sw-opening-broad .sw-label > :not(.sw-label-title, .sw-label-link) {
+		display: none;
+	}
+	.sw-house .sw-rooms ol {
+		grid-auto-columns: minmax(15rem, 1fr);
+	}
+}
+
+/* Each part begins with its name, large. */
+.sw-house .sw-exhibit .sw-room-title {
+	max-width: 18ch;
+	padding-top: 0;
+	font-size: calc(clamp(2.3rem, 6.4cqi, 5.5rem) * var(--title-size));
+	line-height: var(--title-lead);
+	border: 0;
+}
+.sw-house .sw-room {
+	padding-top: clamp(2.5rem, 6cqi, 5rem);
+	margin-top: var(--_gap);
+	border-top: 1px solid var(--_rule);
+}
+.sw-house .sw-room-words {
+	font-size: clamp(1.12rem, 1.5cqi, 1.3rem);
+}
+.sw-house .sw-room-pictured {
+	border-top: 0;
+	padding: 0;
+	align-items: end;
+}
+.sw-house .sw-exhibit .sw-heading {
+	font-family: var(--title);
+	font-weight: var(--title-weight);
+	font-size: calc(1.4rem * var(--title-size));
+	line-height: 1.2;
+}
+.sw-house .sw-text-large {
+	margin-top: var(--_gap);
+}
+.sw-house .sw-text-large .sw-words {
+	font-family: var(--sans);
+	font-size: clamp(1.4rem, 3cqi, 2.35rem);
+	line-height: 1.32;
+	letter-spacing: -0.015em;
+}
+
+/* Pictures */
+.sw-house :is(.sw-wide, .sw-beside, .sw-row, .sw-grid, .sw-strip, .sw-moment, .sw-room-pictured, .sw-heard-about) .sw-picture {
+	overflow: hidden;
+	border-radius: var(--r-2);
+}
+.sw-house .sw-picture img {
+	transition: transform 0.7s var(--ease);
+}
+.sw-house .sw-block .sw-picture:hover img {
+	transform: scale(1.025);
+}
+.sw-house .sw-full .sw-hung {
+	overflow: hidden;
+	background: #0f0e18;
+}
+.sw-house :is(.sw-slip, .sw-noted:not([open]) > .sw-note) {
+	background: var(--_tint);
+	border: 0;
+	border-radius: var(--r-2);
+}
+.sw-house :is(.sw-note-show, .sw-note-hide) {
+	border-radius: var(--r);
+}
+
+/* Words someone said stand on a color of their own. */
+.sw-house .sw-quote-large {
+	--_ink: var(--on-c2);
+	--_soft: var(--on-c2);
+	padding-block: clamp(3rem, 8cqi, 7rem);
+	color: var(--on-c2);
+	background: var(--c2);
+}
+.sw-house .sw-quote-large .sw-said {
+	max-width: 20ch;
+	font-size: calc(clamp(2rem, 6.2cqi, 5rem) * var(--title-size));
+	line-height: calc(var(--title-lead) + 0.04);
+	font-weight: var(--title-weight);
+}
+.sw-house .sw-quote:not(.sw-quote-large) .sw-said {
+	font-weight: var(--title-weight);
+}
+.sw-house .sw-recording {
+	margin-inline: var(--_edge);
+	padding: clamp(1.4rem, 3.4cqi, 3rem);
+	background: var(--_tint);
+	border-radius: var(--r-3);
+}
+.sw-house .sw-exhibit .sw-play {
+	color: var(--on-accent);
+	background: var(--accent);
+	border: 0;
+	transition: transform 0.25s var(--spring);
+}
+.sw-house .sw-play:hover {
+	transform: scale(1.06);
+}
+.sw-house .sw-streets {
+	height: clamp(24rem, 62cqi, min(40rem, 78svh));
+	overflow: hidden;
+	border-radius: var(--r-2);
+}
+.sw-house .sw-map {
+	border-radius: var(--r-2);
+	background: var(--_tint);
+	border: 0;
+}
+
+/* Arriving */
+@supports (animation-timeline: view()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.sw-house :is(.sw-block .sw-figure, .sw-room-title, .sw-text-large, .sw-said) {
+			animation: rise linear both;
+			animation-timeline: view();
+			animation-range: entry 0% entry 42%;
+		}
+		.sw-house .sw-full .sw-figure {
+			animation: none;
+		}
+		.sw-house .sw-full .sw-picture img {
+			animation: settle linear both;
+			animation-timeline: view();
+			animation-range: entry 0% cover 45%;
+		}
+	}
+}
+@keyframes settle {
+	from {
+		transform: scale(1.09);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.sw-house .sw-opening-pictured .sw-hung {
+		animation: appear 0.9s var(--ease) both;
+	}
+	.sw-house .sw-opening-pictured .sw-picture img {
+		animation: settle 2.4s var(--ease) both;
+	}
+	.sw-house .sw-title {
+		animation: rise 0.7s 0.12s var(--ease) both;
+	}
+	.sw-house .sw-opening-words {
+		animation: rise 0.7s 0.22s var(--ease) both;
+	}
+}

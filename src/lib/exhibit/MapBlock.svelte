@@ -1,5 +1,5 @@
 <script lang="ts">
-	/** Places on a drawn grid. No map company is asked for anything, so none learns who is looking. */
+	/** Places on a drawn grid, or on the archive's own street map where it has one. No map company is asked for anything, so none learns who is looking. */
 	import { inline, typeset } from '#lib/shared/markdown.ts';
 	import Head from './Head.svelte';
 	import { drawMap } from './layout.ts';
@@ -32,7 +32,9 @@
 				</li>
 			{/each}
 		</ol>
-		{#if drawn}
+		{#if site.map && drawn}
+			{@render site.map(block.places)}
+		{:else if drawn}
 			<svg class="sw-map" role="group" aria-label="A drawn map of {drawn.spots.length === 1 ? 'one place' : `${drawn.spots.length} places`}, which are listed beside it">
 				<defs>
 					<pattern id="{uid}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

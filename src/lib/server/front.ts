@@ -1,3 +1,4 @@
+import { itemsFor } from './stories.ts';
 import { entityClause, fileClause, recordClause, type Viewer } from './access.ts';
 import { all, one, placeholders } from './db.ts';
 import { exhibitItems, listExhibits, type ListedExhibit } from './exhibits.ts';
@@ -256,17 +257,38 @@ export async function frontExhibitList(db: D1Database, viewer: Viewer, collectio
 		.slice(0, limit);
 }
 
-export async function frontStories(db: D1Database, viewer: Viewer, collections: Listed[], limit = 6) {
+export interface FrontStory {
+	slug: string;
+	title: string;
+	summary: string;
+	status: 'draft' | 'review' | 'published';
+	collection: string;
+	collection_title: string;
+	/** Its cover, or else the first picture in it that this reader may see. */
+	picture: string | null;
+}
+
+/** Stories, newest first. `drafts` adds the ones not published yet, for a reader who may see them. */
+export async function frontStories(db: D1Database, viewer: Viewer, collections: Listed[], limit = 6, drafts = false): Promise<FrontStory[]> {
 	const ids = collections.filter((collection) => collection.features.stories).map((collection) => collection.id);
 	if (!ids.length) return [];
 	const access = entityClause(viewer, 'story');
-	return all<{ slug: string; title: string; summary: string; collection: string; collection_title: string }>(
+	const rows = await all<Omit<FrontStory, 'picture'> & { id: string; cover_item_id: string | null }>(
 		db,
-		`SELECT story.slug, story.title, story.summary, collection.slug AS collection, collection.title AS collection_title
+		`SELECT story.id, story.slug, story.title, story.summary, story.status, story.cover_item_id, collection.slug AS collection, collection.title AS collection_title
 		 FROM story JOIN collection ON collection.id = story.collection_id
-		 WHERE story.collection_id IN (${placeholders(ids)}) AND story.status = 'published' AND ${access.sql} ORDER BY story.published_at DESC LIMIT ?`,
+		 WHERE story.collection_id IN (${placeholders(ids)}) ${drafts ? '' : "AND story.status = 'published'"} AND ${access.sql}
+		 ORDER BY story.published_at IS NULL, story.published_at DESC, story.title LIMIT ?`,
 		[...ids, ...access.params, limit]
 	);
+	const blocks = await all<{ story_id: string; item_id: string }>(
+		db,
+		'SELECT story_id, item_id FROM story_block WHERE story_id IN (SELECT value FROM json_each(?)) AND item_id IS NOT NULL ORDER BY story_id, sort',
+		[JSON.stringify(rows.map(({ id }) => id))]
+	);
+	const wanted = new Map(rows.map((row) => [row.id, [row.cover_item_id, ...blocks.filter((block) => block.story_id === row.id).map((block) => block.item_id)].filter((id) => id !== null)]));
+	const items = await itemsFor(db, viewer, [...wanted.values()].flat());
+	return rows.map(({ id, cover_item_id: _, ...row }) => ({ ...row, picture: wanted.get(id)!.map((item) => items.get(item)?.thumb).find(Boolean) ?? null }));
 }
 
 export interface WayIn {
@@ -296,7 +318,7 @@ export async function waysIn(db: D1Database, viewer: Viewer, collection: Listed)
 			line: [one.length_note, `${one.stops} ${one.stops === 1 ? 'stop' : 'stops'}`].filter(Boolean).join(', '),
 			picture: one.picture?.id ?? null
 		})),
-		...stories.map((one): WayIn => ({ kind: 'Story', href: `${root}/stories/${one.slug}`, title: one.title, line: one.summary, picture: null }))
+		...stories.map((one): WayIn => ({ kind: 'Story', href: `${root}/stories/${one.slug}`, title: one.title, line: one.summary, picture: one.picture }))
 	];
 }
 
