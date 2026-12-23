@@ -89,7 +89,14 @@ DPLA does not collect from a single archive. It works through partners such as t
 
 `catalog.csv` lists every public record in a collection, with subjects, file types, the web address of the rights statement, a link to a small picture, the object number, the series and your own public fields. It opens in Excel, Numbers and Google Sheets. A library that cannot harvest can use this file.
 
-`dublin-core.csv` holds the same public records under Dublin Core headings such as `dcterms:title`. Several values in one box are joined with ` | `. We wrote it for the CSV importer in Omeka S; set the multivalue separator there to `|`. We have not yet tested it in a running Omeka S.
+`dublin-core.csv` holds the same public records under Dublin Core headings such as `dcterms:title`. Several values in one box are joined with ` | `. It is made for the CSV importer in Omeka S. We tried it in December 2026 with Omeka S 4.3 and CSV Import 2.7. All 58 records of three collections arrived, and every heading went to the right field by itself.
+
+So that several values in one box become several values in Omeka, two settings are needed:
+
+1. Under **Basic Settings**, set the multivalue separator to `|`.
+2. Under **Map to Omeka S data**, tick the box above all the columns, press **Batch edit options**, tick **Use multivalue separator**, and press **Apply changes**.
+
+The pictures are not in this file. A full copy from Safekeeping has them.
 
 ## The guide to a collection
 
