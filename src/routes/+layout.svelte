@@ -127,7 +127,7 @@
 {/if}
 
 {#snippet unread()}
-	<div class="unread"><p class="page"><T of="The menus and buttons here were translated by software. Nobody in the archive has checked them yet." both /></p></div>
+	<aside class="unread" aria-label={t('Language')}><p class="page"><T of="The menus and buttons here were translated by software. Nobody in the archive has checked them yet." both /></p></aside>
 {/snippet}
 {#if t.unread && !filled}{@render unread()}{/if}
 
@@ -139,7 +139,7 @@
 
 {#if bare || filled}
 	{#if t.unread && filled}{@render unread()}{/if}
-	{#if offered.length > 1}<div class="page"><LanguageChoice {offered} /></div>{/if}
+	{#if offered.length > 1}<div class="under"><div class="page"><LanguageChoice {offered} /></div></div>{/if}
 {/if}
 
 {#if !bare && !filled}
@@ -360,6 +360,11 @@
 	.unread p {
 		margin-block: 0;
 		padding-block: 0.5rem;
+	}
+	/* Under a page that fills the screen, which may be dark whatever the archive's colors are. */
+	.under {
+		color: var(--ink);
+		background: var(--ground);
 	}
 	.tongues {
 		grid-column: 1 / -1;
