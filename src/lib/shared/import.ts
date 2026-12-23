@@ -189,6 +189,9 @@ const LEAVE_OUT = new Set(
 /** Details that museums keep to themselves. They become fields only stewards see. */
 const PRIVATE = /\b(people|persons?|sitters?|names?|donor|address|phone|email|e mail|value|valuation|price|cost|apprais\w*|insur\w*|purchase\w*|location|shelf|box|bin|cabinet|drawer|room|storage|condition|loan|lender|tenant|contact|deaccession\w*|legal|vendor|seller|staff)\b/;
 
+/** Whether a heading names something that museums keep to themselves. */
+export const isPrivateHeading = (heading: string): boolean => PRIVATE.test(headingName(heading));
+
 /** Vague headings give way when a plainer one for the same thing is on the sheet. */
 const WEAK = new Set(
 	'id,no,number,entry id,unique id,omeka number,item id,identifier,name,type,format,genre,category,classification,material type,notes,details,abstract,physical description,item description,object description,narrative,label text,web description,caption,collection,collection name,folder title,created,circa,created by,narrator,interviewee,accessno,record id'

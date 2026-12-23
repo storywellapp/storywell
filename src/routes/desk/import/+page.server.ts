@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { all } from '#lib/server/db.ts';
+import { engineName, helpFor } from '#lib/server/helpers.ts';
 import { isImportId, loadImport } from '#lib/server/imports.ts';
 import { programFor } from '#lib/shared/bring/programs.ts';
 import type { LastTime } from '#lib/shared/import.ts';
@@ -10,7 +11,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	if (!active || !isSteward) error(404, 'We could not find that.');
 	const resume = url.searchParams.get('resume');
 	const from = programFor(url.searchParams.get('from'))?.key ?? null;
-	const [fields, imports, unfinished, before] = await Promise.all([
+	const [help, fields, imports, unfinished, before] = await Promise.all([
+		helpFor(locals.db, locals.env, active.id),
 		all<{ id: string; label: string; shown: number; standard: string }>(locals.db, 'SELECT id, label, shown, standard FROM field WHERE collection_id = ? ORDER BY sort, label', [active.id]),
 		all<{ id: string; name: string; items: number; created_at: number; undone_at: number | null; who: string | null; finished: number | null; total: number }>(
 			locals.db,
@@ -35,6 +37,8 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const mapping = stopped ? (JSON.parse(stopped.mapping) as { sheet: string; plan: unknown; finished?: number }) : null;
 	return {
 		from,
+		/** Software that can suggest where a column goes, when a steward has turned it on. */
+		placing: help.decide ? { name: engineName(help, help.decide), own: help.decide === 'own' } : null,
 		last: before[0] ? { name: before[0].name, at: before[0].created_at, plan: JSON.parse(before[0].plan) as LastTime } : null,
 		fields,
 		imports,

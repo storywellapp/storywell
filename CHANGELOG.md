@@ -4,7 +4,13 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.4.0
 
-The database does not change.
+The database changes by itself when the new version starts.
+
+**Help from software**
+
+- When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. You check every one.
+- Before you publish, it can mark sentences that may give away something private about a living person. It misses things, so please keep reading for yourself.
+- Both are off until a steward turns them on. They run in your own Cloudflare account or, if your archive runs on your own computer, on that computer. No other company is asked.
 
 **Bringing in a catalog**
 

@@ -4,8 +4,11 @@
  * says, an answer ends up here as plain text or as checked JSON, and nowhere else.
  */
 
-export type Job = 'read' | 'describe' | 'suggest';
-export type Engine = '' | 'browser' | 'cloudflare' | 'service';
+export type Job = 'read' | 'describe' | 'suggest' | 'decide';
+/** `own` is a program on the organization's own computer, and only picks answers. */
+export type Engine = '' | 'browser' | 'cloudflare' | 'service' | 'own';
+/** Whether what is sent leaves the archive's own computers. */
+export const leaves = (engine: Engine) => engine === 'cloudflare' || engine === 'service';
 
 /** Pages a month that may be sent to a service, until a steward says otherwise. */
 export const MONTHLY_PAGES = 300;

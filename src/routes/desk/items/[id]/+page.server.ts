@@ -114,6 +114,10 @@ export const load: PageServerLoad = async (event) => {
 		steward,
 		describing: help?.describe && picture ? { help: await offer(db, help, item, 'describe', steward), scan: { id: picture.id, name: picture.name, mime: picture.mime, pages: 1 }, draft: (await draftsOf(db, item.id, 'describe'))[0] ?? null } : null,
 		suggesting: help?.suggest ? { help: await offer(db, help, item, 'suggest', steward), list: await suggestionsOf(db, item.id) } : null,
+		checking:
+			help?.decide && (item.status === 'draft' || item.status === 'review')
+				? { help: await offer(db, help, item, 'decide', steward), auto: help.onReview && (item.status === 'review' || collection?.second_review !== 1), version: `${item.revision}.${item.updated_at}` }
+				: null,
 		secondReview: collection?.second_review === 1,
 		collectionKind: collection?.kind ?? 'community',
 		own,

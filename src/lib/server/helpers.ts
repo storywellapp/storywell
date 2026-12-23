@@ -16,6 +16,7 @@ import {
 	DESCRIBE_PROMPT,
 	isModelName,
 	LARGEST_PICTURE,
+	leaves,
 	MONTHLY_PAGES,
 	plainDescription,
 	READ_PROMPT,
@@ -48,8 +49,14 @@ export interface Help {
 	read: Engine;
 	describe: Engine;
 	suggest: Engine;
+	/** Picks answers: where a column goes, and which sentences may be private. */
+	decide: Engine;
+	/** Whether private details are looked for as soon as a steward opens an item to approve it. */
+	onReview: boolean;
 	limit: number;
 	used: number;
+	/** The address of the program on the organization's own computer, or empty. */
+	own: string;
 	/** Whether this installation has Workers AI. */
 	cloudflare: boolean;
 	/** Everything a page may know about the service. The key is never among it. */
@@ -60,15 +67,20 @@ const monthNow = () => new Date().toISOString().slice(0, 7);
 
 export async function helpFor(db: D1Database, env: Env, collectionId: string): Promise<Help> {
 	const [set, service, use] = await Promise.all([
-		one<{ read_by: Engine; describe_by: Engine; suggest_by: Engine; monthly_pages: number }>(db, 'SELECT read_by, describe_by, suggest_by, monthly_pages FROM helper WHERE collection_id = ?', [collectionId]),
+		one<{ read_by: Engine; describe_by: Engine; suggest_by: Engine; decide_by: Engine; decide_address: string; decide_on_review: number; monthly_pages: number }>(db, 'SELECT read_by, describe_by, suggest_by, decide_by, decide_address, decide_on_review, monthly_pages FROM helper WHERE collection_id = ?', [collectionId]),
 		one<{ company: string; address: string; model: string; second_model: string; created_at: number; trusted: number }>(db, `SELECT company, address, model, second_model, created_at, ${makerIsSteward('helper_service')} AS trusted FROM helper_service WHERE collection_id = ?`, [collectionId]),
 		one<{ pages: number }>(db, 'SELECT pages FROM helper_use WHERE collection_id = ? AND month = ?', [collectionId, monthNow()])
 	]);
-	const there = (engine: Engine | undefined): Engine => (!engine || (engine === 'cloudflare' && !env.AI) || (engine === 'service' && !service?.trusted) ? '' : engine);
+	// Only an archive on a computer of its own can reach a program there.
+	const own = env.SELF_HOSTED === '1' ? (set?.decide_address ?? '') : '';
+	const there = (engine: Engine | undefined): Engine => (!engine || (engine === 'cloudflare' && !env.AI) || (engine === 'own' && !own) || (engine === 'service' && !service?.trusted) ? '' : engine);
 	return {
 		read: there(set?.read_by),
 		describe: there(set?.describe_by),
 		suggest: there(set?.suggest_by),
+		decide: there(set?.decide_by),
+		onReview: set?.decide_on_review === 1,
+		own,
 		limit: set?.monthly_pages ?? MONTHLY_PAGES,
 		used: use?.pages ?? 0,
 		cloudflare: Boolean(env.AI),
@@ -77,25 +89,28 @@ export async function helpFor(db: D1Database, env: Env, collectionId: string): P
 }
 
 /** Who a picture or a text would go to, by the name people know. */
-export const engineName = (help: Help, engine: Engine) => (engine === 'service' ? (help.service?.name ?? '') : engine === 'cloudflare' ? 'Cloudflare' : engine === 'browser' ? 'this browser' : '');
+export const engineName = (help: Help, engine: Engine) => (engine === 'service' ? (help.service?.name ?? '') : engine === 'cloudflare' ? 'Cloudflare' : engine === 'browser' ? 'this browser' : engine === 'own' ? 'your own computer' : '');
 
 export interface HelpInput {
 	read: string;
 	describe: string;
 	suggest: string;
+	decide: string;
+	onReview: boolean;
 	limit: number;
 }
 
 export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collectionId: string, input: HelpInput): Promise<string | null> {
 	const help = await helpFor(db, env, collectionId);
-	const may = (engine: string, job: Job) => engine === '' || (engine === 'browser' && job === 'read') || (engine === 'cloudflare' && help.cloudflare) || (engine === 'service' && help.service !== null && !help.service.stopped);
-	if (!may(input.read, 'read') || !may(input.describe, 'describe') || !may(input.suggest, 'suggest')) return 'That choice is not set up here yet.';
+	const may = (engine: string, job: Job) => engine === '' || (engine === 'browser' && job === 'read') || (engine === 'cloudflare' && help.cloudflare) || (engine === 'own' && job === 'decide' && help.own !== '') || (engine === 'service' && job !== 'decide' && help.service !== null && !help.service.stopped);
+	if (!may(input.read, 'read') || !may(input.describe, 'describe') || !may(input.suggest, 'suggest') || !may(input.decide, 'decide')) return 'That choice is not set up here yet.';
 	if (!Number.isInteger(input.limit) || input.limit < 0 || input.limit > 100_000) return 'The number of pages a month must be a whole number, up to 100,000.';
 	await run(
 		db,
-		`INSERT INTO helper (collection_id, read_by, describe_by, suggest_by, monthly_pages) VALUES (?, ?, ?, ?, ?)
-		 ON CONFLICT (collection_id) DO UPDATE SET read_by = excluded.read_by, describe_by = excluded.describe_by, suggest_by = excluded.suggest_by, monthly_pages = excluded.monthly_pages`,
-		[collectionId, input.read, input.describe, input.suggest, input.limit]
+		`INSERT INTO helper (collection_id, read_by, describe_by, suggest_by, decide_by, decide_on_review, monthly_pages) VALUES (?, ?, ?, ?, ?, ?, ?)
+		 ON CONFLICT (collection_id) DO UPDATE SET read_by = excluded.read_by, describe_by = excluded.describe_by, suggest_by = excluded.suggest_by,
+			decide_by = excluded.decide_by, decide_on_review = excluded.decide_on_review, monthly_pages = excluded.monthly_pages`,
+		[collectionId, input.read, input.describe, input.suggest, input.decide, input.onReview && input.decide ? 1 : 0, input.limit]
 	);
 	const said = (engine: string) => engineName(help, engine as Engine) || 'off';
 	await record(db, {
@@ -104,7 +119,7 @@ export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collect
 		targetType: 'collection',
 		targetId: collectionId,
 		collectionId,
-		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), pages_a_month: input.limit }
+		detail: { read: said(input.read), describe: said(input.describe), suggest: said(input.suggest), decide: said(input.decide), pages_a_month: input.limit }
 	});
 	return null;
 }
@@ -181,7 +196,7 @@ export async function whyNot(db: D1Database, item: ItemRow, engine: Engine, job:
 	if (interview) {
 		const answer = readTerms(interview.terms).machine_transcript;
 		if (answer === false) return 'The narrator said no to software, so software leaves this interview alone.';
-		if (engine === 'cloudflare' && answer !== true) return 'The narrator has not said yes to software, so nothing was sent.';
+		if ((engine === 'cloudflare' || engine === 'own') && answer !== true) return 'The narrator has not said yes to software, so nothing was sent.';
 		if (engine === 'service') return 'Narrators are asked about Cloudflare and nobody else, so nothing from an interview goes to another service.';
 	}
 	if (!steward && engine !== 'browser') return 'Only stewards can ask for this.';
@@ -195,7 +210,7 @@ export const needsAsking = (item: Pick<ItemRow, 'record_access' | 'file_access' 
 /** What a page needs to know to offer one kind of help with one item. */
 export async function offer(db: D1Database, help: Help, item: ItemRow, job: Job, steward: boolean) {
 	const engine = help[job];
-	return { engine, name: engineName(help, engine), asks: engine !== 'browser' && needsAsking(item), refused: engine ? await whyNot(db, item, engine, job, steward) : null, left: Math.max(0, help.limit - help.used) };
+	return { engine, name: engineName(help, engine), asks: leaves(engine) && needsAsking(item), refused: engine ? await whyNot(db, item, engine, job, steward) : null, left: engine === 'own' ? Infinity : Math.max(0, help.limit - help.used) };
 }
 export type Offer = Awaited<ReturnType<typeof offer>>;
 
@@ -207,14 +222,14 @@ export interface Working {
 }
 
 /** Reads every switch again. `sure` is the name of the service a person has just said yes to. */
-async function mustBeAllowed({ env, item, steward }: Working, job: Job, sure: string, from: 'browser' | 'server'): Promise<{ help: Help; engine: Engine; name: string }> {
+export async function mustBeAllowed({ env, item, steward }: Working, job: Job, sure: string, from: 'browser' | 'server'): Promise<Allowed> {
 	const help = await helpFor(env.DB, env, item.collection_id);
 	const engine = help[job];
 	const no = await whyNot(env.DB, item, engine, job, steward);
 	if (no) error(403, no);
 	if ((engine === 'browser') !== (from === 'browser')) error(409, 'The settings changed in the meantime. Open the page again.');
 	const name = engineName(help, engine);
-	if (from === 'server' && needsAsking(item) && sure !== name) error(409, `This item is not open to everyone. Say yes first if it may go to ${name}.`);
+	if (from === 'server' && leaves(engine) && needsAsking(item) && sure !== name) error(409, `This item is not open to everyone. Say yes first if it may go to ${name}.`);
 	return { help, engine, name };
 }
 
@@ -242,7 +257,16 @@ const SAID: Record<Trouble, [status: number, words: (name: string) => string]> =
 	model: [502, (name) => `${name} turned the request down. The model may be gone, or it may not take pictures. Check it in Settings, under Help from software.`],
 	declined: [422, (name) => `${name} would not do this one.`],
 	short: [422, () => 'The answer was cut short, so it was not kept. There may be too much on the page.'],
-	strange: [422, (name) => `${name} sent back something that was no use, so it was not kept.`]
+	strange: [422, (name) => `${name} sent back something that was no use, so it was not kept.`],
+	room: [502, (name) => `${name} turned the request down, because it was too long.`]
+};
+
+/** The same for a program on the organization's own computer, where the cure is in their hands. */
+const OWN_SAID: Partial<typeof SAID> = {
+	busy: [503, () => 'The program on your own computer did not answer. Check that it is running, then try again.'],
+	address: [502, () => 'Your own computer sent the request somewhere else, so it was stopped. Check the address in Settings, under Help from software.'],
+	model: [502, () => 'The program on your own computer cannot do this. Start it with the command in Settings, under Help from software.'],
+	room: [502, () => 'The program on your own computer was started with too little room. Use the whole command in Settings, under Help from software.']
 };
 
 interface Reader {
@@ -258,16 +282,26 @@ async function readersFor(env: Env, collectionId: string, engine: Engine): Promi
 	return [row.model, row.second_model].filter(Boolean).map((model) => ({ model, ask: (ask) => askService({ company: row.company, address: row.address, model, key }, ask) }));
 }
 
-/** Counts, asks, and gives the count back if the service never did the work. */
-async function withReaders<T>(env: Env, collectionId: string, { help, engine, name }: { help: Help; engine: Engine; name: string }, pages: number, work: (readers: Reader[]) => Promise<T>): Promise<T> {
-	const readers = await readersFor(env, collectionId, engine);
-	const giveBack = await reserve(env.DB, collectionId, pages, help.limit);
+export interface Allowed {
+	help: Help;
+	engine: Engine;
+	name: string;
+}
+
+async function withReaders<T>(env: Env, collectionId: string, allowed: Allowed, pages: number, work: (readers: Reader[]) => Promise<T>): Promise<T> {
+	const readers = await readersFor(env, collectionId, allowed.engine);
+	return counted(env.DB, collectionId, allowed, pages, () => work(readers));
+}
+
+/** Counts, asks, and gives the count back if the service never did the work. A computer of their own is not counted. */
+export async function counted<T>(db: D1Database, collectionId: string, { help, engine, name }: Allowed, pages: number, work: () => Promise<T>): Promise<T> {
+	const giveBack = engine === 'own' ? async () => {} : await reserve(db, collectionId, pages, help.limit);
 	try {
-		return await work(readers);
+		return await work();
 	} catch (problem) {
 		if (!(problem instanceof HelpError)) throw problem;
 		if (!problem.counts) await giveBack();
-		const [status, words] = SAID[problem.trouble];
+		const [status, words] = (engine === 'own' && OWN_SAID[problem.trouble]) || SAID[problem.trouble];
 		error(status, words(name));
 	}
 }
@@ -362,7 +396,7 @@ async function keepDraft(working: Working, file: ScanRow, job: 'read' | 'describ
 }
 
 /** The history says who asked whom, and never what was on the page. */
-const used = ({ env, viewer, item }: Working, action: string, detail: Record<string, unknown>) =>
+export const used = ({ env, viewer, item }: Working, action: string, detail: Record<string, unknown>) =>
 	record(env.DB, { actor: viewer, action, targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, ...detail } });
 
 const isPage = (file: ScanRow, page: number) => Number.isInteger(page) && page > 0 && page <= (file.pages ?? (file.mime === 'application/pdf' ? 5000 : 1));

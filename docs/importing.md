@@ -277,7 +277,7 @@ If your files have names of their own, such as `IMG_2231.jpg`, add a column to t
 ## Bring in the list
 
 1. **Choose the file**, or several at once. A list and its pictures can be chosen together, or in one ZIP.
-2. **Match the columns.** Each column is shown with three real values. Choose where it goes: one of Storywell’s boxes, a field your collection already has, a new field, or nowhere. The first three records are shown as they will look, and change as you choose. A new field, such as Medium or Shelf, is for stewards only unless you say that visitors may see it. The columns you leave out are listed.
+2. **Match the columns.** Each column is shown with three real values. Choose where it goes: one of Storywell’s boxes, a field your collection already has, a new field, or nowhere. The first three records are shown as they will look, and change as you choose. A new field, such as Medium or Shelf, is for stewards only unless you say that visitors may see it. The columns you leave out are listed. If [help from software](helpers.md) is on, it can suggest a place for headings Storywell does not recognize.
 3. **Check the rows.** Storywell tells you about rows with no title, dates it cannot place, rights it does not recognise, numbers used twice, numbers that are already in the collection, and text that is too long for its box. For each one it says what will happen, and where there is a choice you make it here. You can page through the rows and see how each will look.
 4. **Bring them in.** A few thousand rows usually take a minute or two. If the connection drops, Storywell tries again. If the page closes, open the import from the list, choose the same file, and it carries on. Nothing is added twice.
 

@@ -179,6 +179,8 @@ On clear handwriting, software gets most words right. On faint, cramped or tabul
 
 **Suggestions.** On an item's page, under **Suggestions**, press **Look for names and dates**. Change the wording if you need to, and use or ignore each one. Nothing goes into the record until you do. Transcripts of interviews are not looked through.
 
+**Matching columns, and private details.** The same page has one more switch, for two small jobs. When you bring in a list, software can suggest where a column goes if Storywell does not recognize its heading. Before you approve an item, press **Look for private details**, and it marks sentences that may give a phone number, an illness or something else private about a living person. It misses things. If it marks nothing, read the item all the same.
+
 **What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
 
 ### Describing a picture
