@@ -7,7 +7,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>About this collection</h1>
 	</header>
 
@@ -72,6 +71,6 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 </style>

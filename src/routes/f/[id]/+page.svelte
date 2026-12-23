@@ -69,7 +69,8 @@
 		max-width: 60ch;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.15rem;
 		text-decoration: none;
 	}

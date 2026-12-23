@@ -17,7 +17,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>Findings</h1>
 		<p class="lede">What the stewards believe these records show, and how sure they are. Every finding links to its evidence.</p>
 	</header>
@@ -44,7 +43,7 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 	.lede {
 		margin-top: 1rem;

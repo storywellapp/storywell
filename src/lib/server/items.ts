@@ -83,6 +83,14 @@ export interface ListedItem {
 
 export interface ListOptions {
 	collectionId?: string;
+	/** These items and no others. */
+	ids?: string[];
+	/** Several collections at once. */
+	collections?: string[];
+	/** Dated on one of these days of the year, each written as month times 100 plus day. */
+	days?: number[];
+	/** Only items with a picture this viewer may see. */
+	pictured?: boolean;
 	kind?: string;
 	subject?: string;
 	decadeStart?: number;
@@ -103,6 +111,22 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 		where.push('item.collection_id = ?');
 		params.push(options.collectionId);
 	}
+	if (options.ids) {
+		where.push('item.id IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.ids));
+	}
+	if (options.collections) {
+		where.push('item.collection_id IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.collections));
+	}
+	if (options.days) {
+		where.push('item.date_sort % 10000 IN (SELECT value FROM json_each(?))');
+		params.push(JSON.stringify(options.days));
+	}
+	if (options.pictured) {
+		where.push(`item.thumb_file_id IS NOT NULL AND item.content_note = '' AND ${file.sql}`);
+		params.push(...file.params);
+	}
 	if (options.kind) {
 		where.push('item.kind = ?');
 		params.push(options.kind);
@@ -121,7 +145,7 @@ export async function listItems(db: D1Database, viewer: Viewer, options: ListOpt
 	}
 	const order = {
 		date: 'item.date_sort IS NULL, item.date_sort, item.accession',
-		added: 'item.published_at DESC',
+		added: 'item.published_at DESC, item.accession DESC',
 		title: 'item.title COLLATE NOCASE'
 	}[options.order ?? 'date'];
 	params.push(options.limit ?? 60, options.offset ?? 0);
@@ -152,16 +176,16 @@ export async function countItems(db: D1Database, viewer: Viewer, collectionId: s
 	return row?.n ?? 0;
 }
 
-export async function facets(db: D1Database, viewer: Viewer, collectionId: string) {
+export async function facets(db: D1Database, viewer: Viewer, collectionId: string | string[]) {
 	const clause = recordClause(viewer, 'item');
-	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?`;
-	const params = [...clause.params, collectionId];
+	const scope = `FROM item WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id IN (SELECT value FROM json_each(?))`;
+	const params = [...clause.params, JSON.stringify([collectionId].flat())];
 	const [kinds, subjects, decades, series] = await Promise.all([
 		all<{ kind: string; n: number }>(db, `SELECT item.kind, COUNT(*) AS n ${scope} GROUP BY item.kind ORDER BY n DESC`, params),
 		all<{ subject: string; n: number }>(
 			db,
 			`SELECT s.subject, COUNT(*) AS n FROM item_subject s JOIN item ON item.id = s.item_id
-			 WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id = ?
+			 WHERE ${clause.sql} AND item.status = 'published' AND item.collection_id IN (SELECT value FROM json_each(?))
 			 GROUP BY s.subject ORDER BY n DESC, s.subject LIMIT 30`,
 			params
 		),

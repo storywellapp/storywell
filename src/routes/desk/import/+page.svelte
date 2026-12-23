@@ -550,14 +550,16 @@
 		max-width: 54ch;
 	}
 	.big {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(1.4rem, 3vw, 1.85rem);
 	}
 	.before {
 		margin-top: 3rem;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		overflow-wrap: anywhere;
 	}
@@ -665,7 +667,8 @@
 	}
 	.shown-title {
 		margin: 0.25rem 0 0.75rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(1.5rem, 3vw, 2rem);
 		line-height: 1.15;
 		overflow-wrap: anywhere;

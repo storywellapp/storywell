@@ -8,7 +8,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>Names</h1>
 		<p class="lede">People named in these records. Spellings changed from record to record, so the search also looks for names that sound alike.</p>
 		<form class="find">
@@ -61,7 +60,7 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 	.lede {
 		margin-top: 1rem;
@@ -73,7 +72,8 @@
 		margin-top: 1.5rem;
 	}
 	.name {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.28rem;
 		text-decoration: none;
 	}

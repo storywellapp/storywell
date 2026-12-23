@@ -76,7 +76,8 @@
 		margin-top: 1rem;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.25rem;
 		line-height: 1.22;
 		text-decoration: none;

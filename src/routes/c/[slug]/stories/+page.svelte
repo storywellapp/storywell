@@ -9,7 +9,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>Stories</h1>
 		<p class="lede">Ways into the collection, told through its records.</p>
 	</header>
@@ -38,10 +37,7 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
-	}
-	header .label a {
-		color: inherit;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 	.grid {
 		display: grid;
@@ -88,7 +84,8 @@
 		gap: 0.35rem;
 	}
 	.card-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.45rem;
 		line-height: 1.2;
 	}

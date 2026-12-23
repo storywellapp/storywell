@@ -452,7 +452,8 @@
 		stroke-linecap: round;
 	}
 	.way strong {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.55rem;
 		font-weight: 500;
 		line-height: 1.15;
@@ -536,7 +537,8 @@
 	}
 	.away {
 		margin: 0 0 1.25rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(1.3rem, 5vw, 1.6rem);
 		line-height: 1.3;
 		color: var(--accent-text);

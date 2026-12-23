@@ -187,7 +187,8 @@
 		margin: 0.6rem 0 0;
 	}
 	.away {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.25rem;
 		line-height: 1.3;
 	}

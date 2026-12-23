@@ -600,7 +600,8 @@
 		margin: 0 0 0.35rem;
 	}
 	.big {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.45rem;
 	}
 	.short {
@@ -634,7 +635,8 @@
 		cursor: pointer;
 	}
 	.starts strong {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		font-weight: 400;
 	}

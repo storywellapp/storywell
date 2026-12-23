@@ -129,7 +129,8 @@
 		font-size: 0.82rem;
 	}
 	.stop-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 	}
 	.stops a:hover .stop-title {

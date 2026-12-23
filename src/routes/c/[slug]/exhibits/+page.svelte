@@ -12,7 +12,6 @@
 
 <div class="page">
 	<header>
-		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
 		<h1>Exhibits</h1>
 		<p class="lede">Pictures, recordings, papers and places from the collection, arranged to be walked through.</p>
 	</header>
@@ -26,9 +25,6 @@
 
 <style>
 	header {
-		padding-block: 3rem 2.5rem;
-	}
-	header .label a {
-		color: inherit;
+		padding-block: clamp(1.75rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.25rem);
 	}
 </style>

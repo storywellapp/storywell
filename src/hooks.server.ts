@@ -5,6 +5,7 @@ import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
 import { readSession, sessionCookieName } from '#lib/server/auth.ts';
 import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
+import { lookAttributes, lookFonts, type ChosenLook } from '#lib/shared/looks.ts';
 
 const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
 const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
@@ -28,6 +29,11 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean) {
 	}
 	if (signedIn) headers.set('Cache-Control', 'private, no-store');
 }
+
+const fontLinks = (look: ChosenLook) =>
+	lookFonts(look)
+		.map((file) => `<link rel="preload" href="/fonts/${file}" as="font" type="font/woff2" crossorigin />`)
+		.join('');
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const env = bindings as unknown as Env;
@@ -66,7 +72,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) => html.replace('%sw.accent%', event.locals.site.accent)
+		transformPageChunk: ({ html }) =>
+			html.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look)).replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
 	});
 
 	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null);

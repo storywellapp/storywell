@@ -169,7 +169,8 @@
 		max-width: 14rem;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.1rem;
 		line-height: 1.2;
 		text-decoration: none;

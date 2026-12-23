@@ -5,7 +5,11 @@
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import ScanView from '#lib/components/ScanView.svelte';
+	import ShareButton from '#lib/components/ShareButton.svelte';
+	import Wall from '#lib/components/Wall.svelte';
 	import ZoomView from '#lib/components/ZoomView.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { rightsPage, rightsUse } from '#lib/shared/rights.ts';
@@ -99,18 +103,27 @@
 			</p>
 		{/if}
 
+		<nav class="beside" aria-label="Items in this collection">
+			<a class="up" href="/c/{data.collection?.slug}"><Icon name="left" size={18} /> {data.collection?.title}</a>
+			{#if data.sides?.before}<a class="round" href="/i/{data.sides.before.accession}" aria-label="Previous item: {data.sides.before.title}" title={data.sides.before.title}><Icon name="left" /></a>{/if}
+			{#if data.sides?.after}<a class="round" href="/i/{data.sides.after.accession}" aria-label="Next item: {data.sides.after.title}" title={data.sides.after.title}><Icon name="right" /></a>{/if}
+		</nav>
+
 		{#snippet heading()}
 			<header class="head">
-				<p class="number">{item.local_id || item.accession}</p>
-				<h1 class:long={item.title.length > 60}>{item.title}</h1>
+				<p class="over">{[kindLabel(item.kind), item.date_text].filter(Boolean).join(' · ')}</p>
+				<h1 class:long={item.title.length > 44} class:longer={item.title.length > 90}>{item.title}</h1>
 				{#if item.summary}<p class="lede">{item.summary}</p>{/if}
-				{#if data.steward}<p class="edit"><a href="/desk/items/{item.id}">Edit this item</a></p>{/if}
+				<p class="row acts">
+					<ShareButton title={item.title} url={data.address ?? ''} />
+					{#if data.steward}<a class="btn quiet" href="/desk/items/{item.id}">Edit this item</a>{/if}
+				</p>
 			</header>
 		{/snippet}
 
 		{#snippet object()}
 			{#if data.recording}
-				<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} />
+				{#key item.id}<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} who={data.interview?.narrator ?? item.creator} href="/i/{item.accession}" still={item.thumb_file_id} />{/key}
 			{/if}
 			{#if pictures.length}
 				{#key item.id}<ZoomView {pictures} start={data.startPage} path="/i/{item.accession}" />{/key}
@@ -165,6 +178,7 @@
 				{#if item.local_id}
 					<div><dt class="label">Object number</dt><dd>{item.local_id}</dd></div>
 					<div><dt class="label">Permanent number</dt><dd>{item.accession}</dd></div>
+				{:else}<div><dt class="label">Number</dt><dd>{item.accession}</dd></div>
 				{/if}
 				<div><dt class="label">Collection</dt><dd><a href="/c/{data.collection?.slug}">{data.collection?.title}</a></dd></div>
 				<div>
@@ -187,58 +201,46 @@
 			{/if}
 		{/snippet}
 
-		<article>
-			{#if data.canOpen && pictureFirst}
-				<div class="hung">{@render shown()}</div>
-				<div class="caption">
-					{@render heading()}
-					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
-				</div>
-			{:else}
-				{@render heading()}
-				<div class="object">
-					<div class="viewer">
-						{#if data.canOpen && data.files.length}
-							{@render shown()}
-						{:else if !data.canOpen}
-							<div class="closed">
-								{#if data.sealedUntil}
-									<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
-									<p class="muted">The record stays here so people know it exists.</p>
-								{:else if item.file_access === 'none'}
-									<p>There is no copy of this here.</p>
-									{#if item.source}<p class="muted">{item.source}</p>{/if}
-								{:else}
-									<p>The file is not open to everyone. Stewards can tell you more.</p>
-									<p class="act"><a class="btn quiet" href="/ask?item={item.accession}&kind=access">Ask for access</a></p>
-								{/if}
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
-							</div>
-						{:else}
-							<div class="closed">
-								<p>There is no copy of this here.</p>
-								{#if item.source}<p class="muted">{item.source}</p>{/if}
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
-							</div>
-						{/if}
+		<article class:pictured={data.canOpen && pictureFirst}>
+			{#if !pictureFirst || !data.canOpen}{@render heading()}{/if}
+			<div class="stage-of">
+				{#if data.canOpen && data.files.length}
+					{@render shown()}
+				{:else}
+					<div class="closed">
+						<div class="sign"><ItemThumb thumb={null} title={item.title} kind={item.kind} /></div>
+						<div>
+							{#if !data.canOpen && data.sealedUntil}
+								<p class="why">{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
+								<p>The record stays here so people know it exists.</p>
+							{:else if data.canOpen || item.file_access === 'none'}
+								<p class="why">There is no copy of this here.</p>
+								{#if item.source}<p>{item.source}</p>{/if}
+							{:else}
+								<p class="why">The file is not open to everyone. Stewards can tell you more.</p>
+								<p><a class="btn" href="/ask?item={item.accession}&kind=access">Ask for access</a></p>
+							{/if}
+							{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
+						</div>
 					</div>
-					<aside class="wall-label" aria-label="About this item">{@render facts()}</aside>
-				</div>
-			{/if}
-
+				{/if}
+			</div>
+			{#if pictureFirst && data.canOpen}{@render heading()}{/if}
+			<div class="rest">
+			<aside aria-label="About this item">{@render facts()}</aside>
 			{#if item.description}
-				<section class="ledger">
-					<div class="margin label">Description</div>
-					<div class="body prose"><p>{item.description}</p></div>
+				<section class="part">
+					<h2>Description</h2>
+					<div class="prose"><p>{item.description}</p></div>
 				</section>
 			{/if}
 
 			{#if further.length}
-				<section class="ledger">
-					<div class="margin label">More details</div>
+				<section class="part">
+					<h2>More details</h2>
 					<div class="body">
 						{#each further as group (group.label)}
-							{#if further.length > 1}<h2 class="group">{group.label}</h2>{/if}
+							{#if further.length > 1}<h3 class="group">{group.label}</h3>{/if}
 							<dl class="facts further">{#each group.fields as fact (fact.key)}<div><dt class="label">{fact.label}</dt><dd class="own">{fact.value}</dd></div>{/each}</dl>
 						{/each}
 					</div>
@@ -246,8 +248,8 @@
 			{/if}
 
 			{#if data.links.length}
-				<section class="ledger">
-					<div class="margin label">Belongs with</div>
+				<section class="part">
+					<h2>Belongs with</h2>
 					<div class="body">
 						<ul class="rows">
 							{#each data.links as link (link.link)}
@@ -259,8 +261,8 @@
 			{/if}
 
 			{#if data.findings.length}
-				<section class="ledger">
-					<div class="margin label">Findings this supports</div>
+				<section class="part">
+					<h2>Findings this supports</h2>
 					<div class="body">
 						<ul class="rows">
 							{#each data.findings as finding (finding.id)}
@@ -277,8 +279,8 @@
 			{/if}
 
 			{#if data.mentions.length}
-				<section class="ledger">
-					<div class="margin label">Names in this record</div>
+				<section class="part">
+					<h2>Names in this record</h2>
 					<div class="body">
 						<ul class="names plain">
 							{#each data.mentions as mention (mention.person_id + mention.page)}
@@ -296,8 +298,8 @@
 				</section>
 			{/if}
 
-			<section class="ledger">
-				<div class="margin label">Voices</div>
+			<section class="part">
+				<h2>What people know about this</h2>
 				<div class="body">
 					{#each data.voices as voice (voice.id)}
 						<figure class="voice">
@@ -311,18 +313,18 @@
 				</div>
 			</section>
 
-			<section class="ledger" id="use">
-				<div class="margin label">Use this</div>
-				<div class="body use">
+			<details class="fold">
+				<summary>Use this</summary>
+				<div class="body use" id="use">
 					<p>{rightsUse(item.rights)}</p>
 					{#if item.rights_note}<p>{item.rights_note}</p>{/if}
 					<p class="muted">Other rights, such as the privacy of the people shown, can still apply.</p>
 					<p><a href={rightsPage(item.rights)} rel="noreferrer">Read the full {isLicense(item.rights) ? 'license' : 'statement'}: {rightsLabel(item.rights)}</a></p>
 				</div>
-			</section>
+			</details>
 
-			<section class="ledger">
-				<div class="margin label">Cite this</div>
+			<details class="fold">
+				<summary>Cite this</summary>
 				<div class="body">
 					<CiteItem
 						item={{
@@ -337,46 +339,170 @@
 						}}
 					/>
 				</div>
-			</section>
+			</details>
 
 			{#if about.length}
-				<section class="ledger">
-					<div class="margin label">About this description</div>
+				<details class="fold">
+					<summary>About this description</summary>
 					<div class="body prose">{#each about as fact (fact.key)}<p class="own">{fact.value}</p>{/each}</div>
-				</section>
+				</details>
 			{/if}
 
 			{#if data.facts?.manifest}
-				<section class="ledger">
-					<div class="margin label">For viewers</div>
+				<details class="fold">
+					<summary>Open in another viewer</summary>
 					<div class="body">
 						<p>Museums and libraries can open this in their own picture viewer, next to items from other places. They need its <a href={data.facts.manifest}>IIIF address</a>.</p>
 					</div>
-				</section>
+				</details>
 			{/if}
 
-			<section class="ledger">
-				<div class="margin label">Something wrong?</div>
+			<details class="fold">
+				<summary>Something wrong?</summary>
 				<div class="body">
 					<p class="row">
 						<a href="/ask?item={item.accession}&kind=correction">Suggest a correction</a>
 						<a href="/ask?item={item.accession}&kind=removal">Ask for this to be removed</a>
 					</p>
 				</div>
-			</section>
+			</details>
+			</div>
 		</article>
+		{#if data.near?.length}
+			<section class="near">
+				<h2>More like this</h2>
+				<Wall items={data.near} heading="h3" />
+			</section>
+		{/if}
 	{/if}
 </div>
 
 <style>
+	.beside {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding-block: 0.75rem;
+	}
+	.up {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		margin-right: auto;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.up:hover {
+		text-decoration: underline;
+	}
+	/* The thing itself stands on one side and stays while its story scrolls past. */
+	article {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(21rem, 28rem);
+		grid-template-rows: auto 1fr;
+		gap: 0 clamp(1.75rem, 4vw, 4rem);
+	}
+	.stage-of {
+		grid-column: 1;
+		grid-row: 1 / 3;
+		align-self: start;
+		min-width: 0;
+	}
+	.pictured .stage-of {
+		position: sticky;
+		top: calc(var(--head) + 0.5rem);
+	}
+	.pictured .stage-of :global(.zoom:not(.full)) {
+		--tall: max(20rem, calc(100svh - var(--head) - 10.5rem));
+		--least: max(22rem, calc(100svh - var(--head) - 8rem));
+	}
+	.head,
+	.rest {
+		grid-column: 2;
+		min-width: 0;
+	}
+	.over {
+		margin: 0.25rem 0 0.6rem;
+		font-weight: 600;
+		color: var(--accent-text);
+	}
+	h1 {
+		font-size: calc(clamp(2rem, 3.4vw, 3rem) * var(--title-size));
+		overflow-wrap: break-word;
+	}
+	h1.long {
+		font-size: calc(clamp(1.7rem, 2.6vw, 2.3rem) * var(--title-size));
+		line-height: calc(var(--title-lead) + 0.05);
+	}
+	h1.longer {
+		font-size: calc(clamp(1.4rem, 2vw, 1.75rem) * var(--title-size));
+		line-height: calc(var(--title-lead) + 0.12);
+	}
+	.head .lede {
+		margin: 0.9rem 0 0;
+		font-size: 1.15rem;
+	}
+	.acts {
+		margin: 1.25rem 0 1.5rem;
+	}
+	.part,
+	.fold {
+		border-top: 1px solid var(--rule);
+	}
+	.part {
+		padding-block: 1.4rem 1.5rem;
+	}
+	.part > h2 {
+		margin-bottom: 0.7rem;
+		font: 600 1.15rem/1.3 var(--sans);
+		letter-spacing: -0.01em;
+	}
+	.part :global(> :last-child > :last-child) {
+		margin-bottom: 0;
+	}
+	.fold summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 3.4rem;
+		font-weight: 600;
+		cursor: pointer;
+		list-style: none;
+	}
+	.fold summary::-webkit-details-marker {
+		display: none;
+	}
+	.fold summary::after {
+		content: '';
+		width: 0.6rem;
+		height: 0.6rem;
+		margin-right: 0.3rem;
+		border: solid currentColor;
+		border-width: 0 2px 2px 0;
+		transform: translateY(-25%) rotate(45deg);
+		transition: transform 0.2s var(--ease);
+	}
+	.fold[open] summary::after {
+		transform: translateY(15%) rotate(225deg);
+	}
+	.fold > :global(.body) {
+		padding-bottom: 1.4rem;
+	}
+	.fold:last-child {
+		border-bottom: 1px solid var(--rule);
+	}
+	.near {
+		padding-top: clamp(3rem, 7vw, 6rem);
+	}
+	.near > h2 {
+		margin-bottom: 1.5rem;
+	}
 	.group {
 		margin: 0 0 0.5rem;
-		font-size: 1.2rem;
+		font-size: 1.05rem;
 	}
 	.further {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: 0 2rem;
 		margin-bottom: 1.25rem;
 	}
 	.own {
@@ -390,49 +516,7 @@
 		margin-block: 0.5rem 1rem;
 	}
 	.banner {
-		margin-top: 1.5rem;
-	}
-	.head {
-		padding-block: clamp(1.75rem, 4vw, 3rem) 1.75rem;
-	}
-	.head .number {
-		margin: 0;
-	}
-	.head h1 {
-		margin-top: 0.4rem;
-		max-width: 22ch;
-		font-size: clamp(2rem, 4.4vw, 3.4rem);
-	}
-	/* A long title at that size pushes everything else off the screen. */
-	.head h1.long {
-		max-width: 30ch;
-		font-size: clamp(1.7rem, 3.2vw, 2.5rem);
-		line-height: 1.14;
-	}
-	.head .lede {
-		margin: 0.9rem 0 0;
-		max-width: 52ch;
-	}
-	.edit {
-		margin: 0.75rem 0 0;
-		font-size: 0.95rem;
-	}
-	/* A picture hangs first, as wide as the page, with its label underneath. */
-	.hung {
-		padding-top: clamp(0.75rem, 2vw, 1.5rem);
-	}
-	.caption {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 19rem;
-		gap: 0 clamp(1.5rem, 4vw, 3.5rem);
-		margin-bottom: 2.5rem;
-		align-items: start;
-	}
-	.caption .head {
-		padding-top: 1.5rem;
-	}
-	.caption .wall-label {
-		padding-top: 1.75rem;
+		margin-top: 0.75rem;
 	}
 	.content-note {
 		margin-bottom: 1rem;
@@ -452,49 +536,48 @@
 		display: none;
 	}
 	.as-text {
-		margin-top: 0.6rem;
-	}
-	.object {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 19rem;
-		gap: clamp(1.5rem, 4vw, 3.5rem);
-		margin-bottom: 3rem;
-		align-items: start;
-	}
-	.as-text {
-		font-size: 0.95rem;
+		margin-top: 0.4rem;
+		font-size: 0.97rem;
 	}
 	.as-text a {
 		display: inline-block;
 		padding-block: 0.6rem;
 		margin-right: 0.6rem;
+		font-weight: 600;
 	}
 	.closed {
-		padding: 1.5rem 1.6rem 1.6rem;
+		display: grid;
+		grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(1.25rem, 4vw, 3rem);
+		padding: clamp(1.25rem, 4vw, 3rem);
 		background: var(--wash);
+		border-radius: var(--r-3);
 	}
 	.closed p {
-		margin-bottom: 0.4rem;
+		margin-bottom: 0.8rem;
 	}
-	.closed > p:last-child {
+	.closed p:last-child {
 		margin-bottom: 0;
 	}
-	.closed .act {
-		margin-top: 1rem;
-	}
-	.wall-label {
-		font-size: 0.975rem;
+	.why {
+		font-size: 1.25rem;
+		font-weight: 600;
+		line-height: 1.35;
 	}
 	.facts {
 		margin: 0;
 	}
 	.facts > div {
-		padding-block: 0.45rem;
+		display: grid;
+		grid-template-columns: 8.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-block: 0.55rem;
 		border-top: 1px solid var(--rule);
 	}
-	.facts > div:first-child {
-		padding-top: 0;
-		border-top: 0;
+	.facts dt {
+		padding-top: 0.1rem;
+		font-size: 0.92rem;
 	}
 	dd {
 		margin: 0;
@@ -503,50 +586,86 @@
 	.subjects {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
-		margin-top: 1rem;
+		gap: 0.4rem;
+		padding-block: 0.9rem 1.4rem;
 	}
-	.subjects a {
-		text-decoration: none;
-	}
-	.use p:last-child {
-		margin-bottom: 0;
+	.subjects .tag {
+		padding: 0.35rem 0.85rem;
+		font-size: 0.92rem;
 	}
 	.statement {
-		font-family: var(--serif);
-		font-size: 1.2rem;
-		line-height: 1.25;
-		text-decoration: none;
+		font-weight: 600;
+		font-size: 1.08rem;
+		line-height: 1.32;
 	}
 	.names li {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
 		gap: 0.2rem 0.6rem;
-		padding-block: 0.2rem;
+		padding-block: 0.25rem;
+	}
+	.names a {
+		font-weight: 600;
 	}
 	.voice {
 		margin: 0 0 1.5rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--tile-3);
+		border-radius: var(--r-2);
 	}
 	.voice blockquote {
 		margin: 0;
+	}
+	.voice figcaption {
+		color: var(--ink-2);
 	}
 	.voice p {
 		margin-bottom: 0.3rem;
 	}
 	.row {
-		gap: 0.3rem 1.5rem;
+		gap: 0.5rem 0.75rem;
+	}
+	.rows {
+		border-top: 0;
+	}
+	.rows > li:first-child {
+		padding-top: 0;
+	}
+	.rows > li:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
 	}
 	.rows li p {
 		margin: 0.2rem 0 0;
 	}
-	@media (max-width: 58rem) {
-		.object,
-		.caption {
+	@media (max-width: 62rem) {
+		article {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: none;
+		}
+		.stage-of,
+		.head,
+		.rest {
+			grid-column: 1;
+			grid-row: auto;
+		}
+		.pictured .stage-of {
+			position: static;
+			margin-inline: calc(var(--gutter) * -0.5);
+		}
+		.pictured .stage-of :global(.zoom:not(.full)) {
+			--tall: 62svh;
+			--least: 0;
+		}
+		.stage-of {
+			margin-bottom: 1.5rem;
+		}
+		.closed {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.caption .head {
-			padding-bottom: 0;
+		.sign {
+			max-width: 13rem;
 		}
 	}
 </style>

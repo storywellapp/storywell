@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
+	import { dock } from '#lib/client/dock.svelte.ts';
 	import { formatTime, type Line } from '#lib/shared/transcript.ts';
+	import Icon from './Icon.svelte';
 
 	interface Recording {
 		src: string | null;
@@ -10,7 +12,14 @@
 		transcript: Line[];
 	}
 
-	let { recording, startAt = 0, title }: { recording: Recording; startAt?: number; title: string } = $props();
+	let {
+		recording,
+		startAt = 0,
+		title,
+		who = '',
+		href = '',
+		still = null
+	}: { recording: Recording; startAt?: number; title: string; who?: string; href?: string; still?: string | null } = $props();
 
 	let media = $state<HTMLMediaElement>();
 	let list = $state<HTMLOListElement>();
@@ -41,6 +50,21 @@
 		needle ? lines.filter((line) => line.kind === 'line' && line.body.toLowerCase().includes(needle)).length : 0
 	);
 	const gaps = $derived(lines.filter((line) => line.kind === 'gap'));
+	const speakers = $derived([...new Set(lines.filter((line) => line.kind === 'line').map((line) => line.speaker))]);
+	/** Who is speaking when, drawn from the transcript. Lines by one person that follow each other are one stretch. */
+	const stretches = $derived.by(() => {
+		const out: { start: number; end: number; who: number }[] = [];
+		for (const line of lines) {
+			if (line.kind !== 'line') continue;
+			const last = out[out.length - 1];
+			const who = speakers.indexOf(line.speaker);
+			if (last && last.who === who && line.start_ms - last.end < 4000) last.end = Math.max(last.end, line.end_ms);
+			else out.push({ start: line.start_ms, end: line.end_ms, who });
+		}
+		return out;
+	});
+	const said = $derived(current >= 0 && lines[current].kind === 'line' ? lines[current] : null);
+	let went = false;
 
 	function pieces(body: string) {
 		if (!needle) return [{ text: body, hit: false }];
@@ -65,8 +89,10 @@
 
 	function toggle() {
 		if (!media) return;
-		if (media.paused) media.play().catch(() => {});
-		else media.pause();
+		if (media.paused) {
+			dock.close();
+			media.play().catch(() => {});
+		} else media.pause();
 	}
 
 	function cycleRate() {
@@ -99,7 +125,20 @@
 		}
 	});
 
+	/** Leaving the page while it plays moves the player to the bottom of the window. */
+	onDestroy(() => {
+		if (typeof window === 'undefined' || !media || recording.video || media.paused || went) return;
+		went = true;
+		dock.adopt(media, { title, line: who, href });
+	});
+
 	onMount(() => {
+		const was = href ? dock.returned(href) : null;
+		if (was && !startAt) {
+			const go = () => (seek(was.at * 1000, was.playing), undefined);
+			if (media && media.readyState >= 1) go();
+			else media?.addEventListener('loadedmetadata', go, { once: true });
+		} else dock.pause();
 		if (startAt) time = startMs / 1000;
 		// The recording may have arrived before this page was ready to hear about it.
 		if (media && media.readyState >= 1) ready();
@@ -151,44 +190,45 @@
 			</audio>
 		{/if}
 
-		<div class="player" class:playing>
-			<button class="play" onclick={toggle} aria-label={playing ? 'Pause' : `Play ${title}`}>
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					{#if playing}<path d="M8 5h3v14H8zM13 5h3v14h-3z" />{:else}<path d="M8 5.5v13l11-6.5z" />{/if}
-				</svg>
-			</button>
-			<div class="track">
-				<div class="bar">
-					<div class="fill" style:width="{duration ? (time / duration) * 100 : 0}%"></div>
-					{#each gaps as gap (gap.start_ms)}
-						<span
-							class="gap-mark"
-							title="Kept private"
-							style:left="{(gap.start_ms / longest) * 100}%"
-							style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"
-						></span>
-					{/each}
-					<input
-						type="range"
-						min="0"
-						max={duration || 1}
-						step="0.1"
-						value={time}
-						aria-label="Position in the recording"
-						aria-valuetext="{formatTime(time * 1000, withHours)} of {formatTime(duration * 1000, withHours)}"
-						oninput={(event) => seek(Number(event.currentTarget.value) * 1000, false)}
-					/>
+		<div class="player" class:playing class:film={recording.video}>
+			{#if !recording.video}
+				<div class="now" aria-hidden="true">
+					{#if still}<img src="/file/{still}/thumb" alt="" />{/if}
+					{#key said?.start_ms}<p class:first={!said}>{said ? said.body : who || title}</p>{/key}
 				</div>
-				<div class="times number">
-					<span>{formatTime(time * 1000, withHours)}</span>
-					<span>{duration ? formatTime(duration * 1000, withHours) : '–:––'}</span>
+			{/if}
+			<div class="controls">
+				<button class="play" type="button" onclick={toggle} aria-label={playing ? 'Pause' : `Play ${title}`}><Icon name={playing ? 'pause' : 'play'} size={28} /></button>
+				<div class="track">
+					<div class="bar">
+						{#each stretches as part (part.start)}
+							<span class="stretch s{part.who % 3}" class:past={part.start <= time * 1000} style:left="{(part.start / longest) * 100}%" style:width="{Math.max(0.25, ((part.end - part.start) / longest) * 100)}%"></span>
+						{/each}
+						{#each gaps as gap (gap.start_ms)}
+							<span class="gap-mark" title="Kept private" style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
+						{/each}
+						<div class="fill" style:width="{duration ? (time / duration) * 100 : 0}%"></div>
+						<input
+							type="range"
+							min="0"
+							max={duration || 1}
+							step="0.1"
+							value={time}
+							aria-label="Position in the recording"
+							aria-valuetext="{formatTime(time * 1000, withHours)} of {formatTime(duration * 1000, withHours)}"
+							oninput={(event) => seek(Number(event.currentTarget.value) * 1000, false)}
+						/>
+					</div>
+					<div class="times">
+						<span>{formatTime(time * 1000, withHours)}</span>
+						{#if speakers.length > 1 && speakers.length < 4}<span class="key">{#each speakers as speaker, n (speaker)}<span><i class="s{n % 3}"></i>{speaker}</span>{/each}</span>{/if}
+						<span>{duration ? formatTime(duration * 1000, withHours) : ''}</span>
+					</div>
 				</div>
-			</div>
-			<div class="tools">
-				<button class="tool" onclick={() => seek(Math.max(0, time - 10) * 1000, playing)} aria-label="Back ten seconds">
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /></svg>
-				</button>
-				<button class="tool rate number" onclick={cycleRate} aria-label="Playback speed, {rate} times">{rate}×</button>
+				<div class="tools">
+					<button class="tool" type="button" onclick={() => seek(Math.max(0, time - 10) * 1000, playing)} aria-label="Back ten seconds"><Icon name="back" size={22} /></button>
+					<button class="tool" type="button" onclick={cycleRate} aria-label="Playback speed, {rate} times">{rate}×</button>
+				</div>
 			</div>
 		</div>
 	{:else}
@@ -206,7 +246,7 @@
 				{#if needle}<span class="label count" aria-live="polite">{matches} {matches === 1 ? 'line' : 'lines'}</span>{/if}
 			</div>
 			{#if recording.src}
-				<button class="link-btn moment" onclick={copyMoment}>{copied ? 'Link copied' : 'Copy a link to this moment'}</button>
+				<button class="link-btn moment" type="button" onclick={copyMoment}>{copied ? 'Link copied' : 'Copy a link to this moment'}</button>
 			{/if}
 		</div>
 		<ol class="transcript" bind:this={list} onscroll={() => (lastScroll = Date.now())} onwheel={() => (lastScroll = Date.now())}>
@@ -245,119 +285,201 @@
 	}
 	video {
 		width: 100%;
-		max-height: 70vh;
+		max-height: 72vh;
 		background: #000;
-		border-radius: 3px;
+		border-radius: var(--r-3);
 		cursor: pointer;
 	}
 	.player {
-		display: grid;
-		grid-template-columns: auto 1fr auto;
+		overflow: hidden;
+		color: var(--on-c2);
+		background: var(--c2);
+		border-radius: var(--r-3);
+	}
+	.film {
+		color: var(--ink);
+		background: var(--wash);
+	}
+	/* The words being spoken, large. The transcript below holds the same words for screen readers. */
+	.now {
+		display: flex;
 		align-items: center;
-		gap: 1rem;
-		padding: 1rem 1.15rem;
-		background: var(--raised);
-		border: 1px solid var(--rule);
-		border-radius: 6px;
+		gap: clamp(1rem, 3vw, 2.25rem);
+		min-height: clamp(12rem, 24vw, 17rem);
+		padding: clamp(1.25rem, 3.4vw, 2.75rem) clamp(1.25rem, 3.4vw, 2.75rem) 0;
+	}
+	.now img {
+		flex: none;
+		width: clamp(5.5rem, 15vw, 10rem);
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: var(--r-2);
+	}
+	.now p {
+		display: -webkit-box;
+		-webkit-line-clamp: 5;
+		line-clamp: 5;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		margin: 0;
+		padding-bottom: 0.18em;
+		font-family: var(--title);
+		font-weight: var(--title-weight);
+		font-stretch: var(--title-width);
+		font-size: calc(clamp(1.3rem, 2.7vw, 2.1rem) * var(--title-size));
+		letter-spacing: calc(var(--title-track) * 0.8);
+		line-height: calc(var(--title-lead) + 0.12);
+		text-wrap: balance;
+		animation: rise 0.35s var(--ease) both;
+	}
+	.now p.first {
+		font-size: calc(clamp(1.8rem, 4vw, 3.2rem) * var(--title-size));
+		line-height: var(--title-lead);
+	}
+	.controls {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: clamp(0.75rem, 2vw, 1.4rem);
+		padding: clamp(1rem, 2.4vw, 1.6rem) clamp(1rem, 3.4vw, 2.75rem) clamp(1rem, 2.4vw, 1.6rem);
 	}
 	.play {
 		display: grid;
 		place-items: center;
-		width: 3.1rem;
-		height: 3.1rem;
+		width: 4.1rem;
+		height: 4.1rem;
 		padding: 0;
+		color: var(--c2);
+		background: var(--on-c2);
 		border: 0;
 		border-radius: 50%;
-		background: var(--accent-text);
-		color: var(--on-accent);
 		cursor: pointer;
-		transition: transform 0.2s var(--ease);
+		transition: transform 0.3s var(--spring);
+	}
+	.film .play {
+		color: var(--ground);
+		background: var(--ink);
 	}
 	.play:hover {
-		transform: scale(1.05);
+		transform: scale(1.07);
 	}
-	.play svg {
-		width: 1.35rem;
-		fill: currentColor;
-	}
-	.track {
-		min-width: 0;
+	.player :focus-visible {
+		outline-color: currentColor;
 	}
 	.bar {
 		position: relative;
-		height: 1.4rem;
-		display: flex;
-		align-items: center;
+		height: 2.6rem;
 	}
 	.bar::before {
 		content: '';
 		position: absolute;
-		inset: 50% 0 auto;
+		inset: calc(50% - 2px) 0 auto;
 		height: 4px;
-		margin-top: -2px;
-		background: var(--wash);
+		background: color-mix(in oklab, currentColor 22%, transparent);
 		border-radius: 2px;
+	}
+	/* Each stretch of speech stands on the line at its own time, taller for the first speaker, and fills in as it is played. */
+	.stretch {
+		position: absolute;
+		top: 50%;
+		height: var(--high);
+		transform: translateY(-50%);
+		background: currentColor;
+		border-radius: 2px;
+		opacity: 0.34;
+		transition: opacity 0.3s;
+		pointer-events: none;
+	}
+	.s0 {
+		--high: 0.85rem;
+	}
+	.s1 {
+		--high: 1.7rem;
+	}
+	.s2 {
+		--high: 1.25rem;
+	}
+	.stretch.past {
+		opacity: 1;
 	}
 	.fill {
 		position: absolute;
 		left: 0;
-		top: 50%;
+		top: calc(50% - 2px);
 		height: 4px;
-		margin-top: -2px;
-		background: var(--accent-text);
+		background: currentColor;
 		border-radius: 2px;
 		pointer-events: none;
 	}
 	.gap-mark {
 		position: absolute;
-		top: 50%;
-		height: 10px;
-		margin-top: -5px;
-		background: repeating-linear-gradient(135deg, var(--ink-3) 0 1.5px, transparent 1.5px 4px);
-		opacity: 0.55;
-		border-radius: 1px;
+		top: calc(50% - 0.6rem);
+		height: 1.2rem;
+		background: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 5px);
+		opacity: 0.6;
 		pointer-events: none;
 	}
 	input[type='range'] {
 		position: relative;
 		width: 100%;
+		height: 100%;
 		margin: 0;
 		background: transparent;
 		appearance: none;
 		-webkit-appearance: none;
-		height: 1.4rem;
 		cursor: pointer;
 	}
 	input[type='range']::-webkit-slider-runnable-track {
+		height: 100%;
 		background: transparent;
-		height: 1.4rem;
 	}
 	input[type='range']::-webkit-slider-thumb {
 		-webkit-appearance: none;
-		width: 14px;
-		height: 14px;
-		margin-top: calc(0.7rem - 7px);
+		width: 1.15rem;
+		height: 1.15rem;
+		margin-top: 0.725rem;
+		background: var(--on-c2);
+		border: 3px solid var(--c2);
 		border-radius: 50%;
-		background: var(--accent-text);
-		border: 2px solid var(--raised);
-		box-shadow: 0 0 0 1px var(--accent-text);
+		box-shadow: 0 0 0 2px var(--on-c2);
 	}
 	input[type='range']::-moz-range-thumb {
-		width: 12px;
-		height: 12px;
+		width: 0.9rem;
+		height: 0.9rem;
+		background: var(--on-c2);
+		border: 3px solid var(--c2);
 		border-radius: 50%;
-		background: var(--accent-text);
-		border: 2px solid var(--raised);
 	}
 	input[type='range']::-moz-range-track {
 		background: transparent;
 	}
+	.film input[type='range']::-webkit-slider-thumb {
+		background: var(--ink);
+		border-color: var(--wash);
+		box-shadow: 0 0 0 2px var(--ink);
+	}
 	.times {
 		display: flex;
 		justify-content: space-between;
-		margin-top: 0.15rem;
-		font-size: 0.78rem;
-		color: var(--ink-3);
+		gap: 1rem;
+		font-size: 0.92rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1rem;
+	}
+	.key > span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.key i {
+		width: 4px;
+		height: calc(var(--high) * 0.62);
+		background: currentColor;
+		border-radius: 2px;
 	}
 	.tools {
 		display: flex;
@@ -366,30 +488,23 @@
 	.tool {
 		display: grid;
 		place-items: center;
-		min-width: 2.4rem;
-		height: 2.4rem;
+		min-width: 2.75rem;
+		height: 2.75rem;
 		padding: 0 0.4rem;
-		border: 1px solid transparent;
-		border-radius: 4px;
+		font: 600 0.98rem/1 var(--sans);
+		color: inherit;
 		background: none;
-		color: var(--ink-2);
+		border: 0;
+		border-radius: 99px;
 		cursor: pointer;
 	}
 	.tool:hover {
-		border-color: var(--rule);
-		color: var(--ink);
-	}
-	.tool svg {
-		width: 1.2rem;
-		fill: currentColor;
-	}
-	.rate {
-		font-size: 0.85rem;
+		background: color-mix(in oklab, currentColor 14%, transparent);
 	}
 	.not-online {
 		padding: 1.5rem;
-		border: 1px dashed var(--rule-2);
-		border-radius: 6px;
+		background: var(--wash);
+		border-radius: var(--r-3);
 	}
 	.not-online p {
 		margin: 0.2rem 0;
@@ -400,8 +515,11 @@
 		align-items: center;
 		gap: 0.5rem 1.25rem;
 	}
-	.transcript-head .label {
+	.transcript-head > .label {
 		margin: 0;
+		font-size: 1.15rem;
+		font-weight: 600;
+		color: var(--ink);
 	}
 	.find {
 		display: flex;
@@ -409,40 +527,36 @@
 		gap: 0.6rem;
 		flex: 1 1 14rem;
 	}
-	.find input {
-		min-height: 2.2rem;
-		padding-block: 0.25rem;
-		font-size: 0.92rem;
-	}
 	.count {
 		white-space: nowrap;
 	}
 	.moment {
-		font-size: 0.88rem;
+		min-height: 2.75rem;
+		font-size: 0.95rem;
 	}
 	.transcript {
 		position: relative;
-		max-height: min(34rem, 70vh);
+		max-height: min(38rem, 72vh);
 		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
 		overflow-y: auto;
 		margin: 0;
-		padding: 0.25rem 0;
+		padding: 0.25rem 0 2rem;
 		list-style: none;
-		border-top: 1px solid var(--rule);
-		border-bottom: 1px solid var(--rule);
 		overscroll-behavior: contain;
+		scrollbar-width: thin;
 	}
 	.transcript li {
 		display: grid;
 		grid-template-columns: 4.2rem 1fr;
 		gap: 0.75rem;
-		padding: 0.55rem 0.5rem 0.55rem 0;
-		border-left: 2px solid transparent;
-		transition: background-color 0.25s, border-color 0.25s, opacity 0.25s;
+		padding: 0.55rem 0.75rem 0.55rem 0;
+		border-radius: var(--r);
+		transition:
+			background-color 0.25s,
+			opacity 0.25s;
 	}
 	.transcript li.current {
-		background: color-mix(in srgb, var(--accent-text) 6%, transparent);
-		border-left-color: var(--accent-text);
+		background: var(--tile-2);
 	}
 	.transcript li.dim {
 		opacity: 0.35;
@@ -450,65 +564,53 @@
 	.time {
 		align-self: start;
 		justify-self: end;
-		padding: 0.15rem 0.3rem;
-		border: 0;
-		background: none;
-		font-size: 0.78rem;
+		min-height: 1.75rem;
+		padding: 0.15rem 0.4rem;
+		font: 500 0.88rem/1.4 var(--sans);
 		color: var(--ink-3);
+		background: none;
+		border: 0;
+		border-radius: 99px;
 		cursor: pointer;
-		border-radius: 3px;
-	}
-	button.time:hover {
-		color: var(--accent-text);
-		background: var(--wash);
 	}
 	.current .time {
-		color: var(--accent-text);
+		color: var(--ink);
+	}
+	button.time:hover {
+		color: var(--ground);
+		background: var(--ink);
 	}
 	.words p {
 		margin: 0;
-		font-family: var(--serif);
-		font-size: 1.08rem;
+		font-family: var(--read);
+		font-size: 1.12rem;
 		line-height: 1.55;
 	}
 	.speaker {
 		display: block;
 		margin-bottom: 0.1rem;
-		font-size: 0.78rem;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-		color: var(--ink-2);
+		font-size: 0.92rem;
+		font-weight: 700;
 	}
 	.gap {
 		align-items: center;
 	}
 	.gap .muted {
-		font-size: 0.88rem;
-		font-style: italic;
-	}
-	mark {
-		background: color-mix(in srgb, var(--accent-text) 22%, transparent);
-		color: inherit;
-		border-radius: 2px;
+		font-size: 0.95rem;
 	}
 	.no-text {
 		margin: 0;
 	}
-	@media (max-width: 34rem) {
-		.player {
-			gap: 0.65rem;
-			padding: 0.8rem 0.75rem;
+	@media (max-width: 40rem) {
+		.controls {
+			grid-template-columns: auto minmax(0, 1fr);
 		}
-		.play {
-			width: 2.75rem;
-			height: 2.75rem;
+		.track {
+			grid-column: 1 / -1;
+			grid-row: 1;
 		}
 		.tools {
-			gap: 0;
-		}
-		.tool {
-			min-width: 2.2rem;
-			padding: 0 0.2rem;
+			justify-self: end;
 		}
 		.transcript li {
 			grid-template-columns: 3.4rem 1fr;

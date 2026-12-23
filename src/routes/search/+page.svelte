@@ -97,7 +97,8 @@
 	}
 	.name,
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.28rem;
 		line-height: 1.22;
 		text-decoration: none;

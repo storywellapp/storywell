@@ -405,7 +405,8 @@
 		cursor: default;
 	}
 	.h-input {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.5rem;
 	}
 	.prose-input,
@@ -424,7 +425,8 @@
 	}
 	.found {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.05rem;
 	}
 	.found.missing {

@@ -48,7 +48,8 @@
 		margin: 0;
 	}
 	.title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.3rem;
 		text-decoration: none;
 	}

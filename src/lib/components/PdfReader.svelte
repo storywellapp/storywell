@@ -83,8 +83,10 @@
 	.frame {
 		position: relative;
 		min-height: 20rem;
+		overflow: hidden;
 		background: var(--raised);
-		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		box-shadow: 0 0 0 1px var(--rule), var(--lift);
 	}
 	.loading {
 		position: absolute;

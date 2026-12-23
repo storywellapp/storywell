@@ -120,7 +120,8 @@
 		padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
 	}
 	.current {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.1rem;
 		text-decoration: none;
 	}

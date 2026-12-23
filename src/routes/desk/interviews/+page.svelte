@@ -104,7 +104,8 @@
 	}
 	.sums dd {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.9rem;
 		line-height: 1.15;
 	}
@@ -150,7 +151,8 @@
 	.who a {
 		display: inline-block;
 		padding-block: 0.15rem;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.2rem;
 		line-height: 1.25;
 	}

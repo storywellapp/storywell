@@ -527,7 +527,8 @@
 		gap: 0 0.75rem;
 	}
 	.big {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(1.4rem, 3vw, 1.85rem);
 	}
 	.shared {

@@ -189,7 +189,8 @@
 		text-decoration: none;
 	}
 	.card-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.1rem;
 		line-height: 1.25;
 	}
@@ -204,7 +205,8 @@
 		gap: 0.3rem;
 	}
 	.item-title {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.3rem;
 		line-height: 1.25;
 		text-decoration: none;
@@ -260,7 +262,8 @@
 		gap: 0.15rem;
 	}
 	.place-name {
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: 1.25rem;
 	}
 	.pin svg {
