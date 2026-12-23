@@ -220,6 +220,9 @@ test('a person who was interviewed can say no to AI in Spanish, with the English
 	const [event] = sql(`SELECT detail FROM event WHERE target_id = '${interviewId}' AND detail LIKE '%review link%' ORDER BY seq DESC LIMIT 1`);
 	assert.deepEqual(JSON.parse(event.detail).answers, ['No: Anyone, once the stewards publish it.', 'Yes: Only the stewards who look after the collection.', 'Yes: Let people find it by searching for words I said']);
 	assert.match((await ana.text(`/desk/items/${interviewId}/interview`)).body, /on the Spanish page/);
+	// The files that run after this one expect the switch as they found it.
+	await ana.form('/desk/settings?/transcripts', { collection: HARBOR });
+	assert.equal(sql(`SELECT machine_transcripts FROM collection WHERE id = '${HARBOR}'`)[0].machine_transcripts, 0);
 });
 
 test('the owner can correct a sentence, and go back to the one in the file', async () => {
