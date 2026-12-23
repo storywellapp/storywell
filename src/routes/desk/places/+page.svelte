@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
+	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
 	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -52,6 +53,7 @@
 		</ul>
 		<h2 class="label streets-title">The map visitors see</h2>
 		<MapCard kept={data.kept} collection={page.data.active?.id ?? ''} about="this collection’s" />
+		<OldMapCard overlays={data.overlays} source={data.source} collection={page.data.active?.id ?? ''} points={data.places.flatMap(({ id, name, lat, lng, precision }) => (lat !== null && lng !== null && precision === 'exact' ? [{ id, name, lat, lng, approximate: false }] : []))} />
 		<details class="plain-map">
 			<summary>The plain map, for paper and old browsers</summary>
 			<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />

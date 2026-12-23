@@ -87,6 +87,26 @@ async function readAnswer(response: Response): Promise<unknown> {
 	return JSON.parse(text + decoder.decode());
 }
 
+/** The one place that asks OpenStreetMap anything. The question is a box, and nothing else about the archive. */
+export async function askOverpass(env: Env, question: string): Promise<{ answer: unknown } | { reason: string }> {
+	try {
+		const response = await fetch(env.OVERPASS_URL ?? globalThis.process?.env?.OVERPASS_URL ?? OVERPASS, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Storywell', Accept: 'application/json' },
+			body: new URLSearchParams({ data: question }).toString(),
+			signal: AbortSignal.timeout(LONGEST_WAIT)
+		});
+		if (!response.ok || !response.body) {
+			await response.body?.cancel();
+			return { reason: 'OpenStreetMap’s free service is busy or not answering. Nothing was changed. Try again in a few minutes.' };
+		}
+		return { answer: await readAnswer(response) };
+	} catch (problem) {
+		if (problem instanceof RangeError) return { reason: 'There is too much on the map around these places to keep. Nothing was changed.' };
+		return { reason: 'OpenStreetMap’s free service could not be reached. Nothing was changed. Try again in a few minutes.' };
+	}
+}
+
 /** Asks OpenStreetMap once and keeps what comes back. What was there before stays if anything goes wrong. */
 export async function drawStreets(env: Env, db: D1Database, viewer: Viewer, map: MapOf): Promise<{ ok: true } | { ok: false; reason: string }> {
 	const points = await publicPoints(db, map);
@@ -94,24 +114,9 @@ export async function drawStreets(env: Env, db: D1Database, viewer: Viewer, map:
 	const box = boxAround(points);
 	if (!box) return { ok: false, reason: 'These places are too far apart for one map of streets. It works for places within about five miles of each other.' };
 
-	let answer: unknown;
-	try {
-		const response = await fetch(env.OVERPASS_URL ?? globalThis.process?.env?.OVERPASS_URL ?? OVERPASS, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Storywell', Accept: 'application/json' },
-			body: new URLSearchParams({ data: overpassQuery(box) }).toString(),
-			signal: AbortSignal.timeout(LONGEST_WAIT)
-		});
-		if (!response.ok || !response.body) {
-			await response.body?.cancel();
-			return { ok: false, reason: 'OpenStreetMap’s free service is busy or not answering. Nothing was changed. Try again in a few minutes.' };
-		}
-		answer = await readAnswer(response);
-	} catch (problem) {
-		if (problem instanceof RangeError) return { ok: false, reason: 'There is too much on the map around these places to keep. Nothing was changed.' };
-		return { ok: false, reason: 'OpenStreetMap’s free service could not be reached. Nothing was changed. Try again in a few minutes.' };
-	}
-	const streets = fromOverpass(answer, box);
+	const asked = await askOverpass(env, overpassQuery(box));
+	if ('reason' in asked) return { ok: false, reason: asked.reason };
+	const streets = fromOverpass(asked.answer, box);
 	if (!streets) return { ok: false, reason: 'OpenStreetMap has no streets around these places, or too many to keep. Nothing was changed.' };
 
 	await db.batch([

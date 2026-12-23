@@ -11,6 +11,9 @@
 	import RecordHere from '#lib/components/tour-desk/RecordHere.svelte';
 	import StopEditor, { type Stop, type Tools } from '#lib/components/tour-desk/StopEditor.svelte';
 	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
+	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
+	import RouteCard from '#lib/components/tour-desk/RouteCard.svelte';
+	import { layRoute } from '#lib/shared/route.ts';
 	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import type { DeskPicture } from '#lib/server/tour-desk.ts';
 
@@ -127,7 +130,7 @@
 	</fieldset>
 
 	{#if mapped.length}
-		<div class="map"><ArchiveMap points={mapped} source={data.map.source} streets={data.streets} route={mapped.filter((point) => !point.approximate).map(({ lng, lat }) => [lng, lat])} walked={1} height={data.map.source ? 440 : 300} label="The route" /></div>
+		<div class="map"><ArchiveMap points={mapped} source={data.map.source} streets={data.streets} route={dirty ? mapped.filter((point) => !point.approximate).map(({ lng, lat }) => [lng, lat]) : layRoute(data.map.way.legs).route} walked={1} height={data.map.source ? 440 : 300} label="The route" /></div>
 	{/if}
 
 	<h2>Stops</h2>
@@ -164,6 +167,16 @@
 			<StreetsCard drawn={data.drawn} about="this tour’s" />
 		</details>
 	</div>
+</section>
+
+<section class="ledger">
+	<div class="margin label">The way</div>
+	<div class="body"><RouteCard tour={tour.id} way={data.map.way} source={data.map.source} names={new Map(data.places.map((place) => [place.id, place.name]))} {dirty} /></div>
+</section>
+
+<section class="ledger">
+	<div class="margin label">Old maps</div>
+	<div class="body"><OldMapCard overlays={data.map.overlays} source={data.map.source} points={mapped} collection={tour.collection_id} tour={tour.id} /></div>
 </section>
 
 <section class="ledger">

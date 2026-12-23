@@ -1,9 +1,11 @@
 // Today's streets, from the button in the Desk to the squares a visitor's browser reads.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { PMTiles, zxyToTileId } from 'pmtiles';
+import { network, streetLeg } from '../../src/lib/shared/route.ts';
 import { tileAt } from '../../src/lib/shared/tiles.ts';
 import { anonymous, fetch, ORIGIN } from '../support/client.mjs';
 import { HARBOR, member, sql } from '../support/helpers.mjs';
@@ -12,7 +14,7 @@ import { partOf, square, world } from '../support/world.mjs';
 const visitor = anonymous();
 const MINE = '/c/harbor-street-mill/tours/map-test-walk';
 const YES = { harm: 'on', accuracy: 'on' };
-const PLACES = { church: ['mapplacechurch0000001', 33.75545, -84.3742], hall: ['mapplacehall000000001', 33.7556, -84.3789], grave: ['mapplacegrave00000001', 33.7888, -84.3444] };
+const PLACES = { church: ['mapplacechurch0000001', 33.75545, -84.3762], hall: ['mapplacehall000000001', 33.7556, -84.3789], grave: ['mapplacegrave00000001', 33.7888, -84.3444] };
 const point = ([, lat, lng]) => ({ lat, lng });
 let ada;
 let bo;
@@ -23,7 +25,18 @@ let tourId;
 const asked = [];
 let file;
 let down = false;
+const streets = [];
 const maps = createServer((request, response) => {
+	// The same stand-in answers for the streets with their crossings.
+	if (request.method === 'POST') {
+		let body = '';
+		request.on('data', (chunk) => (body += chunk));
+		request.on('end', () => {
+			streets.push(new URLSearchParams(body).get('data'));
+			response.writeHead(200, { 'content-type': 'application/json' }).end(readFileSync(new URL('../fixtures/streets/downtown-atlanta.json', import.meta.url)));
+		});
+		return;
+	}
 	asked.push({ url: request.url, range: request.headers.range, agent: request.headers['user-agent'] });
 	const [status, headers, bytes] = down ? [503, {}, Buffer.from('busy')] : partOf(file, request.headers.range);
 	response.writeHead(status, { 'content-type': 'application/octet-stream', ...headers }).end(bytes);
@@ -129,6 +142,64 @@ test('map: the whole collection can have one, and it can be taken away', async (
 	assert.equal((await ada.form('/desk/places?/unmap', { collection: HARBOR })).type, 'success');
 	assert.equal((await visitor.get(url)).status, 404);
 	assert.equal(await sourceOn(visitor, '/c/harbor-street-mill/places'), null);
+});
+
+test('the way: found along the streets, kept, and read by a second steward before visitors get it', async () => {
+	const address = `/desk/api/route/${tourId}`;
+	assert.notEqual((await visitor.json(address, {})).status, 200);
+	assert.equal(streets.length, 0);
+	const { status, data } = await ada.json(address, {});
+	assert.equal(status, 200, JSON.stringify(data).slice(0, 200));
+	assert.equal(streets.length, 1);
+	assert.doesNotMatch(streets[0], /33\.7888|84\.3444|Map/, 'a box, and nothing else');
+	const ends = [PLACES.church, PLACES.hall].map((place) => ({ id: place[0], ...point(place) }));
+	const leg = streetLeg(network(data.ways), ...ends);
+	assert.ok(leg.line.length > 4 && !leg.straight);
+	assert.equal((await visitor.json(address, { legs: [leg] })).status === 200, false);
+	assert.equal((await ada.json(address, { legs: [] })).status, 400);
+	const bend = { ...leg, via: [[-84.3445, 33.7889]] };
+	assert.match(JSON.stringify((await ada.json(address, { legs: [bend] })).data), /would point at it/);
+	assert.deepEqual((await ada.json(address, { legs: [leg] })).data, { ok: true, movedToReview: true });
+	assert.equal((await visitor.text(`${MINE}/walk`)).status, 404, 'waiting for a second reader');
+	assert.equal((await bo.approve(desk)).type, 'success');
+	const page = (await visitor.text(`${MINE}/walk/__data.json`)).body;
+	const [lng, lat] = leg.line[2];
+	assert.ok(page.includes(String(lng)) && page.includes(String(lat)), 'the way is on the page');
+	assert.doesNotMatch(page, /33\.788|84\.344|"ways"/);
+	await ada.json(address, {});
+	assert.equal(streets.length, 1, 'the streets are kept');
+});
+
+test('old maps: laid by a steward, seen by those who may see the item, and gone with it', async () => {
+	const address = `/desk/api/old-map/${HARBOR}`;
+	const corners = [[-84.382, 33.758], [-84.374, 33.758], [-84.374, 33.753], [-84.382, 33.753]];
+	const [{ title }] = sql("SELECT title FROM item WHERE accession = 'HS-0002'");
+	assert.notEqual((await visitor.get(`${address}?q=`)).status, 200);
+	assert.notEqual((await visitor.json(address, { tour: tourId, item: 'HS-0002', corners })).status, 200);
+	const picture = await (await ada.get(`${address}?item=HS-0002`)).json();
+	assert.ok(picture.id);
+	const found = await (await ada.get(`${address}?q=HS-0002`)).json();
+	assert.ok(JSON.stringify(found).includes('HS-0002'));
+	assert.equal((await ada.json(address, { tour: tourId, item: 'HS-0002', corners: [corners[0], corners[2], corners[1], corners[3]] })).status, 400);
+	const made = await ada.json(address, { tour: tourId, item: 'HS-0002', corners, opacity: 0.7 });
+	assert.equal(made.data.ok, true, JSON.stringify(made.data));
+	assert.equal((await bo.approve(desk)).type, 'success');
+	const src = `/file/${picture.id}/picture?size=web`;
+	const laid = async (person) => (await person.text(`${MINE}/walk/__data.json`)).body.includes(src);
+	assert.equal(await laid(visitor), true);
+	assert.equal((await visitor.get(src)).status, 200);
+	try {
+		sql("UPDATE item SET file_access = 'stewards' WHERE accession = 'HS-0002'");
+		assert.deepEqual([await laid(visitor), await laid(ada)], [false, true]);
+		sql("UPDATE item SET file_access = 'public', status = 'withdrawn' WHERE accession = 'HS-0002'");
+		assert.deepEqual([await laid(visitor), await laid(ada)], [false, false]);
+		assert.ok(!(await visitor.text(`${MINE}/walk/__data.json`)).body.includes(title), 'not even its name');
+	} finally {
+		sql("UPDATE item SET file_access = 'public', status = 'published' WHERE accession = 'HS-0002'");
+	}
+	assert.equal((await ada.json(address, { tour: tourId, remove: made.data.id })).status, 200);
+	assert.equal(await laid(visitor), false);
+	assert.equal((await visitor.text('/i/HS-0002')).status, 200, 'the item stays');
 });
 
 test('map: the letters and the licences come from this site', async () => {

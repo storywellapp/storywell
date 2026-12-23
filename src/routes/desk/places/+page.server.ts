@@ -1,9 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { ANONYMOUS } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
-import { mapKept, removeMap } from '#lib/server/basemap.ts';
+import { mapFor, mapKept, removeMap } from '#lib/server/basemap.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { limitStrict, requireSteward, text } from '#lib/server/guards.ts';
+import { deskOldMaps } from '#lib/server/old-maps.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
 import { drawStreets, removeStreets, streetsDrawn } from '#lib/server/streets.ts';
 import { storySlug } from '#lib/server/stories.ts';
@@ -16,9 +17,9 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	await requireFeature(locals.db, active.id, 'places');
 	const db = locals.db;
 	const [places, tours, markers, stories, items, exhibits] = await Promise.all([
-		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; items: number }>(
+		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; lng: number | null; items: number }>(
 			db,
-			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat,
+			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat, place.lng,
 				(SELECT COUNT(*) FROM item_place WHERE item_place.place_id = place.id) AS items
 			 FROM place WHERE collection_id = ? ORDER BY name COLLATE NOCASE`,
 			[active.id]
@@ -60,7 +61,9 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
 	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : null;
 	const kept = tab === 'places' ? await mapKept(db, locals.viewer, { collectionId: active.id, tourId: null }) : null;
-	return { places, drawn, kept, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
+	const source = tab === 'places' ? await mapFor(db, locals.viewer, active.id) : null;
+	const overlays = tab === 'places' ? await deskOldMaps(db, locals.viewer, { collectionId: active.id, tourId: null }) : [];
+	return { places, drawn, kept, source, overlays, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {

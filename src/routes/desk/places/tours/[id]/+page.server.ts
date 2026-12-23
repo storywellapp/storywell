@@ -4,6 +4,8 @@ import { record } from '#lib/server/audit.ts';
 import { readFeatures } from '#lib/server/collections.ts';
 import { mapFor, mapKept, removeMap } from '#lib/server/basemap.ts';
 import { all, one, run, stmt } from '#lib/server/db.ts';
+import { deskOldMaps } from '#lib/server/old-maps.ts';
+import { routeForDesk } from '#lib/server/routes.ts';
 import { limitStrict, text } from '#lib/server/guards.ts';
 import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { storySlug } from '#lib/server/stories.ts';
@@ -14,7 +16,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
 	const { viewer, tour } = await deskTour(event);
 	const db = event.locals.db;
-	const [stops, places, items, circles, collection, streets, drawn, source, kept] = await Promise.all([
+	const [stops, places, items, circles, collection, streets, drawn, source, kept, way, overlays] = await Promise.all([
 		stopsForDesk(db, viewer, tour),
 		all<{ id: string; name: string; status: string; precision: string; lat: number | null; lng: number | null }>(
 			db,
@@ -31,14 +33,16 @@ export const load: PageServerLoad = async (event) => {
 		streetsFor(db, tour.collection_id, tour.id),
 		streetsDrawn(db, { collectionId: tour.collection_id, tourId: tour.id }),
 		mapFor(db, viewer, tour.collection_id, tour.id),
-		mapKept(db, viewer, { collectionId: tour.collection_id, tourId: tour.id })
+		mapKept(db, viewer, { collectionId: tour.collection_id, tourId: tour.id }),
+		routeForDesk(db, tour.id),
+		deskOldMaps(db, viewer, { collectionId: tour.collection_id, tourId: tour.id })
 	]);
 	return {
 		tour,
 		stops,
 		streets,
 		drawn,
-		map: { source },
+		map: { source, way, overlays },
 		kept,
 		canRecord: readFeatures(collection?.features).interviews,
 		places,

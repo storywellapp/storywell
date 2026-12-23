@@ -11,6 +11,8 @@ import { SCHEMA_VERSION } from './schema-version.ts';
 import { personClause } from './search.ts';
 import { loadSite } from './site.ts';
 import { quotesIn as storyQuotes, type BlockRow } from './stories.ts';
+import { oldMapsFor } from './old-maps.ts';
+import { routeFor } from './routes.ts';
 import { streetsFor } from './streets.ts';
 import { readAccounts, accountLines } from './accounts.ts';
 import { GUIDE_PARTS } from '../shared/finding-aid.js';
@@ -179,6 +181,14 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		guideContents(db, ANONYMOUS, collectionId)
 	]);
 	const pictures = await among('tour_picture', 'stop_id', stops);
+	const ways = await Promise.all(tours.map(async (tour) => ({ tour_id: tour.id as string, ...(await routeFor(db, String(tour.id))) })));
+	// A tour's list also holds the collection's, so each map is kept once.
+	const laid = new Map<string, Row>();
+	for (const tourId of [null, ...tours.map((tour) => String(tour.id))]) {
+		for (const { id, accession, title, date, corners, opacity } of await oldMapsFor(db, ANONYMOUS, { collectionId, tourId })) {
+			if (!laid.has(id)) laid.set(id, { id, tour_id: tourId, accession, title, date, corners: JSON.stringify(corners), opacity });
+		}
+	}
 	const streets = await Promise.all(tours.map(async (tour) => ({ tour_id: tour.id as string, map: await streetsFor(db, collectionId, String(tour.id)) })));
 	const entries = await among('exhibit_entry', 'block_id', blocks);
 
@@ -267,6 +277,8 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		tour_pictures: pictures.filter((row) => shownStopIds.has(row.stop_id) && opened.has(String(row.item_id))),
 		file_views: (await among('file_view', 'file_id', fileRows)).filter((row) => shownFileIds.has(row.file_id)),
 		street_maps: streets.flatMap(({ tour_id, map }) => (map ? [{ tour_id, body: JSON.stringify(map) }] : [])),
+		tour_routes: ways.flatMap(({ tour_id, route, legs }) => (route ? [{ tour_id, route: JSON.stringify(route), legs: JSON.stringify(legs) }] : [])),
+		old_maps: [...laid.values()],
 		links: links.filter((row) => shownItems.has(row.item_id) && shownItems.has(row.other_id)),
 		guides: guideWords ? [Object.fromEntries([...GUIDE_PARTS.map((part) => part.key), 'creator_kind'].map((key) => [key, guideWords[key] ?? '']))] : [],
 		series_notes: guideWords ? notes.series.filter((one) => one.description || one.dates || one.extent || one.always_named).map(({ items: _items, ...one }) => ({ ...one })) : []

@@ -20,6 +20,14 @@
 		corners: [Spot, Spot, Spot, Spot];
 		opacity: number;
 	}
+	/** One of the old maps a visitor can lay over the streets. The server's OldMap fits. */
+	export interface MapLayer extends MapOverlay {
+		id: string;
+		title: string;
+		date: string;
+		/** Something to read before looking. */
+		note?: string;
+	}
 	export type Padding = number | { top?: number; right?: number; bottom?: number; left?: number };
 	export interface FlyOptions {
 		zoom?: number;
@@ -52,6 +60,7 @@
 		current = null,
 		source = null,
 		overlay = null,
+		overlays = [],
 		tilt = false,
 		padding = 0,
 		height = 460,
@@ -72,7 +81,10 @@
 		you?: { lat: number; lng: number; accuracy: number } | null;
 		current?: string | null;
 		source?: MapSource | string | null;
+		/** One old map, held by the page. For a visitor's own choice, give `overlays`. */
 		overlay?: MapOverlay | null;
+		/** Old maps to choose from. The map then has its own slider between then and now. */
+		overlays?: MapLayer[];
 		/** Buildings stand up, and the map leans back. */
 		tilt?: boolean;
 		/** Room to leave for something that covers part of the map. */
@@ -113,6 +125,13 @@
 	let drawn = 0;
 	let gone = false;
 
+	/** Which old map is on, and how much of it shows. Null until the visitor touches the slider. */
+	let chosen = $state<string | null>(null);
+	let sheer = $state<number | null>(null);
+	const layer = $derived(overlays.find(({ id }) => id === chosen) ?? overlays[0] ?? null);
+	const strength = $derived(sheer ?? (layer?.note ? 0 : (layer?.opacity ?? 0)));
+	const top = $derived(overlay ?? (layer && { src: layer.src, corners: layer.corners, opacity: strength }));
+
 	const link = $derived(typeof source === 'string' ? { url: source, box: null, deepest: 15 } : source);
 	const tall = $derived(typeof height === 'number' ? `${height}px` : height);
 	const byId = $derived(new Map(points.map((point) => [point.id, point])));
@@ -141,7 +160,7 @@
 		walked,
 		areas,
 		you,
-		overlay
+		overlay: top
 	});
 
 	/** The corner points of what there is to see: exact places when there are some, and the route. */
@@ -440,15 +459,15 @@
 	});
 	let laid = '';
 	$effect(() => {
-		const now = overlay ? `${overlay.src} ${overlay.corners}` : '';
-		const opacity = overlay?.opacity ?? 0;
+		const now = top ? `${top.src} ${top.corners}` : '';
+		const opacity = top?.opacity ?? 0;
 		if (!live) return;
 		untrack(() => {
 			const old = map!.getSource('old') as { setCoordinates(corners: unknown): void } | undefined;
-			if (old && overlay && laid.split(' ')[0] === overlay.src) {
-				if (laid !== now) old.setCoordinates(overlay.corners);
+			if (old && top && laid.split(' ')[0] === top.src) {
+				if (laid !== now) old.setCoordinates(top.corners);
 				map!.setPaintProperty('old', 'raster-opacity', opacity);
-			} else if (Boolean(overlay) !== Boolean(old) || laid !== now) map!.setStyle(mapStyle(looks()), { diff: true });
+			} else if (Boolean(top) !== Boolean(old) || laid !== now) map!.setStyle(mapStyle(looks()), { diff: true });
 			laid = now;
 		});
 	});
@@ -515,6 +534,15 @@
 					<button type="button" onclick={() => closer(-1)} aria-label="Further away" title="Further away"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11" /></svg></button>
 				</div>
 				<button type="button" onclick={() => fit()} aria-label="Show everything" title="Show everything" class:lit={turned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l4 12-4-2.6-4 2.6z" /></svg></button>
+			</div>
+		{/if}
+		{#if live && layer && !overlay}
+			<div class="then">
+				{#if overlays.length > 1}
+					<select aria-label="Which old map" value={layer.id} onchange={(event) => ((chosen = event.currentTarget.value), (sheer = null))}>{#each overlays as one (one.id)}<option value={one.id}>{one.date ? `${one.date}, ` : ''}{one.title}</option>{/each}</select>
+				{:else}<span class="title">{layer.title}</span>{/if}
+				{#if layer.note}<span class="note">{layer.note}</span>{/if}
+				<label><span>Today</span><input type="range" min="0" max="1" step="0.01" value={strength} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label="From today’s streets to the old map" /><span>{layer.date || 'Then'}</span></label>
 			</div>
 		{/if}
 		{#if live}<a class="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap</a>{/if}
@@ -835,6 +863,63 @@
 	.tools .lit {
 		color: var(--accent-text);
 	}
+	.then {
+		position: absolute;
+		left: 0.75rem;
+		bottom: 0.75rem;
+		z-index: 4;
+		display: grid;
+		gap: 0.15rem;
+		width: min(19rem, calc(100% - 1.5rem));
+		padding: 0.55rem 0.8rem 0.5rem;
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--raised) 94%, transparent);
+		color: var(--ink);
+		font-size: 0.82rem;
+		box-shadow: 0 1px 2px rgb(20 22 26 / 14%), 0 4px 14px rgb(20 22 26 / 10%);
+		backdrop-filter: blur(8px);
+	}
+	.then .title {
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.then .note {
+		color: var(--ink-2);
+	}
+	.then select {
+		min-height: 44px;
+		width: 100%;
+		font-size: 0.85rem;
+	}
+	.then label {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0;
+		color: var(--ink-2);
+		font-size: 0.78rem;
+		font-weight: 400;
+		white-space: nowrap;
+	}
+	.then input {
+		flex: 1;
+		min-width: 0;
+		height: 32px;
+		margin: 0;
+		padding: 0;
+		accent-color: var(--accent-text);
+	}
+	/* On a phone the slider takes the foot of the map, and the credit moves above it. */
+	@media (max-width: 40rem) {
+		.then ~ .credit {
+			top: 0.5rem;
+			right: auto;
+			bottom: auto;
+			left: 0.5rem;
+		}
+	}
 	.credit {
 		position: absolute;
 		right: 0.5rem;
@@ -948,6 +1033,7 @@
 		.holder,
 		.pins,
 		.tools,
+		.then,
 		.credit {
 			display: none;
 		}
