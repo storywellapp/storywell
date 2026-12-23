@@ -1,5 +1,5 @@
 <script lang="ts">
-	let { value }: { value: string } = $props();
+	let { value, hint = 'This link is shown once. Send it by text or email.' }: { value: string; hint?: string } = $props();
 	let copied = $state(false);
 
 	async function copy() {
@@ -13,7 +13,7 @@
 	<input type="text" readonly {value} aria-label="Link" onfocus={(event) => event.currentTarget.select()} />
 	<button type="button" class="btn quiet" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>
 </div>
-<p class="label">This link is shown once. Send it by text or email.</p>
+{#if hint}<p class="label">{hint}</p>{/if}
 
 <style>
 	.link {
@@ -23,6 +23,6 @@
 	}
 	input {
 		font-family: var(--mono);
-		font-size: 0.8rem;
+		font-size: 0.85rem;
 	}
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { goto, invalidateAll } from '$app/navigation';
+	import Guest from '#lib/components/Guest.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
 
@@ -49,50 +50,50 @@
 
 <svelte:head><title>Join {data.site.name}</title></svelte:head>
 
-<div class="wrap">
-	{#if recoveryCode}
+{#if recoveryCode}
+	<Guest title="You are in, {name.split(/\s+/)[0]}" label={data.site.name} icon="check" tone={3}>
+		{#snippet words()}<p>One last thing. It takes a minute, and it matters if you ever lose this device.</p>{/snippet}
 		<RecoveryCode code={recoveryCode} next="/account" />
-	{:else if !data.valid}
-		<h1>This link has ended</h1>
-		<p class="muted">Links work once and expire after a few days. Ask a steward for a new one.</p>
-	{:else if data.recover}
-		<h1>Make a new passkey</h1>
-		<p class="muted">This will let you sign in from this device.</p>
+	</Guest>
+{:else if !data.valid}
+	<Guest title="This link has ended" icon="lock" tone={2}>
+		<p class="lede">An invitation works once, and for a few days. Ask the person who sent it for a new one.</p>
+		<p><a class="btn quiet" href="/">Go to the archive</a></p>
+	</Guest>
+{:else if data.recover}
+	<Guest title="Make a new passkey" label={data.site.name} icon="lock">
+		{#snippet words()}<p>You will be able to sign in from this device with your face, fingerprint or screen lock.</p>{/snippet}
 		<form onsubmit={join}>
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			<button class="btn go" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
 		</form>
-	{:else if data.viewer.signedIn}
-		<h1>Accept this invitation</h1>
-		<p class="muted">{data.label || `You have been invited to ${data.site.name}.`}</p>
+	</Guest>
+{:else if data.viewer.signedIn}
+	<Guest title="Accept this invitation" label={data.site.name} icon="people">
+		{#snippet words()}<p>{data.label || `You have been invited to ${data.site.name}.`}</p>{/snippet}
 		{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-		<button class="btn" onclick={accept} disabled={busy}>Accept as {data.viewer.name}</button>
-	{:else}
-		<h1>Join {data.site.name}</h1>
-		<p class="muted">{data.label || 'You have been invited.'} There is no password. You will make a passkey that uses your face, fingerprint or phone lock.</p>
+		<button class="btn go" onclick={accept} disabled={busy}>Accept as {data.viewer.name}</button>
+	</Guest>
+{:else}
+	<Guest title="Join {data.site.name}" icon="people">
+		{#snippet words()}<p>{data.label || 'You have been invited.'}</p>{/snippet}
 		<form onsubmit={join}>
 			<div class="field">
 				<label for="name">Your name</label>
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
-				<span class="hint">Stewards will see this.</span>
+				<span class="hint">The stewards will see this.</span>
 			</div>
+			<p class="muted">There is no password. Your device will make a passkey: from then on you sign in with your face, your fingerprint or your screen lock.</p>
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+			<button class="btn go" disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
 		</form>
-	{/if}
-</div>
+	</Guest>
+{/if}
 
 <style>
-	.wrap {
-		max-width: 28rem;
-		margin-inline: auto;
-		padding: clamp(3rem, 12vh, 7rem) 1.25rem;
-	}
-	h1 {
-		margin-bottom: 0.75rem;
-		font-size: clamp(2.25rem, 7vw, 3.25rem);
-	}
-	form {
-		margin-top: 1.5rem;
+	.go {
+		width: 100%;
+		min-height: 3.6rem;
+		font-size: 1.1rem;
 	}
 </style>

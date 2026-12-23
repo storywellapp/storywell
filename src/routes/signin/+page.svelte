@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import Guest from '#lib/components/Guest.svelte';
 	import { usePasskey } from '#lib/client/passkey.ts';
 
 	let busy = $state(false);
@@ -24,40 +25,37 @@
 
 <svelte:head><title>Sign in</title></svelte:head>
 
-<div class="wrap">
-	<h1>Sign in</h1>
-	<p class="muted">Visitors do not need an account. This is for stewards, contributors and people in a circle.</p>
+<Guest title="Sign in" icon="lock">
+	{#snippet words()}
+		<p>This is for the people who look after the archive, and for those they have invited. Visitors do not need an account.</p>
+	{/snippet}
 	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-	<p><button class="btn" onclick={signIn} disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Sign in with your passkey'}</button></p>
-	<p class="muted small">
-		Lost your device, or holding the archive’s safe key? <a href="/recover">Get back in</a> with a code, or ask a steward for a new link.
-	</p>
-</div>
+	<button class="btn go" onclick={signIn} disabled={busy}>{busy ? 'Follow the prompt on your device' : 'Sign in with your passkey'}</button>
+	<p class="muted">Your device will ask for your face, your fingerprint or your screen lock.</p>
+	<div class="lost">
+		<h2>Lost your phone or computer?</h2>
+		<p><a href="/recover">Get back in with a code</a>. A recovery code or the archive’s safe key will do. If you have neither, ask a steward for a new link.</p>
+	</div>
+</Guest>
 
 <style>
-	.wrap {
-		max-width: 32rem;
-		margin: clamp(1.5rem, 9vh, 6rem) auto clamp(3rem, 10vh, 7rem);
-		padding: clamp(1.75rem, 5vw, 3.25rem);
-		background: var(--wash);
-		border-radius: var(--r-3);
-	}
-	h1 {
-		margin-bottom: 1rem;
-	}
-	.btn {
+	.go {
 		width: 100%;
-		min-height: 3.6rem;
-		margin-top: 0.5rem;
-		font-size: 1.1rem;
+		min-height: 4rem;
+		margin-bottom: 0.9rem;
+		font-size: 1.15rem;
 	}
-	.small {
-		margin-bottom: 0;
-		font-size: 0.97rem;
+	.lost {
+		margin-top: clamp(2rem, 6vh, 3.5rem);
+		padding: 1.25rem 1.4rem;
+		background: var(--wash);
+		border-radius: var(--r-2);
 	}
-	@media (max-width: 34rem) {
-		.wrap {
-			margin-inline: 1rem;
-		}
+	.lost h2 {
+		margin-bottom: 0.4rem;
+		font-size: calc(1.2rem * var(--title-size));
+	}
+	.lost p {
+		margin: 0;
 	}
 </style>

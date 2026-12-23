@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import Guest from '#lib/components/Guest.svelte';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
+	import { spokenDate } from '#lib/shared/dates.ts';
 	import { formatTime, type Line } from '#lib/shared/transcript.ts';
 
 	let { data, form }: PageProps = $props();
@@ -28,18 +30,18 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page narrator">
-	{#if data.withdrawn || form?.done === 'withdrawn'}
-		<p class="label">{data.collection}</p>
-		<h1>Your interview has been withdrawn</h1>
+{#if data.withdrawn || form?.done === 'withdrawn'}
+	<Guest title="Your interview has been withdrawn" label={data.collection} icon="check" tone={2}>
 		<p class="lede">It is no longer part of the archive, and nobody outside the stewards can see that it existed. The stewards will see that you withdrew it.</p>
 		<p class="muted">Thank you for your time, {first}.</p>
-	{:else}
-		<p class="label">{data.collection} · Your interview</p>
-		<h1>Your interview, {first}</h1>
-		<p class="lede">
-			Recorded{data.recorded_on ? ` on ${data.recorded_on}` : ''}{data.interviewer ? ` with ${data.interviewer}` : ''}. Listen to it, read it through, and decide how it may be shared. Nothing is shared until you say so.
-		</p>
+	</Guest>
+{:else}
+	<Guest title="Your interview, {first}" label={data.collection} icon="voice" tone={2} wide>
+		{#snippet words()}
+			<p>Recorded{data.recorded_on ? ` on ${spokenDate(data.recorded_on)}` : ''}{data.interviewer ? ` with ${data.interviewer}` : ''}.</p>
+			<p>Listen to it, read it through, and decide how it may be shared. Nothing is shared until you say so.</p>
+			<p class="keep">Keep the address of this page. It is how you change your mind later. Anyone who has it can make these choices, so do not share it.</p>
+		{/snippet}
 
 		{#if form?.done === 'approved'}
 			<p class="notice good big" role="status">Thank you. Your choices are saved. The stewards cannot share it more widely than you allowed. You can come back to this page and change them at any time.</p>
@@ -57,7 +59,7 @@
 
 		{#if media}
 			<section class="listen">
-				<InterviewPlayer recording={{ src: media.src, mime: '', video: media.video, captions: null, transcript: lines }} title="your interview" />
+				<InterviewPlayer recording={{ src: media.src, mime: '', video: media.video, captions: null, transcript: lines }} title="Your interview" />
 			</section>
 		{/if}
 
@@ -124,7 +126,7 @@
 								<label>
 									<input type="checkbox" name="private" value={cue.id} checked={cue.restricted === 1} />
 									<span class="t number">{formatTime(cue.start_ms)}</span>
-									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong> {/if}{cue.body || 'Private, and not written down.'}</span>
+									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong>{' '}{/if}{cue.body || 'Private, and not written down.'}</span>
 								</label>
 							</li>
 						{/each}
@@ -138,7 +140,7 @@
 				<span class="hint">Only the stewards see this, and it is deleted after 30 days.</span>
 			</div>
 
-			<p><button class="btn big-btn">{data.status === 'approved' ? 'Save my choices' : 'I approve'}</button></p>
+			<p><button class="btn bright big-btn">{data.status === 'approved' ? 'Save my choices' : 'I approve'}</button></p>
 		</form>
 
 		<details class="other">
@@ -159,45 +161,30 @@
 			</form>
 		</details>
 
-		<p class="muted keep">Keep this link. It is how you change your mind later. Anyone who has it can make these choices, so do not share it.</p>
-	{/if}
-</div>
+	</Guest>
+{/if}
 
 <style>
-	.narrator {
-		max-width: 48rem;
-		padding-block: 3rem 5rem;
-		font-size: 1.08rem;
-	}
-	h1 {
-		margin-block: 0.4rem 1rem;
-		font-size: clamp(2.3rem, 6vw, 3.4rem);
-	}
-	.lede {
-		margin-bottom: 2rem;
-	}
 	.big {
+		margin-bottom: 1.5rem;
 		font-size: 1.05rem;
-		margin-bottom: 2rem;
+	}
+	.keep {
+		margin-top: 1.5rem;
+		font-size: 0.98rem;
 	}
 	.listen {
 		margin-bottom: 3rem;
 	}
 	.choose {
-		padding: clamp(1.25rem, 4vw, 2.25rem);
-		background: var(--raised);
-		border: 1px solid var(--rule);
-		border-radius: var(--r-2);
-	}
-	.software {
 		margin-bottom: 1.5rem;
-	}
-	.option:has(input:checked) {
-		border-color: var(--accent-text);
+		padding: clamp(1.25rem, 4vw, 2.5rem);
+		background: var(--wash);
+		border-radius: var(--r-3);
 	}
 	.choose h2 {
 		margin: 0 0 1.5rem;
-		font-size: 1.75rem;
+		font-size: calc(clamp(1.6rem, 2.6vw, 2.1rem) * var(--title-size));
 	}
 	fieldset {
 		margin: 0 0 1.75rem;
@@ -206,21 +193,11 @@
 	}
 	legend {
 		margin-bottom: 0.6rem;
+		padding: 0;
 		font-weight: 600;
 	}
-	.option {
-		display: flex;
-		gap: 0.75rem;
-		align-items: baseline;
-		margin-bottom: 0.5rem;
-		padding: 0.9rem 1rem;
-		border: 1px solid var(--rule);
-		border-radius: var(--r);
-		cursor: pointer;
-	}
-	.option.on {
-		border-color: var(--accent-text);
-		box-shadow: inset 0 0 0 1px var(--accent-text);
+	.option > span {
+		display: block;
 	}
 	.year {
 		max-width: 14rem;
@@ -237,45 +214,48 @@
 		max-height: 26rem;
 		overflow-y: auto;
 		margin: 0.75rem 0 0;
-		padding: 0;
+		padding: 0 1rem;
 		list-style: none;
-		border-top: 1px solid var(--rule);
+		background: var(--raised);
+		border-radius: var(--r-2);
 	}
 	.lines li label {
 		display: grid;
 		grid-template-columns: auto 3.4rem 1fr;
 		gap: 0.6rem;
 		align-items: baseline;
-		padding: 0.55rem 0;
-		border-bottom: 1px solid var(--rule);
+		padding: 0.7rem 0;
 		cursor: pointer;
 	}
+	.lines li + li {
+		border-top: 1px solid var(--rule);
+	}
+	/* A line that stays private is struck through, as others will not hear it. */
+	.lines li:has(input:checked) label > span:last-child {
+		color: var(--ink-3);
+		text-decoration: line-through;
+	}
 	.t {
-		font-size: 0.8rem;
+		font-size: 0.85rem;
 		color: var(--ink-3);
 	}
 	.contact {
 		max-width: 28rem;
 	}
 	.big-btn {
-		min-height: 3.2rem;
-		padding-inline: 1.75rem;
-		font-size: 1.05rem;
+		min-height: 3.6rem;
+		padding-inline: 2.25rem;
+		font-size: 1.1rem;
 	}
 	.other {
-		margin-top: 1.5rem;
-		padding: 1rem 0;
+		padding: 1.1rem 0;
 		border-bottom: 1px solid var(--rule);
 	}
 	.other summary {
 		cursor: pointer;
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.other form {
 		margin-top: 1rem;
-	}
-	.keep {
-		margin-top: 2.5rem;
-		font-size: 0.95rem;
 	}
 </style>

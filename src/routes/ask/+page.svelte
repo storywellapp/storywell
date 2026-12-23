@@ -1,47 +1,56 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import Guest from '#lib/components/Guest.svelte';
+
 	let { data, form }: PageProps = $props();
 
 	const copy = {
 		access: {
+			icon: 'lock',
+			tone: 2,
 			title: 'Ask for access',
-			intro: 'Tell the stewards who you are and why you would like to see this. They will decide with the community’s wishes in mind.',
+			intro: 'Tell the stewards who you are and why you would like to see this. They will decide, with the community’s wishes in mind.',
 			field: 'Why would you like to see this?'
 		},
 		correction: {
+			icon: 'check',
+			tone: 3,
 			title: 'Suggest a correction',
 			intro: 'If something here is wrong or incomplete, the stewards want to know.',
 			field: 'What should change, and how do you know?'
 		},
 		removal: {
+			icon: 'hand',
+			tone: 1,
 			title: 'Ask for something to be removed',
 			intro: 'If this harms you, your family or your community, say so. A steward can hide it right away while they look into it.',
 			field: 'What is the problem?'
 		},
 		note: {
+			icon: 'book',
+			tone: 4,
 			title: 'Add what you know',
 			intro: 'Stories, names and memories belong here too. A steward will read this and ask before sharing it.',
 			field: 'What would you like to add?'
 		}
 	} as const;
 
-	const words = $derived(copy[data.kind]);
+	const about = $derived(copy[data.kind]);
 </script>
 
 <svelte:head>
-	<title>{words.title} · {data.site.name}</title>
+	<title>{about.title} · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page narrow">
-	{#if form?.sent}
-		<h1>Thank you</h1>
-		<p class="lede">The stewards will read this. Your contact details are kept only until they have replied, and are then deleted.</p>
-		{#if data.accession}<p><a href="/i/{data.accession}">Back to the item</a></p>{:else}<p><a href="/">Back to the archive</a></p>{/if}
-	{:else}
-		<p class="label">{data.accession ?? 'About'} · {data.title}</p>
-		<h1>{words.title}</h1>
-		<p class="lede">{words.intro}</p>
+{#if form?.sent}
+	<Guest title="Thank you" icon="check" tone={3}>
+		<p class="lede">The stewards will read this. If you told them how to reach you, that is deleted once they have replied.</p>
+		<p>{#if data.accession}<a class="btn" href="/i/{data.accession}">Back to the item</a>{:else}<a class="btn" href="/">Back to the archive</a>{/if}</p>
+	</Guest>
+{:else}
+	<Guest title={about.title} label="{data.accession ?? 'About'} · {data.title}" icon={about.icon} tone={about.tone}>
+		{#snippet words()}<p>{about.intro}</p>{/snippet}
 		<form method="POST">
 			<input type="hidden" name="kind" value={data.kind} />
 			<input type="hidden" name="item" value={data.accession ?? ''} />
@@ -50,7 +59,7 @@
 				<label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
 			</div>
 			<div class="field">
-				<label for="body">{words.field}</label>
+				<label for="body">{about.field}</label>
 				<textarea id="body" name="body" required rows="7"></textarea>
 			</div>
 			<div class="field">
@@ -64,25 +73,19 @@
 			<div class="field">
 				<label for="contact">How can the stewards reach you? <span class="muted">(optional)</span></label>
 				<input id="contact" name="contact" type="text" />
-				<span class="hint">Email or phone. This is deleted after they reply. Only stewards see it.</span>
+				<span class="hint">Email or phone. Only the stewards see it, and it is deleted after they reply.</span>
 			</div>
 			{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-			<button class="btn">Send to the stewards</button>
+			<button class="btn bright send">Send to the stewards</button>
 		</form>
-	{/if}
-</div>
+	</Guest>
+{/if}
 
 <style>
-	.narrow {
-		max-width: 40rem;
-		padding-block: 3rem;
-	}
-	h1 {
-		margin-block: 0.4rem 1rem;
-		font-size: clamp(2.2rem, 5vw, 3.25rem);
-	}
-	form {
-		margin-top: 2rem;
+	.send {
+		min-height: 3.5rem;
+		padding-inline: 2rem;
+		font-size: 1.1rem;
 	}
 	.trap {
 		position: absolute;

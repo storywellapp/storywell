@@ -1,14 +1,17 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import CopyLink from '#lib/components/CopyLink.svelte';
+	import Guest from '#lib/components/Guest.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Part from '#lib/components/Part.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data }: PageProps = $props();
 	const stateWords: Record<string, string> = {
-		received: 'The stewards have your work and will read it soon.',
-		accepted: 'The stewards accepted your work and are preparing it.',
+		received: 'The stewards have what you sent, and will read it.',
+		accepted: 'The stewards have accepted what you sent, and are getting it ready.',
 		declined: 'The stewards decided not to add this to the collection.',
-		withdrawn: 'You withdrew this. It has been removed from view.'
+		withdrawn: 'You withdrew this. Nobody outside the stewards can see it.'
 	};
 	const itemWords: Record<string, string> = {
 		draft: 'Private',
@@ -16,6 +19,13 @@
 		published: 'Published',
 		withdrawn: 'Withdrawn'
 	};
+	const shown = $derived(data.items.some((item) => item.status === 'published'));
+	const status = $derived(data.deposit.status);
+	const steps = $derived([
+		{ name: 'You sent it', done: true },
+		{ name: 'A steward accepted it', done: status === 'accepted' || shown },
+		{ name: 'It is in the archive', done: shown }
+	]);
 </script>
 
 <svelte:head>
@@ -23,54 +33,109 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page narrow">
-	<p class="label">Received {formatDay(data.deposit.created_at)}</p>
-	<h1>Thank you, {data.deposit.depositor_name}</h1>
-	<p class="lede">{stateWords[data.deposit.status]}</p>
+<Guest title="Thank you, {data.deposit.depositor_name}" label="Received {formatDay(data.deposit.created_at)}" icon="check" tone={4}>
+	{#snippet words()}
+		<p>{shown && status !== 'withdrawn' ? 'What you sent is in the archive.' : stateWords[status]}</p>
+	{/snippet}
 
-	<section class="ledger">
-		<div class="margin label">Your work</div>
-		<div class="body">
-			<ul class="rows">
-				{#each data.items as item (item.accession)}
-					<li class="spread">
-						<span>{item.title}</span>
-						<span class="label">{item.accession} · {itemWords[item.status]}</span>
-					</li>
-				{/each}
-			</ul>
-		</div>
-	</section>
-
-	<section class="ledger">
-		<div class="margin label">Keep this page</div>
-		<div class="body">
-			<p class="muted">This private link is how you check on your work. Anyone with it can withdraw it, so keep it safe.</p>
-			<CopyLink value={data.url} />
-		</div>
-	</section>
-
-	{#if data.deposit.status !== 'withdrawn'}
-		<section class="ledger">
-			<div class="margin label">Changed your mind?</div>
-			<div class="body">
-				<p class="muted">You can withdraw at any time. The archive stops showing your work right away.</p>
-				<form method="POST" action="?/withdraw"><button class="btn danger">Withdraw my work</button></form>
-			</div>
-		</section>
+	{#if status === 'received' || status === 'accepted'}
+		<ol class="steps">
+			{#each steps as step (step.name)}
+				<li class:done={step.done}><span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>{step.name}<span class="visually-hidden">{step.done ? ': done' : ': not yet'}</span></li>
+			{/each}
+		</ol>
 	{/if}
-</div>
+
+	<Part title="What you sent">
+		<ul class="sent">
+			{#each data.items as item (item.accession)}
+				<li>
+					<span>{#if item.status === 'published'}<a href="/i/{item.accession}">{item.title}</a>{:else}{item.title}{/if}</span>
+					<span class="label">{item.accession} · {itemWords[item.status]}</span>
+				</li>
+			{/each}
+		</ul>
+	</Part>
+
+	<Part title="Keep the address of this page">
+		<p class="muted">Open it again to see how far things have come, or to change your mind. Anyone who has it can withdraw what you sent, so keep it to yourself.</p>
+		<CopyLink value={data.url} hint="" />
+	</Part>
+
+	{#if status !== 'withdrawn'}
+		<Part title="Changed your mind?">
+			<p class="muted">You can withdraw at any time. The archive stops showing what you sent right away.</p>
+			<form method="POST" action="?/withdraw"><button class="btn danger">Withdraw what I sent</button></form>
+		</Part>
+	{/if}
+</Guest>
 
 <style>
-	.narrow {
-		max-width: 46rem;
-		padding-block: 3rem;
+	.steps {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.75rem;
+		margin: 0 0 clamp(2rem, 5vh, 3.25rem);
+		padding: 0;
+		list-style: none;
 	}
-	h1 {
-		margin-block: 0.4rem 1rem;
-		font-size: clamp(2.2rem, 5vw, 3.25rem);
+	.steps li {
+		position: relative;
+		display: grid;
+		gap: 0.6rem;
+		align-content: start;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--ink-3);
 	}
-	.lede {
-		margin-bottom: 2rem;
+	/* The line from one step to the next. */
+	.steps li:not(:last-child)::before {
+		content: '';
+		position: absolute;
+		left: 2.25rem;
+		right: -0.5rem;
+		top: calc(1rem - 1px);
+		height: 2px;
+		background: var(--rule-2);
+	}
+	.steps .done {
+		color: var(--ink);
+	}
+	.steps .done:has(+ .done)::before {
+		background: var(--ink);
+	}
+	.dot {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 2px solid var(--rule-2);
+		border-radius: 50%;
+	}
+	.done .dot {
+		color: var(--ground);
+		background: var(--ink);
+		border-color: var(--ink);
+	}
+	.sent {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.sent li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.5rem;
+		align-items: baseline;
+		justify-content: space-between;
+		padding: 0.95rem 1.1rem;
+		background: var(--wash);
+		border-radius: var(--r);
+	}
+	.sent li + li {
+		margin-top: 0.4rem;
+	}
+	.sent .label {
+		margin: 0;
 	}
 </style>

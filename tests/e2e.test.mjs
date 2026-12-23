@@ -546,7 +546,7 @@ test('deposits: a researcher can share work with no account', async () => {
 
 	const researcher = new Person('Jordan Researcher');
 	const page = await researcher.text(`/deposit/${depositToken}`);
-	assert.match(page.body, /Share your work/);
+	assert.match(page.body, /Share what you have/);
 	assert.match(page.body, /Thank you/);
 
 	const bytes = Buffer.from('a thesis, as bytes');

@@ -73,6 +73,12 @@ export function formatChosenDay(ms: number): string {
 	return day(ms, 'UTC');
 }
 
+/** "2026-10-12" as a person would write it. Anything else stays as it was typed. */
+export function spokenDate(text: string): string {
+	const [, y, m, d] = text.match(/^(\d{4})-(\d\d)-(\d\d)$/) ?? [];
+	return y ? formatChosenDay(Date.UTC(+y, +m - 1, +d)) : text;
+}
+
 export function formatMoment(ms: number): string {
 	return new Date(ms).toLocaleString('en-US', {
 		year: 'numeric',

@@ -18,13 +18,14 @@
 
 <style>
 	.code {
-		font-family: var(--mono);
-		font-size: clamp(1rem, 3.6vw, 1.3rem);
-		letter-spacing: 0.02em;
-		padding: 1rem;
-		background: var(--wash);
+		padding: 1.4rem 1.25rem;
+		font: 600 clamp(1.1rem, 3.6vw, 1.5rem) / 1.4 var(--mono);
+		letter-spacing: 0.04em;
+		text-align: center;
 		max-width: none;
 		overflow-wrap: anywhere;
+		background: var(--tile-3);
+		border-radius: var(--r-2);
 	}
 	.off {
 		opacity: 0.45;

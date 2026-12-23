@@ -2,6 +2,9 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { describePrepared, prepareFile, titleFromFileName, uploadBlob, type Prepared } from '#lib/client/intake.ts';
+	import Icon from '#lib/components/Icon.svelte';
+	import Guest from '#lib/components/Guest.svelte';
+	import Part from '#lib/components/Part.svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
 
 	let { data }: PageProps = $props();
@@ -36,6 +39,8 @@
 	}
 	const ready = $derived(entries.length > 0 && entries.every((entry) => entry.prepared || entry.problem));
 	const usable = $derived(entries.filter((entry) => entry.prepared));
+	let over = $state(false);
+	const missing = $derived([usable.length ? '' : 'a file', name.trim() ? '' : 'your name', agreed ? '' : 'your agreement'].filter(Boolean).join(', '));
 
 	async function add(files: FileList) {
 		const added = [...files].map((file) =>
@@ -114,122 +119,146 @@
 </script>
 
 <svelte:head>
-	<title>Share your work · {data.site.name}</title>
+	<title>Share what you have · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="page narrow">
-	{#if !data.open}
-		<h1>This link has ended</h1>
-		<p class="lede">Deposit links work for a limited time. Ask a steward for a new one.</p>
-	{:else}
-		<p class="label">{data.collectionTitle}</p>
-		<h1>Share your work</h1>
-		<p class="lede">You do not need an account. Stewards will read what you send, and nothing becomes public until they have.</p>
-		{#if data.note}<p class="notice">{data.note}</p>{/if}
+{#if !data.open}
+	<Guest title="This link has ended" icon="lock" tone={2}>
+		<p class="lede">A link for giving works for a limited time. Ask the person who sent it for a new one.</p>
+		<p><a class="btn quiet" href="/">Go to the archive</a></p>
+	</Guest>
+{:else}
+	<Guest title="Share what you have" label={data.collectionTitle} icon="hand" tone={3}>
+		{#snippet words()}
+			{#if data.note}<p class="note">{data.note}</p>{/if}
+			<p>Photographs, papers, recordings: send them here. You do not need an account. The stewards, who look after this collection, read what you send, and nothing becomes public until they have.</p>
+		{/snippet}
 
 		<form onsubmit={send}>
-			<fieldset>
-				<legend><h2>Your files</h2></legend>
-				<label class="drop">
+			<Part n={1} title="Your files">
+				<label class="drop" class:over ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={(event) => { event.preventDefault(); over = false; if (event.dataTransfer?.files.length) void add(event.dataTransfer.files); }}>
 					<input class="visually-hidden" type="file" multiple onchange={(event) => event.currentTarget.files && add(event.currentTarget.files)} />
-					<span class="big">Choose files</span>
-					<span class="muted">Text in a PDF is read here on your device, so the stewards can search it.</span>
+					<span class="big">{entries.length ? 'Add more' : 'Choose files'}</span>
+					<span class="muted">Or drop them here. Any kind of file will do.</span>
 				</label>
 				{#each entries as entry (entry.key)}
 					<div class="entry">
 						{#if entry.problem}
 							<p class="notice">{entry.file.name}: {entry.problem}</p>
 						{:else}
-							{#if entry.prepared?.thumb}<img class="preview" src={picture(entry)} alt="" />{/if}
-							<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
-							<div class="field"><label for="d{entry.key}">Date</label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="2019" /></div>
-							<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
-							{#if entry.prepared?.location}<p class="muted">This file may carry the place where it was made. The stewards keep it exactly as you send it, and {entry.prepared.web ? 'visitors get a copy without the place' : 'visitors cannot open it unless a steward decides they may'}.</p>{/if}
+							<div class="picture">{#if entry.prepared?.thumb}<img src={picture(entry)} alt="" />{:else}<Icon name="paper" size={28} />{/if}</div>
+							<div class="about">
+								<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
+								<div class="field"><label for="d{entry.key}">Date <span class="muted">(if you know it)</span></label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="1954, or about 1950" /></div>
+								<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
+								{#if entry.fraction > 0 && entry.fraction < 1}<progress value={entry.fraction} aria-label="How much has been sent"></progress>{/if}
+								{#if entry.prepared?.location}<p class="muted small">This file may carry the place where it was made. The stewards keep it exactly as you send it, and {entry.prepared.web ? 'visitors get a copy without the place' : 'visitors cannot open it unless a steward decides they may'}.</p>{/if}
+							</div>
 						{/if}
 					</div>
 				{/each}
-			</fieldset>
+			</Part>
 
-			<fieldset>
-				<legend><h2>About you</h2></legend>
-				<div class="field"><label for="name">Your name</label><input id="name" type="text" bind:value={name} required autocomplete="name" /><span class="hint">Stays with your work so you are credited.</span></div>
-				<div class="field"><label for="relation">Your connection to this work <span class="muted">(optional)</span></label><input id="relation" type="text" bind:value={relation} placeholder="Graduate student, descendant, family member" /></div>
-				<div class="field"><label for="contact">How can stewards reach you? <span class="muted">(optional)</span></label><input id="contact" type="text" bind:value={contact} /><span class="hint">Deleted 30 days after a decision.</span></div>
+			<Part n={2} title="About you">
+				<div class="field"><label for="name">Your name</label><input id="name" type="text" bind:value={name} required autocomplete="name" /><span class="hint">It stays with what you send, so that you are credited.</span></div>
+				<div class="field"><label for="relation">Your connection to it <span class="muted">(optional)</span></label><input id="relation" type="text" bind:value={relation} placeholder="Granddaughter, neighbor, graduate student" /></div>
+				<div class="field"><label for="contact">How can the stewards reach you? <span class="muted">(optional)</span></label><input id="contact" type="text" bind:value={contact} /><span class="hint">Email or phone. Deleted 30 days after they decide.</span></div>
 				<div class="field"><label for="message">Anything they should know? <span class="muted">(optional)</span></label><textarea id="message" bind:value={message} rows="3"></textarea></div>
-			</fieldset>
+			</Part>
 
-			<fieldset>
-				<legend><h2>What may we do with it?</h2></legend>
+			<Part n={3} title="What may we do with it?">
 				<p class="muted">A safe copy is always kept. The rest is up to you, and you can change your mind.</p>
-				<label class="check"><input type="checkbox" bind:checked={terms.show_public} /> <span>Show it publicly</span></label>
-				<label class="check"><input type="checkbox" bind:checked={terms.allow_download} /> <span>Let people download it</span></label>
-				<label class="check"><input type="checkbox" bind:checked={terms.allow_search} /> <span>Let people search its text</span></label>
-				<label class="check"><input type="checkbox" bind:checked={terms.allow_ai} /> <span>Allow AI tools to process it <span class="muted">(off unless you say yes)</span></span></label>
-			</fieldset>
+				<label class="option"><input type="checkbox" bind:checked={terms.show_public} /> <span>Show it to the public</span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_download} /> <span>Let people download it</span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_search} /> <span>Let people search the words in it</span></label>
+				<label class="option"><input type="checkbox" bind:checked={terms.allow_ai} /> <span>Let AI tools process it<span class="muted">For example, to draft a transcript that a person then corrects. This is off unless you turn it on.</span></span></label>
+			</Part>
 
-			<fieldset>
-				<legend><h2>The agreement</h2></legend>
-				<div class="agreement">{data.agreement?.body}</div>
-				<label class="check"><input type="checkbox" bind:checked={agreed} required /> <span>I have read this and I agree.</span></label>
-			</fieldset>
+			<Part n={4} title="The agreement">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<div class="agreement" tabindex="0" role="region" aria-label="The agreement">{data.agreement?.body}</div>
+				<label class="option"><input type="checkbox" bind:checked={agreed} required /> <span>I have read this and I agree.</span></label>
+			</Part>
 
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-			<button class="btn" disabled={busy || !ready || usable.length === 0 || !agreed || !name.trim()}>
+			<button class="btn bright send" disabled={busy || !ready || usable.length === 0 || !agreed || !name.trim()}>
 				{busy ? 'Sending' : 'Send to the stewards'}
 			</button>
+			{#if !busy && missing}<p class="hint">Still needed: {missing}.</p>{/if}
 		</form>
-	{/if}
-</div>
+	</Guest>
+{/if}
 
 <style>
-	.narrow {
-		max-width: 40rem;
-		padding-block: 3rem;
-	}
-	h1 {
-		margin-block: 0.4rem 1rem;
-		font-size: clamp(2.4rem, 6vw, 3.5rem);
-	}
-	h2 {
-		font-size: 1.5rem;
-	}
-	fieldset {
-		border: 0;
-		border-top: 1px solid var(--rule);
-		padding: 1rem 0 1.5rem;
-		margin: 0;
-	}
-	legend {
-		padding: 0;
-		float: left;
-		width: 100%;
-		margin-bottom: 0.75rem;
-	}
-	legend + * {
-		clear: both;
-	}
-	.preview {
-		display: block;
-		max-width: 100%;
-		max-height: 9rem;
-		margin-bottom: 0.75rem;
+	.note {
+		padding-left: 1rem;
+		border-left: 3px solid var(--ink);
+		font-weight: 600;
 	}
 	.entry {
-		margin-top: 1rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--rule);
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		gap: 1.1rem;
+		margin-top: 0.75rem;
+		padding: 1rem;
+		background: var(--raised);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+	}
+	.entry .notice {
+		grid-column: 1 / -1;
+		margin: 0;
+	}
+	.picture {
+		display: grid;
+		place-items: center;
+		height: 7rem;
+		overflow: hidden;
+		color: var(--ink-3);
+		background: var(--wash);
+		border-radius: var(--r);
+	}
+	.picture img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.about p:last-child {
+		margin-bottom: 0;
+	}
+	.about .label {
+		overflow-wrap: anywhere;
+	}
+	.small {
+		font-size: 0.95rem;
+	}
+	progress {
+		width: 100%;
+		accent-color: var(--accent);
 	}
 	.agreement {
 		white-space: pre-line;
 		max-height: 18rem;
 		overflow-y: auto;
-		padding: 0.85rem 1rem;
-		background: var(--wash);
-		font-size: 0.975rem;
 		margin-bottom: 0.75rem;
+		padding: 1.1rem 1.25rem;
+		background: var(--wash);
+		border-radius: var(--r-2);
 	}
-	form {
-		margin-top: 2rem;
+	.send {
+		min-height: 3.5rem;
+		padding-inline: 2rem;
+		font-size: 1.1rem;
+	}
+	.hint {
+		margin-top: 0.75rem;
+		font-size: 0.95rem;
+		color: var(--ink-3);
+	}
+	@media (max-width: 32rem) {
+		.entry {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>
