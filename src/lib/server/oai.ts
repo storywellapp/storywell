@@ -4,9 +4,11 @@ import { publicFieldsFor, type OwnFact } from './fields.ts';
 import { publicFiles, type PublicFile } from './public-files.ts';
 import { showsInViewer } from './iiif.ts';
 import type { Site } from './site.ts';
+import { publicLinksFor, type LinkedItem } from './links.ts';
 import { citations, plainText } from '../shared/cite.ts';
 import { dcmiType, exactDate } from '../shared/describe.ts';
-import { kindLabel, rightsUri } from '../shared/vocab.ts';
+import { FIELD_TERMS, NEEDS_LABEL } from '../shared/dublin-core.js';
+import { isLicense, kindLabel, rightsUri } from '../shared/vocab.ts';
 
 /**
  * OAI-PMH 2.0, the protocol statewide and national libraries use to collect
@@ -303,25 +305,64 @@ async function describe(db: D1Database, ids: string[], prefix: string, origin: s
 	const out = new Map<string, string>();
 	if (ids.length === 0) return out;
 	const list = JSON.stringify(ids);
-	const [rows, subjects, files, own] = await Promise.all([
+	const [rows, subjects, files, own, links] = await Promise.all([
 		all<Described>(
 			db,
 			`SELECT item.*, collection.slug, collection.title AS collection_title, collection.embed_sites ${OF_COLLECTION}
 			 WHERE item.id IN (SELECT value FROM json_each(?)) AND ${LIVE}`,
 			[list]
 		),
-		all<{ item_id: string; subject: string }>(db, 'SELECT item_id, subject FROM item_subject WHERE item_id IN (SELECT value FROM json_each(?)) ORDER BY subject', [list]),
+		all<{ item_id: string; subject: string; uri: string }>(db, 'SELECT item_id, subject, uri FROM item_subject WHERE item_id IN (SELECT value FROM json_each(?)) ORDER BY subject', [list]),
 		publicFiles(db, ids),
-		publicFieldsFor(db, ids)
+		publicFieldsFor(db, ids),
+		publicLinksFor(db, ids)
 	]);
 	const words = new Map<string, string[]>();
-	for (const { item_id, subject } of subjects) words.set(item_id, [...(words.get(item_id) ?? []), subject]);
-	for (const row of rows) out.set(row.id, wrap(prefix, dublinCore(row, words.get(row.id) ?? [], files.get(row.id) ?? [], own.get(row.id) ?? [], prefix, origin, archive)));
+	const uris = new Map<string, string[]>();
+	for (const { item_id, subject, uri } of subjects) {
+		words.set(item_id, [...(words.get(item_id) ?? []), subject]);
+		if (uri) uris.set(item_id, [...(uris.get(item_id) ?? []), uri]);
+	}
+	for (const row of rows) out.set(row.id, wrap(prefix, dublinCore(row, words.get(row.id) ?? [], files.get(row.id) ?? [], own.get(row.id) ?? [], prefix, origin, archive, { links: links.get(row.id), terms: uris.get(row.id) })));
 	return out;
 }
 
-/** One public record in Dublin Core. `own` must come from `publicFieldsFor`, which never returns a private field. */
-export function dublinCore(row: Described, subjects: string[], files: PublicFile[], own: OwnFact[], prefix: string, origin: string, archive: string): string {
+/** The fifteen words of simple Dublin Core. Each finer one falls under one of them. */
+const SIMPLE: Record<string, string> = {
+	medium: 'format', extent: 'format', temporal: 'coverage', spatial: 'coverage', isPartOf: 'relation', hasPart: 'relation', isReferencedBy: 'relation',
+	accessRights: 'rights', provenance: 'description', bibliographicCitation: 'description'
+};
+const BASE = new Set(['contributor', 'description', 'identifier', 'relation', 'source']);
+
+/** A fact from one of the collection's own fields, under the word that means it. */
+function ownElement(fact: OwnFact, prefix: string): string {
+	const term = FIELD_TERMS[fact.standard || fact.key] ?? 'dcterms:description';
+	const name = term.slice('dcterms:'.length);
+	const plain = prefix === 'oai_dc' ? (SIMPLE[name] ?? name) : name;
+	// Where many kinds of fact share a word, each says which it is.
+	const value = NEEDS_LABEL.has(term) || (plain === 'description' && name !== 'description') ? `${fact.label}: ${fact.value}` : fact.value;
+	return field(prefix === 'oai_dc' || BASE.has(plain) ? `dc:${plain}` : `dcterms:${plain}`, value);
+}
+
+function linkElement(link: LinkedItem, prefix: string, origin: string): string {
+	const name = link.dc.slice('dcterms:'.length);
+	return field(prefix === 'oai_dc' || name === 'relation' ? 'dc:relation' : `dcterms:${name}`, `${origin}/i/${link.accession}`);
+}
+
+/**
+ * One public record in Dublin Core. `own` must come from `publicFieldsFor`, which never returns a private field,
+ * and `more.links` from `publicLinksFor`, which never names an item that is closed.
+ */
+export function dublinCore(
+	row: Described,
+	subjects: string[],
+	files: PublicFile[],
+	own: OwnFact[],
+	prefix: string,
+	origin: string,
+	archive: string,
+	more: { links?: LinkedItem[]; terms?: string[] } = {}
+): string {
 	const url = `${origin}/i/${row.accession}`;
 	const originals = files.filter((file) => !file.thumb);
 	const thumb = files.find((file) => file.thumb);
@@ -335,20 +376,16 @@ export function dublinCore(row: Described, subjects: string[], files: PublicFile
 		...subjects.map((subject) => field('dc:subject', subject)),
 		field('dc:description', row.summary),
 		row.description !== row.summary ? field('dc:description', row.description) : '',
-		// Dublin Core has a place for medium and dimensions. The rest keep their own names.
-		...own.filter((fact) => !['medium', 'dimensions'].includes(fact.key)).map((fact) => field('dc:description', `${fact.label}: ${fact.value}`)),
+		...own.map((fact) => ownElement(fact, prefix)),
 		field('dc:publisher', row.publisher)
 	];
-	const medium = own.find((fact) => fact.key === 'medium')?.value;
-	const dimensions = own.find((fact) => fact.key === 'dimensions')?.value;
+	const links = (more.links ?? []).map((link) => linkElement(link, prefix, origin));
 	if (prefix === 'oai_dc') {
 		return [
 			...shared,
 			field('dc:date', date),
 			field('dc:type', type),
 			...formats.map((mime) => field('dc:format', mime)),
-			field('dc:format', medium),
-			field('dc:format', dimensions),
 			field('dc:identifier', url),
 			field('dc:identifier', row.local_id),
 			field('dc:source', row.source),
@@ -356,6 +393,7 @@ export function dublinCore(row: Described, subjects: string[], files: PublicFile
 			field('dc:relation', row.collection_title),
 			field('dc:relation', row.series),
 			field('dc:relation', thumbUrl),
+			...links,
 			field('dc:coverage', row.place),
 			field('dc:rights', rightsUri(row.rights)),
 			field('dc:rights', row.rights_note)
@@ -366,8 +404,8 @@ export function dublinCore(row: Described, subjects: string[], files: PublicFile
 		...shared,
 		field('dcterms:created', date),
 		field('dc:type', type),
-		field('dcterms:medium', medium ?? kindLabel(row.kind).toLowerCase()),
-		field('dcterms:extent', dimensions),
+		own.some((fact) => (fact.standard || fact.key) === 'medium') ? '' : field('dcterms:medium', kindLabel(row.kind).toLowerCase()),
+		...(more.terms ?? []).map((uri) => field('dc:subject', uri)),
 		...formats.map((mime) => field('dc:format', mime)),
 		field('dc:identifier', url),
 		field('dcterms:identifier', row.accession),
@@ -378,11 +416,13 @@ export function dublinCore(row: Described, subjects: string[], files: PublicFile
 		field('dcterms:spatial', row.place),
 		field('dcterms:isPartOf', row.collection_title),
 		field('dcterms:isPartOf', row.series),
+		...links,
 		field('dcterms:provenance', archive),
 		field('dcterms:hasFormat', thumbUrl),
 		showsInViewer(row.embed_sites, files) ? field('dcterms:isReferencedBy', `${origin}/iiif/${row.accession}/manifest.json`) : '',
 		field('dc:rights', rightsUri(row.rights)),
 		field('dc:rights', row.rights_note),
+		isLicense(row.rights) ? field('dcterms:license', rightsUri(row.rights)) : '',
 		field('dcterms:rightsHolder', row.rights_holder)
 	].join('');
 }

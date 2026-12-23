@@ -1,7 +1,9 @@
+import { forScans } from '../room/scenery.ts';
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { tiffPages } from '../shared/pages.ts';
 import { browsersShow, findLocation, readerFor, type Location } from '../shared/photo.ts';
+import { GLB_MIME, isGlb, isGlbName, readGlb } from '../room/glb.ts';
 import { canvasBlob, openPicture, WEB_SIZE } from './pictures.ts';
 
 const CHUNK = 4 * 1024 * 1024;
@@ -29,6 +31,8 @@ export interface Prepared {
 	showable: boolean;
 	/** How many pages a picture file holds. Only a TIFF holds more than one, and the copies show the first. */
 	inside: number;
+	/** For a scanned object: why it cannot be shown, or nothing when it can. Null for any other file. */
+	scan: { problem: string } | null;
 }
 
 export interface WebCopy {
@@ -58,9 +62,10 @@ export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'we
 
 /**
  * Draws the small copies of a picture. `always` makes the web copy even when the
- * original would do, for a copy that stands in for something else.
+ * original would do, for a copy that stands in for something else. `longSide` is
+ * for a picture to look around in, where only part of it is on screen at once.
  */
-export async function preparePicture(file: Blob, mime = file.type, always = false): Promise<PreparedPicture> {
+export async function preparePicture(file: Blob, mime = file.type, always = false, longSide = WEB_SIZE): Promise<PreparedPicture> {
 	const location = await findLocation(readerFor(file), file.size);
 	const inside = await tiffPages(readerFor(file));
 	const picture = await openPicture(file);
@@ -68,8 +73,8 @@ export async function preparePicture(file: Blob, mime = file.type, always = fals
 	const { width, height } = picture;
 	let web: WebCopy | null = null;
 	const moving = mime === 'image/gif' && !location;
-	if (always || !browsersShow(mime) || location || (!moving && (Math.max(width, height) > WEB_SIZE || file.size > HEAVY))) {
-		const canvas = picture.draw(WEB_SIZE);
+	if (always || !browsersShow(mime) || location || (!moving && (Math.max(width, height) > longSide || file.size > HEAVY))) {
+		const canvas = picture.draw(longSide);
 		const blob = await canvasBlob(canvas);
 		if (blob) web = { blob, sha256: await hashBlob(blob), width: canvas.width, height: canvas.height };
 	}
@@ -117,12 +122,14 @@ async function readPdf(file: File, report: Report) {
 export async function prepareFile(file: File, report: Report): Promise<Prepared> {
 	const sha256 = await hashBlob(file, report);
 	// Some systems do not know what a TIFF or an iPhone picture is.
-	const mime = file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
+	const model = isGlbName(file.name) && isGlb(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
+	const mime = model ? GLB_MIME : file.type || UNNAMED[file.name.split('.').pop()?.toLowerCase() ?? ''] || 'application/octet-stream';
 	let pages: number | null = null;
 	let textState: Prepared['textState'] = 'none';
 	let passages: Prepared['passages'] = [];
 	let thumb: Blob | null = null;
 	let picture: PreparedPicture | null = null;
+	let scan: Prepared['scan'] = null;
 
 	if (mime === 'application/pdf') {
 		try {
@@ -130,6 +137,13 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		} catch {
 			textState = 'needs_ocr';
 		}
+	} else if (model) {
+		report('Making a preview');
+		const bytes = await file.arrayBuffer();
+		const read = readGlb(bytes);
+		scan = { problem: read.ok ? '' : read.problem };
+		// Without its still picture it is still kept, and one can be made later on its page.
+		if (read.ok) thumb = await forScans().then(({ stillOf }) => stillOf(bytes)).catch(() => null);
 	} else if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
 		report('Making a preview');
 		picture = await preparePicture(file, mime);
@@ -152,7 +166,8 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		web: picture?.web ?? null,
 		location: picture?.location ?? (await findLocation(readerFor(file), file.size)),
 		showable: picture?.showable ?? true,
-		inside: picture?.inside ?? 1
+		inside: picture?.inside ?? 1,
+		scan
 	};
 }
 
@@ -182,7 +197,7 @@ export interface StoredPicture {
  * Makes the web copy of a picture that is already in the archive. With `chosen`,
  * the steward's own JPEG stands in for an original that browsers cannot show.
  */
-export async function makeWebCopy(file: StoredPicture, chosen?: File): Promise<{ made: boolean; movedToReview: boolean }> {
+export async function makeWebCopy(file: StoredPicture, chosen?: File, longSide?: number): Promise<{ made: boolean; movedToReview: boolean }> {
 	let source: Blob;
 	if (chosen) source = chosen;
 	else {
@@ -190,7 +205,7 @@ export async function makeWebCopy(file: StoredPicture, chosen?: File): Promise<{
 		if (!response.ok) throw new Error('The original could not be opened. Please try again.');
 		source = await response.blob();
 	}
-	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen));
+	const picture = await preparePicture(source, chosen ? chosen.type : file.mime, Boolean(chosen || longSide), longSide);
 	if (!picture.width) return { made: false, movedToReview: false };
 	const thumbSha256 = picture.thumb ? await hashBlob(picture.thumb) : null;
 	if (picture.web) await uploadBlob('/desk/api/blob', picture.web.blob, picture.web.sha256, picture.web.blob.type);
@@ -264,7 +279,8 @@ export function titleFromFileName(name: string): string {
 	return base ? base[0].toUpperCase() + base.slice(1) : 'Untitled';
 }
 
-export function guessKind(mime: string): string {
+export function guessKind(mime: string, name = ''): string {
+	if (isGlbName(name)) return 'object';
 	if (mime.startsWith('image/')) return 'photograph';
 	if (mime.startsWith('audio/')) return 'audio';
 	if (mime.startsWith('video/')) return 'video';

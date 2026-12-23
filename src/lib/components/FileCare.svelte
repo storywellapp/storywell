@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { makeWebCopy } from '#lib/client/intake.ts';
+	import { HEAVY_GLB, isGlbName, LARGEST_GLB } from '#lib/room/glb.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { browsersShow, whatItSays } from '#lib/shared/photo.ts';
 	import ReadWords from './ReadWords.svelte';
@@ -32,6 +33,7 @@
 	let {
 		file,
 		itemId,
+		accession,
 		number,
 		count,
 		first,
@@ -41,6 +43,7 @@
 	}: {
 		file: Kept;
 		itemId: string;
+		accession: string;
 		number: number;
 		count: number;
 		first: number;
@@ -104,6 +107,12 @@
 		</div>
 	{/if}
 
+	{#if isGlbName(file.name)}
+		<p class="muted">
+			This is a 3D scan. <a href="/i/{accession}">See it on its page</a>, where you can choose which side is the front.
+			{#if file.size > LARGEST_GLB}It is over 25 MB, so visitors can download it but cannot turn it around.{:else if file.size > HEAVY_GLB}It is over 10 MB, so it opens slowly on a phone.{/if}
+		</p>
+	{/if}
 	{#if file.location}
 		<div class="notice place">
 			<p>
@@ -180,7 +189,7 @@
 		{#if file.wordPages < pages || file.machinePages}
 			<details>
 				<summary>{file.machinePages && file.wordPages >= pages ? 'Read it again with software' : 'Read the printed words with software'}</summary>
-				<p class="muted">This happens in your browser. The picture is not sent to anyone. It reads English print and typewriting, and it does not read handwriting.{#if published} New words send a published item back for review, and it is hidden until a second steward approves it.{/if}</p>
+				<p class="muted">This happens in your browser. The picture is not sent to anyone. It reads English print and typewriting. For handwriting, open Type out the words.{#if published} New words send a published item back for review, and it is hidden until a second steward approves it.{/if}</p>
 				<ReadWords scans={[{ ...file, label: file.name }]} again={file.wordPages >= pages} ondone={invalidateAll} />
 			</details>
 		{/if}

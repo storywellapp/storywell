@@ -6,13 +6,15 @@
 		id,
 		name,
 		value = $bindable(),
-		collectionKind
-	}: { id: string; name?: string; value: string; collectionKind: string | undefined } = $props();
+		collectionKind,
+		none = ''
+	}: { id: string; name?: string; value: string; collectionKind: string | undefined; none?: string } = $props();
 
 	const groups = $derived(kindGroups(collectionKind));
 </script>
 
 <select {id} {name} bind:value>
+	{#if none}<option value="">{none}</option>{/if}
 	{#each groups as group (group.label)}
 		<optgroup label={group.label}>
 			{#each group.kinds as kind (kind.value)}<option value={kind.value}>{kind.label}</option>{/each}

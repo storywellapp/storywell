@@ -12,7 +12,9 @@ import { fieldActions } from '#lib/server/field-actions.ts';
 import { fieldsForSettings } from '#lib/server/fields.ts';
 import { frontExhibits, saveLook } from '#lib/server/look.ts';
 import { FEATURES, readFeatures } from '#lib/shared/features.ts';
+import { languageCode } from '#lib/shared/import.ts';
 import { isStartingKey, startingPoint, unfilledBlank } from '#lib/shared/starting-points.ts';
+import { version } from '../../../../package.json';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Example text is there to be changed. It is never saved with its blanks still in it. */
@@ -42,10 +44,12 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		? await all<{ id: string; title: string }>(
 				locals.db,
 				`SELECT id, title FROM collection WHERE NOT EXISTS
-				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward') ORDER BY title`
+				 (SELECT 1 FROM collection_role WHERE collection_role.collection_id = collection.id AND role = 'steward')
+				 AND NOT EXISTS (SELECT 1 FROM restore WHERE restore.collection_id = collection.id AND finished_at IS NULL) ORDER BY title`
 			)
 		: [];
 	return {
+		version,
 		collection,
 		agreement,
 		orphans,
@@ -78,7 +82,7 @@ export const actions: Actions = {
 		const example = stillAnExample(form, [['statement', 'What this collection is']]);
 		if (example) return fail(400, { problem: example, at: 'collection', typed: { statement: text(form, 'statement', 8000) } });
 		const db = event.locals.db;
-		const before = await one<CollectionRow>(db, 'SELECT second_review, features FROM collection WHERE id = ?', [id]);
+		const before = await one<CollectionRow>(db, 'SELECT second_review, features, usual_language FROM collection WHERE id = ?', [id]);
 		const secondReview = form.get('second_review') === 'on' ? 1 : 0;
 		// A browser sends nothing for an empty box, so the form says that it had the boxes at all.
 		const parts = readFeatures(before?.features);
@@ -87,7 +91,7 @@ export const actions: Actions = {
 		const features = JSON.stringify(wanted);
 		await run(
 			db,
-			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ?, features = ? WHERE id = ?',
+			'UPDATE collection SET title = ?, summary = ?, statement = ?, language_note = ?, listed = ?, second_review = ?, features = ?, usual_language = ? WHERE id = ?',
 			[
 				title,
 				text(form, 'summary', 400),
@@ -96,6 +100,7 @@ export const actions: Actions = {
 				form.get('listed') === 'on' ? 1 : 0,
 				secondReview,
 				features,
+				form.has('usual_language') ? languageCode(text(form, 'usual_language', 20)) : (before?.usual_language ?? ''),
 				id
 			]
 		);

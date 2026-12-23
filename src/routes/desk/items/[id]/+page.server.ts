@@ -19,9 +19,15 @@ import {
 import { depositLimit } from '#lib/server/bulk.ts';
 import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
+import { addLink, findToLink, linksForSteward, removeLink } from '#lib/server/links.ts';
+import { noteModels } from '#lib/server/rooms.ts';
+import { draftsOf, dropDescriptions, helpFor, offer, suggestionsOf } from '#lib/server/helpers.ts';
 import { seenRevision } from '#lib/server/review.ts';
+import { isTermUri } from '#lib/server/terms.ts';
 import { dateSort } from '#lib/shared/dates.ts';
-import { isKind } from '#lib/shared/vocab.ts';
+import { languageCode } from '#lib/shared/import.ts';
+import { LINK_CHOICES } from '#lib/shared/links.ts';
+import { isKind, isRights } from '#lib/shared/vocab.ts';
 import { loadInterview, readTerms, REVIEW_LABEL } from '#lib/server/interviews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -39,17 +45,27 @@ async function loadManaged(event: RequestEvent) {
 /** Commas, unless there is a semicolon: subjects brought in from a catalogue can hold commas of their own. */
 const splitSubjects = (words: string) => words.split(words.includes(';') ? ';' : ',');
 
+/** Standard terms picked from the Library of Congress since the page was opened: the words, a tab, the address. */
+function chosenTerms(form: FormData, subjects: string[]) {
+	const chosen = new Map<string, string>();
+	for (const line of form.getAll('term').slice(0, 30)) {
+		const [words, uri] = String(line).split('\t');
+		if (uri && isTermUri(uri) && subjects.includes(words)) chosen.set(words, uri);
+	}
+	return chosen;
+}
+
 const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none: 3 };
 
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
 	const db = event.locals.db;
-	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries, wordCounts] = await Promise.all([
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries, wordCounts, links] = await Promise.all([
 		one<{ second_review: number; title: string; kind: string }>(db, 'SELECT second_review, title, kind FROM collection WHERE id = ?', [item.collection_id]),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
 		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
-		loadScans(db, item.id).then((scans) => checkLocations(event.locals.env, scans)),
+		loadScans(db, item.id).then(async (scans) => (await noteModels(event.locals.env, scans), checkLocations(event.locals.env, scans))),
 		all<{ seq: number; at: number; actor_name: string; action: string }>(
 			db,
 			`SELECT seq, at, actor_name, action FROM event WHERE (target_type = 'item' AND target_id = ?)
@@ -88,14 +104,20 @@ export const load: PageServerLoad = async (event) => {
 			db,
 			"SELECT file_id, COUNT(DISTINCT page) AS pages, SUM(source = 'machine') AS machine FROM passage WHERE item_id = ? GROUP BY file_id",
 			[item.id]
-		)
+		),
+		steward ? linksForSteward(db, item) : []
 	]);
+	const help = steward ? await helpFor(db, event.locals.env, item.collection_id) : null;
+	const picture = files.find((file) => /^image\/(?!svg)/.test(file.mime));
 	return {
 		item,
 		steward,
+		describing: help?.describe && picture ? { help: await offer(db, help, item, 'describe', steward), scan: { id: picture.id, name: picture.name, mime: picture.mime, pages: 1 }, draft: (await draftsOf(db, item.id, 'describe'))[0] ?? null } : null,
+		suggesting: help?.suggest ? { help: await offer(db, help, item, 'suggest', steward), list: await suggestionsOf(db, item.id) } : null,
 		secondReview: collection?.second_review === 1,
 		collectionKind: collection?.kind ?? 'community',
 		own,
+		links,
 		allSeries: allSeries.map((row) => row.series),
 		isSubmitter: item.submitted_by === viewer.memberId,
 		me: viewer.memberId,
@@ -146,11 +168,11 @@ export const actions: Actions = {
 			publisher: text(form, 'publisher', 300),
 			date_text: dateText,
 			date_sort: dateSort(dateText),
-			language: text(form, 'language', 20),
+			language: languageCode(text(form, 'language', 20)),
 			place: text(form, 'place', 300),
 			source: text(form, 'source', 500),
 			source_url: /^https?:\/\//.test(text(form, 'source_url', 800)) ? text(form, 'source_url', 800) : '',
-			rights: text(form, 'rights', 20),
+			rights: isRights(text(form, 'rights', 20)) ? text(form, 'rights', 20) : item.rights,
 			rights_holder: text(form, 'rights_holder', 300),
 			rights_note: text(form, 'rights_note', 1000),
 			content_note: text(form, 'content_note', 2000),
@@ -163,8 +185,10 @@ export const actions: Actions = {
 			.filter(([key, value]) => before[key] !== value)
 			.map(([key]) => key);
 		const subjects = cleanSubjects(splitSubjects(text(form, 'subjects', 6000)));
-		const had = (await all<{ subject: string }>(event.locals.db, 'SELECT subject FROM item_subject WHERE item_id = ?', [item.id])).map((row) => row.subject);
-		if (subjects.length !== had.length || subjects.some((subject) => !had.includes(subject))) changed.push('subjects');
+		const had = await all<{ subject: string; uri: string }>(event.locals.db, 'SELECT subject, uri FROM item_subject WHERE item_id = ?', [item.id]);
+		const uris = chosenTerms(form, subjects);
+		const sameSubject = (subject: string) => had.some((row) => row.subject === subject && (!uris.has(subject) || uris.get(subject) === row.uri));
+		if (subjects.length !== had.length || !subjects.every(sameSubject)) changed.push('subjects');
 		// New words on a published item take a second person, so it goes back to review before any are written.
 		const reopened = changed.length > 0 && (await sendBackForReview(event.locals.db, item, viewer));
 		// A private field such as Shelf shows nothing new to anyone, so it does not need a second person.
@@ -174,7 +198,8 @@ export const actions: Actions = {
 		changed.push(...own.shown);
 		const movedToReview = reopened || own.movedToReview;
 		await updateItem(event.locals.db, item.id, fields);
-		await setSubjects(event.locals.db, item.id, subjects);
+		await setSubjects(event.locals.db, item.id, subjects, uris);
+		if (changed.includes('alt_text')) await dropDescriptions(event.locals.db, item.id);
 		await record(event.locals.db, {
 			actor: viewer,
 			action: 'item.edited',
@@ -184,6 +209,34 @@ export const actions: Actions = {
 			detail: { accession: item.accession, changed: [...changed, ...own.hidden] }
 		});
 		return { saved: true, movedToReview };
+	},
+
+	link: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can link items.' });
+		if (item.status === 'withdrawn') return fail(400, { problem: 'Bring this item back before you link it.' });
+		const form = await event.request.formData();
+		const how = text(form, 'how', 20);
+		const words = text(form, 'other', 200);
+		const chosen = text(form, 'other_id', 40);
+		if (!LINK_CHOICES.some((choice) => choice.value === how)) return fail(400, { problem: 'Choose how the two belong together.', at: 'links' });
+		if (!chosen && !words) return fail(400, { problem: 'Type the number of the other item, or words from its title.', at: 'links' });
+		const { exact, some } = chosen ? { exact: { id: chosen }, some: [] } : await findToLink(event.locals.db, item, words);
+		if (!exact) {
+			if (some.length === 0) return fail(400, { problem: `Nothing in this collection matches “${words}”.`, at: 'links' });
+			return { at: 'links', linking: { how, words, some } };
+		}
+		const result = await addLink(event.locals.db, viewer, item, how, exact.id);
+		if (!result.ok) return fail(400, { problem: result.reason, at: 'links' });
+		return { saved: true, movedToReview: result.movedToReview, at: 'links' };
+	},
+
+	unlink: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can link items.' });
+		const result = await removeLink(event.locals.db, viewer, item, text(await event.request.formData(), 'link', 40));
+		if (!result.ok) return fail(400, { problem: result.reason, at: 'links' });
+		return { saved: true, movedToReview: result.movedToReview, at: 'links' };
 	},
 
 	access: async (event) => {

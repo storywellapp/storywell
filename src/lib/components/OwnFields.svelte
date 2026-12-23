@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { confirmFirst } from '#lib/client/confirm.ts';
+	import { MOST_FIELDS } from '#lib/shared/import.ts';
+	import { inGroups, STANDARD_FIELDS } from '#lib/shared/standard-fields.ts';
 	import type { SuggestedField } from '#lib/shared/starting-points.ts';
 
 	/** Settings for the facts an organization keeps that Storywell has no box for. */
 	interface Field {
 		id: string;
 		key: string;
+		standard: string;
 		label: string;
 		help: string;
 		shown: number;
@@ -24,7 +27,8 @@
 		secondReview
 	}: { collectionId: string; fields: Field[]; suggested: SuggestedField[]; secondReview: boolean } = $props();
 
-	const taken = $derived(fields.map((field) => field.key));
+	const taken = $derived(fields.flatMap((field) => [field.key, field.standard]));
+	const library = $derived(inGroups(STANDARD_FIELDS.filter((field) => !taken.includes(field.key)).map((field) => ({ ...field, standard: field.key }))));
 	const left = $derived(suggested.filter((field) => !taken.includes(field.key)));
 	const items = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 	let problem = $state('');
@@ -39,7 +43,7 @@
 	</fieldset>
 {/snippet}
 
-<p class="muted">Add a box for anything you record that is not already on the item page, such as Medium or Shelf. Each box is private unless you say that visitors can see it.</p>
+<p class="muted">Add a box for anything you record that is not already on the item page. Pick from the details that museums, libraries and artists use most, or make up your own. Each box says who can see it.</p>
 
 {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 
@@ -123,6 +127,28 @@
 	</details>
 {/if}
 
+{#if library.length}
+	<details class="add">
+		<summary>Add standard fields</summary>
+		<form method="POST" action="?/standardFields" use:enhance>
+			<input type="hidden" name="collection" value={collectionId} />
+			<p class="muted">Tick what you need, now or later. Libraries and other programs know what these mean, so they travel well. They do not count toward your {MOST_FIELDS} own fields.</p>
+			{#each library as group (group.label)}
+				<fieldset class="group">
+					<legend>{group.label}</legend>
+					{#each group.fields as field (field.key)}
+						<label class="check">
+							<input type="checkbox" name="standard" value={field.key} />
+							<span><strong>{field.label}.</strong> <span class="muted">{field.shown ? 'Visitors can see this.' : 'Private.'} {field.help}</span></span>
+						</label>
+					{/each}
+				</fieldset>
+			{/each}
+			<p><button class="btn quiet">Add the ticked fields</button></p>
+		</form>
+	</details>
+{/if}
+
 <details class="add">
 	<summary>Add a field of your own</summary>
 	<form method="POST" action="?/addField" use:enhance>
@@ -186,6 +212,14 @@
 		padding: 0;
 		font-size: 0.95rem;
 		font-weight: 500;
+	}
+	.group {
+		margin-top: 1.25rem;
+	}
+	.group legend {
+		margin-bottom: 0.25rem;
+		font-family: var(--serif);
+		font-size: 1.2rem;
 	}
 	.hint {
 		font-size: 0.875rem;

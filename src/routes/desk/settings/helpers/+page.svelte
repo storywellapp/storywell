@@ -1,0 +1,224 @@
+<script lang="ts">
+	import type { SubmitFunction } from '$app/forms';
+	import type { PageProps } from './$types';
+	import { enhance } from '$app/forms';
+	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { confirmFirst } from '#lib/client/confirm.ts';
+	import { formatDay } from '#lib/shared/dates.ts';
+	import { SERVICES } from '#lib/shared/helpers.ts';
+	import { MODEL_BYTES } from '#lib/shared/reading-model.ts';
+
+	let { data, form }: PageProps = $props();
+	const help = $derived(data.help);
+	const service = $derived(help.service);
+	const known = $derived(SERVICES.find((one) => one.key === service?.company));
+	let company = $state<string>('anthropic');
+	const about = $derived(SERVICES.find((one) => one.key === company)!);
+	let changing = $state(false);
+	let trying = $state(false);
+	let problem = $state('');
+
+	const JOBS = $derived([
+		{
+			key: 'read' as const,
+			title: 'Read handwriting',
+			text: 'A draft of the words on a page, for one of you to check against the picture.',
+			sends: 'A picture of each page',
+			free: 'About a fifth of a cent a page, because two models read it. Cloudflare’s free daily allowance covers about 60 pages, and interview transcripts use the same allowance.'
+		},
+		{
+			key: 'describe' as const,
+			title: 'Describe a picture',
+			text: 'A draft of what a picture shows, for people who cannot see it.',
+			sends: 'The picture',
+			free: 'About a tenth of a cent a picture, after the free daily allowance.'
+		},
+		{
+			key: 'suggest' as const,
+			title: 'Suggest names, dates, places and subjects',
+			text: 'A list taken from an item’s own text, each with the words it came from. You use, change or ignore each one.',
+			sends: 'The text of the item',
+			free: 'About a tenth of a cent a page, after the free daily allowance.'
+		}
+	]);
+
+	const tryIt: SubmitFunction = async (input) => {
+		problem = '';
+		await confirmFirst((message) => (problem = message))(input);
+		trying = true;
+		return async ({ update, result }) => {
+			trying = false;
+			await update({ reset: result.type === 'success' });
+			if (result.type === 'success') changing = false;
+		};
+	};
+</script>
+
+<svelte:head><title>Help from software · Desk</title></svelte:head>
+
+<p><a href="/desk/settings">Settings</a></p>
+<div class="page-head"><h1>Help from software</h1><HelpLink topic="help-from-software" /></div>
+<p class="lede">Software can draft a reading of handwriting, describe a picture, and pick out names and dates. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
+
+{#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
+{#if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.added}<p class="notice good" role="status">{service?.name} read the test picture. Now choose below what it may do.</p>{/if}
+{#if form?.forgotten}<p class="notice good" role="status">The key is deleted, and whatever used it is off.</p>{/if}
+
+<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+	<input type="hidden" name="collection" value={data.active?.id} />
+	{#each JOBS as job (job.key)}
+		<section class="ledger">
+			<div class="margin"><h2 class="label">{job.title}</h2></div>
+			<div class="body">
+				<fieldset>
+					<legend>{job.text}</legend>
+					<label class="check"><input type="radio" name={job.key} value="" checked={help[job.key] === ''} /> <span><strong>Off.</strong></span></label>
+					{#if job.key === 'read'}
+						<label class="check">
+							<input type="radio" name={job.key} value="browser" checked={help[job.key] === 'browser'} />
+							<span><strong>In this browser.</strong> Nothing is sent to anyone, and it costs nothing. The first time, each computer downloads {Math.round(MODEL_BYTES / 1_000_000)} MB, and reading needs about 4 GB of memory. We have tried it on one Mac, in Chromium, the browser that Chrome is built from. Storywell tells you if a browser cannot do it.</span>
+						</label>
+					{/if}
+					{#if help.cloudflare}
+						<label class="check">
+							<input type="radio" name={job.key} value="cloudflare" checked={help[job.key] === 'cloudflare'} />
+							<span><strong>Your own Cloudflare account.</strong> {job.sends} goes to Workers AI, run by Cloudflare, in the account that stores this archive. {job.free}</span>
+						</label>
+					{/if}
+					{#if service && !service.stopped}
+						<label class="check">
+							<input type="radio" name={job.key} value="service" checked={help[job.key] === 'service'} />
+							<span><strong>{service.name}.</strong> {job.sends} goes to {service.name}, on your own key. {known?.cost}{job.key === 'read' && service.second_model ? ' Each page is read twice, so add the price of the second model.' : ''}</span>
+						</label>
+					{/if}
+				</fieldset>
+				{#if job.key !== 'read' && !help.cloudflare && !service}<p class="muted">This needs a service. Add one below.</p>{/if}
+			</div>
+		</section>
+	{/each}
+	<section class="ledger">
+		<div class="margin"><h2 class="label">How much</h2></div>
+		<div class="body">
+			<div class="field number-field">
+				<label for="limit">Most pages a month</label>
+				<input id="limit" name="limit" type="number" min="0" max="100000" step="1" value={help.limit} required />
+				<span class="hint">This month {help.used} of {help.limit} {help.used === 1 ? 'is' : 'are'} used. A page, a picture, or 6,000 letters of text counts as one. Reading in this browser is not counted.</span>
+			</div>
+			<button class="btn">Save</button>
+		</div>
+	</section>
+</form>
+
+<section class="ledger">
+	<div class="margin"><h2 class="label">What to expect</h2></div>
+	<div class="body">
+		<p>On clear handwriting it gets most words right. On faint, cramped or tabular pages it gets about one word in four wrong, and it does not always know which.</p>
+		<p>When two models read a page, Storywell marks the words where they differ, so that you can look there first. In our tests the marks caught about six mistakes in ten. The other words can be wrong too.</p>
+		<p>Before a scan that is not open to everyone goes to a service, Storywell asks you each time. Material from someone who said no to software is never sent. The history keeps who asked and which model was used, and never the words.</p>
+	</div>
+</section>
+
+<section class="ledger" id="service">
+	<div class="margin"><h2 class="label">A service you have a key for</h2></div>
+	<div class="body">
+		{#if service && !changing}
+			{#if service.stopped}<p class="notice">The person who put this key in is no longer a steward here, so it is not used any more. Put in a key that belongs to your organization, or delete this one.</p>{/if}
+			<dl>
+				<dt>Service</dt><dd>{service.name}</dd>
+				{#if service.company === 'other'}<dt>Address</dt><dd class="number">{service.address}</dd>{/if}
+				<dt>Model</dt><dd class="number">{service.model}</dd>
+				{#if service.second_model}<dt>Second model</dt><dd class="number">{service.second_model}</dd>{/if}
+				<dt>Since</dt><dd>{formatDay(service.created_at)}</dd>
+			</dl>
+			{#if known}<p>{known.says}{#if known.link}{' '}<a href={known.link} rel="noreferrer">What {known.name} says</a>{/if}</p>{/if}
+			<div class="row">
+				<button type="button" class="btn quiet" onclick={() => ((company = service.company), (changing = true))}>Change the service, model or key</button>
+				<form method="POST" action="?/forget" use:enhance><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the key</button></form>
+			</div>
+		{:else}
+			<p>If your organization has an account with one of these companies, Storywell can use it. You pay the company for what you use, and Storywell gets nothing from it.</p>
+			<form method="POST" action="?/service" use:enhance={tryIt}>
+				<input type="hidden" name="collection" value={data.active?.id} />
+				<div class="field">
+					<label for="company">Service</label>
+					<select id="company" name="company" bind:value={company}>{#each SERVICES as one (one.key)}<option value={one.key}>{one.name}</option>{/each}</select>
+				</div>
+				<p class="says">{about.says}{#if about.link}{' '}<a href={about.link} rel="noreferrer">What {about.name} says</a>{/if}</p>
+				{#key company}
+					{#if company === 'other'}
+						<div class="field">
+							<label for="address">Address</label>
+							<input id="address" name="address" type="text" required placeholder={data.selfHosted ? 'http://localhost:11434/v1' : 'https://models.example.org/v1'} autocapitalize="off" autocorrect="off" spellcheck="false" />
+							<span class="hint">Any service that uses the OpenAI format. {data.selfHosted ? 'That includes Ollama on this computer or another one in the building.' : 'A model on a computer in your building works only when the archive itself runs on your own computer.'}</span>
+						</div>
+					{/if}
+					<div class="field">
+						<label for="model">Model</label>
+						<input id="model" name="model" type="text" required value={service?.company === company ? service.model : about.model} placeholder={company === 'other' ? 'gemma4' : ''} autocapitalize="off" autocorrect="off" spellcheck="false" />
+						<span class="hint">It must be one that takes pictures. {about.cost}</span>
+					</div>
+					<div class="field">
+						<label for="second">Second model <span class="muted">(optional)</span></label>
+						<input id="second" name="second" type="text" value={service?.company === company ? service.second_model : ''} placeholder={about.better} autocapitalize="off" autocorrect="off" spellcheck="false" />
+						<span class="hint">With a second model, each page of handwriting is read twice, and the words where the two differ are marked for you.</span>
+					</div>
+					<div class="field"><label for="key">Key {#if company === 'other'}<span class="muted">(if it needs one)</span>{/if}</label><input id="key" name="key" type="password" required={company !== 'other'} autocomplete="off" /><span class="hint">Storywell locks it away. Nobody can read it here again, and it is in no copy.</span></div>
+				{/key}
+				<div class="row">
+					<button class="btn" disabled={trying}>{trying ? 'Trying it' : 'Try it and save'}</button>
+					{#if changing}<button type="button" class="btn quiet" onclick={() => (changing = false)}>Never mind</button>{/if}
+				</div>
+				<p class="muted after">Each model is sent a small picture of one word. The key is kept if they can read it. Nothing from the archive is sent.</p>
+			</form>
+		{/if}
+	</div>
+</section>
+
+<style>
+	h2.label {
+		margin: 0;
+	}
+	.lede {
+		margin-bottom: 1.5rem;
+	}
+	.field,
+	.says {
+		max-width: 34rem;
+	}
+	.number-field input {
+		max-width: 9rem;
+	}
+	fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		max-width: 44rem;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 0.4rem;
+	}
+	.body > p {
+		max-width: 44rem;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.3rem 1.25rem;
+		margin: 0 0 1rem;
+	}
+	dt {
+		color: var(--ink-3);
+	}
+	dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.after {
+		margin-top: 0.75rem;
+	}
+	.notice {
+		margin-bottom: 1rem;
+	}
+</style>

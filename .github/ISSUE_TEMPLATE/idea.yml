@@ -1,0 +1,20 @@
+name: Something you need
+description: Work you do with your archive that Storywell does not help with yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: What are you trying to do?
+      description: Tell us about the work, more than the feature. Who does it, with what, and how often?
+      placeholder: We lend panels to schools and have to know which ones are out.
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today?
+  - type: input
+    id: who
+    attributes:
+      label: What kind of group or person are you?
+      placeholder: A family association with about 60 members

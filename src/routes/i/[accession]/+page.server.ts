@@ -2,9 +2,11 @@ import { error } from '@sveltejs/kit';
 import { canOpenFiles, canSeeRecord, isSteward, loadItemCircles } from '#lib/server/access.ts';
 import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
+import { hushWords } from '#lib/server/quotes.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
+import { noteModels } from '#lib/server/rooms.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
 import { publicFacts } from '#lib/server/item-page.ts';
 import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
@@ -12,6 +14,7 @@ import { readEmbedSites } from '#lib/shared/embed.ts';
 import { publicTranscript } from '#lib/shared/transcript.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
+import { linksFor } from '#lib/server/links.ts';
 import type { PageServerLoad } from './$types';
 
 export interface ItemFile {
@@ -28,6 +31,8 @@ export interface ItemFile {
 	view: 'original' | 'web' | 'none';
 	/** The original is kept by the stewards, and what downloads is the web copy. */
 	held: boolean;
+	/** A scanned object, and how far it is turned to show its front. */
+	model: { facing: number } | null;
 }
 
 /** The files of an item as a visitor may see them. Why one is held back is not said here. */
@@ -35,6 +40,7 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 	const scans = await loadScans(env.DB, itemId);
 	// Other papers may have to be read from end to end, so they wait until someone opens them.
 	await checkLocations(env, scans.filter((scan) => isPicture(scan.mime) || /^(audio|video)\//.test(scan.mime)));
+	const models = await noteModels(env, scans);
 	return scans.map((scan) => {
 		const held = originalIsHeld(scan);
 		const web = scan.web_width !== null;
@@ -48,7 +54,8 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 			height: held ? scan.web_height : scan.height,
 			web: web ? { width: scan.web_width!, height: scan.web_height! } : null,
 			view: web ? 'web' : browsersShow(scan.mime) && !held ? 'original' : 'none',
-			held
+			held,
+			model: models.get(scan.id) ?? null
 		};
 	});
 }
@@ -80,11 +87,11 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, own, words] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, links, words] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
-		all<{ subject: string }>(db, 'SELECT subject FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
+		all<{ subject: string; uri: string }>(db, 'SELECT subject, uri FROM item_subject WHERE item_id = ? ORDER BY subject', [item.id]),
 		all<{ id: string; author: string; relation: string; body: string; created_at: number }>(
 			db,
 			`SELECT id, author, relation, body, created_at FROM voice
@@ -114,6 +121,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 			[item.id]
 		),
 		publicFields(db, item.id),
+		linksFor(db, viewer, item.id),
 		canOpen
 			? one<{ pages: number; unchecked: number }>(
 					db,
@@ -153,7 +161,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	return {
 		item: shown,
 		collection: collection && { slug: collection.slug, title: collection.title },
-		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name)),
+		facts: collection && (await publicFacts(db, item, collection, subjectNames, url.origin, locals.site.name, subjects.filter((row) => row.uri))),
 		address: `${url.origin}/i/${item.accession}`,
 		shareable: item.status === 'published' && item.record_access === 'public' && readEmbedSites(collection?.embed_sites).length > 0,
 		files,
@@ -162,8 +170,9 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		steward,
 		subjects: subjectNames,
 		own,
+		links,
 		voices,
-		mentions,
+		mentions: steward || !interview ? mentions : (await hushWords(db, mentions.map((row) => ({ ...row, item_id: item.id })), ['as_written'])).map(({ item_id: _item, ...row }) => row),
 		findings,
 		startPage: Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1,
 		startAt: Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0,

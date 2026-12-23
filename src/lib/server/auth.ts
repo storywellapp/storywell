@@ -9,6 +9,7 @@ import {
 } from '@simplewebauthn/server';
 import type { Cookies } from '@sveltejs/kit';
 import { newId, one, randomToken, run, sha256Hex, stmt } from './db.ts';
+import { askWithKey } from './safe-key.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const SESSION_DAYS = 30;
@@ -191,6 +192,8 @@ export async function finishPasskeySignin(
 export interface InviteGrants {
 	roles?: { collectionId: string; role: 'steward' | 'contributor' }[];
 	circles?: string[];
+	/** Made with the organization's safe key: starts the wait for a steward's place, and gives nothing yet. */
+	safeKey?: string;
 	/** For a sign-in link: what the account opened when it was made. This grants nothing. */
 	reach?: string[];
 }
@@ -308,6 +311,7 @@ export function acceptInviteStatements(db: D1Database, invite: InviteRow, member
 			])
 		);
 	}
+	if (grants.safeKey) statements.push(askWithKey(db, grants.safeKey, memberId));
 	return statements;
 }
 

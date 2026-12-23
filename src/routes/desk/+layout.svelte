@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
-	import { goto } from '$app/navigation';
+	import { enhance } from '$app/forms';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { confirmFirst } from '#lib/client/confirm.ts';
+	import { formatMoment } from '#lib/shared/dates.ts';
 	import { page } from '$app/state';
 
 	let { data, children }: LayoutProps = $props();
@@ -29,6 +32,10 @@
 			['/desk/guide', 'Guide', true]
 		].filter(([, , show]) => show) as [string, string, boolean][]
 	);
+
+	let problem = $state('');
+	/** Pages an owner can use without looking inside any collection. */
+	const OWNER_PAGES = ['/desk/people', '/desk/settings', '/desk/guide', '/desk/bring-in', '/desk/safekeeping/accounts'];
 
 	const current = (href: string) =>
 		href === '/desk' ? page.url.pathname === '/desk' : page.url.pathname.startsWith(href);
@@ -60,17 +67,47 @@
 		</nav>
 	</div>
 	<div class="page work">
-		{#if data.active || page.url.pathname.startsWith('/desk/people') || page.url.pathname.startsWith('/desk/settings') || page.url.pathname.startsWith('/desk/guide')}
+		{#each data.waiting as use (use.id)}
+			<div class="notice waiting" role="alert">
+				<p>
+					<strong>{use.name} has used the safe key of {use.title}.</strong> On {formatMoment(use.opens_at)} they become a steward{use.whole ? ' and the owner of this archive' : ''}. If you do not know who this is, say no.
+				</p>
+				<div class="row">
+					<form method="POST" action="/desk/safekeeping/key?/stop" use:enhance={() => async () => invalidateAll()}>
+						<input type="hidden" name="use" value={use.id} />
+						<button class="btn">Say no, and end this key</button>
+					</form>
+					{#if data.viewer.steward.includes(use.collection_id) && (!use.whole || data.isOwner)}
+						<form
+							method="POST"
+							action="/desk/safekeeping/key?/letIn"
+							use:enhance={async (input) => {
+								await confirmFirst((message) => (problem = message))(input);
+								return async () => invalidateAll();
+							}}
+						>
+							<input type="hidden" name="use" value={use.id} />
+							<button class="btn quiet">I know them. Let them in now</button>
+						</form>
+					{/if}
+				</div>
+				{#if problem}<p>{problem}</p>{/if}
+			</div>
+		{/each}
+		{#if data.active || OWNER_PAGES.some((path) => page.url.pathname.startsWith(path))}
 			{@render children()}
 		{:else}
 			<h1>Your desk</h1>
 			<p class="lede">You run this installation, but you are not a steward of any collection, so you cannot see what is in them.</p>
-			<p><a class="btn" href="/desk/settings">Go to settings</a></p>
+			<p class="row"><a class="btn" href="/desk/settings">Go to settings</a> <a class="btn quiet" href="/desk/safekeeping/accounts">The accounts behind this archive</a></p>
 		{/if}
 	</div>
 </div>
 
 <style>
+	.waiting {
+		margin-bottom: 1.75rem;
+	}
 	.deskbar {
 		display: flex;
 		flex-wrap: wrap;

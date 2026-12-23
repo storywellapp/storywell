@@ -82,7 +82,7 @@
 			</form>
 		{/if}
 
-		<form method="POST" action="?/approve" use:enhance class="choose">
+		<form method="POST" action="?/approve" use:enhance={() => ({ update }) => update({ reset: false })} class="choose">
 			<h2>How it may be shared</h2>
 
 			<fieldset>

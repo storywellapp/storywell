@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import DescribePicture from '#lib/components/DescribePicture.svelte';
+	import Suggestions from '#lib/components/Suggestions.svelte';
 	import FileCare from '#lib/components/FileCare.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
@@ -8,7 +10,10 @@
 	import Approve from '#lib/components/Approve.svelte';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
-	import { CHECKLIST, RIGHTS } from '#lib/shared/vocab.ts';
+	import TermLookup from '#lib/components/TermLookup.svelte';
+	import { LINK_CHOICES } from '#lib/shared/links.ts';
+	import { startingPoint } from '#lib/shared/starting-points.ts';
+	import { CHECKLIST, LICENSES, RIGHTS } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
 
@@ -22,6 +27,27 @@
 	// svelte-ignore state_referenced_locally
 	let fileAccess = $state(data.item.file_access as string);
 	let problem = $state('');
+
+	/** Standard terms picked since the page was opened. They are kept when the item is saved. */
+	let terms = $state<string[]>([]);
+	const linkProblem = $derived(form && 'at' in form && form.at === 'links' ? ((form as { problem?: string }).problem ?? '') : '');
+	const linking = $derived(form && 'linking' in form ? form.linking : null);
+
+	/** Puts a term in the Subjects box, with semicolons if any of them has a comma in it, as many do. */
+	function addSubject(term: { label: string; uri: string }) {
+		const box = document.getElementById('subjects') as HTMLInputElement;
+		const now = box.value.split(box.value.includes(';') ? ';' : ',').map((words) => words.trim()).filter(Boolean);
+		const all = now.includes(term.label) ? now : [...now, term.label];
+		box.value = all.some((words) => words.includes(',')) ? `${all.join('; ')};` : all.join(', ');
+		terms = [...terms, `${term.label}\t${term.uri}`];
+	}
+
+	/** A draft by software goes into the box, where a person changes and saves it. */
+	function useDescription(words: string) {
+		const box = document.getElementById('alt_text') as HTMLTextAreaElement;
+		box.value = words;
+		box.focus();
+	}
 
 	const explain = $derived.by(() => {
 		const findable = { public: 'Anyone can find this record', circle: 'Only the circles you choose can find this record', stewards: 'Only stewards can find this record' }[recordAccess];
@@ -39,6 +65,7 @@
 			<form method="POST" action="?/submit" use:enhance>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will look at it before it goes live.' : 'This will publish it.'}</p>
+				{#if item.record_access === 'stewards'}<p class="notice">Visitors will not see it yet, because it is still set to “Stewards only”. You can change that under <a href="#who">Who can see this</a>.</p>{/if}
 				{#each CHECKLIST as question}
 					<label class="check">
 						<input type="checkbox" name={question.key} />
@@ -140,6 +167,10 @@
 	<section class="ledger">
 		<div class="margin label">What it is</div>
 		<div class="body fields">
+			{#if item.thumb_file_id}
+				{#snippet picture()}<img class="seen" src="/file/{item.thumb_file_id}/small" alt={item.alt_text || 'The picture this page is about'} />{/snippet}
+				{#if item.content_note}<details class="covered"><summary>Show the picture</summary>{@render picture()}</details>{:else}{@render picture()}{/if}
+			{/if}
 			<div class="field"><label for="title">Title</label><input id="title" name="title" type="text" value={item.title} required /><span class="hint">Describe it in respectful, plain terms.</span></div>
 			<div class="field"><label for="title_as_found">Title as found <span class="muted">(optional)</span></label><input id="title_as_found" name="title_as_found" type="text" value={item.title_as_found} /><span class="hint">The original wording, kept for accuracy, even if harmful.</span></div>
 			<div class="pair">
@@ -162,6 +193,7 @@
 			<div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="6">{item.description}</textarea></div>
 			{#if hasPicture}
 				<div class="field"><label for="alt_text">What the picture shows</label><textarea id="alt_text" name="alt_text" rows="2" maxlength="1000">{item.alt_text}</textarea><span class="hint">For people who cannot see it. Say who and what is in the picture in a sentence or two, as you would to a friend on the phone.</span></div>
+				{#if data.describing}<DescribePicture {...data.describing} use={useDescription} />{/if}
 			{/if}
 			<div class="field"><label for="content_note">Note before viewing <span class="muted">(optional)</span></label><textarea id="content_note" name="content_note" rows="2">{item.content_note}</textarea><span class="hint">Warn people about violence, racist language or images of the dead.</span></div>
 		</div>
@@ -175,20 +207,23 @@
 			</div>
 			<div class="pair">
 				<div class="field"><label for="place">Place</label><input id="place" name="place" type="text" value={item.place} /></div>
-				<div class="field"><label for="language">Language</label><input id="language" name="language" type="text" value={item.language} /></div>
+				<div class="field"><label for="language">Language</label><input id="language" name="language" type="text" value={item.language} maxlength="20" /><span class="hint">For example English. Leave it empty if there are no words.</span></div>
 			</div>
 			<div class="field"><label for="source">Source</label><input id="source" name="source" type="text" value={item.source} /><span class="hint">Who holds the original, and where.</span></div>
 			<div class="field"><label for="source_url">Link to the original</label><input id="source_url" name="source_url" type="url" value={item.source_url} /></div>
 			<div class="field"><label for="subjects">Subjects</label><input id="subjects" name="subjects" type="text" value={data.subjects.some((subject) => subject.includes(',')) ? data.subjects.join('; ') + ';' : data.subjects.join(', ')} /><span class="hint">Separate with commas, or with semicolons if a subject has a comma in it.</span></div>
+			{#each terms as term (term)}<input type="hidden" name="term" value={term} />{/each}
+			{#if data.steward}<TermLookup id="look-up-subject" collectionId={item.collection_id} kind="subjects" choose={addSubject} />{/if}
 		</div>
 	</section>
-	<OwnFieldInputs fields={data.own} />
+	<OwnFieldInputs fields={data.own} suggest={data.steward ? startingPoint(data.collectionKind).fields.map((field) => field.label) : []} settings="/desk/settings?c={item.collection_id}#fields" />
 	<section class="ledger">
 		<div class="margin label">Rights</div>
 		<div class="body fields">
 			<div class="field">
 				<label for="rights">Copyright status</label>
-				<select id="rights" name="rights" value={item.rights}>{#each RIGHTS as [value, label]}<option {value}>{label}</option>{/each}</select>
+				<select id="rights" name="rights" value={item.rights}><optgroup label="What the archive knows">{#each RIGHTS as [value, label]}<option {value}>{label}</option>{/each}</optgroup><optgroup label="A license from the person who owns the rights">{#each LICENSES as [value, label]}<option {value}>{label}</option>{/each}</optgroup></select>
+				<span class="hint">Choose a Creative Commons license only if you own the rights, or the owner has said yes in writing. It cannot be taken back.</span>
 			</div>
 			<div class="field"><label for="rights_holder">Rights holder</label><input id="rights_holder" name="rights_holder" type="text" value={item.rights_holder} /></div>
 			<div class="field"><label for="rights_note">Notes on rights</label><input id="rights_note" name="rights_note" type="text" value={item.rights_note} /></div>
@@ -197,6 +232,56 @@
 		</div>
 	</section>
 </form>
+
+{#if data.suggesting && item.status !== 'withdrawn'}
+	<section class="ledger" id="suggestions">
+		<div class="margin label">Suggestions</div>
+		<div class="body"><Suggestions itemId={item.id} {...data.suggesting} names={data.features?.names !== false} date={item.date_text} place={item.place} goesBack={item.status === 'published' && data.secondReview} /></div>
+	</section>
+{/if}
+
+{#if data.steward && item.status !== 'withdrawn'}
+	<section class="ledger" id="links">
+		<div class="margin label">Links</div>
+		<div class="body fields">
+			<p class="muted">Tie this to another item in the collection, such as the letter that answers it or the album it came from. Each page then shows the other, to readers who may see both.</p>
+			{#if linkProblem}<p class="notice">{linkProblem}</p>{/if}
+			{#if data.links.length}
+				<ul class="rows">
+					{#each data.links as link (link.link)}
+						<li class="spread">
+							<span><span class="muted">{link.label}</span> <a href="/desk/items/{link.id}">{link.title}</a> <span class="number">{link.accession}</span></span>
+							<form method="POST" action="?/unlink" use:enhance><input type="hidden" name="link" value={link.link} /><button class="link-btn" aria-label="Remove the link to {link.title}">Remove</button></form>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			{#if linking}
+				<div class="notice">
+					<p>Which one did you mean by “{linking.words}”?</p>
+					<ul class="plain">
+						{#each linking.some as other (other.id)}
+							<li>
+								<form method="POST" action="?/link#links" use:enhance>
+									<input type="hidden" name="how" value={linking.how} /><input type="hidden" name="other_id" value={other.id} />
+									<button class="link-btn pick">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+			<form method="POST" action="?/link#links" use:enhance>
+				<div class="pair">
+					<div class="field"><label for="how">This item</label><select id="how" name="how" value={linking?.how ?? 'with'}>{#each LINK_CHOICES as choice (choice.value)}<option value={choice.value}>{choice.label.toLowerCase()}</option>{/each}</select></div>
+					<div class="field"><label for="other">The other item</label><input id="other" name="other" type="text" maxlength="200" autocomplete="off" /><span class="hint">Its number, or words from its title.</span></div>
+				</div>
+				<button class="btn quiet">Add the link</button>
+				{#if item.status === 'published' && data.secondReview}<p class="muted hint after">A new link sends this item back for review.</p>{/if}
+			</form>
+		</div>
+	</section>
+{/if}
 
 <section class="ledger">
 	<div class="margin label">Files</div>
@@ -207,6 +292,7 @@
 				<FileCare
 					{file}
 					itemId={item.id}
+					accession={item.accession}
 					number={index + 1}
 					count={data.files.length}
 					first={(before.get(file.id) ?? 0) + 1}
@@ -220,10 +306,10 @@
 </section>
 
 {#if data.steward}
-	<section class="ledger">
+	<section class="ledger" id="who">
 		<div class="margin label">Who can see this</div>
 		<div class="body">
-			<form method="POST" action="?/access" use:enhance>
+			<form method="POST" action="?/access" use:enhance={() => ({ update }) => update({ reset: false })}>
 				<fieldset>
 					<legend>Who can find this record?</legend>
 					{#each [['public', 'Anyone', 'Listed publicly and found in search.'], ['circle', 'Chosen circles', 'Only people in the circles you pick.'], ['stewards', 'Stewards only', 'Hidden from everyone else.']] as [value, title, hint]}
@@ -326,13 +412,17 @@
 	<div class="body">
 		<ul class="plain log">
 			{#each data.events as event (event.seq)}
-				<li><span class="label">{formatMoment(event.at)}</span> {event.action.replace('item.', '').replace('_', ' ')} <span class="muted">{event.actor_name}</span></li>
+				<li><span class="label">{formatMoment(event.at)}</span> {event.action.replace('item.', '').replaceAll('_', ' ')} <span class="muted">{event.actor_name}</span></li>
 			{/each}
 		</ul>
 	</div>
 </section>
 
 <style>
+	.pick {
+		min-height: 2.5rem;
+		text-align: left;
+	}
 	.after {
 		margin-top: 0.75rem;
 	}
@@ -361,6 +451,17 @@
 	}
 	.seal {
 		max-width: 16rem;
+	}
+	.seen {
+		max-width: 100%;
+		max-height: 18rem;
+		margin-bottom: 1.25rem;
+	}
+	.covered {
+		margin-bottom: 1.25rem;
+	}
+	.covered .seen {
+		margin-top: 0.75rem;
 	}
 	.top {
 		margin-bottom: 1.25rem;

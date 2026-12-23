@@ -64,6 +64,13 @@ export async function keptQuotes(db: D1Database, quotes: AskedQuote[]): Promise<
 	return out;
 }
 
+/** Empties the words in these columns that a narrator or a steward has closed since somebody copied them out. */
+export async function hushWords<Row extends { item_id: string }>(db: D1Database, rows: Row[], columns: (keyof Row & string)[]): Promise<Row[]> {
+	const asked = rows.flatMap((row, n) => columns.flatMap((column) => (row[column] ? [{ id: `${n} ${column}`, itemId: row.item_id, body: String(row[column]), start: null }] : [])));
+	const kept = await keptQuotes(db, asked);
+	return rows.map((row, n) => ({ ...row, ...Object.fromEntries(columns.filter((column) => kept.has(`${n} ${column}`)).map((column) => [column, null])) }));
+}
+
 /** The same answer for the Desk: the first words of each quote left out, and the reason. */
 export async function quoteNotes(db: D1Database, quotes: AskedQuote[]): Promise<{ name: string; note: string }[]> {
 	const kept = await keptQuotes(db, quotes);

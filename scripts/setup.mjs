@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // Puts Storywell on your Cloudflare account and prints the link that claims it.
 // Run it with `npm run setup`. If it stops, fix what it says and run it again.
+//
+//   npm run setup -- --name museum-archive --domain archive.yourmuseum.org
+//
+// It asks for whatever is left out. The domain has to be on Cloudflare, in the
+// same account. Leave it empty to start with the free workers.dev address.
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -47,7 +52,33 @@ Open ${page ?? 'https://dash.cloudflare.com/?to=/:account/workers-and-pages'}
 and choose one. It is the last part of the free address your archive starts
 with, as in storywell.YOUR-CHOICE.workers.dev. Then run this again.`);
 	}
+	if (domain && /could not find zone|zone.*not found|code: 10082/i.test(output)) {
+		stop(`Cloudflare does not look after “${domain}” in this account, so it cannot
+be connected yet. You have three choices:
+
+  - Add the domain to this Cloudflare account, wait until Cloudflare says it is
+    active, and run this again.
+  - Buy a new domain in this account, under Domain Registration, and run this
+    again with that one.
+  - Run this again without a domain. The archive starts at a free address.
+
+docs/for-organizations.md explains how to choose.`);
+	}
+	if (domain && /code: (100117|100116)|already has (externally managed )?DNS records|hostname .* already/i.test(output)) {
+		stop(`“${domain}” is already used for something else: it has a DNS record.
+Nothing was changed there. If nobody needs that address, remove the record in
+Cloudflare under DNS, then run this again. Otherwise choose another address.`);
+	}
 	stop(`${output.trim()}\n\nThat did not work. The message above is from Cloudflare.`);
+}
+
+/** archive.example.org, however it was typed. */
+function readDomain(typed) {
+	const host = typed.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+	if (!host || host === 'none') return '';
+	if (!/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(host)) stop(`“${typed}” is not a web address. It looks like archive.yourmuseum.org.`);
+	if (host.endsWith('.workers.dev')) return '';
+	return host;
 }
 
 /** The account to use. Someone setting this up for others often has several. */
@@ -75,6 +106,7 @@ console.log('\nStorywell setup');
 
 const settingsFile = flag('config') ?? 'wrangler.jsonc';
 let settings = readFileSync(settingsFile, 'utf8');
+let domain = '';
 
 const account = await chooseAccount();
 process.env.CLOUDFLARE_ACCOUNT_ID = account.id;
@@ -97,9 +129,18 @@ name. If it is your archive and you want a newer version, use the folder you
 set it up from.`);
 }
 
+const connected = settings.match(/"pattern":\s*"([^"]+)",\s*"custom_domain"/)?.[1] ?? '';
+domain = connected || readDomain(flag('domain') ?? (await ask('Your own web address for it, such as archive.yourmuseum.org, if it is on this Cloudflare account', 'none')));
+
 // Remember both, so that later updates and the recover command find this archive.
 settings = settings.replace(/"name":\s*"[^"]+"/, `"name": "${name}"`);
 if (!settings.includes('"account_id"')) settings = settings.replace(/("name":[^\n]*\n)/, `$1\t"account_id": "${account.id}",\n`);
+if (domain && !connected) {
+	settings = settings.replace(
+		/("account_id":[^\n]*\n)/,
+		`$1\t// The archive's own address. A passkey belongs to one address, so it is best not to change it.\n\t"routes": [{ "pattern": "${domain}", "custom_domain": true }],\n\t"vars": { "PUBLIC_ORIGIN": "https://${domain}" },\n`
+	);
+}
 writeFileSync(settingsFile, settings);
 
 console.log('\nBuilding. This takes a minute...');
@@ -107,8 +148,12 @@ if (run(['vite', 'build'], { stdio: ['ignore', 'ignore', 'inherit'] }).status !=
 
 console.log('Creating your database and file storage, and publishing...');
 const deployed = wrangler(['deploy']);
-if (deployed.status !== 0) explain(deployed);
-const url = deployed.stdout.match(/https:\/\/[^\s]+\.workers\.dev/)?.[0] ?? `https://${name}.YOUR-SUBDOMAIN.workers.dev`;
+if (deployed.status !== 0) {
+	// A domain that did not work must not stay in the settings.
+	if (domain && !connected) writeFileSync(settingsFile, settings.replace(/\t\/\/ The archive's own address\.[^\n]*\n\t"routes":[^\n]*\n\t"vars":[^\n]*\n/, ''));
+	explain(deployed);
+}
+const url = domain ? `https://${domain}` : deployed.stdout.match(/https:\/\/[^\s]+\.workers\.dev/)?.[0] ?? `https://${name}.YOUR-SUBDOMAIN.workers.dev`;
 
 console.log('Making a one-time setup key...');
 const key = randomBytes(24).toString('base64url');
@@ -120,12 +165,11 @@ Done. Your archive is at ${url}
 
 What to do next:
 
-1. If you want your own web address, such as archive.yourgroup.org, connect it
+1. ${domain ? `Wait until ${url} opens. A new address can take a few minutes.` : `If you want your own web address, such as archive.yourgroup.org, connect it
    now, before you claim the archive. Sign-in belongs to one address, so moving
-   later means everyone signs in afresh. See docs/install.md.
+   later means everyone signs in afresh. See docs/install.md.`}
 
-2. Open this link to claim the archive. If you connected your own address, put
-   it in place of the first part. Anyone who has this link could claim the
+2. Open this link to claim the archive.${domain ? '' : ' If you connected your own address, put\n   it in place of the first part.'} Anyone who has this link could claim the
    archive before you, so use it today and do not share it:
 
    ${url}/setup?key=${key}
@@ -135,5 +179,10 @@ What to do next:
 
 3. Print the recovery code it gives you, and keep it away from your devices.
 
-4. In the Desk, open People and invite a second steward.
+4. In the Desk, open Safekeeping and follow the list there. It starts with
+   inviting a second steward and making a copy.
+
+To see whether everything is in order, now or later:
+
+   npm run doctor -- --url ${url}
 `);

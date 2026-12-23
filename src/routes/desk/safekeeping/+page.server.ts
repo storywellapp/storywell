@@ -1,27 +1,19 @@
 import { error, fail } from '@sveltejs/kit';
 import { record } from '#lib/server/audit.ts';
-import { all, newId, one, randomToken, run, sha256Hex } from '#lib/server/db.ts';
+import { all, newId, one, run } from '#lib/server/db.ts';
+import { makeExportKey } from '#lib/server/export.ts';
 import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
 import { checkFixity } from '#lib/server/jobs.ts';
+import { safekeepingChecks } from '#lib/server/safekeeping.ts';
 import { countWithoutWebCopy } from '#lib/server/scans.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ parent, locals }) => {
+export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
 	const db = locals.db;
-	const scope = `FROM blob WHERE sha256 IN (
-		SELECT file.sha256 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1
-		UNION SELECT rendition.sha256 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1)`;
-	const [stats, copies, pictures] = await Promise.all([
-		one<{ files: number; bytes: number; checked: number; failed: number; oldest: number | null }>(
-			db,
-			`SELECT COUNT(*) AS files, COALESCE(SUM(size), 0) AS bytes,
-				SUM(CASE WHEN verified_ok = 1 THEN 1 ELSE 0 END) AS checked,
-				SUM(CASE WHEN verified_ok = 0 THEN 1 ELSE 0 END) AS failed,
-				MIN(verified_at) AS oldest ${scope}`,
-			[active.id]
-		),
+	const [found, copies, pictures] = await Promise.all([
+		safekeepingChecks(db, locals.viewer, active.id),
 		all<{ id: string; location: string; keeper: string; items: number; made_at: number }>(
 			db,
 			'SELECT id, location, keeper, items, made_at FROM safekeeping_copy WHERE collection_id = ? ORDER BY made_at DESC',
@@ -29,14 +21,14 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 		),
 		countWithoutWebCopy(db, active.id)
 	]);
-	return { stats, copies, pictures };
+	return { ...found, copies, pictures, origin: url.origin, selfHosted: locals.env.SELF_HOSTED === '1' };
 };
 
 export const actions: Actions = {
 	check: async (event) => {
 		const form = await event.request.formData();
 		requireSteward(event, text(form, 'collection', 40));
-		return { result: await checkFixity(event.locals.env, 25) };
+		return { result: await checkFixity(event.locals.env, { files: 25, bytes: 512 * 1024 * 1024, largest: 512 * 1024 * 1024 }) };
 	},
 	addCopy: async (event) => {
 		const form = await event.request.formData();
@@ -51,6 +43,14 @@ export const actions: Actions = {
 			[newId(), collectionId, location, text(form, 'keeper', 200), count?.n ?? 0, Date.now(), viewer.memberId]
 		);
 		await record(event.locals.db, { actor: viewer, action: 'copy.recorded', collectionId, detail: { location } });
+		return { recorded: true };
+	},
+	dropCopy: async (event) => {
+		const form = await event.request.formData();
+		const collectionId = text(form, 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		const copy = await one<{ location: string }>(event.locals.db, 'DELETE FROM safekeeping_copy WHERE id = ? AND collection_id = ? RETURNING location', [text(form, 'id', 40), collectionId]);
+		if (copy) await record(event.locals.db, { actor: viewer, action: 'copy.no_longer_kept', collectionId, detail: { location: copy.location } });
 		return { saved: true };
 	},
 	cancelKeys: async (event) => {
@@ -66,14 +66,8 @@ export const actions: Actions = {
 		const collectionId = text(form, 'collection', 40);
 		const viewer = requireSteward(event, collectionId);
 		if (!hasRecentConfirmation(event)) return fail(403, { problem: 'Please confirm with your passkey.' });
-		const token = randomToken();
-		const now = Date.now();
-		await run(
-			event.locals.db,
-			'INSERT INTO export_token (token_hash, id, collection_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
-			[await sha256Hex(token), newId(), collectionId, viewer.memberId, now, now + 24 * 60 * 60 * 1000]
-		);
+		const token = await makeExportKey(event.locals.db, collectionId, viewer.memberId);
 		await record(event.locals.db, { actor: viewer, action: 'export.token_created', collectionId });
-		return { token, origin: event.url.origin };
+		return { token };
 	}
 };

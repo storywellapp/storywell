@@ -13,6 +13,7 @@
 	let archive = $state('');
 	let collection = $state('');
 	let forOthers = $state(false);
+	let bringing = $state(false);
 	let kind = $state('');
 	let review = $state('');
 	const examples: Record<string, [string, string]> = {
@@ -47,7 +48,8 @@
 				collection,
 				kind,
 				review,
-				forOthers,
+				forOthers: forOthers && !bringing,
+				bringing,
 				// So that dates in the Desk are the dates where you are.
 				timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 			});
@@ -78,7 +80,7 @@
 				<RecoveryCode code={recoveryCode} next="/desk/people" />
 			</div>
 		{:else}
-			<RecoveryCode code={recoveryCode} />
+			<RecoveryCode code={recoveryCode} next={bringing ? '/desk/bring-in' : undefined} />
 		{/if}
 	{:else if !data.hasKey}
 		<h1>One step is missing</h1>
@@ -103,19 +105,25 @@
 				<input id="name" type="text" bind:value={name} required autocomplete="name" />
 			</div>
 			<label class="check">
+				<input type="checkbox" bind:checked={bringing} />
+				<span>I have a copy of an archive, and want to bring it back here. You will choose it in the next step.</span>
+			</label>
+			{#if !bringing}
+			<label class="check">
 				<input type="checkbox" bind:checked={forOthers} />
 				<span>I am setting this up for someone else. You will own the archive until you hand it over, and you will not see inside the first collection. You will get an invitation to send to its first steward.</span>
 			</label>
 			<StartingChoice bind:kind bind:review askReview={!forOthers} />
+			{/if}
 			<div class="field">
 				<label for="archive">Name of the archive</label>
 				<input id="archive" type="text" bind:value={archive} required placeholder={example[0]} />
 			</div>
-			<div class="field">
+			{#if !bringing}<div class="field">
 				<label for="collection">First collection</label>
 				<input id="collection" type="text" bind:value={collection} required placeholder={example[1]} />
 				<span class="hint">One archive can hold many collections, each with its own stewards. You can add more later.</span>
-			</div>
+			</div>{/if}
 			{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 			<button class="btn" disabled={busy || !ready}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
 			{#if !ready}

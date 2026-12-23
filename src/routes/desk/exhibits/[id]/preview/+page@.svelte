@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { page } from '$app/state';
 	import ExhibitPage from '#lib/components/ExhibitPage.svelte';
 
 	let { data }: PageProps = $props();
@@ -17,8 +18,12 @@
 	</div>
 </div>
 
+{#if page.url.searchParams.get('room') === 'no'}
+	<div class="page"><p class="notice" role="status">The room could not open in this browser. Visitors whose browsers cannot open it see this page instead.</p></div>
+{/if}
+
 <!-- Pictures and recordings come as this visitor would get them, not as the steward would. -->
-<div style:--sw-top="{barHeight}px"><ExhibitPage exhibit={data.exhibit} filePath="/desk/exhibits/{data.id}/preview/file/" /></div>
+<div style:--sw-top="{barHeight}px"><ExhibitPage exhibit={data.exhibit} filePath="/desk/exhibits/{data.id}/preview/file/" roomPath="/desk/exhibits/{data.id}/preview/room" /></div>
 
 {#if !data.exhibit.blocks.length}
 	<div class="page"><p class="muted">There is nothing here for {data.audience} to see yet.</p></div>

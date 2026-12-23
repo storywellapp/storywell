@@ -4,9 +4,9 @@ This is for the person who runs a museum, a descendants' group, an oral history 
 
 ## What you end up with, and who controls it
 
-You get your own archive at your own web address. Three things hold it up, and all three belong to you:
+You get your own archive at your own web address. This page describes the way we recommend, on Cloudflare. If you have your own server, or files that must stay in the building, read [Running Storywell without Cloudflare](self-hosting.md) as well. Three things hold it up, and all three belong to you:
 
-- **A Cloudflare account.** Cloudflare is the company whose computers run the archive and store your files and catalogue. You pay Cloudflare directly.
+- **A Cloudflare account.** Cloudflare is the company whose computers run the archive and store your files and catalog. You pay Cloudflare directly.
 - **A copy of Storywell's code on GitHub.** GitHub is a website where software is kept. Your copy is what Cloudflare publishes, and new versions arrive there.
 - **Your web address**, such as `archive.yourmuseum.org`.
 
@@ -62,13 +62,13 @@ In the Desk, open **People** and make a link for each person. Send it by text or
 
 Before you publish, fill in **How it is run** under Settings: who the stewards answer to, what you collect, and how you decide. The [stewards' guide](stewards-guide.md) covers the daily work.
 
-## Bringing in an existing catalogue
+## Bringing in an existing catalog
 
-If your catalogue is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
+If your catalog is in Excel, in PastPerfect or in another program, export it as a spreadsheet and keep that file safe. In the Desk, open **Import**, choose the spreadsheet, and say which of your columns holds the title, the date, your own object number and so on. Everything arrives as private drafts, so nothing is shown by accident.
 
 Start with twenty rows, look at the result with your second steward, and then do the rest. Allow several days for a large collection. The computer's part is quick, and deciding what may be public takes care and time.
 
-Keep using your present catalogue for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
+Keep using your present catalog for loans, insurance and shelf locations. Storywell is for keeping and sharing the material itself.
 
 ## Showing exhibits on your existing website
 
@@ -76,12 +76,20 @@ An exhibit you make in Storywell can appear inside a page of the website you alr
 
 ## Keeping it safe
 
-- **Make a full copy twice a year.** In the Desk, open **Safekeeping**. Each collection has its own copy. It is made on a computer with a short typed command, so you may want a helper the first time. Keep it on a drive somewhere away from the building. It includes private material, so guard it as you would the originals.
+Archives are lost when one person leaves, one card expires or one company closes. Set aside an hour in the first week, open **Safekeeping** in the Desk, and do the list at the top:
+
+- **Two stewards who can sign in**, each with a second passkey or a recovery code on paper.
+- **A copy on a drive.** Press **Save it to a folder or a drive**. Keep the drive away from the building. It includes private material, so guard it as you would the originals. Do it again twice a year, into the same folder.
+- **A second copy every night**, at another company, in an account your organization opens. It costs a few dollars a month for 500 GB or less.
+- **The safe key**, printed and locked away with whatever else you could not afford to lose. If everyone who could sign in has gone, whoever has the sheet can take over.
+- **The accounts sheet.** It says who holds the Cloudflare account, the GitHub account and the domain, who pays, and when each is renewed.
+
+Two more things live outside Storywell:
+
 - **Have a second person on the Cloudflare account.** In Cloudflare, open Manage Account, then Members, and [invite them](https://developers.cloudflare.com/fundamentals/manage-members/manage/) as a Super Administrator. Do the same on GitHub by adding them to your copy under Settings, then Collaborators.
-- **Keep the recovery code on paper**, with whatever else your organization could not afford to lose.
 - **Check the payment card** when it is renewed. If Cloudflare cannot charge you, the archive could stop.
 
-**If the person who set it up leaves,** their steward role can be removed by another steward under People. Then change the password and recovery details on the Cloudflare and GitHub accounts, and remove them as a member. If they were also the archive's owner in Storywell, have them make someone else the owner before they go. If they have already gone, someone comfortable with a terminal can use the Cloudflare account to [make a new sign-in link](install.md#if-you-lose-access) for the owner's place.
+**If the person who set it up leaves,** another steward can remove their role under **People**. If they made the safe key, that ends it, so make and print a new one. Then change the password and recovery details on the Cloudflare and GitHub accounts, and remove them as a member. If they were also the archive's owner in Storywell, have them make someone else the owner before they go. If they have already gone, [Never losing your archive](never-lose-it.md#if-the-person-who-set-it-up-has-gone) says what to do, case by case.
 
 ## Upgrading
 
@@ -89,9 +97,11 @@ Once a month, your copy on GitHub looks for a new version of Storywell. When the
 
 The button leaves the monthly check out of a new copy, which is why step 8 above matters. Put a reminder in your calendar twice a year as well, to open your copy on GitHub and see whether anything is waiting. An archive that is never upgraded keeps working, and it also keeps any security problem that later versions have fixed.
 
-## Three ways to have it set up
+## Four ways to have it set up
 
 **Do it yourself.** This suits you if someone in the group has set up a website before. It takes about half a day.
+
+**Do it with an AI helper.** Tools such as Claude Code or Codex can do the technical steps on your computer while you open the accounts and decide. [Here are messages to start with.](with-an-ai-helper.md) This suits you if you are comfortable installing a program.
 
 **Have someone you trust do it in your accounts, then hand it over.** This suits most museums. The accounts are opened in your organization's name with your card. The helper is invited in and does steps 3 to 5 and 8. Then either you do step 6 yourself, or the helper does it, ticks **I am setting this up for someone else**, sends you an invitation, and makes you the owner once you have joined. Both ways, the helper is not made a steward and has no view inside through Storywell. When you are the owner, remove the helper from both accounts. Until you do, they could still reach the files, or the owner's place, through Cloudflare. The [install guide](install.md#handing-over) has a checklist for the helper. Agree on their fee beforehand: Storywell itself costs nothing.
 
@@ -99,7 +109,7 @@ The button leaves the monthly check out of a new copy, which is why step 8 above
 
 ## Leaving
 
-You can leave at any time and take everything with you. The safekeeping copy holds every file, the catalogue as spreadsheets, and the full history, in a standard form that libraries use (called BagIt). It can be read without Storywell. When you have checked your copy, delete the Worker, its database and its storage in Cloudflare, and cancel the paid plan there. There is no tool yet that loads a full copy into another Storywell.
+You can leave at any time and take everything with you. The safekeeping copy holds every file, the catalog as spreadsheets, and the full history, in a standard form that libraries use (called BagIt). It opens in any browser without Storywell, and another Storywell can be made from it, on Cloudflare or anywhere else. When you have checked your copy, delete the Worker, its database and its storage in Cloudflare, and cancel the paid plan there.
 
 ## What differs, by kind of group
 
@@ -109,7 +119,7 @@ You can leave at any time and take everything with you. The safekeeping copy hol
 | **Account owner** | An address two people can open | A museum address, with the director as second person | The institution that will still exist after the grant ends | You, with one person who could step in |
 | **Web address** | A new domain bought in Cloudflare | `archive.` on the museum's domain, if it can move | A new domain, or a page on the host's site | Your own domain |
 | **Stewards** | Two or three from the group | Collections staff, and someone from the community | The interviewer, and someone the narrators trust | You alone. Turn off the two-person rule in Settings |
-| **First job** | Write down who the stewards answer to | Import the catalogue | Adjust the consent agreement, then record one test interview | Choose twenty works and describe them well |
+| **First job** | Write down who the stewards answer to | Import the catalog | Adjust the consent agreement, then record one test interview | Choose twenty works and describe them well |
 | **Space to expect** | Under 10 GB | 100 scans of 100 MB take 10 GB | About 1 GB for each hour of high-quality sound | 1,000 full-size photographs of 50 MB take 50 GB |
 | **Cloudflare's monthly charge** | $5 | $7 to $15 for 100 to 500 GB | $5 to $7 for up to 100 hours | About $6 |
 

@@ -1,0 +1,11 @@
+.git
+.claude
+.svelte-kit
+.wrangler
+.dev.vars
+*.local.jsonc
+build
+node_modules
+samples
+storywell-data
+website

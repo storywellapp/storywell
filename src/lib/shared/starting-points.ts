@@ -1,4 +1,5 @@
 import { FEATURES, type Features } from './features.ts';
+import { standardField } from './standard-fields.ts';
 import { KIND_GROUPS, KINDS, type Kind } from './vocab.ts';
 
 /**
@@ -16,6 +17,8 @@ export interface SuggestedField {
 	help: string;
 	/** Whether visitors can see it. Anything that could cause harm starts private. */
 	shown: boolean;
+	/** The standard field it is, so that feeds and spreadsheets know it by any name. */
+	standard?: string;
 }
 
 /** Text to change, never to keep as it is. The words in square brackets are for the stewards to fill in. */
@@ -49,6 +52,14 @@ export interface StartingPoint {
 const only = (...off: (typeof FEATURES)[number][]): Features =>
 	Object.fromEntries(FEATURES.map((key) => [key, !off.includes(key)])) as Features;
 
+/** Fields from the standard library, with other words where a starting point has better ones. */
+const standard = (...wanted: (string | [string, Partial<Pick<SuggestedField, 'label' | 'help'>>])[]): SuggestedField[] =>
+	wanted.map((one) => {
+		const [key, words] = typeof one === 'string' ? [one, {}] : one;
+		const { label, help, shown } = standardField(key)!;
+		return { key, label, help, shown, ...words, standard: key };
+	});
+
 export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 	community: {
 		key: 'community',
@@ -69,10 +80,16 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 			decides:
 				'Two stewards agree before anything is published. Any steward can take something down at once. If we disagree, we bring it to [the group or person who settles it], and the decision is written down.'
 		},
-		fields: [
-			{ key: 'lent_by', label: 'Lent or given by', help: 'The family or person this came from.', shown: false },
-			{ key: 'original_kept', label: 'Where the original is kept', help: 'For example, with the family, or in the church office.', shown: false }
-		],
+		fields: standard(
+			['lent_by', { label: 'Lent or given by', help: 'The family or person this came from.' }],
+			['original_location', { label: 'Where the original is kept', help: 'For example, with the family, or in the church office.' }],
+			'holding_institution',
+			'holder_number',
+			'scanned_from',
+			'access_note',
+			'cite_as',
+			'description_note'
+		),
 		kinds: ['photograph', 'document', 'letter', 'record', 'oral-history', 'newspaper'],
 		seriesWord: 'Series',
 		keepers: 'Stewards chosen by the community. Their names are not listed here, to protect them.'
@@ -94,15 +111,18 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 			decides:
 				'The [job title] prepares each record and a second member of staff approves it. Requests to change or remove something go to [who decides], who answers within [number] days.'
 		},
-		fields: [
-			{ key: 'medium', label: 'Medium', help: 'For example, oil on canvas, or gelatin silver print.', shown: true },
-			{ key: 'dimensions', label: 'Dimensions', help: 'Height, width and depth, with the unit.', shown: true },
-			{ key: 'credit_line', label: 'Credit line', help: 'For example, Gift of the Allen family, 1994.', shown: true },
-			{ key: 'accession_method', label: 'How it was acquired', help: 'Gift, purchase, loan, transfer or bequest.', shown: false },
-			{ key: 'location', label: 'Location in the building', help: 'Room, shelf and box.', shown: false },
-			{ key: 'condition', label: 'Condition', help: 'What you saw, and the date you looked.', shown: false },
-			{ key: 'insurance_value', label: 'Insurance value', help: 'The amount, and the date it was set.', shown: false }
-		],
+		fields: standard(
+			['medium', { label: 'Medium' }],
+			['dimensions', { label: 'Dimensions' }],
+			'credit_line',
+			'lent_by',
+			['accession_method', { label: 'How it was acquired' }],
+			['acquired_date', { label: 'Date it was acquired' }],
+			'provenance',
+			['location', { label: 'Location in the building', help: 'Room, shelf and box.' }],
+			'condition',
+			['insurance_value', { label: 'Insurance value' }]
+		),
 		kinds: ['object', 'photograph', 'artwork', 'document', 'textile', 'poster', 'newspaper', 'print'],
 		seriesWord: 'Series',
 		keepers: 'Staff and volunteers of the organization. Their names are not listed here.'
@@ -126,8 +146,17 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 				'Each narrator reads or hears their interview and decides what may be shared. Then two people from the project check it before it is published. A narrator can take an interview back at any time by [how to reach you].'
 		},
 		fields: [
-			{ key: 'project', label: 'Project', help: 'The name of the project this interview belongs to.', shown: true },
-			{ key: 'funder', label: 'Grant or funder', help: 'The credit your funder asks for, in their words.', shown: true },
+			...standard(
+				'project',
+				['funder', { label: 'Grant or funder' }],
+				'contributors',
+				'years_covered',
+				'running_time',
+				'recorded_on',
+				'access_note',
+				'narrator_background',
+				'release_form'
+			),
 			{ key: 'interview_number', label: 'Interview number', help: 'The number your project already uses.', shown: true }
 		],
 		kinds: ['oral-history', 'audio', 'video', 'photograph', 'document', 'letter'],
@@ -149,13 +178,18 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 			declines: 'Work by other people, unless I have their permission. Pictures of people who asked me not to show them. [Anything else you leave out.]',
 			decides: 'I choose what is shown. If you are in one of these pictures and would like it taken down, write to me at [how to reach you] and I will answer.'
 		},
-		fields: [
-			{ key: 'medium', label: 'Medium', help: 'For example, gelatin silver print, or acrylic on board.', shown: true },
-			{ key: 'dimensions', label: 'Dimensions', help: 'Height and width, with the unit.', shown: true },
-			{ key: 'edition', label: 'Edition', help: 'For example, 3 of 12, with 2 artist’s proofs.', shown: true },
-			{ key: 'original_location', label: 'Where the original is', help: 'For example, flat file 2, or sold to a collector.', shown: false },
-			{ key: 'price', label: 'Price', help: 'For your own records.', shown: false }
-		],
+		fields: standard(
+			['medium', { label: 'Medium', help: 'For example, gelatin silver print, or acrylic on board.' }],
+			['dimensions', { label: 'Dimensions', help: 'Height and width, with the unit.' }],
+			'edition',
+			'signature',
+			'contributors',
+			'exhibited',
+			'published_in',
+			['original_location', { help: 'For example, flat file 2, or sold to a collector.' }],
+			'provenance',
+			'price'
+		),
 		kinds: ['photograph', 'artwork', 'print', 'contact-sheet', 'poster', 'video', 'music'],
 		seriesWord: 'Bodies of work',
 		keepers: 'The artist, and anyone they have asked to help.'
@@ -175,10 +209,12 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 			declines: 'Medical and money matters of living relatives. Photographs of children without a parent’s consent. [Anything else you would rather keep off.]',
 			decides: '[Who looks after it] adds things and asks the people in them first. Any relative can ask for something to be taken down, and it comes down while we talk.'
 		},
-		fields: [
-			{ key: 'who_has_it', label: 'Who has the original', help: 'The relative who keeps it.', shown: false },
-			{ key: 'written_on_back', label: 'Written on the back', help: 'Word for word, even if you are not sure of it.', shown: false }
-		],
+		fields: standard(
+			['original_location', { label: 'Who has the original', help: 'The relative who keeps it.' }],
+			['inscription', { label: 'Written on the back', help: 'Word for word, even if you are not sure of it.' }],
+			'lent_by',
+			'scanned_from'
+		),
 		kinds: ['photograph', 'album', 'letter', 'document', 'oral-history', 'video', 'object'],
 		seriesWord: 'Series',
 		keepers: 'Members of the family, and anyone they have asked to help.'
