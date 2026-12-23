@@ -206,18 +206,19 @@
 									<p>{data.interview ? 'This interview' : 'This'} is closed until {new Date(data.sealedUntil).getUTCFullYear()}{data.interview ? ', as the narrator asked' : ''}.</p>
 									<p class="muted">The record stays here so people know it exists.</p>
 								{:else if item.file_access === 'none'}
-									<p>The original is not kept online.</p>
+									<p>There is no copy of this here.</p>
 									{#if item.source}<p class="muted">{item.source}</p>{/if}
 								{:else}
 									<p>The file is not open to everyone. Stewards can tell you more.</p>
 									<p class="act"><a class="btn quiet" href="/ask?item={item.accession}&kind=access">Ask for access</a></p>
 								{/if}
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
+								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
 							</div>
 						{:else}
 							<div class="closed">
-								<p>There is no file with this record.</p>
-								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See the original source</a></p>{/if}
+								<p>There is no copy of this here.</p>
+								{#if item.source}<p class="muted">{item.source}</p>{/if}
+								{#if item.source_url}<p><a href={item.source_url} rel="noreferrer">See it where it is kept</a></p>{/if}
 							</div>
 						{/if}
 					</div>

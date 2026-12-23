@@ -7,7 +7,16 @@
 	 * are many fields, so that a museum with thirty and a family with two both get a
 	 * form they can take in.
 	 */
-	let { fields }: { fields: { id: string; standard: string; label: string; help: string; shown: number; value: string }[] } = $props();
+	let {
+		fields,
+		suggest = [],
+		settings = ''
+	}: {
+		fields: { id: string; standard: string; label: string; help: string; shown: number; value: string }[];
+		/** The usual ones for this kind of collection, named when none is switched on yet. */
+		suggest?: string[];
+		settings?: string;
+	} = $props();
 
 	const LONG = 4;
 	const MANY = 8;
@@ -32,6 +41,14 @@
 					{/each}
 				</details>
 			{/each}
+		</div>
+	</section>
+{:else if suggest.length}
+	<section class="ledger">
+		<div class="margin label">More details</div>
+		<div class="body fields">
+			<p>There can be boxes here for anything else you record, such as {suggest.slice(0, 4).map((label) => label.toLowerCase()).join(', ')}. Each one can be open to visitors or private.</p>
+			<p><a class="btn quiet" href={settings}>Choose the boxes to add</a></p>
 		</div>
 	</section>
 {/if}

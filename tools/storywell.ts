@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { copyFileSync, createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { leftOver, planFiles, planTexts, readManifest, safePath, seal, type Sealed } from '../src/lib/shared/copy/bag.ts';
+import { leftOver, planFiles, planTexts, readManifest, safePath, seal, VISITOR_LIST, visitorList, wrongFolder, type Sealed } from '../src/lib/shared/copy/bag.ts';
 import { readCopy } from '../src/lib/shared/copy/fetch.ts';
 import { EXTENSIONS } from '../src/lib/shared/copy/names.ts';
 import { csv } from '../src/lib/shared/copy/texts.ts';
@@ -45,7 +45,16 @@ async function exportArchive({ from, key, to, public: open }: Record<string, str
 	const files = planFiles(copy);
 
 	// What an earlier copy in this folder held. A file that has not changed is not fetched again.
-	const before = readManifest(await readFile(join(to, 'manifest-sha256.txt'), 'utf8').catch(() => '')).filter((one) => one.safe);
+	const listed = (name: string) => readFile(join(to, name), 'utf8').catch(() => null);
+	const lists = { bag: await listed('manifest-sha256.txt'), visitors: await listed(VISITOR_LIST) };
+	const wrong = wrongFolder(scope, { bag: lists.bag !== null, visitorList: lists.visitors !== null });
+	if (wrong) throw new Error(wrong);
+	const before = readManifest((scope === 'public' ? lists.visitors : lists.bag) ?? '').filter((one) => one.safe);
+	// Written first as well, so that a copy that is cut short still knows everything that is in the folder.
+	if (scope === 'public') {
+		await mkdir(to, { recursive: true });
+		await writeFile(join(to, VISITOR_LIST), visitorList([...before, ...files.filter((file) => safePath(file.path)).map((file) => ({ path: file.path, sha256: String(file.sha256) }))]));
+	}
 	const known = new Map(before.map((one) => [one.path, one.sha256]));
 	const have = new Map<string, string>();
 	const entries: Sealed[] = [];
@@ -77,7 +86,7 @@ async function exportArchive({ from, key, to, public: open }: Record<string, str
 
 	const texts = planTexts(copy, files);
 	const gone = [];
-	for (const one of leftOver(before, files)) {
+	for (const one of scope === 'everything' ? leftOver(before, files) : []) {
 		const size = await sizeOf(join(to, one.path));
 		if (size !== null) gone.push({ ...one, size });
 	}
@@ -95,9 +104,21 @@ async function exportArchive({ from, key, to, public: open }: Record<string, str
 		for (const [path] of known) if (!path.startsWith('data/files/') && !entries.some((one) => one.path === path)) await rm(join(to, path), { force: true });
 		for (const one of await seal(copy, entries, hashText)) await writeFile(join(to, one.path), one.text);
 	}
+	let removed = 0;
+	if (scope === 'public') {
+		// What visitors can no longer see comes out, or it would go back on the web with the folder.
+		for (const one of before) {
+			if (one.path === VISITOR_LIST || entries.some((entry) => entry.path === one.path) || (await sizeOf(join(to, one.path))) === null) continue;
+			await rm(join(to, one.path));
+			await rmdir(dirname(join(to, one.path))).catch(() => {});
+			removed++;
+		}
+		await writeFile(join(to, VISITOR_LIST), visitorList(entries));
+	}
 	console.log(`Saved ${(copy.items as unknown[]).length} items and ${files.length} files to ${to}. ${fetched} files were new. Every file matched its fingerprint.`);
 	if (gone.length) console.log(`${gone.length} files here are no longer in the archive. They were left alone, and are listed in data/catalog/left-over-files.csv.`);
-	if (scope === 'public') console.log(`Open ${join(to, 'index.html')} to see it, or upload the folder to any web host.`);
+	if (removed) console.log(`${removed} files were taken out, because visitors can no longer see them or they are no longer needed.`);
+	if (scope === 'public') console.log(`Open ${join(to, 'index.html')} to see it, or upload the folder to any web host. If an older one is there, delete that one first.`);
 	else console.log(`Open ${join(to, 'START-HERE.html')} to read it. This copy includes restricted material. Keep it somewhere safe.`);
 }
 

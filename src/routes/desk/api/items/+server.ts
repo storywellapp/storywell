@@ -1,14 +1,14 @@
 import { error, json } from '@sveltejs/kit';
 import { isSteward } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
-import { one } from '#lib/server/db.ts';
+import { one, run } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
 import { requireCleanWebCopy } from '#lib/server/scans.ts';
 import { noteModelsOf } from '#lib/server/rooms.ts';
 import { requireContributor } from '#lib/server/guards.ts';
 import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { dateSort } from '#lib/shared/dates.ts';
-import { isKind } from '#lib/shared/vocab.ts';
+import { isKind, isRights } from '#lib/shared/vocab.ts';
 import type { RequestHandler } from './$types';
 
 interface Incoming {
@@ -18,20 +18,33 @@ interface Incoming {
 	date_text?: string;
 	creator?: string;
 	series?: string;
+	rights?: string;
 	rights_holder?: string;
 	file?: IncomingFile;
 	/** Several scans of one thing, in page order. */
 	files?: IncomingFile[];
+	/** For something that somebody else keeps: who that is, and where to see it. There is no file then. */
+	source?: string;
+	source_url?: string;
 }
 
-/** Saves one uploaded file, or the pages of one thing, as a new draft. Drafts start visible to stewards only. */
+/**
+ * Saves one uploaded file, or the pages of one thing, as a new draft. Something
+ * another library or person keeps gets a record without a file. Drafts start
+ * visible to stewards only.
+ */
 export const POST: RequestHandler = async (event) => {
 	const body = (await event.request.json()) as Incoming;
 	const viewer = requireContributor(event, body.collectionId);
 	const db = event.locals.db;
 
 	const files = body.files ?? (body.file ? [body.file] : []);
-	if (files.length === 0 || files.length > 300 || files.some((file) => !file?.sha256)) error(400, 'Send between 1 and 300 files.');
+	const source = String(body.source ?? '').trim().slice(0, 500);
+	const link = String(body.source_url ?? '').trim().slice(0, 800);
+	const elsewhere = files.length === 0 && source !== '';
+	if (elsewhere && !String(body.title ?? '').trim()) error(400, 'Say what it is.');
+	if (link && !/^https?:\/\/\S+$/i.test(link)) error(400, 'The link must start with http:// or https://.');
+	if ((files.length === 0 && !elsewhere) || files.length > 300 || files.some((file) => !file?.sha256)) error(400, 'Send between 1 and 300 files.');
 	for (const sha of new Set(files.flatMap(incomingHashes))) {
 		if (!isSha256(sha) || !(await hasProof(db, sha, `member:${viewer.memberId}`))) {
 			error(400, 'That file has not arrived yet.');
@@ -40,7 +53,7 @@ export const POST: RequestHandler = async (event) => {
 	for (const file of files) if (file.web) await requireCleanWebCopy(event.locals.env, file.web.sha256);
 
 	// Only stewards may learn that a file is already here.
-	const duplicate = isSteward(viewer, body.collectionId)
+	const duplicate = files.length && isSteward(viewer, body.collectionId)
 		? await one<{ accession: string }>(
 				db,
 				`SELECT item.accession FROM file JOIN item ON item.id = file.item_id
@@ -58,20 +71,26 @@ export const POST: RequestHandler = async (event) => {
 			kind: isKind(body.kind) ? body.kind : 'document',
 			creator: String(body.creator ?? '').trim().slice(0, 300),
 			series: String(body.series ?? '').trim().slice(0, 300),
+			...(isRights(String(body.rights ?? '')) ? { rights: body.rights } : {}),
 			rights_holder: String(body.rights_holder ?? '').trim().slice(0, 300),
+			...(elsewhere ? { source, source_url: link } : {}),
 			date_text: dateText,
 			date_sort: dateSort(dateText)
 		}
 	});
-	await attachFiles(db, id, files);
-	await noteModelsOf(event.locals.env, [id]);
+	if (elsewhere) {
+		await run(db, "UPDATE item SET file_access = 'none' WHERE id = ?", [id]);
+	} else {
+		await attachFiles(db, id, files);
+		await noteModelsOf(event.locals.env, [id]);
+	}
 	await record(db, {
 		actor: viewer,
 		action: 'item.created',
 		targetType: 'item',
 		targetId: id,
 		collectionId: body.collectionId,
-		detail: { accession, sha256: files[0].sha256, ...(files.length > 1 ? { files: files.length } : {}) }
+		detail: { accession, ...(elsewhere ? {} : { sha256: files[0].sha256 }), ...(files.length > 1 ? { files: files.length } : {}) }
 	});
 	return json({ id, accession, duplicateOf: duplicate?.accession ?? null });
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
@@ -8,6 +8,7 @@
 	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { byFileName } from '#lib/shared/pages.ts';
+	import { RIGHTS } from '#lib/shared/vocab.ts';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 
 	let { data }: PageProps = $props();
@@ -31,7 +32,11 @@
 	let saving = $state(false);
 	let nextKey = 0;
 	// Said once for the whole batch, because one box or one body of work usually shares them.
-	let shared = $state({ creator: '', series: '', rights_holder: '' });
+	// Someone's own work is in copyright. For anything else, nobody has looked yet.
+	let shared = $state({ creator: '', series: '', rights_holder: '', rights: untrack(() => (data.active?.kind === 'artist' ? 'InC' : 'CNE')) });
+	// These two also show in each row, where any one of them can be changed.
+	let sharedKind = $state('');
+	let sharedDate = $state('');
 
 	// Scans that are pages of one thing are saved together, as one item.
 	let together = $state(false);
@@ -42,10 +47,12 @@
 	const scans = $derived(entries.filter((entry) => isScan(entry) && !entry.saved && !entry.problem));
 	const pages = $derived(together ? order.map((key) => entries.find((entry) => entry.key === key)!).filter(Boolean) : []);
 	const single = $derived(entries.filter((entry) => !together || !order.includes(entry.key)));
-	const ready = $derived(single.filter((entry) => entry.prepared && !entry.saved));
-	const pagesReady = $derived(pages.length > 0 && !whole.saved && pages.every((entry) => entry.prepared));
-	const drafts = $derived(ready.length + (pagesReady ? 1 : 0));
-	const allSaved = $derived(entries.length > 0 && single.every((entry) => entry.saved) && (pages.length === 0 || whole.saved !== null));
+	/** A file that could not be read has a problem and nothing prepared. There is nothing more to do with it. */
+	const unsaved = $derived(single.filter((entry) => !entry.saved && (entry.prepared || !entry.problem)));
+	const pagesUnsaved = $derived(pages.length > 0 && !whole.saved);
+	const drafts = $derived(unsaved.length + (pagesUnsaved ? 1 : 0));
+	const allSaved = $derived(entries.length > 0 && drafts === 0);
+	const anySaved = $derived(whole.saved !== null || single.some((entry) => entry.saved));
 
 	async function add(files: FileList | File[]) {
 		for (const file of files) {
@@ -53,8 +60,8 @@
 				key: nextKey++,
 				file,
 				title: titleFromFileName(file.name),
-				kind: guessKind(file.type, file.name),
-				date_text: '',
+				kind: sharedKind || guessKind(file.type, file.name),
+				date_text: sharedDate,
 				stage: 'Waiting',
 				fraction: 0,
 				prepared: null,
@@ -68,6 +75,17 @@
 		for (const entry of entries.filter((e) => !e.prepared && !e.problem && e.stage === 'Waiting')) {
 			await prepare(entry);
 		}
+	}
+
+	function kindForAll(kind: string) {
+		sharedKind = kind;
+		if (kind) for (const entry of unsaved) entry.kind = kind;
+	}
+
+	/** Goes into every row that has no date of its own. */
+	function dateForAll(date: string) {
+		for (const entry of unsaved) if (entry.date_text === sharedDate) entry.date_text = date;
+		sharedDate = date;
 	}
 
 	/** In file-name order to begin with, because scanners number their files. */
@@ -129,8 +147,25 @@
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ collectionId: data.active?.id, ...body })
 		});
-		if (!response.ok) throw new Error('This could not be saved. Please try again.');
+		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? 'This could not be saved. Please try again.');
 		return (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
+	}
+
+	/** Something that another library or person keeps, which this archive only points to. */
+	let theirs = $state({ title: '', kind: 'document', date_text: '', source: '', source_url: '' });
+	let theirsProblem = $state('');
+	async function saveTheirs(event: SubmitEvent) {
+		event.preventDefault();
+		theirsProblem = '';
+		saving = true;
+		try {
+			const made = await create(theirs);
+			await goto(`/desk/items/${made.id}`);
+		} catch (error) {
+			theirsProblem = (error as Error).message;
+		} finally {
+			saving = false;
+		}
 	}
 
 	async function savePages() {
@@ -149,10 +184,21 @@
 		}
 	}
 
+	/** Someone may press Save while pictures are still being made ready. Each is saved as soon as it is. */
+	async function untilReady(entry: Entry) {
+		while (!entry.prepared && !entry.problem) await new Promise((resolve) => setTimeout(resolve, 100));
+		return entry.prepared !== null;
+	}
+
 	async function saveAll() {
 		saving = true;
-		if (pagesReady) await savePages();
-		for (const entry of ready) {
+		const waiting = [...unsaved];
+		if (pagesUnsaved) {
+			await Promise.all(pages.map(untilReady));
+			if (pages.length) await savePages();
+		}
+		for (const entry of waiting) {
+			if (!(await untilReady(entry))) continue;
 			entry.problem = '';
 			try {
 				const file = await send(entry);
@@ -182,6 +228,8 @@
 		entries = [];
 		order = [];
 		together = false;
+		sharedKind = '';
+		sharedDate = '';
 	}
 
 	function drop(event: DragEvent) {
@@ -221,6 +269,24 @@
 	<span class="muted">Papers, photographs, recordings, scans. Text in PDFs is read here in your browser.</span>
 </label>
 
+{#if !entries.length}
+	<details class="theirs">
+		<summary>Does somebody else keep it?</summary>
+		<p class="muted">A letter in a university library, a report on another website, a photograph a cousin will not part with. Write a record that says what it is and who has it, and send readers there. No file is needed.</p>
+		<form onsubmit={saveTheirs}>
+			<div class="field"><label for="theirs-title">What it is</label><input id="theirs-title" type="text" bind:value={theirs.title} required maxlength="300" placeholder="Report on the brickworks" /></div>
+			<div class="pair">
+				<div class="field"><label for="theirs-kind">Kind</label><KindSelect id="theirs-kind" bind:value={theirs.kind} collectionKind={data.active?.kind} /></div>
+				<div class="field"><label for="theirs-date">Date <span class="muted">(optional)</span></label><input id="theirs-date" type="text" bind:value={theirs.date_text} maxlength="120" placeholder="about 1908" /></div>
+			</div>
+			<div class="field"><label for="theirs-source">Who keeps it</label><input id="theirs-source" type="text" bind:value={theirs.source} required maxlength="500" placeholder="Georgia Archives, in Morrow" /></div>
+			<div class="field"><label for="theirs-link">Where to see it online <span class="muted">(optional)</span></label><input id="theirs-link" type="url" bind:value={theirs.source_url} maxlength="800" placeholder="https://" /></div>
+			{#if theirsProblem}<p class="notice" role="alert">{theirsProblem}</p>{/if}
+			<button class="btn" disabled={saving}>Save the record</button>
+		</form>
+	</details>
+{/if}
+
 {#snippet about(entry: Entry)}
 	{#if entry.prepared?.location}
 		<p class="notice about">
@@ -246,7 +312,7 @@
 		<legend>You added {scans.length || pages.length} pictures. What are they?</legend>
 		<label class="check">
 			<input type="radio" name="grouping" checked={!together} onchange={() => groupPages(false)} />
-			<span><strong>Separate things.</strong> <span class="muted">Each picture becomes its own item. This suits photographs.</span></span>
+			<span><strong>Separate things.</strong> <span class="muted">Each picture becomes its own item. This suits photographs and works of art.</span></span>
 		</label>
 		<label class="check">
 			<input type="radio" name="grouping" checked={together} onchange={() => groupPages(true)} />
@@ -297,59 +363,73 @@
 			<legend>The same for all of these <span class="muted">(optional)</span></legend>
 			<div class="field"><label for="shared-creator">By</label><input id="shared-creator" type="text" bind:value={shared.creator} maxlength="300" /></div>
 			<div class="field"><label for="shared-series">Part of</label><input id="shared-series" type="text" bind:value={shared.series} maxlength="300" placeholder="Auburn Avenue, 1978-1984" /></div>
+			<div class="field">
+				<label for="shared-status">Copyright status</label>
+				<select id="shared-status" bind:value={shared.rights}>{#each RIGHTS as [value, label]}<option {value}>{label}</option>{/each}</select>
+			</div>
 			<div class="field"><label for="shared-rights">Who to credit for the rights</label><input id="shared-rights" type="text" bind:value={shared.rights_holder} maxlength="300" /></div>
+			{#if single.length > 1}
+				<div class="field">
+					<label for="shared-kind">Kind</label>
+					<KindSelect id="shared-kind" bind:value={() => sharedKind, kindForAll} collectionKind={data.active?.kind} none="Choose for each" />
+				</div>
+				<div class="field"><label for="shared-date">Date</label><input id="shared-date" type="text" bind:value={() => sharedDate, dateForAll} placeholder="about 1890" /></div>
+			{/if}
 		</fieldset>
 	{/if}
 	<ul class="rows entries">
 		{#each single as entry (entry.key)}
-			<li>
-				<div class="meta">
-					<span class="number name">{entry.file.name}</span>
-					<span class="label">{formatBytes(entry.file.size)}</span>
-				</div>
-				{#if entry.problem}
-					<p class="notice" role="alert">{entry.problem}</p>
-				{:else if entry.saved}
-					<p>
-						<a href="/desk/items/{entry.saved}">{entry.title}</a>
-						<span class="label">{entry.stage}</span>
-					</p>
-					{#if entry.duplicateOf}
-						<p class="notice">This exact file is already in the collection as <a href="/i/{entry.duplicateOf}">{entry.duplicateOf}</a>.</p>
-					{/if}
-				{:else}
-					<div class="fields">
-						<div class="field title">
-							<label for="t{entry.key}">Title</label>
-							<input id="t{entry.key}" type="text" bind:value={entry.title} />
-						</div>
-						<div class="field">
-							<label for="k{entry.key}">Kind</label>
-							<KindSelect id="k{entry.key}" bind:value={entry.kind} collectionKind={data.active?.kind} />
-						</div>
-						<div class="field">
-							<label for="d{entry.key}">Date</label>
-							<input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="about 1890" />
-						</div>
+			<li class:pictured={isScan(entry)}>
+				{#if isScan(entry)}<span class="small-picture">{#if entry.prepared?.thumb}<img src={thumbUrl(entry)} alt="" />{/if}</span>{/if}
+				<div>
+					<div class="meta">
+						<span class="number name">{entry.file.name}</span>
+						<span class="label">{formatBytes(entry.file.size)}</span>
 					</div>
-					<div class="progress" aria-live="polite">
-						<span class="label">{entry.stage}</span>
-						{#if entry.stage !== 'Ready'}<progress value={entry.fraction} max="1"></progress>{/if}
-						{#if entry.prepared?.textState === 'needs_ocr'}
-							<span class="label warn">This looks like a scan. Once it is saved, your browser can read its printed words.</span>
-						{:else if entry.prepared?.pages}
-							<span class="label">{entry.prepared.pages} {entry.prepared.pages === 1 ? 'page' : 'pages'} read</span>
+					{#if entry.problem}
+						<p class="notice" role="alert">{entry.problem}</p>
+					{:else if entry.saved}
+						<p>
+							<a href="/desk/items/{entry.saved}">{entry.title}</a>
+							<span class="label">{entry.stage}</span>
+						</p>
+						{#if entry.duplicateOf}
+							<p class="notice">This exact file is already in the collection as <a href="/i/{entry.duplicateOf}">{entry.duplicateOf}</a>.</p>
 						{/if}
-					</div>
-					{@render about(entry)}
-				{/if}
+					{:else}
+						<div class="fields">
+							<div class="field title">
+								<label for="t{entry.key}">Title</label>
+								<input id="t{entry.key}" type="text" bind:value={entry.title} />
+							</div>
+							<div class="field">
+								<label for="k{entry.key}">Kind</label>
+								<KindSelect id="k{entry.key}" bind:value={entry.kind} collectionKind={data.active?.kind} />
+							</div>
+							<div class="field">
+								<label for="d{entry.key}">Date</label>
+								<input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="about 1890" />
+							</div>
+						</div>
+						<div class="progress" aria-live="polite">
+							<span class="label">{entry.stage}</span>
+							{#if entry.stage !== 'Ready'}<progress value={entry.fraction} max="1"></progress>{/if}
+							{#if entry.prepared?.textState === 'needs_ocr'}
+								<span class="label warn">This looks like a scan. Once it is saved, your browser can read its printed words.</span>
+							{:else if entry.prepared?.pages}
+								<span class="label">{entry.prepared.pages} {entry.prepared.pages === 1 ? 'page' : 'pages'} read</span>
+							{/if}
+						</div>
+						{@render about(entry)}
+					{/if}
+				</div>
 			</li>
 		{/each}
 	</ul>
 
 	<div class="row actions">
 		{#if allSaved}
-			<button class="btn" bind:this={draftsButton} onclick={() => goto('/desk?tab=drafts')}>See your drafts</button>
+			{#if anySaved}<button class="btn" bind:this={draftsButton} onclick={() => goto('/desk?tab=drafts')}>See your drafts</button>{/if}
 			<button class="btn quiet" onclick={startAgain}>Add more</button>
 		{:else}
 			<button class="btn" bind:this={saveButton} onclick={saveAll} disabled={saving || drafts === 0}>
@@ -434,6 +514,18 @@
 		outline: 2px solid var(--accent-text);
 		outline-offset: 2px;
 	}
+	.theirs {
+		max-width: 40rem;
+		margin-top: 1.5rem;
+	}
+	.theirs form {
+		margin-top: 1rem;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 0 0.75rem;
+	}
 	.big {
 		font-family: var(--serif);
 		font-size: clamp(1.4rem, 3vw, 1.85rem);
@@ -453,6 +545,11 @@
 	}
 	.entries {
 		margin-top: 1rem;
+	}
+	.entries > .pictured {
+		display: grid;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		gap: 1rem;
 	}
 	.meta {
 		display: flex;
@@ -527,7 +624,8 @@
 		margin: 0.5rem 0;
 	}
 	@media (max-width: 44rem) {
-		.pages > li {
+		.pages > li,
+		.entries > .pictured {
 			grid-template-columns: 3.5rem minmax(0, 1fr);
 		}
 		.pages .row {

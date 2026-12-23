@@ -1,5 +1,5 @@
 import { createCRC32, createSHA256 } from 'hash-wasm';
-import { leftOver, planFiles, planTexts, readManifest, safePath, seal, type Sealed } from '../shared/copy/bag.ts';
+import { VISITOR_LIST, visitorList, wrongFolder, leftOver, planFiles, planTexts, readManifest, safePath, seal, type Sealed } from '../shared/copy/bag.ts';
 import { readCopy } from '../shared/copy/fetch.ts';
 import { safeName } from '../shared/copy/names.ts';
 import { csv, type Placed } from '../shared/copy/texts.ts';
@@ -35,6 +35,8 @@ export interface Made {
 	refused: string[];
 	/** In the folder, and no longer in the archive. */
 	leftOver: number;
+	/** Taken out of a copy for visitors, because visitors can no longer see them. */
+	removed: number;
 	downloads: { name: string; url: string; size: number }[];
 }
 
@@ -80,6 +82,7 @@ interface Sink {
 	file(path: string, size: number, body: () => Promise<Response>, onBytes: (count: number) => void): Promise<string>;
 	text(path: string, value: string): Promise<void>;
 	read(path: string): Promise<string | null>;
+	remove(path: string): Promise<boolean>;
 	close(): Promise<Made['downloads']>;
 }
 
@@ -126,6 +129,18 @@ async function folderSink(root: Directory, name: string): Promise<Sink> {
 			await writer.close();
 		},
 		read: (path) => readIn(top, path),
+		async remove(path) {
+			const parts = path.split('/');
+			let folder = top;
+			try {
+				for (const part of parts.slice(0, -1)) folder = await folder.getDirectoryHandle(part);
+				await folder.removeEntry(parts.at(-1)!);
+				return true;
+			} catch (problem) {
+				if ((problem as Error).name === 'NotFoundError') return false;
+				throw new Error(`“${path}” is something visitors can no longer see, and it could not be taken out of the folder. Delete the folder and make the copy again.`);
+			}
+		},
 		close: async () => []
 	};
 }
@@ -200,6 +215,7 @@ function zipSink(name: string): Sink {
 			await add(path, new Blob([bytes]), parseInt(sum.digest('hex'), 16));
 		},
 		read: async () => null,
+		remove: async () => false,
 		async close() {
 			finish();
 			return made.map((one, index) => ({ ...one, name: made.length === 1 ? `${name}.zip` : `${name} part ${index + 1} of ${made.length}.zip` }));
@@ -219,7 +235,12 @@ export async function makeCopy(options: { /** The archive, when it is not the on
 	tell({ stage: 'files', total: files.length, totalBytes: files.reduce((sum, file) => sum + Number(file.size), 0) });
 
 	const sink = folder ? await folderSink(folder, name) : zipSink(name);
-	const before = readManifest((await sink.read('manifest-sha256.txt')) ?? '').filter((one) => one.safe);
+	const lists = { bag: await sink.read('manifest-sha256.txt'), visitors: await sink.read(VISITOR_LIST) };
+	const wrong = wrongFolder(scope, { bag: lists.bag !== null, visitorList: lists.visitors !== null });
+	if (wrong) throw new Error(wrong);
+	const before = readManifest((scope === 'public' ? lists.visitors : lists.bag) ?? '').filter((one) => one.safe);
+	// Written first as well, so that a copy that is cut short still knows everything that is in the folder.
+	if (scope === 'public' && folder) await sink.text(VISITOR_LIST, visitorList([...before, ...(files as Placed[]).map((file) => ({ path: file.path, sha256: String(file.sha256) }))]));
 	const entries: Sealed[] = [];
 	const refused: string[] = [];
 	for (const file of files as Placed[]) {
@@ -274,6 +295,12 @@ export async function makeCopy(options: { /** The archive, when it is not the on
 			if (one.path === 'manifest-sha256.txt') mark = await hashText(one.text);
 		}
 	}
+	let removed = 0;
+	if (scope === 'public') {
+		const now = new Set(entries.map((one) => one.path));
+		for (const one of before) if (!now.has(one.path) && one.path !== VISITOR_LIST && (await sink.remove(one.path))) removed++;
+		await sink.text(VISITOR_LIST, visitorList(entries));
+	}
 	return {
 		items: (copy.items as Row[]).length,
 		files: files.length - refused.length,
@@ -282,6 +309,7 @@ export async function makeCopy(options: { /** The archive, when it is not the on
 		mark,
 		refused,
 		leftOver: gone.length,
+		removed,
 		downloads: await sink.close()
 	};
 }

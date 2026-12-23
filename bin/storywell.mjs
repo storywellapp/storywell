@@ -9,7 +9,7 @@
 // Made from tools/storywell.ts by `npm run build:tool`. Change that instead.
 import { createHash } from "node:crypto";
 import { copyFileSync, createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -2286,6 +2286,9 @@ This folder is a small website. It holds what any visitor could see of
 
 Open index.html to read it. To put it online, upload the whole folder to
 any web host. It needs no database, no program and no account with us.
+
+If an older one is there already, delete that one first. Otherwise things
+that were closed since would still be on the web.
 `;
 	return `${title.toUpperCase()}
 
@@ -2324,9 +2327,19 @@ settings, choose "Bring in a copy" and pick this folder.
 /** BagIt writes these three characters as codes, because a name could hold a line break. */
 const encodePath = (path) => path.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
 const decodePath = (path) => path.replace(/%0A/gi, "\n").replace(/%0D/gi, "\r").replaceAll("%25", "%");
+/**
+* The list a copy for visitors keeps of its own files, so that the next one made
+* in the same folder takes out whatever has been closed since. The folder goes
+* on the web, and a file nobody lists there can still be opened.
+*/
+const VISITOR_LIST = "list-of-files.txt";
+const visitorList = (entries) => fingerprintLines(entries);
+/** Why a copy of this kind cannot go into a folder that has the other kind, or null. */
+const wrongFolder = (scope, has) => scope === "public" && has.bag ? "That folder holds a complete copy, with private things in it. Choose another place for the copy that visitors may see." : scope !== "public" && has.visitorList ? "That folder holds a copy for visitors, which may be on the web. Choose another place for the complete copy." : null;
+const fingerprintLines = (list) => list.map((one) => `${one.sha256}  ${encodePath(one.path)}`).sort((a, b) => a.slice(66) < b.slice(66) ? -1 : 1).join("\n") + "\n";
 /** The files that make the folder a bag. `hash` gives the SHA-256 of some text. */
 async function seal(copy, entries, hash, made = /* @__PURE__ */ new Date()) {
-	const lines = (list) => list.map((one) => `${one.sha256}  ${encodePath(one.path)}`).sort((a, b) => a.slice(66) < b.slice(66) ? -1 : 1).join("\n") + "\n";
+	const lines = fingerprintLines;
 	const payload = entries.filter((one) => one.path.startsWith("data/"));
 	const tags = entries.filter((one) => !one.path.startsWith("data/"));
 	const bytes = payload.reduce((sum, one) => sum + one.size, 0);
@@ -2382,7 +2395,10 @@ const leftOver = (before, now) => {
 // src/lib/shared/copy/fetch.ts
 /** Asks an archive for a copy, list by list. `get` reads one address and gives back what it says. */
 async function readCopy(get, scope, onList) {
-	if (scope === "public") return get("/api/export/public");
+	if (scope === "public") for (;;) {
+		const answer = await get("/api/export/public");
+		if (!("waiting" in answer)) return answer;
+	}
 	const { lists, ...copy } = await get("/api/export/start");
 	for (const list of lists) {
 		onList?.(list);
@@ -2428,7 +2444,24 @@ async function exportArchive({ from, key, to, public: open }) {
 	console.log(`Reading the catalog from ${origin}`);
 	const copy = await readCopy(get, scope);
 	const files = planFiles(copy);
-	const before = readManifest(await readFile(join(to, "manifest-sha256.txt"), "utf8").catch(() => "")).filter((one) => one.safe);
+	const listed = (name) => readFile(join(to, name), "utf8").catch(() => null);
+	const lists = {
+		bag: await listed("manifest-sha256.txt"),
+		visitors: await listed(VISITOR_LIST)
+	};
+	const wrong = wrongFolder(scope, {
+		bag: lists.bag !== null,
+		visitorList: lists.visitors !== null
+	});
+	if (wrong) throw new Error(wrong);
+	const before = readManifest((scope === "public" ? lists.visitors : lists.bag) ?? "").filter((one) => one.safe);
+	if (scope === "public") {
+		await mkdir(to, { recursive: true });
+		await writeFile(join(to, VISITOR_LIST), visitorList([...before, ...files.filter((file) => safePath(file.path)).map((file) => ({
+			path: file.path,
+			sha256: String(file.sha256)
+		}))]));
+	}
 	const known = new Map(before.map((one) => [one.path, one.sha256]));
 	const have = /* @__PURE__ */ new Map();
 	const entries = [];
@@ -2461,7 +2494,7 @@ async function exportArchive({ from, key, to, public: open }) {
 	if (files.length) process.stdout.write("\n");
 	const texts = planTexts(copy, files);
 	const gone = [];
-	for (const one of leftOver(before, files)) {
+	for (const one of scope === "everything" ? leftOver(before, files) : []) {
 		const size = await sizeOf(join(to, one.path));
 		if (size !== null) gone.push({
 			...one,
@@ -2488,9 +2521,20 @@ async function exportArchive({ from, key, to, public: open }) {
 		for (const [path] of known) if (!path.startsWith("data/files/") && !entries.some((one) => one.path === path)) await rm(join(to, path), { force: true });
 		for (const one of await seal(copy, entries, hashText)) await writeFile(join(to, one.path), one.text);
 	}
+	let removed = 0;
+	if (scope === "public") {
+		for (const one of before) {
+			if (one.path === "list-of-files.txt" || entries.some((entry) => entry.path === one.path) || await sizeOf(join(to, one.path)) === null) continue;
+			await rm(join(to, one.path));
+			await rmdir(dirname(join(to, one.path))).catch(() => {});
+			removed++;
+		}
+		await writeFile(join(to, VISITOR_LIST), visitorList(entries));
+	}
 	console.log(`Saved ${copy.items.length} items and ${files.length} files to ${to}. ${fetched} files were new. Every file matched its fingerprint.`);
 	if (gone.length) console.log(`${gone.length} files here are no longer in the archive. They were left alone, and are listed in data/catalog/left-over-files.csv.`);
-	if (scope === "public") console.log(`Open ${join(to, "index.html")} to see it, or upload the folder to any web host.`);
+	if (removed) console.log(`${removed} files were taken out, because visitors can no longer see them or they are no longer needed.`);
+	if (scope === "public") console.log(`Open ${join(to, "index.html")} to see it, or upload the folder to any web host. If an older one is there, delete that one first.`);
 	else console.log(`Open ${join(to, "START-HERE.html")} to read it. This copy includes restricted material. Keep it somewhere safe.`);
 }
 async function download(url, headers, path, sha256) {

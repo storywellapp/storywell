@@ -12,6 +12,7 @@
 	let folders = $state(false);
 	let progress = $state<Progress | null>(null);
 	let made = $state<Made | null>(null);
+	let madeScope = $state<'everything' | 'public'>('everything');
 	let where = $state('');
 	let problem = $state('');
 	let recorded = $state(false);
@@ -38,6 +39,7 @@
 			await usePasskey('confirm');
 			const { token } = await send<{ token: string }>('/desk/api/copy-key', { collection });
 			where = folder?.name ?? '';
+			madeScope = scope;
 			made = await makeCopy({ key: token, scope, folder, name: scope === 'public' ? `${title} website` : `${title} copy`, onProgress: (now) => (progress = { ...now }) });
 			// The link has to be on the page before it can be pressed.
 			await tick();
@@ -100,12 +102,14 @@
 				Then move it to where it will be kept. Leaving this page throws away what has not been saved.
 			</p>
 		{:else}
-			<p>It is in “{where}”. Open {scope === 'public' ? 'index.html' : 'START-HERE.html'} there to read it, with or without the internet.</p>
+			<p>It is in “{where}”. Open {madeScope === 'public' ? 'index.html' : 'START-HERE.html'} there to read it, with or without the internet.</p>
 		{/if}
 		{#if made.leftOver}<p>{made.leftOver} files in that folder are no longer in the archive. They were left alone, and are listed in data/catalog/left-over-files.csv.</p>{/if}
+		{#if made.removed}<p>{made.removed} {made.removed === 1 ? 'file was' : 'files were'} taken out of the folder, because visitors can no longer see {made.removed === 1 ? 'it' : 'them'} or {made.removed === 1 ? 'it is' : 'they are'} no longer needed.</p>{/if}
+		{#if madeScope === 'public'}<p>If you put it on a web host where an older one is, delete the older one there first. Otherwise things you have closed since would still be on the web.</p>{/if}
 		{#if made.refused.length}<p>Your browser would not write {made.refused.length} of the files because of their names: {made.refused.slice(0, 5).join(', ')}. Save a ZIP file as well to have those.</p>{/if}
 	</div>
-	{#if scope === 'everything' && !recorded}
+	{#if madeScope === 'everything' && !recorded}
 		<form method="POST" action="?/addCopy" use:enhance={() => async ({ update, result }) => { await update({ reset: false }); recorded = result.type === 'success'; }}>
 			<input type="hidden" name="collection" value={collection} />
 			<p>Write down where it is, so that someone can find it when you are not here.</p>

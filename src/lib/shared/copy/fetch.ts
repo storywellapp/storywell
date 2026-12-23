@@ -2,7 +2,13 @@ import type { Copy, Row } from './tables.ts';
 
 /** Asks an archive for a copy, list by list. `get` reads one address and gives back what it says. */
 export async function readCopy(get: <T>(path: string) => Promise<T>, scope: Copy['scope'], onList?: (list: string) => void): Promise<Copy> {
-	if (scope === 'public') return get<Copy>('/api/export/public');
+	if (scope === 'public') {
+		for (;;) {
+			// The archive looks inside new files first, some at a time.
+			const answer = await get<Copy | { waiting: number }>('/api/export/public');
+			if (!('waiting' in answer)) return answer as Copy;
+		}
+	}
 	const { lists, ...copy } = await get<Copy & { lists: string[] }>('/api/export/start');
 	for (const list of lists) {
 		onList?.(list);

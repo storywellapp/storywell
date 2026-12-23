@@ -21,6 +21,8 @@
 <p class="lede">Stewards look after the collection. Contributors add drafts. Circles are groups who can see restricted material.</p>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
+{#if form?.stopped?.nightly}<p class="notice" role="status">They set up the nightly copy at {form.stopped.nightly}. Nothing more is sent there until one of you says that the account belongs to your organization. <a href="/desk/safekeeping/nightly">Look at the nightly copy</a></p>{/if}
+{#if form?.stopped?.software}<p class="notice" role="status">They put in the key for help from software, so that service is not used any more. <a href="/desk/settings/helpers">Look at help from software</a></p>{/if}
 {#if form?.link}
 	<div class="made">
 		<p class="notice good">Send this to them. There is no password; they will make a passkey.</p>

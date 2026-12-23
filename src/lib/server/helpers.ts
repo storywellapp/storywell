@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import type { Viewer } from './access.ts';
+import { makerIsSteward, type Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { closeBox, openBox } from './box.ts';
 import { all, newId, one, run, stmt } from './db.ts';
@@ -53,7 +53,7 @@ export interface Help {
 	/** Whether this installation has Workers AI. */
 	cloudflare: boolean;
 	/** Everything a page may know about the service. The key is never among it. */
-	service: { company: string; name: string; address: string; model: string; second_model: string; created_at: number } | null;
+	service: { company: string; name: string; address: string; model: string; second_model: string; created_at: number; stopped: boolean } | null;
 }
 
 const monthNow = () => new Date().toISOString().slice(0, 7);
@@ -61,10 +61,10 @@ const monthNow = () => new Date().toISOString().slice(0, 7);
 export async function helpFor(db: D1Database, env: Env, collectionId: string): Promise<Help> {
 	const [set, service, use] = await Promise.all([
 		one<{ read_by: Engine; describe_by: Engine; suggest_by: Engine; monthly_pages: number }>(db, 'SELECT read_by, describe_by, suggest_by, monthly_pages FROM helper WHERE collection_id = ?', [collectionId]),
-		one<{ company: string; address: string; model: string; second_model: string; created_at: number }>(db, 'SELECT company, address, model, second_model, created_at FROM helper_service WHERE collection_id = ?', [collectionId]),
+		one<{ company: string; address: string; model: string; second_model: string; created_at: number; trusted: number }>(db, `SELECT company, address, model, second_model, created_at, ${makerIsSteward('helper_service')} AS trusted FROM helper_service WHERE collection_id = ?`, [collectionId]),
 		one<{ pages: number }>(db, 'SELECT pages FROM helper_use WHERE collection_id = ? AND month = ?', [collectionId, monthNow()])
 	]);
-	const there = (engine: Engine | undefined): Engine => (!engine || (engine === 'cloudflare' && !env.AI) || (engine === 'service' && !service) ? '' : engine);
+	const there = (engine: Engine | undefined): Engine => (!engine || (engine === 'cloudflare' && !env.AI) || (engine === 'service' && !service?.trusted) ? '' : engine);
 	return {
 		read: there(set?.read_by),
 		describe: there(set?.describe_by),
@@ -72,7 +72,7 @@ export async function helpFor(db: D1Database, env: Env, collectionId: string): P
 		limit: set?.monthly_pages ?? MONTHLY_PAGES,
 		used: use?.pages ?? 0,
 		cloudflare: Boolean(env.AI),
-		service: service ? { ...service, name: serviceName(service.company, service.address) } : null
+		service: service ? { company: service.company, address: service.address, model: service.model, second_model: service.second_model, created_at: service.created_at, name: serviceName(service.company, service.address), stopped: !service.trusted } : null
 	};
 }
 
@@ -88,7 +88,7 @@ export interface HelpInput {
 
 export async function saveHelp(db: D1Database, env: Env, viewer: Viewer, collectionId: string, input: HelpInput): Promise<string | null> {
 	const help = await helpFor(db, env, collectionId);
-	const may = (engine: string, job: Job) => engine === '' || (engine === 'browser' && job === 'read') || (engine === 'cloudflare' && help.cloudflare) || (engine === 'service' && help.service !== null);
+	const may = (engine: string, job: Job) => engine === '' || (engine === 'browser' && job === 'read') || (engine === 'cloudflare' && help.cloudflare) || (engine === 'service' && help.service !== null && !help.service.stopped);
 	if (!may(input.read, 'read') || !may(input.describe, 'describe') || !may(input.suggest, 'suggest')) return 'That choice is not set up here yet.';
 	if (!Number.isInteger(input.limit) || input.limit < 0 || input.limit > 100_000) return 'The number of pages a month must be a whole number, up to 100,000.';
 	await run(
@@ -252,7 +252,7 @@ interface Reader {
 
 async function readersFor(env: Env, collectionId: string, engine: Engine): Promise<Reader[]> {
 	if (engine === 'cloudflare') return [CLOUDFLARE_MODEL, CLOUDFLARE_SECOND].map((model) => ({ model, ask: (ask) => askCloudflare(env, model, ask) }));
-	const row = await one<Omit<Service, 'key'> & { second_model: string; key_box: string }>(env.DB, 'SELECT company, address, model, second_model, key_box FROM helper_service WHERE collection_id = ?', [collectionId]);
+	const row = await one<Omit<Service, 'key'> & { second_model: string; key_box: string }>(env.DB, `SELECT company, address, model, second_model, key_box FROM helper_service WHERE collection_id = ? AND ${makerIsSteward('helper_service')}`, [collectionId]);
 	const key = row && (await openBox(env, purpose(collectionId), row.key_box));
 	if (!row || key === null) error(502, 'The saved key cannot be opened, because this archive’s setup key has changed. Put it in again in Settings, under Help from software.');
 	return [row.model, row.second_model].filter(Boolean).map((model) => ({ model, ask: (ask) => askService({ company: row.company, address: row.address, model, key }, ask) }));

@@ -3,7 +3,8 @@ import { hashEvent, record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { reindexItem } from './items.ts';
 import { SCHEMA_VERSION } from './schema-version.ts';
-import { COPY_TABLES, type CopyTable, type Row } from '../shared/copy/tables.ts';
+import { isTermUri } from './terms.ts';
+import { COPY_TABLES, HELD_LISTS, type CopyTable, type Row } from '../shared/copy/tables.ts';
 
 /**
  * Takes a copy back in: into a new installation after the old one was lost, or
@@ -17,7 +18,7 @@ import { COPY_TABLES, type CopyTable, type Row } from '../shared/copy/tables.ts'
  */
 const TABLES = new Map(COPY_TABLES.map((table) => [table.key, table]));
 /** Kept as drafts until the end. A recording must not open before its private lines are known. */
-const HELD = new Set(['items', 'exhibits', 'stories', 'tours', 'guides']);
+const HELD = new Set(HELD_LISTS);
 /** The version of the oldest copy that can be read. */
 const OLDEST = 2;
 
@@ -35,6 +36,9 @@ export const proofOwner = (restoreId: string) => `restore:${restoreId}`;
 
 export const openRestore = (db: D1Database, viewer: Viewer, id: string) =>
 	one<RestoreRow>(db, 'SELECT * FROM restore WHERE id = ? AND member_id = ? AND finished_at IS NULL', [id, viewer.memberId]);
+
+/** An item may have been closed between one copy and the next, so a restore goes on with the copy it began with. */
+export const sameCopy = (restore: RestoreRow, made: unknown) => text(made, 40) === restore.made_at;
 
 export const unfinishedRestores = (db: D1Database, viewer: Viewer) =>
 	all<RestoreRow & { title: string }>(
@@ -101,7 +105,8 @@ export async function startRestore(db: D1Database, viewer: Viewer, input: Start)
 	};
 	const id = newId();
 	const { columns, values } = await shape(db, TABLES.get('collection')!, [row]);
-	await db.batch([
+	// If two people press the button at the same moment, the database lets one of them through.
+	const begun = await db.batch([
 		insertRows(db, 'collection', columns, values),
 		stmt(db, 'INSERT INTO restore (id, collection_id, member_id, origin, made_at, started_at) VALUES (?, ?, ?, ?, ?, ?)', [
 			id,
@@ -111,7 +116,8 @@ export async function startRestore(db: D1Database, viewer: Viewer, input: Start)
 			text(input.exported_at, 40),
 			Date.now()
 		])
-	]);
+	]).then(() => true, () => false);
+	if (!begun) return { problem: 'This could not be started. Reload the page to see whether it is already being brought in.' };
 	await record(db, { actor: viewer, action: 'copy.arriving', collectionId: collection.id, detail: { title: text(collection.title, 200), from: text(input.address, 300), made: text(input.exported_at, 40) } });
 	return { id };
 }
@@ -132,6 +138,7 @@ async function shape(db: D1Database, table: CopyTable, list: Row[]): Promise<{ c
 				if (typeof value !== 'string') return [name, null];
 				// An address from a file is only ever followed when it leads to a web page.
 				if (/(^|_)url$/.test(name) && value && !/^https?:\/\//i.test(value)) return [name, ''];
+				if (name === 'uri' && value && !isTermUri(value)) return [name, ''];
 				return [name, value];
 			})
 		)
@@ -222,15 +229,20 @@ export async function restoreSearch(db: D1Database, restore: RestoreRow, after: 
 	return items.length === count ? items.at(-1)!.id : null;
 }
 
-/** Gives held items, exhibits, stories, tours and the guide the standing they had. */
+/**
+ * Gives held rows the standing they had. A copy does not say who sent something
+ * for review, so whoever brings it in counts as that person. Approving it still
+ * takes somebody else.
+ */
 export async function releaseRows(db: D1Database, restore: RestoreRow, key: string, list: Row[]): Promise<boolean> {
 	const table = TABLES.get(key);
 	if (!table || !HELD.has(key)) return false;
 	await run(
 		db,
-		`UPDATE ${table.name} SET status = (SELECT value ->> '$.status' FROM json_each(?1) WHERE value ->> '$.id' = ${table.name}.id)
+		`UPDATE ${table.name} SET status = (SELECT value ->> '$.status' FROM json_each(?1) WHERE value ->> '$.id' = ${table.name}.id),
+			submitted_by = CASE WHEN id IN (SELECT value ->> '$.id' FROM json_each(?1) WHERE value ->> '$.status' = 'review') THEN ?3 ELSE submitted_by END
 		 WHERE collection_id = ?2 AND id IN (SELECT value ->> '$.id' FROM json_each(?1) WHERE value ->> '$.status' IN ('review', 'published', 'withdrawn'))`,
-		[JSON.stringify(list.map((row) => ({ id: row.id, status: row.status }))), restore.collection_id]
+		[JSON.stringify(list.map((row) => ({ id: row.id, status: row.status }))), restore.collection_id, restore.member_id]
 	);
 	return true;
 }
@@ -244,6 +256,7 @@ export async function finishRestore(db: D1Database, viewer: Viewer, restore: Res
 			viewer.memberId,
 			now
 		]),
+		stmt(db, "UPDATE voice SET created_by = ? WHERE created_by IS NULL AND status = 'review' AND item_id IN (SELECT id FROM item WHERE collection_id = ?)", [viewer.memberId, restore.collection_id]),
 		stmt(db, 'UPDATE restore SET finished_at = ? WHERE id = ?', [now, restore.id]),
 		stmt(db, 'DELETE FROM upload_proof WHERE owner = ?', [proofOwner(restore.id)])
 	]);
@@ -254,11 +267,13 @@ export async function finishRestore(db: D1Database, viewer: Viewer, restore: Res
 /** Takes an unfinished one out again. Its files go with the next clearing of files that belong to nothing. */
 export async function cancelRestore(db: D1Database, viewer: Viewer, restore: RestoreRow) {
 	const { collection_id } = restore;
-	const items = 'SELECT id FROM item WHERE collection_id = ?';
+	// Never a collection that is finished, whatever else happened to it.
+	const unfinished = 'EXISTS (SELECT 1 FROM restore WHERE id = ? AND finished_at IS NULL) AND NOT EXISTS (SELECT 1 FROM restore AS done WHERE done.collection_id = ? AND done.finished_at IS NOT NULL)';
+	const open = [restore.id, collection_id];
 	await db.batch([
-		stmt(db, `DELETE FROM search WHERE item_id IN (${items})`, [collection_id]),
-		stmt(db, 'DELETE FROM item WHERE collection_id = ?', [collection_id]),
-		stmt(db, 'DELETE FROM collection WHERE id = ? AND EXISTS (SELECT 1 FROM restore WHERE id = ? AND finished_at IS NULL)', [collection_id, restore.id]),
+		stmt(db, `DELETE FROM search WHERE item_id IN (SELECT id FROM item WHERE collection_id = ?) AND ${unfinished}`, [collection_id, ...open]),
+		stmt(db, `DELETE FROM item WHERE collection_id = ? AND ${unfinished}`, [collection_id, ...open]),
+		stmt(db, `DELETE FROM collection WHERE id = ? AND ${unfinished}`, [collection_id, ...open]),
 		stmt(db, 'DELETE FROM upload_proof WHERE owner = ?', [proofOwner(restore.id)])
 	]);
 	await record(db, { actor: viewer, action: 'copy.stopped', detail: { from: restore.origin } });

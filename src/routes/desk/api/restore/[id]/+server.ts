@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { all } from '#lib/server/db.ts';
 import { requireOwner } from '#lib/server/guards.ts';
-import { cancelRestore, finishRestore, openRestore, proofOwner, releaseRows, restoreRows, restoreSearch } from '#lib/server/restore.ts';
+import { cancelRestore, finishRestore, openRestore, proofOwner, releaseRows, restoreRows, restoreSearch, sameCopy } from '#lib/server/restore.ts';
 import type { Row } from '#lib/shared/copy/tables.ts';
 import type { RequestHandler } from './$types';
 
@@ -22,7 +22,8 @@ export const GET: RequestHandler = async (event) => {
 /** One step. Each can be sent twice without doing harm. */
 export const POST: RequestHandler = async (event) => {
 	const { db, viewer, restore } = await find(event);
-	const body = (await event.request.json()) as { step?: string; list?: string; rows?: Row[]; after?: string; left?: number };
+	const body = (await event.request.json()) as { step?: string; list?: string; rows?: Row[]; after?: string; left?: number; made?: string };
+	if (!sameCopy(restore, body.made)) error(409, 'This is a different copy of the same collection. Choose the one you began with, or take out what has arrived and start again.');
 	const rows = Array.isArray(body.rows) ? body.rows.slice(0, 1000) : [];
 	if (body.step === 'rows') {
 		const arrived = await restoreRows(db, restore, String(body.list ?? ''), rows);

@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { fileClause, isSteward, recordClause } from '#lib/server/access.ts';
 import { all, one } from '#lib/server/db.ts';
 import { requireFeature } from '#lib/server/features.ts';
+import { hushWords } from '#lib/server/quotes.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -29,8 +30,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const record = recordClause(viewer, 'item');
 	const file = fileClause(viewer, 'item');
 	// A quote comes from the file itself, so it follows file access.
-	const evidence = await all<{
+	const found = await all<{
 		id: string;
+		item_id: string;
 		page: number | null;
 		quote: string | null;
 		support: string;
@@ -39,13 +41,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		date_text: string;
 	}>(
 		db,
-		`SELECT evidence.id, evidence.page, evidence.support,
+		`SELECT evidence.id, evidence.item_id, evidence.page, evidence.support,
 			CASE WHEN ${file.sql} THEN evidence.quote END AS quote,
 			item.accession, item.title AS item_title, item.date_text
 		 FROM evidence JOIN item ON item.id = evidence.item_id
 		 WHERE evidence.finding_id = ? AND ${record.sql}`,
 		[...file.params, finding.id, ...record.params]
 	);
+	const evidence = (isSteward(viewer, finding.collection_id) ? found : await hushWords(db, found, ['quote'])).map(({ item_id: _item, ...row }) => row);
 	// The page says when published evidence is restricted. Drafts and withdrawn items are not counted.
 	const total = await one<{ n: number }>(
 		db,
