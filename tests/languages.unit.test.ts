@@ -2,10 +2,12 @@
 // and the right language is chosen.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { askedFor, chooseLanguage, LANGUAGE_IN_ENGLISH, LANGUAGE_NAMES, ownLang, readLanguages, WRITTEN } from '../src/lib/i18n/languages.ts';
 import { cut, english, holes, makeTranslator } from '../src/lib/i18n/say.ts';
 import { answered } from '../src/lib/shared/choices.ts';
+import { invited } from '../src/lib/shared/invited.ts';
 import { decadeWords, formatDay } from '../src/lib/shared/dates.ts';
 import { check, languages, wordsInCode, wordsOf } from '../scripts/words.mjs';
 
@@ -105,4 +107,23 @@ test('the record of an answer keeps the English, and the language it was shown i
 		shown_in: 'es',
 		answers: ['Yes: Anyone, once the stewards publish it.', 'No: Let people download it']
 	});
+});
+
+test('the script that also runs on other websites has its own English, and takes a translator', async () => {
+	const { enhance } = await import('../src/lib/exhibit/enhance.js');
+	const page = globalThis as unknown as { HTMLElement?: unknown };
+	page.HTMLElement ??= class {};
+	const nothing = { querySelectorAll: () => [] };
+	assert.equal(typeof enhance(nothing), 'function');
+	assert.equal(typeof enhance(nothing, english), 'function');
+	// It is sent whole to other websites, so nothing in it may come from another file.
+	const code = readFileSync(new URL('../src/lib/exhibit/enhance.js', import.meta.url), 'utf8');
+	assert.doesNotMatch(code, /^import /m);
+});
+
+test('an invitation the Desk made is recognized, and one somebody wrote is left alone', () => {
+	assert.deepEqual(invited('You are invited to be a steward of Mill (1912).'), { sentence: 'You are invited to be a steward of {name}.', values: { name: 'Mill (1912)' } });
+	assert.deepEqual(invited('You are invited to the Elders circle of The Mill.')?.values, { circle: 'Elders', name: 'The Mill' });
+	assert.equal(invited('Come and help us'), null);
+	assert.equal(invited(''), null);
 });

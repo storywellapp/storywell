@@ -17,7 +17,7 @@
 		<li style="--s: {shapeOf(item).toFixed(3)}; --i: {Math.min(index, 14)}">
 			<a href="/i/{item.accession}" data-item={item.accession}>
 				<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={shapeOf(item)} eager={index < 4} />
-				<svelte:element this={heading ?? 'span'} class="title">{item.title}</svelte:element>
+				<svelte:element this={heading ?? 'span'} lang={t.own()} class="title">{item.title}</svelte:element>
 				<span class="meta">{[item.date_text, item.thumb ? t(kindLabel(item.kind)) : ''].filter(Boolean).join(' · ')}</span>
 			</a>
 		</li>

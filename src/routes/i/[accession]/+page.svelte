@@ -127,7 +127,7 @@
 
 		{#snippet object()}
 			{#if data.recording}
-				{#key item.id}<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} who={data.interview?.narrator ?? item.creator} href="/i/{item.accession}" still={item.thumb_file_id} />{/key}
+				{#key item.id}<InterviewPlayer recording={data.recording} startAt={data.startAt} title={item.title} who={data.interview?.narrator ?? item.creator} href="/i/{item.accession}" still={item.thumb_file_id} language={item.language} />{/key}
 			{/if}
 			{#if pictures.length}
 				{#key item.id}<ZoomView {pictures} start={data.startPage} path="/i/{item.accession}" />{/key}

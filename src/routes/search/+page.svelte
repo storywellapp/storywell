@@ -29,7 +29,7 @@
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
 						<strong lang={t.own()}>{hit.title}</strong>
-						<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
+						<span class="snippet" lang={t.own()}>{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
 						<span class="label">{[where(hit.page, hit.scope), t(kindLabel(hit.kind)), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
 					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> {t('Hear it')}</span>{/if}

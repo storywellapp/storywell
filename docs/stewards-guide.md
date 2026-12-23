@@ -202,6 +202,21 @@ Under **What the picture shows**, say who and what is in it in a sentence or two
 
 If **Help from software** is on for this, press **Ask software for a draft**. Software is told not to say who someone is, or to guess their race, age or feelings. It can still get things wrong, so compare the draft with the picture. You know who the people are, and software does not.
 
+## Languages
+
+The pages that visitors, givers and people you interview see can be read in Spanish as well as English. The owner turns this on under **Settings**, then **Languages**.
+
+- A visitor gets the language their browser asks for, if you offer it. They can choose another at the foot of every page, and Storywell remembers it.
+- To send somebody a page in Spanish, add `?lang=es` to the end of its address. This works for a link for giving or for reviewing an interview too.
+- What you wrote stays as you wrote it: titles, descriptions, stories, transcripts and your agreement. If your agreement is in English, the page says so.
+- The Desk is in English.
+
+**Have somebody read it.** Software made the translation. Until a person who speaks the language has read it, a line on every page says so. Where people are asked about consent, rights or removal, the English stands under the translation. When somebody has read the pages, write down their name on the same settings page, and both go away.
+
+**Correcting a sentence.** On that page, search for a word in either language, change the sentence and save. Keep anything in curly brackets, such as `{name}`, because the page puts a name or a number there. To go back to the first translation, empty the box and save.
+
+The history keeps what a person agreed to in English, with the language they read it in.
+
 ## Inviting someone to share their work
 
 When a researcher or a family wants to give you something:

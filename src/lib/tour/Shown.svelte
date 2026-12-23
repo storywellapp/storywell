@@ -22,13 +22,13 @@
 <figure class:small>
 	{#if picture.note}
 		<details>
-			<summary><strong>{t('Before you look:')}</strong> {picture.note} <span class="show">{t('Show the picture')}</span></summary>
+			<summary><strong>{t('Before you look:')}</strong> <span lang={t.own()}>{picture.note}</span> <span class="show">{t('Show the picture')}</span></summary>
 			{@render itself()}
 		</details>
 	{:else}{@render itself()}{/if}
 	<figcaption>
 		{#if picture.caption}<span lang={t.own()}>{picture.caption}</span>{/if}
-		<a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>{picture.date ? `, ${picture.date}` : ''}. {picture.credit}
+		<a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>{picture.date ? `, ${picture.date}` : ''}. <span lang={t.own()}>{picture.credit}</span>
 	</figcaption>
 </figure>
 

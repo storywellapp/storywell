@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { invited } from '#lib/shared/invited.ts';
 	import { goto, invalidateAll } from '$app/navigation';
 	import Guest from '#lib/components/Guest.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
@@ -50,7 +51,11 @@
 			problem = t('That did not work. The link may have expired.');
 		}
 	}
+
+	const known = $derived(invited(data.label));
 </script>
+
+{#snippet why()}{#if known}<T of={known.sentence} values={known.values} both />{:else if data.label}{data.label}{:else}<T of="You have been invited to {name}." values={{ name: data.site.name }} both />{/if}{/snippet}
 
 <svelte:head><title>{t('Join {name}', { name: data.site.name })}</title></svelte:head>
 
@@ -74,13 +79,13 @@
 	</Guest>
 {:else if data.viewer.signedIn}
 	<Guest title={t('Accept this invitation')} label={data.site.name} icon="people">
-		{#snippet words()}<p>{data.label || t('You have been invited to {name}.', { name: data.site.name })}</p>{/snippet}
+		{#snippet words()}<p>{@render why()}</p>{/snippet}
 		{#if problem}<p class="notice" role="alert">{t(problem)}</p>{/if}
 		<button class="btn go" onclick={accept} disabled={busy}>{t('Accept as {name}', { name: data.viewer.name })}</button>
 	</Guest>
 {:else}
 	<Guest title={t('Join {name}', { name: data.site.name })} icon="people">
-		{#snippet words()}<p>{data.label || t('You have been invited.')}</p>{/snippet}
+		{#snippet words()}<p>{@render why()}</p>{/snippet}
 		<form onsubmit={join}>
 			<div class="field">
 				<label for="name">{t('Your name')}</label>

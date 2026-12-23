@@ -70,7 +70,7 @@
 			<h2 id="from">{t('From here')}</h2>
 			<Wall items={data.items} heading="h3" />
 			{#if data.notes.length}
-				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a lang={t.own()} href="/i/{one.accession}">{one.title}</a>. {one.note}</li>{/each}</ul>
+				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a lang={t.own()} href="/i/{one.accession}">{one.title}</a>. <span lang={t.own()}>{one.note}</span></li>{/each}</ul>
 			{/if}
 		</section>
 	{/if}

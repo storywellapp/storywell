@@ -22,7 +22,9 @@
 		who = '',
 		href = '',
 		still = null
-	}: { recording: Recording; startAt?: number; title: string; who?: string; href?: string; still?: string | null } = $props();
+	,
+		language = ''
+	}: { recording: Recording; startAt?: number; title: string; who?: string; href?: string; still?: string | null; language?: string } = $props();
 
 	let media = $state<HTMLMediaElement>();
 	let list = $state<HTMLOListElement>();
@@ -270,7 +272,7 @@
 						{/if}
 						<div class="words">
 							{#if showSpeaker}<span class="speaker">{line.speaker}</span>{/if}
-							<p>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark lang={t.own()}>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
+							<p lang={t.own(language)}>{#each pieces(line.body) as piece, n (n)}{#if piece.hit}<mark lang={t.own()}>{piece.text}</mark>{:else}{piece.text}{/if}{/each}</p>
 						</div>
 					</li>
 				{/if}

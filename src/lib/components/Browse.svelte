@@ -10,6 +10,8 @@
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
+	/** Under a narrow bar there is room for “1890s” and not for “Década de 1890”. */
+	const short = (year: number) => (t.lang === 'en' ? decadeWords(year, t) : String(year));
 
 	let { found, seriesWord = 'Series' }: { found: Browsing; seriesWord?: string } = $props();
 
@@ -82,9 +84,9 @@
 				<li>
 					{#if year.n}
 						<a href={to({ decade: filters.decade === String(year.decade) ? '' : String(year.decade) })} aria-current={filters.decade === String(year.decade) ? 'true' : undefined} aria-label="{decadeWords(year.decade, t)}, {label(year.n)}" title="{decadeWords(year.decade, t)}, {label(year.n)}" data-sveltekit-noscroll>
-							<span class="bar" style="--n: {Math.sqrt(year.n / most).toFixed(3)}"></span><span class="when">{decadeWords(year.decade, t)}</span>
+							<span class="bar" style="--n: {Math.sqrt(year.n / most).toFixed(3)}"></span><span class="when">{short(year.decade)}</span>
 						</a>
-					{:else}<span class="none"><span class="bar" style="--n: 0"></span><span class="when">{decadeWords(year.decade, t)}</span></span>{/if}
+					{:else}<span class="none"><span class="bar" style="--n: 0"></span><span class="when">{short(year.decade)}</span></span>{/if}
 				</li>
 			{/each}
 		</ol>

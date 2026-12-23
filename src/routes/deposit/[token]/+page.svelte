@@ -137,7 +137,7 @@
 {:else}
 	<Guest title={t('Share what you have')} label={data.collectionTitle} icon="hand" tone={3}>
 		{#snippet words()}
-			{#if data.note}<p class="note">{data.note}</p>{/if}
+			{#if data.note}<p class="note" lang={t.own()}>{data.note}</p>{/if}
 			<p><T of="Photographs, papers, recordings: send them here. You do not need an account. The stewards, who look after this collection, read what you send, and nothing becomes public until they have." both /></p>
 		{/snippet}
 

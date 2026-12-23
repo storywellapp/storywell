@@ -370,8 +370,8 @@
 				<button type="button" class="btn big" disabled={!ready} onclick={() => start()}><Icon name="walk" size={20} /> {t('Start at stop {n}, {title}', { n: stops[0].n, title: stops[0].title })}</button>
 			{/if}
 			<ul class="plain know">
-				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;{tour.length_note}.{/if}</li>
-				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> {tour.care_note}</li>{/if}
+				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;<span lang={t.own()}>{tour.length_note}</span>.{/if}</li>
+				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></li>{/if}
 				<li>{t('Your phone will ask to use your location. It stays on your phone: this site never receives it. If you say no, you can still take the walk and press a button at each stop.')}</li>
 				{#if size}<li><T of={'Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.'} values={{ size: megabytes(size + (data.map.source?.bytes ?? 0), t) }}>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T> {streamed ? t('Long recordings are not loaded first, and need a signal when you play them.') : ''}</li>{/if}
 			</ul>
@@ -444,7 +444,7 @@
 						<p class="spoken" aria-hidden="true">{#key line.at}<span lang={t.own()}>{line.text}</span>{/key}</p>
 					{:else}
 						{#if stop.title !== stop.place.name}<p class="place"><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
-						{#if stop.voice?.note}<p class="place"><strong>{t('Before you listen:')}</strong> {stop.voice.note}</p>{/if}
+						{#if stop.voice?.note}<p class="place"><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{stop.voice.note}</span></p>{/if}
 					{/if}
 					<button type="button" class="btn quiet down" onclick={readOn}>{t('Read and see more')} <Icon name="down" size={18} /></button>
 				</div>
@@ -455,7 +455,7 @@
 								{#if stop.voice.lines.length}
 									<details open={sound.trouble || undefined}>
 										<summary>{t('Read what is said in the recording')}</summary>
-										{#each stop.voice.lines as one (one.at)}<p>{#if one.speaker}<span class="label">{one.speaker}</span>{/if}{one.text}</p>{/each}
+										{#each stop.voice.lines as one (one.at)}<p lang={t.own()}>{#if one.speaker}<span class="label">{one.speaker}</span>{/if}{one.text}</p>{/each}
 									</details>
 								{/if}
 								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: stop.voice.title, credit: stop.voice.credit }}>{#snippet a(words)}<a href="/i/{stop.voice!.accession}{stop.voice!.start ? `?t=${stop.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
@@ -505,7 +505,7 @@
 				<h1 tabindex="-1" bind:this={heading}>{t('The end of the walk')}</h1>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
-					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted">{item.credit}</span>{/if}</li>{/each}</ul>
+					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own()}>{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
 				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">

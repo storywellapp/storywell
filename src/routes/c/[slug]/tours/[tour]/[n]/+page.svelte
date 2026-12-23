@@ -82,13 +82,13 @@
 	<StopParts {stop} wide>
 		{#if stop.voice}
 			<section class="voice" aria-label={t('The recording at this stop')}>
-				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> {stop.voice.note}</p>{/if}
+				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{stop.voice.note}</span></p>{/if}
 				<!-- The part to play is in the address, which browsers understand without any help. -->
 				<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
 				{#if stop.voice.lines.length}
 					<details>
 						<summary>{t('Read what is said in the recording')}</summary>
-						{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+						{#each stop.voice.lines as line (line.at)}<p lang={t.own()}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 					</details>
 				{/if}
 				<p class="muted small"><T of={'From <a>{title}</a>, {accession}'} values={{ title: stop.voice.title, accession: stop.voice.accession }}>{#snippet a(words)}<a href="/i/{stop.voice!.accession}{stop.voice!.start ? `?t=${stop.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>

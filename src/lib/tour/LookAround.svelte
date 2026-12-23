@@ -115,7 +115,7 @@
 			<button type="button" onclick={() => closer(15)}>{t('Closer')}</button>
 			<button type="button" onclick={() => closer(-15)}>{t('Wider')}</button>
 		</div>
-		<p class="muted small"><a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>. {picture.credit}</p>
+		<p class="muted small"><a lang={t.own()} href="/i/{picture.accession}">{picture.title}</a>. <span lang={t.own()}>{picture.credit}</span></p>
 	{:else}
 		<Shown {picture} {src} />
 		{#if stage === 'failed'}<p class="muted small" role="status">{t('This browser cannot turn the picture. The whole of it is shown above.')}</p>

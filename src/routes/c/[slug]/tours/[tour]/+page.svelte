@@ -319,7 +319,7 @@
 					stops.length ? t('{time} to play', { time: minutes(lasts, t) }) : ''
 				].filter(Boolean).join(' · ')}
 			</p>
-			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> {tour.care_note}</p>{/if}
+			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> <span lang={t.own()}>{tour.care_note}</span></p>{/if}
 		</header>
 		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label={t('The route')} /></div></noscript>{/if}
 
@@ -355,13 +355,13 @@
 					<StopParts stop={one} wide>
 						{#if one.voice}
 							<div class="heard">
-								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> {one.voice.note}</p>{/if}
+								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> <span lang={t.own()}>{one.voice.note}</span></p>{/if}
 								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? t('Pause') : t('Listen')}</button>{/if}
 								<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
 								{#if one.voice.lines.length}
 									<details>
 										<summary>{t('Read what is said in the recording')}</summary>
-										{#each one.voice.lines as line (line.at)}<p class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+										{#each one.voice.lines as line (line.at)}<p lang={t.own()} class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 									</details>
 								{/if}
 								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: one.voice.title, credit: one.voice.credit }}>{#snippet a(words)}<a href="/i/{one.voice!.accession}{one.voice!.start ? `?t=${one.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
@@ -377,7 +377,7 @@
 				<h2 id="the-end">{onFoot ? t('The end of the walk') : t('The end of the tour')}</h2>
 				{#if met.length}
 					<p class="label">{t('What you saw and heard')}</p>
-					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted">{item.credit}</span>{/if}</li>{/each}</ul>
+					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a lang={t.own()} href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted" lang={t.own()}>{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
 				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">

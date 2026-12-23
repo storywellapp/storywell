@@ -16,8 +16,13 @@ const SVG = 'http://www.w3.org/2000/svg';
 /** Said on the document when a recording starts, so that any other one stops, in any exhibit on the page. */
 const STARTED = 'storywell:recording-started';
 
+/** Fills in the English. The archive's own pages give their translator in its place, and other websites have only this. */
+const ENGLISH = (english, values = {}) => english.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ''));
+let say = ENGLISH;
+
 /**
  * @param {Element | ShadowRoot | Document} root an exhibit, or anything that holds exhibits
+ * @param {(english: string, values?: Record<string, any>) => string} [words] the translator of the page
  * @returns {() => void} puts the page back as it was
  */
 export function enhance(root, words = ENGLISH) {
@@ -199,7 +204,7 @@ function recordings(exhibit, undo) {
 		if (!media) continue;
 		const start = Number(player.dataset.start) || 0;
 		const until = Number(player.dataset.end) || 0;
-		const name = player.dataset.name || 'the recording';
+		const name = player.dataset.name || say('the recording');
 		const list = player.querySelector('.sw-lines');
 		const lines = [...player.querySelectorAll('.sw-line')].map((node) => ({
 			node,

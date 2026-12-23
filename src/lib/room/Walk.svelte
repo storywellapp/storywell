@@ -187,7 +187,7 @@
 				{#if item.creator || item.date_text}<p class="second">{[item.creator, item.date_text].filter(Boolean).join(', ')}</p>{/if}
 				{#if covered}
 					<div class="asks">
-						<p><strong>{t('Before you look.')}</strong> {item.content_note}</p>
+						<p><strong>{t('Before you look.')}</strong> <span lang={t.own()}>{item.content_note}</span></p>
 						<button type="button" class="btn" onclick={uncover}>{t('Take off the cover')}</button>
 					</div>
 				{:else}
@@ -208,7 +208,7 @@
 				{/if}
 				<p class="small">
 					{#if thing.shown}{sayShown(thing.shown, t)}{#if item.size}{' '}{t('It is {size}.', { size: saySize(item.size) })}{/if}<br />{/if}
-					{item.credit}
+					<span lang={t.own()}>{item.credit}</span>
 				</p>
 			{:else if thing.kind === 'quote'}
 				<blockquote><p lang={t.own()}>{typeset(thing.body)}</p></blockquote>

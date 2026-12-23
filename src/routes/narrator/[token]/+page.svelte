@@ -130,7 +130,7 @@
 								<label>
 									<input type="checkbox" name="private" value={cue.id} checked={cue.restricted === 1} />
 									<span class="t number">{formatTime(cue.start_ms)}</span>
-									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong>{' '}{/if}{cue.body || t('Private, and not written down.')}</span>
+									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong>{' '}{/if}{#if cue.body}<span lang={t.own()}>{cue.body}</span>{:else}{t('Private, and not written down.')}{/if}</span>
 								</label>
 							</li>
 						{/each}

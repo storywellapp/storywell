@@ -59,7 +59,7 @@
 								{#each media.lines as line, index (index)}
 									<li class="sw-line" data-at={line.at} data-until={line.end}>
 										<span class="sw-at">{clock(line.at - from)}</span>
-										<p class="sw-spoken">
+										<p lang={t.own()} class="sw-spoken">
 											{#if line.speaker && line.speaker !== media.lines[index - 1]?.speaker}<span class="sw-speaker">{line.speaker}</span>{/if}
 											{line.text}
 										</p>

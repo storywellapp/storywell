@@ -78,7 +78,7 @@
 <article class="sw-exhibit" data-look={exhibit.look} aria-label={exhibit.title}>
 	<div class="sw-in">
 		<header class={['sw-opening', exhibit.cover?.image && `sw-opening-pictured sw-opening-${ratio(exhibit.cover) >= 1.3 ? 'broad' : 'tall'}`]} data-set>
-			<svelte:element this={`h${heading}`} class="sw-title">{typeset(exhibit.title)}</svelte:element>
+			<svelte:element this={`h${heading}`} lang={t.own()} class="sw-title">{typeset(exhibit.title)}</svelte:element>
 			<div class="sw-opening-words">
 				{#if exhibit.subtitle}<p lang={t.own()} class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
 				{#if exhibit.summary}<p lang={t.own()} class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
@@ -93,7 +93,7 @@
 		{#each parts.rooms as { section, blocks } (section.anchor)}
 			<section class="sw-room" id={section.anchor} aria-labelledby="{section.anchor}-title">
 				<div class={['sw-block sw-room-head', section.layout === 'cover' && section.cover?.image && 'sw-room-pictured']} data-set>
-					<svelte:element this={`h${heading + 1}`} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
+					<svelte:element this={`h${heading + 1}`} lang={t.own()} class="sw-room-title" id="{section.anchor}-title">{typeset(section.title)}</svelte:element>
 					{#if section.body}<div class="sw-words sw-room-words"><Words source={section.body} level={heading + 2} /></div>{/if}
 					{#if section.layout === 'cover' && section.cover?.image}<Figure entry={{ thing: section.cover, caption: '' }} />{/if}
 				</div>

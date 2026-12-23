@@ -125,9 +125,10 @@
 	<SearchBox bind:this={search} />
 {/if}
 
-{#if t.unread}
+{#snippet unread()}
 	<p class="unread"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p>
-{/if}
+{/snippet}
+{#if t.unread && !filled}{@render unread()}{/if}
 
 <main id="main">
 	{@render children()}
@@ -135,7 +136,10 @@
 
 <PlayerDock />
 
-{#if bare}<div class="page"><LanguageChoice {offered} /></div>{/if}
+{#if bare || filled}
+	{#if t.unread && filled}{@render unread()}{/if}
+	{#if offered.length > 1}<div class="page"><LanguageChoice {offered} /></div>{/if}
+{/if}
 
 {#if !bare && !filled}
 	<footer class="site" class:quiet={inDesk}>
