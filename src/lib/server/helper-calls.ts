@@ -215,7 +215,8 @@ export async function askService(service: Service, ask: Ask, fetcher: typeof fet
 	const { response, text } = await post(url, headers as Record<string, string>, body, fetcher);
 	if (!response.ok) {
 		if (/credit|quota|billing/i.test(text) && response.status < 500) throw new HelpError('used_up');
-		if ([401, 403].includes(response.status)) throw new HelpError('key');
+		// Google answers 400 to a wrong key, and Anthropic to one that belongs to no workspace.
+		if ([401, 403].includes(response.status) || (response.status === 400 && /valid api key|api key not valid|not scoped to a workspace/i.test(text))) throw new HelpError('key');
 		if (response.status === 0 || (response.status >= 300 && response.status < 400) || response.status === 405) throw new HelpError('address');
 		throw new HelpError([400, 404, 413, 415, 422].includes(response.status) ? 'model' : 'busy');
 	}

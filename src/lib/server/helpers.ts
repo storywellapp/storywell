@@ -158,6 +158,7 @@ export async function saveService(env: Env, viewer: Viewer, collectionId: string
 			if (!(await tryService({ company: input.company, address, model, key: input.key }))) return `${model} answered, but it could not read a word in a picture. Choose a model that takes pictures.`;
 		} catch (problem) {
 			if (!(problem instanceof HelpError)) throw problem;
+			if (problem.trouble === 'key' && input.company === 'anthropic') return `${name} ${TRIED.key} If it still does not work, make a new key there and choose a workspace for it.`;
 			return `${name} ${TRIED[problem.trouble] ?? `did not give a useful answer with ${model}. Check the name of the model, and that it takes pictures.`}`;
 		}
 	}

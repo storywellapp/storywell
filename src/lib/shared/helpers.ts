@@ -188,7 +188,11 @@ export function plainDescription(raw: string): string {
 		out += sentence;
 	}
 	out = out.trim();
-	return out.length <= LONGEST_DESCRIPTION ? out : `${out.slice(0, LONGEST_DESCRIPTION).replace(/\s+\S*$/, '')}…`;
+	if (out.length <= LONGEST_DESCRIPTION) return out;
+	// One very long sentence ends at a comma if it can, so that what is left still reads as a sentence.
+	const cut = out.slice(0, LONGEST_DESCRIPTION);
+	const comma = cut.search(/[,;:][^,;:]*$/);
+	return comma > LONGEST_DESCRIPTION / 2 ? `${cut.slice(0, comma)}.` : `${cut.replace(/\s+\S*$/, '')}…`;
 }
 
 export type Mark = [start: number, end: number];
