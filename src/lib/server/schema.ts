@@ -6,6 +6,7 @@ import fifth from '../../../migrations/0005_kept_private.sql?raw';
 import sixth from '../../../migrations/0006_places_in_files.sql?raw';
 import seventh from '../../../migrations/0007_safekeeping.sql?raw';
 import eighth from '../../../migrations/0008_catalog.sql?raw';
+import ninth from '../../../migrations/0009_helpers.sql?raw';
 import tenth from '../../../migrations/0010_tours.sql?raw';
 import eleventh from '../../../migrations/0011_rooms.sql?raw';
 import { splitStatements } from '../shared/sql.ts';
@@ -23,6 +24,7 @@ const MIGRATIONS = [
 	{ version: 6, sql: sixth },
 	{ version: 7, sql: seventh },
 	{ version: 8, sql: eighth },
+	{ version: 9, sql: ninth },
 	{ version: 10, sql: tenth },
 	{ version: 11, sql: eleventh }
 ];

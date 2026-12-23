@@ -62,7 +62,7 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 **Showing them**
 
 - Exhibits of pictures, recordings, quotes, places and your own words, on your website or here
-- [Rooms](docs/rooms.md) that visitors walk through in 3D, and objects they can turn around
+- [Rooms](docs/stewards-guide.md#a-room-to-walk-through) that visitors walk through in 3D, and objects they can turn around
 - Walking tours with voices, then and now, and signs to scan, that keep working when the signal drops
 - Search that opens the page of a document or the second of a recording
 
@@ -107,7 +107,7 @@ SvelteKit on Cloudflare Workers, with D1 for the catalog and R2 for the files, o
 | | |
 |---|---|
 | Set it up | [For an organization](docs/for-organizations.md) · [Install](docs/install.md) · [Your own server or computer](docs/self-hosting.md) · [With an AI helper](docs/with-an-ai-helper.md) |
-| Use it | [Stewards' guide](docs/stewards-guide.md) · [Bringing in a catalog](docs/importing.md) · [Reading and describing with software](docs/helpers.md) · [Rooms](docs/rooms.md) · [On your own website](docs/embedding.md) |
+| Use it | [Stewards' guide](docs/stewards-guide.md) · [Bringing in a catalog](docs/importing.md) · [Reading and describing with software](docs/helpers.md) · [On your own website](docs/embedding.md) |
 | Look after it | [Never losing your archive](docs/never-lose-it.md) · [Standards](docs/standards.md) · [How it works](docs/how-it-works.md) |
 
 ## What is not here yet

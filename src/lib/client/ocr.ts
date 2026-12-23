@@ -4,7 +4,7 @@
  * ordinary files, and they load only when someone asks for a page to be read, so
  * no picture and no word is sent to anyone.
  *
- * It reads print and typewriting. It does not read handwriting.
+ * It reads print and typewriting. Handwriting is read by handwriting.ts.
  */
 
 import englishUrl from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url';

@@ -869,6 +869,8 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 		const files = readFileSync(join(folder, 'data/catalog/files.csv'), 'utf8').trim().split('\n');
 		assert.ok(files.length > manifest.files.length, 'every file is listed with its item, and the copies made of it');
 		for (const line of files.slice(1)) assert.ok(existsSync(join(folder, 'data', /"(files\/[^"]+)"/.exec(line)[1])), line);
+		// The tool ran while nothing else here could, so give fetch a moment to notice connections the server closed meanwhile.
+		await new Promise((resolve) => setTimeout(resolve, 50));
 		const handed = await fetch(`${ORIGIN}/storywell.mjs`);
 		assert.match(handed.headers.get('content-type'), /^text\/javascript/);
 		assert.equal(await handed.text(), readFileSync('bin/storywell.mjs', 'utf8'), 'the archive hands out the same tool');
