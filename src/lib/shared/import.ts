@@ -269,6 +269,11 @@ export function guessColumns(sheet: Sheet, own: OwnField[]): Column[] {
 			const values = [...new Set(valuesOf(index))];
 			if (values.filter((value) => matchKind(value).kind).length < values.length / 2) return undefined;
 		}
+		// "Media" and "Photo" can hold the name of a file, or words such as "Cassette Tape" and "Yes".
+		if (target === 'file' && !/file|path|ur[il]/.test(name)) {
+			const values = valuesOf(index);
+			if (values.filter(namesFile).length < values.length / 2) return undefined;
+		}
 		return target;
 	});
 	const numbers = numberColumn(sheet, columns, names, targets);
@@ -588,6 +593,12 @@ const splitNames = (text: string) =>
 		.map((name) => name.split(/[\\/]/).pop()?.trim() ?? '')
 		.filter(Boolean);
 
+/** "house.jpg", "IMG_0412" and web addresses, but not "Cassette Tape", "8mm" or "Yes". */
+const namesFile = (text: string) => /https?:\/\//i.test(text) || splitNames(text).some((name) => /\.[a-z0-9]{2,5}$/i.test(name) || /^\S*\d{3}\S*$/.test(name));
+
+/** Only the letters and digits, to see whether two boxes say the same. */
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
 const tally = <T extends { rows: number }>(map: Map<string, T>, key: string, make: () => T) => {
 	const entry = map.get(key) ?? make();
 	entry.rows++;
@@ -669,6 +680,8 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 			if (['kind', 'rights', 'title', 'description'].includes(target)) continue;
 			let value = joined(target);
 			if (!value) continue;
+			// A caption that is only the number again says nothing.
+			if (target === 'summary' && bare(value) && [number, accession].some((one) => bare(one) === bare(value))) continue;
 			if (target === 'language') value = value.split(/\s*[;|]\s*/).map(languageCode).join(', ');
 			if (target === 'source_url' && !/^https?:\/\/\S+$/.test(value)) {
 				// A library record often has several. The first has a box, and the others are kept in the description.
