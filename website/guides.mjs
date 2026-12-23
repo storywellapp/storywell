@@ -21,7 +21,6 @@ const GROUPS = [
 	['Use it', [
 		['stewards-guide', 'Everything in the Desk, from the first photograph to a published exhibit.'],
 		['importing', 'From a spreadsheet, PastPerfect or another program, with the scans.'],
-		['rooms', 'An exhibit that visitors walk through in 3D.'],
 		['helpers', 'Reading handwriting and drafting descriptions, and how to check them.'],
 		['embedding', 'In WordPress, Squarespace, Wix and others.']
 	]],

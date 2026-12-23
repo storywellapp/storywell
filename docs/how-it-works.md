@@ -24,7 +24,7 @@ Large pictures get a smaller web copy for visitors. If a photograph carries the 
 
 **3. It is described.** A title in respectful words, and the original wording kept separately as "title as found". A date as the record gives it, such as "about 1890" or "1890s", which Storywell can still sort. Who made it, where it came from, the rights. A note before viewing, if it shows violence, racist language or the dead. Names in it are linked to people, written exactly as they appear, with a mark when the reading is uncertain. The collection's own number and the series it is part of. Any fields the collection has added for itself, each private unless the stewards decide to show it.
 
-The words in a scan can be typed out, or read by software in the steward's own browser. Software reads English print and not handwriting. What it reads is marked as possibly wrong until a steward has checked it.
+The words in a scan can be typed out, or read by software in the steward's own browser. Software reads English print that way. What it reads is marked as possibly wrong until a steward has checked it. If a steward turns it on, software can also draft a reading of handwriting, describe a picture, and suggest names and dates. Visitors do not see those drafts until a steward has checked them.
 
 **4. Who can see it is chosen, twice.** Who can find the record, and who can open the files: anyone, chosen circles, or stewards only. The files can also be "not online", for things the archive may describe but not copy. Files can never be more open than their record. They can also be closed until a date, so that an interview opens after the people in it have died. What a depositor or a narrator agreed to sets a ceiling here, and Storywell will not let a steward go above it.
 

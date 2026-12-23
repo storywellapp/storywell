@@ -189,7 +189,7 @@
 		{#if file.wordPages < pages || file.machinePages}
 			<details>
 				<summary>{file.machinePages && file.wordPages >= pages ? 'Read it again with software' : 'Read the printed words with software'}</summary>
-				<p class="muted">This happens in your browser. The picture is not sent to anyone. It reads English print and typewriting, and it does not read handwriting.{#if published} New words send a published item back for review, and it is hidden until a second steward approves it.{/if}</p>
+				<p class="muted">This happens in your browser. The picture is not sent to anyone. It reads English print and typewriting. For handwriting, open Type out the words.{#if published} New words send a published item back for review, and it is hidden until a second steward approves it.{/if}</p>
 				<ReadWords scans={[{ ...file, label: file.name }]} again={file.wordPages >= pages} ondone={invalidateAll} />
 			</details>
 		{/if}

@@ -21,6 +21,7 @@ import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOr
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { addLink, findToLink, linksForSteward, removeLink } from '#lib/server/links.ts';
 import { noteModels } from '#lib/server/rooms.ts';
+import { draftsOf, dropDescriptions, helpFor, offer, suggestionsOf } from '#lib/server/helpers.ts';
 import { seenRevision } from '#lib/server/review.ts';
 import { isTermUri } from '#lib/server/terms.ts';
 import { dateSort } from '#lib/shared/dates.ts';
@@ -106,9 +107,13 @@ export const load: PageServerLoad = async (event) => {
 		),
 		steward ? linksForSteward(db, item) : []
 	]);
+	const help = steward ? await helpFor(db, event.locals.env, item.collection_id) : null;
+	const picture = files.find((file) => /^image\/(?!svg)/.test(file.mime));
 	return {
 		item,
 		steward,
+		describing: help?.describe && picture ? { help: await offer(db, help, item, 'describe', steward), scan: { id: picture.id, name: picture.name, mime: picture.mime, pages: 1 }, draft: (await draftsOf(db, item.id, 'describe'))[0] ?? null } : null,
+		suggesting: help?.suggest ? { help: await offer(db, help, item, 'suggest', steward), list: await suggestionsOf(db, item.id) } : null,
 		secondReview: collection?.second_review === 1,
 		collectionKind: collection?.kind ?? 'community',
 		own,
@@ -194,6 +199,7 @@ export const actions: Actions = {
 		const movedToReview = reopened || own.movedToReview;
 		await updateItem(event.locals.db, item.id, fields);
 		await setSubjects(event.locals.db, item.id, subjects, uris);
+		if (changed.includes('alt_text')) await dropDescriptions(event.locals.db, item.id);
 		await record(event.locals.db, {
 			actor: viewer,
 			action: 'item.edited',

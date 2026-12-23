@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
+	import DescribePicture from '#lib/components/DescribePicture.svelte';
+	import Suggestions from '#lib/components/Suggestions.svelte';
 	import FileCare from '#lib/components/FileCare.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
@@ -37,6 +39,13 @@
 		const all = now.includes(term.label) ? now : [...now, term.label];
 		box.value = all.some((words) => words.includes(',')) ? `${all.join('; ')};` : all.join(', ');
 		terms = [...terms, `${term.label}\t${term.uri}`];
+	}
+
+	/** A draft by software goes into the box, where a person changes and saves it. */
+	function useDescription(words: string) {
+		const box = document.getElementById('alt_text') as HTMLTextAreaElement;
+		box.value = words;
+		box.focus();
 	}
 
 	const explain = $derived.by(() => {
@@ -178,6 +187,7 @@
 			<div class="field"><label for="description">Description</label><textarea id="description" name="description" rows="6">{item.description}</textarea></div>
 			{#if hasPicture}
 				<div class="field"><label for="alt_text">What the picture shows</label><textarea id="alt_text" name="alt_text" rows="2" maxlength="1000">{item.alt_text}</textarea><span class="hint">For people who cannot see it. Say who and what is in the picture in a sentence or two, as you would to a friend on the phone.</span></div>
+				{#if data.describing}<DescribePicture {...data.describing} use={useDescription} />{/if}
 			{/if}
 			<div class="field"><label for="content_note">Note before viewing <span class="muted">(optional)</span></label><textarea id="content_note" name="content_note" rows="2">{item.content_note}</textarea><span class="hint">Warn people about violence, racist language or images of the dead.</span></div>
 		</div>
@@ -216,6 +226,13 @@
 		</div>
 	</section>
 </form>
+
+{#if data.suggesting && item.status !== 'withdrawn'}
+	<section class="ledger" id="suggestions">
+		<div class="margin label">Suggestions</div>
+		<div class="body"><Suggestions itemId={item.id} {...data.suggesting} names={data.features?.names !== false} date={item.date_text} place={item.place} goesBack={item.status === 'published' && data.secondReview} /></div>
+	</section>
+{/if}
 
 {#if data.steward && item.status !== 'withdrawn'}
 	<section class="ledger" id="links">
@@ -389,7 +406,7 @@
 	<div class="body">
 		<ul class="plain log">
 			{#each data.events as event (event.seq)}
-				<li><span class="label">{formatMoment(event.at)}</span> {event.action.replace('item.', '').replace('_', ' ')} <span class="muted">{event.actor_name}</span></li>
+				<li><span class="label">{formatMoment(event.at)}</span> {event.action.replace('item.', '').replaceAll('_', ' ')} <span class="muted">{event.actor_name}</span></li>
 			{/each}
 		</ul>
 	</div>

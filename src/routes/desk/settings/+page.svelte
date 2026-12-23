@@ -47,6 +47,7 @@
 		<a href="#fields">Fields</a>
 		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
+		<a href="/desk/settings/helpers">Help from software</a>
 		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a>{/if}
 	</nav>
 
@@ -107,6 +108,13 @@
 				</div>
 				<p><button class="btn quiet">Save</button></p>
 			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="helpers">
+		<div class="margin label">Help from software</div>
+		<div class="body">
+			<p>Software can also draft a reading of handwriting, describe pictures, and suggest names and dates. All of it is off unless you turn it on. <a href="/desk/settings/helpers">Choose what it may do</a></p>
 		</div>
 	</section>
 

@@ -27,6 +27,7 @@ These notes are shown to the people who look after an archive when a new version
 - A guide to the whole collection (a finding aid) to read, print, or download for ArchivesSpace. A Dublin Core spreadsheet of the public catalog.
 - Creative Commons licenses beside the rights statements, and a kind for sculpture.
 - The importer knows more headings. Earlier owners go to a private field, and a description never becomes a title.
+- Dates such as 1940s, c1890, 3/14/1893 and "19th century" now have a place in time, on the timeline and when sorting. Items you already have join them overnight.
 - New items no longer start as English unless your collection says so. Existing collections keep English.
 - A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
 
@@ -36,7 +37,13 @@ These notes are shown to the people who look after an archive when a new version
 - Items can have a real height and width. Storywell reads them from the Size field where the words are certain, and you confirm them. Labels in the room say how much larger than life things hang, or that the size is not recorded.
 - A GLB file from a 3D scanning app can be turned around on its item's page, and stands on a plinth in a room. Files that ask for anything outside themselves are kept and never opened.
 - A picture with a content note hangs under a cloth until the visitor chooses to look.
-- The database changes. Nothing is removed.
+
+**Help from software**
+
+- Software can draft a reading of handwriting, for one of you to check against the picture. On clear handwriting it gets most words right. On hard pages it gets about one word in four wrong.
+- It can also draft a description of a picture for people who cannot see it, and suggest names, dates, places and subjects from an item's text.
+- All of it is off until a steward turns it on in Settings. Reading can happen inside your own browser, where nothing is sent to anyone. Or it can use your own Cloudflare account, or a service you have a key for.
+- Visitors never see a draft. Storywell asks before anything that is not open to everyone goes to a service, and there is a limit on pages a month.
 
 **Walking tours**
 

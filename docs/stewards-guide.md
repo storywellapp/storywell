@@ -119,7 +119,7 @@ Storywell cannot tell when a street sign or a house number is in the picture. Lo
 
 ### Reading the printed words
 
-Search cannot find the words in a scan until they have been read or typed out. Software can read printed and typewritten English for you. It works inside your own browser, and the picture is not sent to anyone. It does not read handwriting, so letters and ledgers written by hand need a person to type them out.
+Search cannot find the words in a scan until they have been read or typed out. Software can read printed and typewritten English for you. It works inside your own browser, and the picture is not sent to anyone. For handwriting, see the next section.
 
 - To read many scans, open **Scans**, tick the ones you want, and press the **Read** button.
 - To read one, open the item, and under **Files** open **Read the printed words with software**.
@@ -153,9 +153,35 @@ To get a good scan:
 
 On the item's page, turn the object until its best side faces you, then press "Make this side the front". If a scan says where it was made, visitors do not get it until you say so, as with any other file.
 
+### Help from software
+
+Software can do three more things, and all three are off until a steward turns them on:
+
+- **Read handwriting**, and give you a draft of the words on a page.
+- **Describe a picture**, and give you a draft for people who cannot see it.
+- **Suggest names, dates, places and subjects** from an item's text, each with the words it came from.
+
+Go to **Settings**, then **Help from software**. For each one, choose who does it:
+
+- **This browser**, for handwriting only. Nothing is sent to anyone. The first time, each computer downloads 791 MB, and reading needs about 4 GB of memory.
+- **Your own Cloudflare account**, if your archive runs on Cloudflare. A page of handwriting costs about a fifth of a cent, after a free daily allowance.
+- **A service you have a key for**: Anthropic, OpenAI, Google Gemini, or a model on a computer of your own. Storywell tries the key before it keeps it, and nobody can read the key here again. On the free tier of Google Gemini, Google uses what you send to improve its products.
+
+Set the most pages a month that may be sent. It starts at 300.
+
+**Handwriting.** On the **Scans** page, tick up to 50 scans and press **Draft the handwriting**. Leave the page open. You can stop, and it goes on later where it left off. Then choose **Compare** under **Words to check**. If two models read the page, the words where they differ are listed. Look at those first, and then read the rest, because the other words can be wrong too. Correct the draft, and press **I have checked this page**. Until then, visitors cannot see it or search it.
+
+On clear handwriting, software gets most words right. On faint, cramped or tabular pages it gets about one word in four wrong, and it does not always know which.
+
+**Suggestions.** On an item's page, under **Suggestions**, press **Look for names and dates**. Change the wording if you need to, and use or ignore each one. Nothing goes into the record until you do. Transcripts of interviews are not looked through.
+
+**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
+
 ### Describing a picture
 
 Under **What the picture shows**, say who and what is in it in a sentence or two. This is for people who cannot see the picture. Their screen reader says these words aloud.
+
+If **Help from software** is on for this, press **Ask software for a draft**. Software is told not to say who someone is, or to guess their race, age or feelings. It can still get things wrong, so compare the draft with the picture. You know who the people are, and software does not.
 
 ## Inviting someone to share their work
 

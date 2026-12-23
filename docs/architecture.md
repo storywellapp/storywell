@@ -28,6 +28,7 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/` | Items, search, files, audit, auth, export |
 | `src/lib/server/interviews.ts` | Consent, the narrator's review and terms, transcripts |
 | `src/lib/server/transcripts.ts`, `speech.ts` | Drafting, checking and editing transcripts. `speech.ts` is the only place that sends sound to speech recognition |
+| `src/lib/server/helpers.ts`, `helper-calls.ts` | Help from software: the switches, what an item allows, the monthly count and the drafts. `helper-calls.ts` is the only place that sends a picture or text to a model |
 | `src/lib/server/review.ts` | Two-steward review for exhibits, stories, places and tours |
 | `src/lib/server/bulk.ts` | One decision about many items, up to 100 in a request, each under its own rules |
 | `src/lib/server/files.ts` | Which bytes a viewer gets, and the only way bytes leave storage |
@@ -63,7 +64,7 @@ Daily job: checks stored files, deletes expired contact details
 6. **Add to the history** whenever something changes what people can see, or removes something.
 7. **Never render stored text as HTML.** Markdown is parsed into plain data and rendered as text, and links are limited to web, mail and same-site addresses.
 8. **Answer other systems as a stranger.** `/embed`, `/iiif` and `/oai` never look at who is signed in.
-9. **Never show an unchecked draft.** Every query that shows a transcript line to a visitor goes through `shownCue` or `checkedCue` in `cues.ts`.
+9. **Never show an unchecked draft.** Every query that shows a transcript line to a visitor goes through `shownCue` or `checkedCue` in `cues.ts`. Nothing public reads `helper_draft` or `helper_suggestion`.
 10. **Add a dependency only if you must.**
 
 ## Interviews
@@ -78,7 +79,7 @@ A draft written by software is a file whose `text_source` is `machine` and whose
 
 `rendition` holds the web copy of a picture. `file.location` says whether the file carries the place where it was taken: 0 for no, 1 for yes, 2 for could not tell, and empty when nobody has looked. `checkLocation` reads the stored bytes on the server, so the answer does not depend on the browser that sent them. Unless a steward sets `original_open`, visitors get the web copy of a file marked 1 or 2, or nothing.
 
-Words read by software are `passage` rows whose `source` is `machine`. Software never replaces words that a person typed.
+Printed words read by software are `passage` rows whose `source` is `machine`. Software never replaces words that a person typed. Drafts of handwriting are kept apart, in `helper_draft`, and become `passage` rows only when a person has checked them. [Help from software](helpers.md) has the rest.
 
 ## Exhibits
 
