@@ -652,7 +652,6 @@
 		"one": "Une image ou un enregistrement n’a pas été chargé. Tout le texte est là.",
 		"other": "{n} images ou enregistrements n’ont pas été chargés. Tout le texte est là."
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "Au départ, <strong>{size}</strong> d’images, de son et de carte sont chargés, pour que les étapes fonctionnent même là où le réseau est faible.",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "Cette page a besoin de JavaScript. <a>Faites plutôt la promenade page par page</a>.",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "Vous n’êtes pas sur place ? <a>Voyez tout le parcours d’où vous êtes</a>, ou <a2>imprimez-le</a2>.",
 	"a file": "un fichier",
@@ -1154,5 +1153,7 @@
 	"Translated by the archive from {language}.": "Traduit par les archives. Langue d’origine : {language}.",
 	"See the original": "Voir l’original",
 	"See the translation": "Voir la traduction",
-	"The street map cannot be shown here. This is a simple drawing instead.": "Le plan des rues ne peut pas s’afficher ici. Voici un dessin simple à la place."
+	"The street map cannot be shown here. This is a simple drawing instead.": "Le plan des rues ne peut pas s’afficher ici. Voici un dessin simple à la place.",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "Tout est chargé. Vous pourrez rouvrir cette page sans réseau jusqu’à demain à la même heure.",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "Au départ, <strong>{size}</strong> d’images, de son et de carte sont chargés. Ils restent une journée sur votre téléphone, pour que le parcours fonctionne même là où le réseau est faible."
 }

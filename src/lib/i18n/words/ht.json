@@ -634,7 +634,6 @@
 	"One picture or recording has not loaded. The words are all here. | {n} pictures or recordings have not loaded. The words are all here.": {
 		"other": "Gen {n} imaj oswa anrejistreman ki pa chaje. Tout pawòl yo la."
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "Lè ou kòmanse, telefòn ou ap chaje <strong>{size}</strong> imaj, son ak kat, pou etap yo ka mache menm kote siyal la fèb.",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "Paj sa a bezwen JavaScript. <a>Fè vizit la yon paj alafwa</a> pito.",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "Ou pa sou plas? <a>Gade tout vizit la kote ou ye a</a>, oswa <a2>enprime l</a2>.",
 	"a file": "omwen yon foto, yon papye oswa yon anrejistreman",
@@ -1131,5 +1130,7 @@
 	"Translated by the archive from {language}.": "Achiv la te tradui sa. Lang orijinal la: {language}.",
 	"See the original": "Gade orijinal la",
 	"See the translation": "Gade tradiksyon an",
-	"The street map cannot be shown here. This is a simple drawing instead.": "Kat lari a pa ka parèt isit la. Men yon desen senp nan plas li."
+	"The street map cannot be shown here. This is a simple drawing instead.": "Kat lari a pa ka parèt isit la. Men yon desen senp nan plas li.",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "Tout bagay chaje. Ou ka louvri paj sa a ankò san siyal jiska demen menm lè a.",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "Lè ou kòmanse, telefòn ou ap chaje <strong>{size}</strong> imaj, son ak kat. Yo rete nan telefòn ou pou yon jounen, pou vizit la ka mache menm kote siyal la fèb."
 }

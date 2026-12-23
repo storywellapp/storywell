@@ -15,6 +15,7 @@
 	import { pictureUrl, soundUrl, thumbUrl } from '#lib/tour/files.ts';
 	import Frames, { framesOf } from '#lib/tour/Frames.svelte';
 	import { Keep, type Wanted } from '#lib/tour/keep.svelte.ts';
+	import { forgetOldWalks, keepWalk } from '#lib/tour/offline.ts';
 	import { Sound } from '#lib/tour/sound.svelte.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
 	import { legWords } from '#lib/tour/tell.ts';
@@ -54,6 +55,8 @@
 	let wide = $state(false);
 
 	const keep = new Keep();
+	/** Whether the walk can be opened again without a signal. Null until it is known. */
+	let kept = $state<boolean | null>(null);
 	const sound = new Sound();
 	let watcher: number | null = null;
 	let lock: WakeLockSentinel | null = null;
@@ -154,7 +157,8 @@
 		const turns = setInterval(() => {
 			if (stage === 'walk' && phase === 'here' && !reading && !calm.matches && frames.length > 1 && !document.hidden) frame = (frame + 1) % frames.length;
 		}, 6500);
-		const signal = () => keep.state === 'short' && void keep.again();
+		const signal = () => keep.state === 'short' && void load(true);
+		if ('caches' in window) void forgetOldWalks().catch(() => {});
 		addEventListener('online', signal);
 		const seen = () => {
 			if (document.visibilityState === 'visible' && awake && stage === 'walk') stayAwake();
@@ -207,8 +211,10 @@
 	const loaded = $derived(
 		keep.state === 'short'
 			? t.n(keep.failed, 'One picture or recording has not loaded. The words are all here.', '{n} pictures or recordings have not loaded. The words are all here.')
-			: keep.state === 'ready' && at === 0 && phase === 'going'
-				? t('Everything is loaded. Keep this page open: if you close it where there is no signal, it cannot come back.')
+			: keep.state === 'ready' && kept !== null && at === 0 && phase === 'going'
+				? kept
+					? t('Everything is loaded. You can open this page again without a signal, until this time tomorrow.')
+					: t('Everything is loaded. Keep this page open: if you close it where there is no signal, it cannot come back.')
 				: ''
 	);
 	/** Why the phone does not show the way. */
@@ -238,10 +244,15 @@
 		stage = 'walk';
 		locate();
 		if (awake) stayAwake();
-		void keep.load(wanted);
+		void load();
 		prepare();
 		controls();
 		void top();
+	}
+
+	async function load(again = false) {
+		await (again ? keep.again() : keep.load(wanted));
+		kept = await keepWalk(keep.files, data.map.source && data.map.overlays.map((one) => one.src));
 	}
 
 	function locate() {
@@ -386,7 +397,7 @@
 	<div class="toasts">
 	{#if keep.state === 'loading' && keep.total}
 		<p class="toast">{t('Loading {got} of {total}. You can go on while it loads.', { got: megabytes(keep.got, t), total: megabytes(keep.total, t) })}</p>{/if}
-	{#if keep.state === 'short'}<p class="toast">{loaded} <button type="button" class="link-btn" onclick={keep.again}>{t('Try again')}</button></p>
+	{#if keep.state === 'short'}<p class="toast">{loaded} <button type="button" class="link-btn" onclick={() => load(true)}>{t('Try again')}</button></p>
 	{:else if loaded}<p class="toast brief">{loaded}</p>{/if}
 	</div>
 {/snippet}
@@ -414,7 +425,7 @@
 				<li>{t.n(stops.length, '{n} stop', '{n} stops')}{voices ? `, ${t.n(voices, '{n} with something to hear', '{n} with something to hear')}` : ''}.{#if tour.length_note}&nbsp;<span lang={t.own(tour.length_note)}>{tour.length_note}</span>.{/if}</li>
 				{#if tour.care_note}<li><strong>{t('Before you go.')}</strong> <span lang={t.own(tour.care_note)}>{tour.care_note}</span></li>{/if}
 				<li>{t('Your phone will ask to use your location. It stays on your phone: this site never receives it. If you say no, you can still take the walk and press a button at each stop.')}</li>
-				{#if size}<li><T of={'Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.'} values={{ size: megabytes(size + (data.map.source?.bytes ?? 0), t) }}>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T> {streamed ? t('Long recordings are not loaded first, and need a signal when you play them.') : ''}</li>{/if}
+				{#if size}<li><T of={'Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.'} values={{ size: megabytes(size + (data.map.source?.bytes ?? 0), t) }}>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T> {streamed ? t('Long recordings are not loaded first, and need a signal when you play them.') : ''}</li>{/if}
 			</ul>
 			<noscript><p class="notice"><T of="This page needs JavaScript. <a>Take the walk one page at a time</a> instead.">{#snippet a(words)}<a href="{base}/1">{words}</a>{/snippet}</T></p></noscript>
 			<p class="other"><T of="Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.">{#snippet a(words)}<a href={base}>{words}</a>{/snippet}{#snippet a2(words)}<a href="{base}/paper">{words}</a>{/snippet}</T></p>

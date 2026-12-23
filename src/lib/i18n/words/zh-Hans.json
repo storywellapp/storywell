@@ -634,7 +634,6 @@
 	"One picture or recording has not loaded. The words are all here. | {n} pictures or recordings have not loaded. The words are all here.": {
 		"other": "有{n}个图片或录音没有加载。文字内容都在这里。"
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "开始时会加载<strong>{size}</strong>的图片、声音和地图，这样在信号弱的地方，各站仍能正常使用。",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "本页需要JavaScript才能使用。您可以<a>一页一页地参加步行导览</a>。",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "不在当地？<a>就在您现在的地方看完整导览</a>，或<a2>打印出来</a2>。",
 	"a file": "至少一张照片、一份文书或一段录音",
@@ -1131,5 +1130,7 @@
 	"Translated by the archive from {language}.": "由本档案库翻译，原文为{language}。",
 	"See the original": "查看原文",
 	"See the translation": "查看译文",
-	"The street map cannot be shown here. This is a simple drawing instead.": "这里无法显示街道地图，改用一张简图。"
+	"The street map cannot be shown here. This is a simple drawing instead.": "这里无法显示街道地图，改用一张简图。",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "已全部加载。明天此时之前，即使没有信号，也可以重新打开本页。",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "开始时会加载<strong>{size}</strong>的图片、声音和地图。它们会在您的手机上保留一天，这样在信号弱的地方，步行导览仍能正常使用。"
 }

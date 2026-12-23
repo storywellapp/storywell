@@ -44,6 +44,49 @@ test('tours: no private stretch, hidden point or inner id is in any version of t
 	}
 });
 
+test('tours: a walk that was started opens again without a signal, for a day, and only when it is open to everyone', async () => {
+	// The page keeps a copy of itself unless the archive marks the answer as not to be stored.
+	const stored = (response) => !/no-store/.test(response.headers.get('cache-control') ?? '');
+	assert.ok(stored(await visitor.get(`${WALK}/walk`)));
+	assert.ok(!stored(await (await member('Wanda Walker', { roles: [{ collectionId: HARBOR, role: 'steward' }] })).get(`${WALK}/walk`)));
+
+	// The worker the archive sends, with a phone made of plain objects around it.
+	const sent = await visitor.get('/walk-worker.js');
+	assert.match(sent.headers.get('content-type'), /javascript/);
+	const code = await sent.text();
+	assert.ok(!/^\s*(import|export) /m.test(code));
+	const page = `${ORIGIN}${WALK}/walk`;
+	const boxes = new Map([[`storywell walk ${WALK}/walk`, new Map([[`${WALK}/walk`, 'the walk'], ['/file/one/thumb', 'a picture'], ['/kept-at', String(Date.now())]])]]);
+	const pathOf = (asked, bare) => { const { pathname, search } = new URL(asked.url ?? asked, ORIGIN); return bare ? pathname : pathname + search; };
+	const box = (held) => ({ match: async (asked, { ignoreSearch } = {}) => (held.has(pathOf(asked, ignoreSearch)) ? new Response(held.get(pathOf(asked, ignoreSearch))) : undefined) });
+	let signal = () => Promise.reject(new TypeError('no signal'));
+	const heard = {};
+	const self = { registration: { scope: page }, location: new URL(ORIGIN), addEventListener: (name, does) => (heard[name] = does), skipWaiting() {} };
+	const phone = { has: async (name) => boxes.has(name), open: async (name) => box(boxes.get(name)), delete: async (name) => boxes.delete(name) };
+	new Function('self', 'caches', 'fetch', code)(self, phone, (request) => signal(request));
+	const ask = async (path, mode = 'cors') => {
+		let answer = null;
+		heard.fetch({ request: { url: `${ORIGIN}${path}`, method: 'GET', mode }, respondWith: (promise) => (answer = promise) });
+		return (await answer).text();
+	};
+	assert.equal(await ask(`${WALK}/walk?lang=es`, 'navigate'), 'the walk');
+	assert.equal(await ask('/file/one/thumb'), 'a picture');
+	await assert.rejects(ask('/file/never-kept/thumb'));
+	// With a signal the archive itself answers, always.
+	signal = async () => new Response('from the archive');
+	assert.equal(await ask(`${WALK}/walk`, 'navigate'), 'from the archive');
+	// A day later it is gone, and so it is when the tour was taken down.
+	signal = () => Promise.reject(new TypeError('no signal'));
+	const [held] = boxes.values();
+	held.set('/kept-at', String(Date.now() - 25 * 60 * 60 * 1000));
+	await assert.rejects(ask(`${WALK}/walk`, 'navigate'));
+	assert.equal(boxes.size, 0);
+	boxes.set(`storywell walk ${WALK}/walk`, held.set('/kept-at', String(Date.now())));
+	signal = async () => new Response('gone', { status: 404 });
+	assert.equal(await ask(`${WALK}/walk`, 'navigate'), 'gone');
+	assert.equal(boxes.size, 0);
+});
+
 test('tours: the numbered pages carry the new parts without JavaScript', async () => {
 	const { body } = await visitor.text(`${WALK}/3`);
 	assert.match(body, /<audio[^>]+#t=26,38/);

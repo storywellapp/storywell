@@ -634,7 +634,6 @@
 	"One picture or recording has not loaded. The words are all here. | {n} pictures or recordings have not loaded. The words are all here.": {
 		"other": "사진이나 녹음 {n}개를 불러오지 못했습니다. 글은 모두 있습니다."
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "시작하면 사진, 소리, 지도 <strong>{size}</strong>를 불러와서, 신호가 약한 곳에서도 지점을 이용할 수 있습니다.",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "이 페이지에는 JavaScript가 필요합니다. 대신 <a>한 쪽씩 넘기며 걷기</a>를 이용하세요.",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "현장에 계시지 않나요? <a>계신 곳에서 탐방 전체를 보거나</a> <a2>인쇄하세요</a2>.",
 	"a file": "파일",
@@ -1131,5 +1130,7 @@
 	"Translated by the archive from {language}.": "아카이브에서 번역했습니다. 원문 언어: {language}.",
 	"See the original": "원문 보기",
 	"See the translation": "번역 보기",
-	"The street map cannot be shown here. This is a simple drawing instead.": "여기에는 거리 지도를 표시할 수 없습니다. 대신 간단한 그림을 보여 드립니다."
+	"The street map cannot be shown here. This is a simple drawing instead.": "여기에는 거리 지도를 표시할 수 없습니다. 대신 간단한 그림을 보여 드립니다.",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "모두 불러왔습니다. 내일 이 시간까지는 신호가 없어도 이 페이지를 다시 열 수 있습니다.",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "시작하면 사진, 소리, 지도 <strong>{size}</strong>를 불러옵니다. 하루 동안 휴대전화에 남아 있어, 신호가 약한 곳에서도 길을 따라갈 수 있습니다."
 }

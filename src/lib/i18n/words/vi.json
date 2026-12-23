@@ -634,7 +634,6 @@
 	"One picture or recording has not loaded. The words are all here. | {n} pictures or recordings have not loaded. The words are all here.": {
 		"other": "Có {n} hình hoặc bản ghi âm chưa tải được. Phần chữ thì có đủ."
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "Khi bắt đầu, <strong>{size}</strong> hình ảnh, âm thanh và bản đồ sẽ được tải, để các điểm dừng vẫn dùng được ở nơi sóng yếu.",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "Trang này cần JavaScript. Thay vào đó, <a>đi qua từng trang một</a>.",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "Quý vị không ở đó? <a>Xem toàn bộ chuyến tham quan từ nơi quý vị đang ở</a>, hoặc <a2>in ra</a2>.",
 	"a file": "một tệp",
@@ -1131,5 +1130,7 @@
 	"Translated by the archive from {language}.": "Kho lưu trữ dịch từ {language}.",
 	"See the original": "Xem bản gốc",
 	"See the translation": "Xem bản dịch",
-	"The street map cannot be shown here. This is a simple drawing instead.": "Không thể hiển thị bản đồ đường phố ở đây. Thay vào đó là một hình vẽ đơn giản."
+	"The street map cannot be shown here. This is a simple drawing instead.": "Không thể hiển thị bản đồ đường phố ở đây. Thay vào đó là một hình vẽ đơn giản.",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "Đã tải xong tất cả. Bạn có thể mở lại trang này khi không có sóng, cho đến giờ này ngày mai.",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "Khi bắt đầu, <strong>{size}</strong> hình ảnh, âm thanh và bản đồ sẽ được tải. Chúng ở lại trên điện thoại của bạn trong một ngày, để chuyến đi vẫn dùng được ở nơi sóng yếu."
 }

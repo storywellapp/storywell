@@ -11,11 +11,13 @@ export { maplibre };
 
 const open = new Map<string, PMTiles>();
 let ready = false;
+/** The map's worker, brought here by the page. Safari does not look in the kept copy of a walk when a worker asks for its own program. */
+let brought = '';
 
 function start() {
 	if (ready) return;
 	ready = true;
-	maplibre.setWorkerUrl(new URL(workerUrl, location.href).href);
+	maplibre.setWorkerUrl(brought || new URL(workerUrl, location.href).href);
 	maplibre.addProtocol('archive', async ({ url }, stop) => {
 		const [, key, z, x, y] = /^archive:\/\/(.+)\/(\d+)\/(\d+)\/(\d+)$/.exec(url) ?? [];
 		const tile = await open.get(key)?.getZxy(Number(z), Number(x), Number(y), stop.signal);
@@ -32,7 +34,8 @@ export async function gather(url: string): Promise<void> {
 	const key = named(url, true);
 	if (open.has(key)) return;
 	const held = new Held(new URL(url, location.href).href);
-	await held.whole;
+	const [program] = await Promise.all([fetch(workerUrl), held.whole]);
+	if (program.ok) brought ||= URL.createObjectURL(new Blob([await program.blob()], { type: 'text/javascript' }));
 	open.set(key, new PMTiles(held));
 }
 

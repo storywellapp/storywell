@@ -652,7 +652,6 @@
 		"one": "አንድ ምስል ወይም ቀረጻ አልተጫነም። ቃላቱ ግን ሁሉም እዚህ አሉ።",
 		"other": "{n} ምስሎች ወይም ቀረጻዎች አልተጫኑም። ቃላቱ ግን ሁሉም እዚህ አሉ።"
 	},
-	"Starting loads <strong>{size}</strong> of pictures, sound and map, so the stops still work where the signal is weak.": "ሲጀምሩ <strong>{size}</strong> የሚሆኑ ምስሎች፣ ድምፅና ካርታ ይጫናሉ፤ ይህም መቆሚያዎቹ ኔትወርክ ደካማ በሆነበት ቦታም እንዲሠሩ ነው።",
 	"This page needs JavaScript. <a>Take the walk one page at a time</a> instead.": "ይህ ገጽ JavaScript ያስፈልገዋል። በምትኩ <a>ጉዞውን ገጽ በገጽ ይከታተሉ</a>።",
 	"Not there? <a>See the whole tour from where you are</a>, or <a2>print it</a2>.": "እዚያ አይደሉም? <a>ካሉበት ሆነው ሙሉውን ጉብኝት ይመልከቱ</a>፣ ወይም <a2>ያትሙት</a2>።",
 	"a file": "ፋይል",
@@ -1154,5 +1153,7 @@
 	"Translated by the archive from {language}.": "በማኅደሩ የተተረጎመ። የመጀመሪያው ቋንቋ፦ {language}።",
 	"See the original": "የመጀመሪያውን ይመልከቱ",
 	"See the translation": "ትርጉሙን ይመልከቱ",
-	"The street map cannot be shown here. This is a simple drawing instead.": "የመንገድ ካርታው እዚህ ሊታይ አይችልም። በምትኩ ቀላል ንድፍ አለ።"
+	"The street map cannot be shown here. This is a simple drawing instead.": "የመንገድ ካርታው እዚህ ሊታይ አይችልም። በምትኩ ቀላል ንድፍ አለ።",
+	"Everything is loaded. You can open this page again without a signal, until this time tomorrow.": "ሁሉም ተጭኗል። እስከ ነገ በዚህ ሰዓት ድረስ ኔትወርክ ባይኖርም ይህን ገጽ እንደገና መክፈት ይችላሉ።",
+	"Starting loads <strong>{size}</strong> of pictures, sound and map. They stay on your phone for a day, so the walk still works where the signal is weak.": "ሲጀምሩ <strong>{size}</strong> የሚሆኑ ምስሎች፣ ድምፅና ካርታ ይጫናሉ። ለአንድ ቀን በስልክዎ ላይ ይቆያሉ፤ ይህም ጉብኝቱ ኔትወርክ ደካማ በሆነበት ቦታም እንዲሠራ ነው።"
 }
