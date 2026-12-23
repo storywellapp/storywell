@@ -4,6 +4,8 @@ These notes are shown to the people who look after an archive when a new version
 
 ## 0.3.0
 
+**This version has a security fix.** In 0.2.0, words quoted in a finding, or written beside a name, could stay visible after the narrator or a steward closed the line they came from. If you use findings or names with interviews, update soon.
+
 **Never losing it**
 
 - **Safekeeping** is new. A list shows what is safe and what is not yet.
@@ -63,7 +65,6 @@ These notes are shown to the people who look after an archive when a new version
 
 **Before you update**
 
-- This version has a security fix. In 0.2.0, words quoted in a finding, or written beside a name, could stay visible after the narrator or a steward closed the line they came from. If you use findings or names with interviews, update soon.
 - The database changes. It updates itself on the first visit, and nothing is removed.
 - If you deleted the `SETUP_KEY` secret after claiming your archive, set it again before you turn on the nightly copy. It protects the key to your storage.
 - An export key made with the old terminal tool still works, and `storywell.mjs` is newer: download it again from your archive.
