@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import Browse from '#lib/components/Browse.svelte';
+	import WaysIn from '#lib/components/front/WaysIn.svelte';
 
 	let { data }: PageProps = $props();
 	const several = $derived(data.collections.length !== 1);
@@ -21,6 +22,13 @@
 			{#if data.guide}<a href="/c/{data.collection.slug}/guide">Guide to this collection</a>{/if}
 		</p>
 	</section>
+	{#if data.ways.length}
+		<section class="ways" aria-labelledby="start-here">
+			<h2 id="start-here">Start here</h2>
+			<WaysIn ways={data.ways} />
+		</section>
+		<h2 class="every">Every item</h2>
+	{/if}
 	<Browse found={data.found} seriesWord={data.collection.seriesWord} />
 </div>
 
@@ -35,6 +43,14 @@
 	.lede {
 		margin: 0;
 		max-width: 60ch;
+	}
+	h2 {
+		margin-bottom: 0.9rem;
+		font: 600 1.25rem/1.3 var(--sans);
+		letter-spacing: -0.01em;
+	}
+	.ways {
+		margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
 	}
 	.links {
 		display: flex;

@@ -269,6 +269,37 @@ export async function frontStories(db: D1Database, viewer: Viewer, collections: 
 	);
 }
 
+export interface WayIn {
+	kind: 'Exhibit' | 'Walking tour' | 'Story';
+	href: string;
+	title: string;
+	line: string;
+	picture: string | null;
+}
+
+/** What a person can start with in one collection: its newest exhibits, walking tours and stories. */
+export async function waysIn(db: D1Database, viewer: Viewer, collection: Listed): Promise<WayIn[]> {
+	const [exhibits, tours, stories] = await Promise.all([frontExhibitList(db, viewer, [collection], 3), frontTours(db, viewer, [collection], 2), frontStories(db, viewer, [collection], 2)]);
+	const root = `/c/${collection.slug}`;
+	return [
+		...exhibits.map((one): WayIn => ({
+			kind: 'Exhibit',
+			href: `${root}/exhibits/${one.slug}`,
+			title: one.title,
+			line: one.subtitle || one.summary,
+			picture: one.cover?.image && !one.cover.content_note ? one.cover.image.id : null
+		})),
+		...tours.map((one): WayIn => ({
+			kind: 'Walking tour',
+			href: `${root}/tours/${one.slug}`,
+			title: one.title,
+			line: [one.length_note, `${one.stops} ${one.stops === 1 ? 'stop' : 'stops'}`].filter(Boolean).join(', '),
+			picture: one.picture?.id ?? null
+		})),
+		...stories.map((one): WayIn => ({ kind: 'Story', href: `${root}/stories/${one.slug}`, title: one.title, line: one.summary, picture: null }))
+	];
+}
+
 const LOADERS = {
 	find: (db, viewer, collections) => starts(db, viewer, collections.map((one) => one.id)),
 	exhibits: (db, viewer, collections) => frontExhibitList(db, viewer, collections, 5),

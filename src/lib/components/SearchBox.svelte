@@ -62,6 +62,10 @@
 			const by = event.key === 'ArrowDown' ? 1 : -1;
 			marked = Math.max(-1, Math.min(links.length - 1, marked + by));
 			document.getElementById(`found-${marked}`)?.scrollIntoView({ block: 'nearest' });
+		} else if (event.key === 'Escape') {
+			// A search field uses the first Escape to empty itself. Here one press closes the box.
+			event.preventDefault();
+			close();
 		} else if (event.key === 'Enter' && marked >= 0) {
 			event.preventDefault();
 			close();
