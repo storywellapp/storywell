@@ -13,6 +13,7 @@ interface RequestRow {
 	collection_id: string;
 	item_id: string | null;
 	kind: string;
+	about_me: number;
 	name: string;
 	contact: string | null;
 	relation: string;

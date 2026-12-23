@@ -28,11 +28,11 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 			 FROM deposit WHERE deposit.collection_id = ? AND deposit.status = 'received' ORDER BY deposit.created_at`,
 			[active.id]
 		),
-		all<{ id: string; kind: string; name: string; body: string; created_at: number; accession: string | null; title: string | null }>(
+		all<{ id: string; kind: string; about_me: number; name: string; body: string; created_at: number; accession: string | null; title: string | null }>(
 			db,
-			`SELECT request.id, request.kind, request.name, request.body, request.created_at, item.accession, item.title
+			`SELECT request.id, request.kind, request.about_me, request.name, request.body, request.created_at, item.accession, item.title
 			 FROM request LEFT JOIN item ON item.id = request.item_id
-			 WHERE request.collection_id = ? AND request.status = 'open' ORDER BY request.kind = 'removal' DESC, request.created_at`,
+			 WHERE request.collection_id = ? AND request.status = 'open' ORDER BY request.kind = 'removal' DESC, request.about_me DESC, request.created_at`,
 			[active.id]
 		),
 		all<{ id: string; accession: string; title: string; kind: string; thumb: string | null; updated_at: number }>(

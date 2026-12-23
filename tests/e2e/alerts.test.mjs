@@ -99,6 +99,10 @@ test('a request to take something down is told at once, once, without a word of 
 	await until('the email', () => box.mails.length > 0);
 	await ask({ kind: 'correction', about_me: 'on' });
 	await until('the second email', () => box.mails.length > 1);
+	// The Queue keeps the same order: taking down first, then the person themselves, then the rest.
+	const queue = (await sam.text('/desk?tab=requests')).body.replace(/<!--.*?-->/g, '');
+	const places = ['Removal request', 'Correction from the person or their family', 'Something to add'].map((label) => queue.indexOf(label));
+	assert.ok(places[0] > 0 && places[0] < places[1] && places[1] < places[2], places.join());
 	const mails = box.take();
 	assert.deepEqual(mails.map((mail) => mail.to), ['sam@example.org', 'sam@example.org']);
 	assert.match(mails[0].text, /1 request to take something down/);
