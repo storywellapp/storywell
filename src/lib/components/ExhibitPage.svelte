@@ -5,7 +5,7 @@
 	import ExhibitView from '#lib/exhibit/ExhibitView.svelte';
 
 	/** An exhibit on the archive's own pages: the shared view, its styles, and what it gains with JavaScript. */
-	let { exhibit, filePath }: { exhibit: ShownExhibit; filePath?: string } = $props();
+	let { exhibit, filePath, roomPath }: { exhibit: ShownExhibit; filePath?: string; roomPath?: string } = $props();
 	let holder: HTMLElement;
 
 	$effect(() => {
@@ -15,4 +15,4 @@
 	});
 </script>
 
-<div bind:this={holder}><ExhibitView {exhibit} {filePath} /></div>
+<div bind:this={holder}><ExhibitView {exhibit} {filePath} {roomPath} /></div>

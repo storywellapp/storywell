@@ -24,8 +24,9 @@
 		exhibit,
 		base = '',
 		filePath = '/file/',
-		heading = 1
-	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2 } = $props();
+		heading = 1,
+		roomPath
+	}: { exhibit: ShownExhibit; base?: string; filePath?: string; heading?: 1 | 2; roomPath?: string } = $props();
 
 	setSite({
 		get base() {
@@ -71,6 +72,7 @@
 			<div class="sw-opening-words">
 				{#if exhibit.subtitle}<p class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
 				{#if exhibit.summary}<p class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
+				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>Walk through this exhibit</a></p>{/if}
 			</div>
 			{#if exhibit.cover?.image}<Figure entry={{ thing: exhibit.cover, caption: '' }} first />{/if}
 			<Rooms rooms={parts.rooms.map(({ section }) => section)} />

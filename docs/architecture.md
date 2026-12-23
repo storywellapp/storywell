@@ -43,6 +43,7 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/tours.ts`, `tour-desk.ts` | A tour with its voices, pictures and sources, as one reader may see it, and what a steward may save |
 | `src/lib/server/streets.ts` | The one place that asks OpenStreetMap for anything, and only when a steward presses the button |
 | `src/lib/tour/` | The walk: one player for every stop, loading ahead, then and now, looking around |
+| `src/lib/room/` | Exhibits as rooms, and scanned objects. `hang.ts`, `size.ts` and `glb.ts` are plain functions with unit tests. `scene/` draws, with three.js |
 | `static/vendor/pannellum/` | Pannellum, unchanged, with its licence. Fetched only when a visitor looks around in a picture |
 | `src/lib/shared/` | Code used on both sides: dates, names, vocabularies, transcripts, geography, Markdown |
 | `docs/stewards-guide.md` | The guide. The Desk renders this file, so edit it here |
@@ -84,6 +85,16 @@ Words read by software are `passage` rows whose `source` is `machine`. Software 
 An `exhibit` has ordered `exhibit_block` rows. A block of the kind `section` opens a room, and everything after it belongs to that room. `exhibit_entry` holds the items or places in a block, each with a caption. `exhibitFor` builds the exhibit for one reader: entries they may not see drop out, and a block with nothing left goes with them. A quote that repeats a private line is left out too.
 
 The full export saves each exhibit in `data/exhibits`, as JSON and as a page any browser can open.
+
+### Rooms and scans
+
+A room is drawn from the same `ShownExhibit` as the page, so it cannot show anything the page would not. `hang()` takes an exhibit and gives back positions in meters. Nothing in it draws, and there is no editor, so there is nothing to store but a switch and a choice of size on `exhibit`, and `height_mm` and `width_mm` on `item`.
+
+three.js (MIT, `static/licenses/three.txt`) is fetched only when somebody opens a room or a scan. Light is worked out when a room is built and kept in small textures, so no lights are computed while walking. Only this room and the next are in memory, and nothing is drawn unless something changed. Keep a view under 150 draw calls; the canvas says how many the last one took in `data-calls`.
+
+The canvas is hidden from screen readers. Everything it shows is also in the panel beside it, as ordinary HTML. If 3D cannot start, or stops, the visitor goes to the exhibit's page with `?room=no`.
+
+A GLB is known by its ending and first four bytes, and noted in `file_view`. Before three.js sees one, `readGlb` checks every count and range, refuses addresses and packed formats, and rebuilds the file from only the parts that make a shape and its colors. Its pictures load through an image element, so `connect-src` stays `'self'`.
 
 ## Other websites
 

@@ -3,6 +3,7 @@
 	import { tick } from 'svelte';
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
+	import { HEAVY_GLB } from '#lib/room/glb.ts';
 	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared } from '#lib/client/intake.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
@@ -52,7 +53,7 @@
 				key: nextKey++,
 				file,
 				title: titleFromFileName(file.name),
-				kind: guessKind(file.type),
+				kind: guessKind(file.type, file.name),
 				date_text: '',
 				stage: 'Waiting',
 				fraction: 0,
@@ -226,6 +227,11 @@
 			{whatItSays(entry.prepared.mime, entry.prepared.location)}
 			The original is kept exactly as it is, for stewards only. {entry.prepared.web ? 'Visitors get a copy without the place.' : 'Visitors get nothing for now. You can change that afterwards, on its page.'}
 		</p>
+	{/if}
+	{#if entry.prepared?.scan?.problem}
+		<p class="notice about">{entry.prepared.scan.problem} The file you gave is kept safe either way.</p>
+	{:else if entry.prepared?.scan && entry.prepared.size > HEAVY_GLB}
+		<p class="notice about">This scan is {formatBytes(entry.prepared.size)}. It will open slowly on a phone. Under 10 MB is better, so if your scanning app offers a smaller size, try that.</p>
 	{/if}
 	{#if entry.prepared && entry.prepared.inside > 1}
 		<p class="notice about">This file holds {entry.prepared.inside} pages, and visitors will see only the first. To show them all, save each page as its own picture and add those here together, as pages of one thing.</p>

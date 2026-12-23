@@ -269,6 +269,7 @@
 				<FileCare
 					{file}
 					itemId={item.id}
+					accession={item.accession}
 					number={index + 1}
 					count={data.files.length}
 					first={(before.get(file.id) ?? 0) + 1}

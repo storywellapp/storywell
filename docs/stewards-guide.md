@@ -131,6 +131,28 @@ If you add words to a published item, it goes back for review.
 
 If someone deposited the item and did not agree to its text being searchable, Storywell will not keep words for it.
 
+### Scanning an object
+
+A phone can make a 3D copy of an object that people can turn around. The file to save is a **GLB**. Add it like any other file. Storywell makes a still picture of it, and visitors press "Turn it around" to load the rest.
+
+**Ask first.** A scan is a copy, and anyone who can open it can print the object. Ask the person or community it belongs to before you scan it, and again before you publish. Some things should not be scanned at all, sacred things above all. If you have written terms with a donor, check that they cover this.
+
+Two apps that work:
+
+- **Scaniverse** (iPhone and Android, free). Choose a mesh, then the Detail setting, and export as GLB. Everything stays on your phone.
+- **KIRI Engine** (iPhone and Android, free for a few scans a week). It exports GLB, but it sends your photographs to its own computers to do the work. Do not use it for anything private.
+
+Apps change, so check what yours does with your pictures. Polycam's free plan does not export GLB.
+
+To get a good scan:
+
+1. Put the object on a plain table in soft, even light. A cloudy window is good. Direct sun is not.
+2. Walk around it slowly, once level with it and once from above. Do not turn the object instead.
+3. Avoid shiny, clear and very plain things, such as glass, silver or a white plate. They come out broken. Photograph them.
+4. Keep the file under 10 MB, so that it opens quickly on a phone. Over 25 MB, visitors can download it but not turn it around.
+
+On the item's page, turn the object until its best side faces you, then press "Make this side the front". If a scan says where it was made, visitors do not get it until you say so, as with any other file.
+
 ### Describing a picture
 
 Under **What the picture shows**, say who and what is in it in a sentence or two. This is for people who cannot see the picture. Their screen reader says these words aloud.
@@ -255,6 +277,20 @@ An exhibit is a set of rooms that visitors walk through on one page. Each room h
 An exhibit never opens an item further than the item itself allows. If visitors may not see an item, it is left out for them, along with its caption. If they may find the item but not open its files, they see its label without the picture. **Check and publish** lists everything visitors will not see in full.
 
 If your collection asks for two stewards, saving a change to a published exhibit hides it until a second steward approves. **Take it down** works at once, and takes one steward. If you delete an exhibit, the items in it stay in the archive.
+
+### A room to walk through
+
+An exhibit can also be a set of rooms that visitors walk through on a screen. Open the exhibit, choose "A room to walk through", and tick the box. There is nothing to arrange. What comes first in the exhibit hangs first, and each room you named opens into the next. The exhibit's own page stays as it is, and gets a link to the room.
+
+Visitors press Next to go from one thing to the next, or choose a picture to walk up to it. The words beside the room are the same words as on the page. A recording opens the usual player with its transcript. Maps and timelines stay on the page, and the room points to them.
+
+**Sizes.** Things hang at the right size beside each other only if you say how large they are. Storywell reads the Size field where it can, such as "8 x 10 in", and asks you to confirm. Height comes first. If the numbers do not match the shape of the scan, it tells you. Something with no size hangs at a middling one, and its label says "Size not recorded".
+
+**Larger or real.** Most photographs are small, so a room shows everything larger by the same amount, and each label says how much. You can choose real size instead.
+
+**Content notes.** A picture with a content note hangs under a cloth. Visitors read the note and decide.
+
+If your collection asks for a second steward, then turning the room on or off, or changing a size, sends a published exhibit back for review. A size belongs to the item, so changing it also sends back any other room that uses the item.
 
 ## Showing it on your own website
 
