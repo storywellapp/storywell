@@ -56,7 +56,9 @@ if (stage && pin && !still) {
 	const draw = (now) => {
 		const top = stage.getBoundingClientRect().top;
 		const run = stage.offsetHeight - pin.clientHeight;
-		const p = clamp(-top / run);
+		// The page is let go at 0.5, the moment the archive is in place, and the last
+		// things settle while it moves on.
+		const p = clamp((-top / run) * 0.5, 0, 0.62);
 		const t = (now - born) / 1000;
 		pointer.x += (pointer.tx - pointer.x) * 0.06;
 		pointer.y += (pointer.ty - pointer.y) * 0.06;
@@ -71,7 +73,9 @@ if (stage && pin && !still) {
 		const off = spring(clamp((t - 0.55) / 1.3));
 		lid.style.transform = `translate(${off * 47}%, ${off * -4 - Math.sin(clamp((t - 0.55) / 0.7) * Math.PI) * 34}%) rotate(${off * 31}deg)`;
 
-		const rise = smooth(part(p, 0.1, 0.48));
+		// The archive arrives at the speed the page scrolls, so there is no stop in between.
+		const come = part(p, 0.1, 0.5);
+		const rise = smooth(come) + ((run * 0.8) / (size.h * 1.02)) * (come ** 3 - come ** 2);
 		win.style.transform = `translateY(${(1 - rise) * size.h * 1.02}px)`;
 		const title = smooth(part(p, 0.26, 0.46));
 		landed.style.opacity = String(title);
@@ -79,7 +83,7 @@ if (stage && pin && !still) {
 
 		for (const f of flyers) {
 			const out = spring(clamp((t - 0.7 - f.i * 0.055) / 1.5));
-			const go = smooth(part(p, 0.1 + (f.i % 5) * 0.03, 0.58 + (f.i % 5) * 0.03));
+			const go = smooth(part(p, 0.1 + (f.i % 5) * 0.025, 0.52 + (f.i % 5) * 0.025));
 			const depth = 1 + (f.i % 4) * 0.7;
 			const bob = Math.sin(now / 1500 + f.i * 1.7) * 7 * (1 - go);
 			const x = mix(mix(size.bx, f.x, out), f.sx, go) + pointer.x * 9 * depth * (1 - go);
