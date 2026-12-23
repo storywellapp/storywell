@@ -5,7 +5,7 @@
 import * as maplibre from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { PMTiles } from 'pmtiles';
-import { holdMap } from './held.ts';
+import { Held, holdMap } from './held.ts';
 
 export { maplibre };
 
@@ -25,10 +25,21 @@ function start() {
 	});
 }
 
+const named = (url: string, whole: boolean) => `${whole ? 'held' : 'asked'}${new URL(url, location.href).pathname}`;
+
+/** Brings a whole map file here first. It fails when the file does not come, and may be asked for again. */
+export async function gather(url: string): Promise<void> {
+	const key = named(url, true);
+	if (open.has(key)) return;
+	const held = new Held(new URL(url, location.href).href);
+	await held.whole;
+	open.set(key, new PMTiles(held));
+}
+
 /** Gets a map file ready, all of it for a walk where the signal comes and goes, and gives back the address its squares are asked for at. */
 export function tilesOf(url: string, whole: boolean): string {
 	start();
-	const key = `${whole ? 'held' : 'asked'}${new URL(url, location.href).pathname}`;
+	const key = named(url, whole);
 	if (!open.has(key)) {
 		const from = new URL(url, location.href).href;
 		open.set(key, whole ? holdMap(from) : new PMTiles(from));

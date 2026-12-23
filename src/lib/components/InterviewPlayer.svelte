@@ -210,7 +210,7 @@
 							<span class="stretch s{part.who % 3}" class:past={part.start <= time * 1000} style:left="{(part.start / longest) * 100}%" style:width="{Math.max(0.25, ((part.end - part.start) / longest) * 100)}%"></span>
 						{/each}
 						{#each gaps as gap (gap.start_ms)}
-							<span class="gap-mark" title={t('Kept private')} style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
+							<span class="gap-mark" aria-hidden="true" title={t('Kept private')} style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
 						{/each}
 						<div class="fill" style:width="{duration ? (time / duration) * 100 : 0}%"></div>
 						<input

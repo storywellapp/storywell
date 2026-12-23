@@ -27,6 +27,15 @@ test('tours: the walk is one page with the voice, the way and the sources', asyn
 	for (const words of ['Follow the river path northeast', 'The walls of the picker house', 'The town fed itself', 'HS-0002']) assert.ok(data.includes(words), words);
 });
 
+test('tours: for somebody who listens to the page, each stop has a name of its own, and so does each recording', async () => {
+	const { body } = await visitor.text(WALK);
+	const names = [...body.matchAll(/<section class="stop[^>]*aria-label="(Stop \d+, [^"]+)"/g)].map(([, name]) => name);
+	assert.ok(names.length > 2 && new Set(names).size === names.length, names.join(' | '));
+	const heads = [...body.matchAll(/<h([1-6])[ >]/g)].map(([, level]) => Number(level));
+	assert.equal(heads.filter((level) => level === 1).length, 1);
+	assert.ok(heads.every((level, i) => !i || level - heads[i - 1] < 2), `no level is left out: ${heads.join('')}`);
+});
+
 test('tours: no private stretch, hidden point or inner id is in any version of the walk', async () => {
 	for (const path of [WALK, `${WALK}/walk`, `${WALK}/walk/__data.json`, `${WALK}/paper`, `${WALK}/paper/__data.json`, ...[1, 2, 3, 4, 5].map((n) => `${WALK}/${n}`)]) {
 		const { status, body } = await visitor.text(path);

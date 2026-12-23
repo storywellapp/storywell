@@ -87,7 +87,7 @@
 
 <style>
 	h1 {
-		font-size: calc(min(clamp(2.7rem, 7.2vw, 6.4rem), var(--wide, 88vw) / (var(--longest) * 0.6)) * var(--title-size));
+		font-size: calc(min(clamp(2.7rem, 7.2vw, 6.4rem), var(--wide, 88vw) / (var(--longest) * 0.63)) * var(--title-size));
 		max-width: 13ch;
 	}
 	.line {
@@ -163,7 +163,7 @@
 	.frame h1 {
 		grid-column: 1 / -1;
 		max-width: 22ch;
-		font-size: calc(min(clamp(2.4rem, 6vw, 5.4rem), 82vw / (var(--longest) * 0.6)) * var(--title-size));
+		font-size: calc(min(clamp(2.4rem, 6vw, 5.4rem), 82vw / (var(--longest) * 0.63)) * var(--title-size));
 	}
 	.frame .line,
 	.frame .go {
@@ -268,7 +268,7 @@
 		box-shadow: var(--lift-2);
 	}
 	.card h1 {
-		font-size: calc(min(clamp(2.4rem, 5.4vw, 4.6rem), 76vw / (var(--longest) * 0.6)) * var(--title-size));
+		font-size: calc(min(clamp(2.4rem, 5.4vw, 4.6rem), 76vw / (var(--longest) * 0.63)) * var(--title-size));
 	}
 	.stop {
 		position: absolute;

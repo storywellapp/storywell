@@ -610,7 +610,6 @@
 	"Within a few steps of you.": "À quelques pas de vous.",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "À environ {distance}, direction {direction}. L’endroit exact n’est pas montré.",
 	"You are at stop {n}, {title}.": "Vous êtes à l’étape {n}, {title}.",
-	"Next: {title}.": "Ensuite : {title}.",
 	"Stop {n}, {title}.": "Étape {n}, {title}.",
 	"Loading {got} of {total}. You can go on while it loads.": "Chargement : {got} sur {total}. Vous pouvez continuer pendant ce temps.",
 	"Try again": "Réessayer",
@@ -1154,5 +1153,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "Les navigateurs ne peuvent pas lire ce type de film. Vous pouvez le télécharger.",
 	"Translated by the archive from {language}.": "Traduit par les archives. Langue d’origine : {language}.",
 	"See the original": "Voir l’original",
-	"See the translation": "Voir la traduction"
+	"See the translation": "Voir la traduction",
+	"The street map cannot be shown here. This is a simple drawing instead.": "Le plan des rues ne peut pas s’afficher ici. Voici un dessin simple à la place."
 }

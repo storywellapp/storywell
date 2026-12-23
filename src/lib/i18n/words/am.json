@@ -610,7 +610,6 @@
 	"Within a few steps of you.": "ከእርስዎ የጥቂት እርምጃዎች ርቀት ላይ ነው።",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "{distance} ገደማ ይርቃል፣ በግምት ወደ {direction}። ትክክለኛው ቦታ አይታይም።",
 	"You are at stop {n}, {title}.": "ያሉት መቆሚያ {n} ላይ ነው፣ {title}።",
-	"Next: {title}.": "ቀጣይ፦ {title}።",
 	"Stop {n}, {title}.": "መቆሚያ {n}፣ {title}።",
 	"Loading {got} of {total}. You can go on while it loads.": "በመጫን ላይ፦ {got} ከ{total}። እየተጫነ ሳለ መቀጠል ይችላሉ።",
 	"Try again": "እንደገና ይሞክሩ",
@@ -1154,5 +1153,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "ብሮውዘሮች እንዲህ ዓይነቱን ፊልም ማጫወት አይችሉም። በምትኩ ሊያወርዱት ይችላሉ።",
 	"Translated by the archive from {language}.": "በማኅደሩ የተተረጎመ። የመጀመሪያው ቋንቋ፦ {language}።",
 	"See the original": "የመጀመሪያውን ይመልከቱ",
-	"See the translation": "ትርጉሙን ይመልከቱ"
+	"See the translation": "ትርጉሙን ይመልከቱ",
+	"The street map cannot be shown here. This is a simple drawing instead.": "የመንገድ ካርታው እዚህ ሊታይ አይችልም። በምትኩ ቀላል ንድፍ አለ።"
 }

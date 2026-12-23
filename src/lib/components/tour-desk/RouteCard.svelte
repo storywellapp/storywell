@@ -158,7 +158,7 @@
 				<ArchiveMap {points} {source} route={laid.route} walked={1} height={480} names={false} label="The way from stop to stop" onready={(ready) => (map = ready)} />
 				{#if map}<Grips {map} {grips} onmove={pull} onremove={straighten} />{/if}
 			</div>
-			<p class="hint">Drag a small circle to pull the way along another street. Press a circle twice to let go of a bend.</p>
+			{#if map}<p class="hint">Drag a small circle to pull the way along another street. Come closer on the map to see more of them. Press a circle twice to let go of a bend.</p>{/if}
 		{/if}
 		<ol class="parts">
 			{#each laid.legs as leg, i (i)}

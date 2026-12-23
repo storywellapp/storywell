@@ -8,6 +8,7 @@ import { after, afterEach, test } from 'node:test';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { PMTiles, zxyToTileId } from 'pmtiles';
 import { arrange, groupText } from '../src/lib/map/arrange.ts';
+import { Held } from '../src/lib/map/held.ts';
 import { along, isDark, mapStyle, mix, readColor, type Looks } from '../src/lib/map/style.ts';
 import { ANONYMOUS } from '../src/lib/server/access.ts';
 import { clearLostMaps, fetchMap, mapFor, mapKept, removeMap, serveMap } from '../src/lib/server/basemap.ts';
@@ -287,4 +288,18 @@ test('style: the route is strong as far as it was walked, and clear where it is 
 	assert.deepEqual(stops(1, 1), ['strong', 1, 'strong']);
 	assert.deepEqual(stops(0, 0), ['rgba(0,0,0,0)', 1, 'rgba(0,0,0,0)']);
 	assert.deepEqual(stops(9, -3), ['soft', 1, 'soft']);
+});
+
+test('held: a map file that does not come is told apart from one that did, and can be asked for again', async (t) => {
+	let signal = false;
+	t.mock.method(globalThis, 'fetch', async () => {
+		if (!signal) throw new TypeError('Failed to fetch');
+		return new Response(new Uint8Array([1, 2, 3, 4]));
+	});
+	await assert.rejects(new Held('/map/one').whole, 'nothing is drawn from a file that is not here');
+	signal = true;
+	const held = new Held('/map/one');
+	assert.equal((await held.whole).byteLength, 4);
+	signal = false;
+	assert.deepEqual([...new Uint8Array((await held.getBytes(1, 2)).data)], [2, 3], 'no signal is needed any more');
 });

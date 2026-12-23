@@ -593,7 +593,6 @@
 	"Within a few steps of you.": "A de twa pa de ou.",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "Anviwon {distance} de ou, apeprè sou bò {direction}. Nou pa montre kote egzak la.",
 	"You are at stop {n}, {title}.": "Ou nan etap {n}, {title}.",
-	"Next: {title}.": "Apre sa: {title}.",
 	"Stop {n}, {title}.": "Etap {n}, {title}.",
 	"Loading {got} of {total}. You can go on while it loads.": "N ap chaje {got} sou {total}. Ou ka kontinye pandan l ap chaje.",
 	"Try again": "Eseye ankò",
@@ -1131,5 +1130,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "Navigatè yo pa ka jwe kalite fim sa a. Ou ka telechaje l pito.",
 	"Translated by the archive from {language}.": "Achiv la te tradui sa. Lang orijinal la: {language}.",
 	"See the original": "Gade orijinal la",
-	"See the translation": "Gade tradiksyon an"
+	"See the translation": "Gade tradiksyon an",
+	"The street map cannot be shown here. This is a simple drawing instead.": "Kat lari a pa ka parèt isit la. Men yon desen senp nan plas li."
 }

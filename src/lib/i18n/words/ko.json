@@ -593,7 +593,6 @@
 	"Within a few steps of you.": "몇 걸음 안에 있습니다.",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "약 {distance} 거리, 대략 {direction}입니다. 정확한 지점은 표시하지 않습니다.",
 	"You are at stop {n}, {title}.": "{n}번 지점 {title}에 도착했습니다.",
-	"Next: {title}.": "다음: {title}.",
 	"Stop {n}, {title}.": "{n}번 지점, {title}.",
 	"Loading {got} of {total}. You can go on while it loads.": "{total} 중 {got} 불러오는 중. 불러오는 동안에도 계속 진행할 수 있습니다.",
 	"Try again": "다시 시도",
@@ -1131,5 +1130,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "브라우저는 이런 종류의 영상을 재생할 수 없습니다. 대신 내려받을 수 있습니다.",
 	"Translated by the archive from {language}.": "아카이브에서 번역했습니다. 원문 언어: {language}.",
 	"See the original": "원문 보기",
-	"See the translation": "번역 보기"
+	"See the translation": "번역 보기",
+	"The street map cannot be shown here. This is a simple drawing instead.": "여기에는 거리 지도를 표시할 수 없습니다. 대신 간단한 그림을 보여 드립니다."
 }

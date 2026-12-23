@@ -593,7 +593,6 @@
 	"Within a few steps of you.": "Chỉ cách quý vị vài bước.",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "Cách khoảng {distance}, về hướng {direction}. Không hiện vị trí chính xác.",
 	"You are at stop {n}, {title}.": "Quý vị đang ở điểm dừng {n}, {title}.",
-	"Next: {title}.": "Kế tiếp: {title}.",
 	"Stop {n}, {title}.": "Điểm dừng {n}, {title}.",
 	"Loading {got} of {total}. You can go on while it loads.": "Đang tải {got} trên {total}. Quý vị cứ tiếp tục trong lúc tải.",
 	"Try again": "Thử lại",
@@ -1131,5 +1130,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "Các trình duyệt không phát được loại phim này. Quý vị có thể tải về.",
 	"Translated by the archive from {language}.": "Kho lưu trữ dịch từ {language}.",
 	"See the original": "Xem bản gốc",
-	"See the translation": "Xem bản dịch"
+	"See the translation": "Xem bản dịch",
+	"The street map cannot be shown here. This is a simple drawing instead.": "Không thể hiển thị bản đồ đường phố ở đây. Thay vào đó là một hình vẽ đơn giản."
 }

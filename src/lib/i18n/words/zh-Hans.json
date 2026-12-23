@@ -593,7 +593,6 @@
 	"Within a few steps of you.": "离您只有几步远。",
 	"About {distance} away, roughly {direction}. The exact spot is not shown.": "大约{distance}远，大致在{direction}面。不显示确切地点。",
 	"You are at stop {n}, {title}.": "您在第{n}站，{title}。",
-	"Next: {title}.": "下一站：{title}。",
 	"Stop {n}, {title}.": "第{n}站，{title}。",
 	"Loading {got} of {total}. You can go on while it loads.": "正在加载，已完成{got}，共{total}。加载时您可以继续。",
 	"Try again": "再试一次",
@@ -1131,5 +1130,6 @@
 	"Browsers cannot play this kind of film. You can download it instead.": "浏览器无法播放这种影片。您可以下载后观看。",
 	"Translated by the archive from {language}.": "由本档案库翻译，原文为{language}。",
 	"See the original": "查看原文",
-	"See the translation": "查看译文"
+	"See the translation": "查看译文",
+	"The street map cannot be shown here. This is a simple drawing instead.": "这里无法显示街道地图，改用一张简图。"
 }
