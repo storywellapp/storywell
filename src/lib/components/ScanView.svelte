@@ -3,6 +3,7 @@
 	 * A scanned object to turn around. A still picture comes first, and the 3D part
 	 * is fetched only when somebody asks for it. The original can always be downloaded.
 	 */
+	import { forScans } from '#lib/room/scenery.ts';
 	import { onDestroy, tick } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { canvasBlob } from '#lib/client/pictures.ts';
@@ -28,7 +29,7 @@
 		phase = 'opening';
 		try {
 			if (!document.createElement('canvas').getContext('webgl2')) throw new Error('This browser cannot show things in 3D.');
-			const [{ openScan, stage }, response] = await Promise.all([import('#lib/room/scene/scan.ts'), fetch(address)]);
+			const [{ openScan, stage }, response] = await Promise.all([forScans(), fetch(address)]);
 			if (!response.ok) throw new Error('The scan could not be fetched. Please try again.');
 			bytes = await response.arrayBuffer();
 			const scan = await openScan(bytes, facing);
@@ -82,7 +83,7 @@
 		saving = true;
 		saying = '';
 		try {
-			const [{ stillOf }, { hashBlob, post, uploadBlob }] = await Promise.all([import('#lib/room/scene/scan.ts'), import('#lib/client/intake.ts')]);
+			const [{ stillOf }, { hashBlob, post, uploadBlob }] = await Promise.all([forScans(), import('#lib/client/intake.ts')]);
 			const front = (facing + shown.turned) % 360;
 			const picture = await stillOf(bytes, front);
 			if (!picture) throw new Error('A picture could not be made.');

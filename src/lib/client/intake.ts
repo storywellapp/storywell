@@ -1,3 +1,4 @@
+import { forScans } from '../room/scenery.ts';
 import { createSHA256 } from 'hash-wasm';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { tiffPages } from '../shared/pages.ts';
@@ -142,7 +143,7 @@ export async function prepareFile(file: File, report: Report): Promise<Prepared>
 		const read = readGlb(bytes);
 		scan = { problem: read.ok ? '' : read.problem };
 		// Without its still picture it is still kept, and one can be made later on its page.
-		if (read.ok) thumb = await import('../room/scene/scan.ts').then(({ stillOf }) => stillOf(bytes)).catch(() => null);
+		if (read.ok) thumb = await forScans().then(({ stillOf }) => stillOf(bytes)).catch(() => null);
 	} else if (mime.startsWith('image/') && mime !== 'image/svg+xml') {
 		report('Making a preview');
 		picture = await preparePicture(file, mime);
