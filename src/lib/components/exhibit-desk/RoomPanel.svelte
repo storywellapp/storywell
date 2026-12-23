@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Offers an exhibit as a room, and asks how large each thing really is. */
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { disagrees, readSize, saySize, type Size } from '#lib/room/size.ts';
 	import type { SizeRow } from '#lib/server/rooms.ts';
 
@@ -34,6 +35,7 @@
 	const use = (thing: SizeRow) => (sizes[thing.accession] = { ...offer(thing)! });
 </script>
 
+<p><HelpLink topic="a-room-to-walk-through" /></p>
 <label class="check offer">
 	<input type="checkbox" bind:checked={on} />
 	<span><strong>Offer this as a room to walk through.</strong> The exhibit’s page stays as it is, and gets a link to the room. What comes first in the exhibit hangs first on the walls, and each room you made opens into the next.</span>

@@ -229,7 +229,7 @@
 		</p>
 	{/if}
 	{#if entry.prepared?.scan?.problem}
-		<p class="notice about">{entry.prepared.scan.problem} The file you gave is kept safe either way, and people can download it.</p>
+		<p class="notice about">{entry.prepared.scan.problem} The file you gave is kept safe either way.</p>
 	{:else if entry.prepared?.scan && entry.prepared.size > HEAVY_GLB}
 		<p class="notice about">This scan is {formatBytes(entry.prepared.size)}. It will open slowly on a phone. Under 10 MB is better, so if your scanning app offers a smaller size, try that.</p>
 	{/if}

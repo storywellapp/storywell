@@ -48,16 +48,16 @@ const color = (hex: string) => new Color(hex);
 /** Walls take their color from the exhibit's own look. */
 export const PALETTES: Record<Look, Palette> = {
 	light: {
-		wall: color('#f4f1ea'), ceiling: color('#f6f4ef'), ink: '#23211e', soft: '#5d5952', frame: color('#a98158'), mat: color('#fbf9f3'), wood: color('#b08b60'),
-		boards: ['#b79871', '#c4a67f', '#a98a63'], card: '#fdfcf8', cardInk: '#24221f', linen: color('#d9cfbb'), metal: color('#34332f'), fill: 0.66, pool: 0.3, sky: 0.5, shadow: 0.42, mirror: 0.34
+		wall: color('#f8f3e9'), ceiling: color('#f9f6ef'), ink: '#23211e', soft: '#5d5952', frame: color('#a98158'), mat: color('#fbf9f3'), wood: color('#b08b60'),
+		boards: ['#b79871', '#c4a67f', '#a98a63'], card: '#fdfcf8', cardInk: '#24221f', linen: color('#d9cfbb'), metal: color('#34332f'), fill: 0.72, pool: 0.32, sky: 0.42, shadow: 0.42, mirror: 0.42
 	},
 	paper: {
-		wall: color('#d8d0be'), ceiling: color('#ece6d9'), ink: '#2a251c', soft: '#5b5344', frame: color('#4b3423'), mat: color('#f6f1e4'), wood: color('#7a5638'),
-		boards: ['#8c6747', '#997352', '#7c593c'], card: '#f8f4ea', cardInk: '#2a251c', linen: color('#e2d9c6'), metal: color('#2d2924'), fill: 0.6, pool: 0.42, sky: 0.42, shadow: 0.5, mirror: 0.36
+		wall: color('#dad3c4'), ceiling: color('#f0eade'), ink: '#2a251c', soft: '#5b5344', frame: color('#4b3423'), mat: color('#f6f1e4'), wood: color('#7a5638'),
+		boards: ['#8c6747', '#997352', '#7c593c'], card: '#f8f4ea', cardInk: '#2a251c', linen: color('#e2d9c6'), metal: color('#2d2924'), fill: 0.74, pool: 0.42, sky: 0.4, shadow: 0.5, mirror: 0.42
 	},
 	dark: {
 		wall: color('#4b5052'), ceiling: color('#2b2e30'), ink: '#f0ece3', soft: '#c9c4b9', frame: color('#9a7a4e'), mat: color('#ece6d8'), wood: color('#6a4a32'),
-		boards: ['#4e3a2b', '#584232', '#443225'], card: '#e9e4d8', cardInk: '#1e1c19', linen: color('#b7ab95'), metal: color('#1b1b1b'), fill: 0.3, pool: 0.95, sky: 0.05, shadow: 0.6, mirror: 0.5
+		boards: ['#4e3a2b', '#584232', '#443225'], card: '#e9e4d8', cardInk: '#1e1c19', linen: color('#b7ab95'), metal: color('#1b1b1b'), fill: 0.44, pool: 1.15, sky: 0.06, shadow: 0.6, mirror: 0.5
 	}
 };
 
@@ -115,7 +115,7 @@ export function boards([base, light, dark]: [string, string, string]): Texture {
 		const lengths = [0.42 + next() * 0.2];
 		for (const [from, long] of [[joint, lengths[0] * 1024], [joint + lengths[0] * 1024, (1 - lengths[0]) * 1024]]) {
 			// Drawn twice, one height apart, so a board that runs off the end comes back at the start.
-			const [tone, strength, grains] = [next() < 0.5 ? light : dark, next() * 0.6, Array.from({ length: 26 }, () => [next(), next(), next(), next()])];
+			const [tone, strength, grains] = [next() < 0.5 ? light : dark, next() * 0.6, Array.from({ length: 15 }, () => [next(), next(), next(), next()])];
 			for (const shift of [0, -1024]) {
 				const y = from + shift;
 				draw.save();
@@ -126,22 +126,22 @@ export function boards([base, light, dark]: [string, string, string]): Texture {
 				draw.fillStyle = tone;
 				draw.fillRect(x, y, wide, long);
 				for (const [a, b, c, d] of grains) {
-					draw.globalAlpha = 0.05 + b * 0.13;
+					draw.globalAlpha = 0.025 + b * 0.075;
 					draw.strokeStyle = c < 0.68 ? '#2a1a0c' : '#fff1d8';
-					draw.lineWidth = 0.6 + d * 2.2;
+					draw.lineWidth = 0.8 + d * 5;
 					draw.beginPath();
 					const gx = x + a * wide;
 					draw.moveTo(gx, y);
 					draw.bezierCurveTo(gx + (b - 0.5) * 16, y + long * 0.3, gx + (c - 0.5) * 22, y + long * 0.65, gx + (d - 0.5) * 12, y + long);
 					draw.stroke();
 				}
-				draw.globalAlpha = 0.5;
+				draw.globalAlpha = 0.34;
 				draw.fillStyle = '#1d120a';
 				draw.fillRect(x, y, wide, 1.4);
 				draw.restore();
 			}
 		}
-		draw.globalAlpha = 0.55;
+		draw.globalAlpha = 0.36;
 		draw.fillStyle = '#1d120a';
 		draw.fillRect(x, 0, 1.5, 1024);
 		draw.globalAlpha = 0.16;
@@ -151,6 +151,28 @@ export function boards([base, light, dark]: [string, string, string]): Texture {
 	const texture = repeating(new CanvasTexture(canvas));
 	texture.colorSpace = SRGBColorSpace;
 	return texture;
+}
+
+/** Wood with no joints in it, in grays, for frames, benches and plinths. */
+export function grain(): Texture {
+	const [canvas, draw] = paper(256, 1024);
+	const next = random(33);
+	draw.fillStyle = '#4d4d4d';
+	draw.fillRect(0, 0, 256, 1024);
+	for (let n = 0; n < 150; n++) {
+		const [x, a, b] = [next() * 256, next(), next()];
+		draw.globalAlpha = 0.05 + a * 0.16;
+		draw.strokeStyle = b < 0.6 ? '#1c1c1c' : '#8a8a8a';
+		draw.lineWidth = 0.5 + b * 3;
+		for (const shift of [-256, 0, 256]) {
+			draw.beginPath();
+			draw.moveTo(x + shift, 0);
+			// Ends where it began, so it repeats without a seam.
+			draw.bezierCurveTo(x + shift + (a - 0.5) * 18, 340, x + shift + (b - 0.5) * 18, 680, x + shift, 1024);
+			draw.stroke();
+		}
+	}
+	return repeating(new CanvasTexture(canvas));
 }
 
 function repeating<T extends Texture>(texture: T): T {
@@ -272,13 +294,16 @@ export function builtMaterial(wood: Texture): ShaderMaterial {
 }
 
 /** A picture behind its mat: true to its own colors, with the thin shadow the mat's edge throws on it. */
-export function artMaterial(size: { width: number; height: number }, light: number): ShaderMaterial {
+export function artMaterial(size: { width: number; height: number }, light: number, around = new Color('#f7f3e8')): ShaderMaterial {
 	return new ShaderMaterial({
-		uniforms: { map: { value: null }, size: { value: new Vector2(size.width, size.height) }, light: { value: light }, ready: { value: 0 } },
+		uniforms: { map: { value: null }, size: { value: new Vector2(size.width, size.height) }, light: { value: light }, ready: { value: 0 }, fit: { value: new Vector2(1, 1) }, around: { value: around } },
 		vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-		fragmentShader: `uniform sampler2D map; uniform vec2 size; uniform float light; uniform float ready; varying vec2 vUv;
+		fragmentShader: `uniform sampler2D map; uniform vec2 size; uniform float light; uniform float ready; uniform vec2 fit; uniform vec3 around; varying vec2 vUv;
 			void main() {
-				vec3 c = mix(vec3(0.62, 0.6, 0.56), texture2D(map, vUv).rgb, ready);
+				// A picture of another shape than was expected keeps its own, with mat around it.
+				vec2 at = (vUv - 0.5) * fit + 0.5;
+				vec2 past = step(abs(at - 0.5), vec2(0.5));
+				vec3 c = mix(around * 0.72, mix(around, texture2D(map, at).rgb, past.x * past.y), ready);
 				vec2 m = vUv * size;
 				float shade = 1.0 - 0.3 * exp(-(size.y - m.y) / 0.007) - 0.14 * exp(-m.x / 0.004) - 0.08 * exp(-(size.x - m.x) / 0.004);
 				gl_FragColor = vec4(c * light * shade * (0.965 + 0.045 * vUv.y), 1.0);

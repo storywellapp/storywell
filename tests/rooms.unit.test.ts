@@ -105,6 +105,15 @@ test('hanging: nothing overlaps, leaves its wall or covers a doorway, however mu
 	}
 });
 
+test('hanging: a long section fills its rooms evenly', () => {
+	for (const count of [20, 23, 26, 40]) {
+		const rooms = hang(exhibit([section('One'), gallery(many(count))])).rooms.slice(1);
+		assert.ok(rooms.length > 1, `${count} pictures in one room`);
+		assert.equal(rooms[1].title, 'One, continued');
+		assert.ok(rooms.at(-1)!.things.length > 3, `${count}: the last room has ${rooms.at(-1)!.things.length - 1}`);
+	}
+});
+
 test('hanging: sizes stay true to each other, and an unknown one is never guessed', () => {
 	const small = item({ size: { height: 90, width: 120 } });
 	const large = item({ size: { height: 180, width: 240 } });
@@ -118,6 +127,13 @@ test('hanging: sizes stay true to each other, and an unknown one is never guesse
 	assert.deepEqual(real[0].shown, { how: 'real' });
 	assert.deepEqual(real[1].shown, { how: 'smaller' });
 	assert.deepEqual(hang(exhibit([gallery([item({ size: { height: 5000, width: 6000 } })])])).things[1].shown, { how: 'smaller' });
+});
+
+test('hanging: a paper whose small copy has no size on record keeps the shape of the paper', () => {
+	const image = { id: 'p', width: null, height: null, alt: '' };
+	const [known, unknown] = hang(exhibit([gallery([item({ image, size: { height: 305, width: 236 } }), item({ image })])])).things.slice(1);
+	assert.ok(Math.abs(known.art!.width / known.art!.height - 236 / 305) < 0.01);
+	assert.ok(unknown.art!.height > unknown.art!.width);
 });
 
 test('hanging: a pair stays on one wall, a scan gets a plinth, and what has no picture hangs as a slip', () => {

@@ -21,7 +21,14 @@ const dot = (a: P, b: P) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const outward = (thing: Pick<Thing, 'yaw'>): P => [Math.round(Math.sin(thing.yaw)), 0, Math.round(Math.cos(thing.yaw))];
 
 export function lampsFor(room: Room, palette: Palette): Lamp[] {
-	return room.things.flatMap((thing) => {
+	const wide = Math.min(room.heading.width, 2.6);
+	const title: P = [room.heading.x + wide / 2, room.heading.y - 0.3, room.far];
+	const over: P = [title[0], room.height - 0.16, room.far + 1.5];
+	const down = minus(title, over);
+	const drop = Math.hypot(...down);
+	// The name of the room has a light of its own.
+	const heading: Lamp = { at: over, to: [0, down[1] / drop, down[2] / drop], strength: (palette.pool * (room.index ? 0.4 : 0.85) * drop * drop * drop) / 1.5, edge: Math.cos(Math.atan(1.5 / drop) * 1.45), core: Math.cos(Math.atan(1.5 / drop) * 0.4) };
+	return [heading, ...room.things.flatMap((thing): Lamp[] => {
 		if (thing.kind === 'room') return [];
 		const out = outward(thing);
 		const reach = Math.min(1.5, 0.95 + thing.height * 0.25);
@@ -32,9 +39,17 @@ export function lampsFor(room: Room, palette: Palette): Lamp[] {
 		const aim: P = [way[0] / far, way[1] / far, way[2] / far];
 		const facing: P = thing.kind === 'object' ? [0, 1, 0] : out;
 		const half = Math.atan((Math.max(thing.width, thing.height * 0.8) / 2 + 0.34) / far);
+		// Something on a plinth has a second, softer light on the wall behind it.
+		const back: P = [thing.x - out[0] * 0.62, thing.y + 0.25, thing.z - out[2] * 0.62];
 		const words = thing.kind === 'text' || thing.kind === 'quote' || thing.kind === 'pointer';
-		return [{ at, to: aim, strength: (palette.pool * (words ? 0.72 : 1) * far * far) / Math.max(0.3, -dot(aim, facing)), edge: Math.cos(half * 1.75), core: Math.cos(half * 0.62) }];
-	});
+		const wash = (): Lamp => {
+			const line = minus(back, at);
+			const long = Math.hypot(...line);
+			const toward: P = [line[0] / long, line[1] / long, line[2] / long];
+			return { at, to: toward, strength: (palette.pool * 0.8 * long * long) / Math.max(0.3, -dot(toward, out)), edge: Math.cos(0.62), core: Math.cos(0.16) };
+		};
+		return [...(thing.kind === 'object' ? [wash()] : []), { at, to: aim, strength: (palette.pool * (words ? 0.72 : 1) * far * far) / Math.max(0.3, -dot(aim, facing)), edge: Math.cos(half * 1.75), core: Math.cos(half * 0.62) }];
+	})];
 }
 
 /**
@@ -85,8 +100,8 @@ export function brightness(room: Room, lamps: Lamp[], palette: Palette) {
 		const cool = base + day * palette.sky;
 		// Wood warms the light that comes back up from the floor.
 		const glow = n[1] > 0.5 ? 0 : 0.07 * palette.fill * Math.exp(-p[1] / 0.9);
-		out[0] = cool + warm * 1.02 + glow * 1.25;
-		out[1] = cool + warm * 0.965 + glow * 0.85;
-		out[2] = cool * 0.99 + warm * 0.86 + glow * 0.45;
+		out[0] = cool * 1.005 + warm * 1.02 + glow * 1.25;
+		out[1] = cool * 0.99 + warm * 0.965 + glow * 0.85;
+		out[2] = cool * 0.962 + warm * 0.9 + glow * 0.45;
 	};
 }

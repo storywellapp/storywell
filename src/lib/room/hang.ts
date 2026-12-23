@@ -7,7 +7,6 @@
  * through a doorway in its far wall, to the right of what hangs there.
  */
 import type { Entry, ExhibitBlock, ExhibitItem, ShownExhibit } from '../exhibit/types.ts';
-import { ratio } from '../exhibit/layout.ts';
 import { enlargement, type Shown, type Size } from './size.ts';
 
 export type ThingKind = 'room' | 'text' | 'quote' | 'picture' | 'slip' | 'recording' | 'object' | 'pointer';
@@ -107,6 +106,12 @@ export function shorten(words: string, most: number): string {
 }
 
 const BLANK = { art: null, shown: null, entry: null, title: '', body: '', attribution: '', cut: '', letter: 0, block: null, together: false };
+
+/** Width over height. The small copy of a paper has no size on record, so its real size answers, or the shape of a page. */
+function shapeOf({ image, size }: ExhibitItem): number {
+	if (image?.width && image.height) return image.width / image.height;
+	return size ? size.width / size.height : 0.77;
+}
 
 /** How large something hangs. Things of unknown size all take up the same amount of wall. */
 export function hungSize(size: Size | null | undefined, shape: number, times: number): { height: number; width: number; shown: Shown } {
@@ -253,7 +258,7 @@ function size(one: Wanted, times: number): Loose {
 		return { ...base, kind: 'object', shown: over > 1 && times / over < 1 ? { how: 'smaller' } : over > 1 && shown.how === 'times' ? { how: 'times', times: Number((times / over).toFixed(1)) } : shown, width: round(known ? known.width / over : 0.42), height: round(known ? known.height / over : 0.42), space: 1.15 };
 	}
 	if (!thing.image) return { ...base, kind: 'slip', width: 0.46, height: 0.6, art: { width: 0.4, height: 0.54, mat: 0, rail: 0.03 }, space: 0.46 + CARD.gap + CARD.width };
-	const { height, width, shown } = hungSize(thing.size, clamp(ratio(thing), 0.2, 5), times);
+	const { height, width, shown } = hungSize(thing.size, clamp(shapeOf(thing), 0.2, 5), times);
 	const small = Math.min(height, width);
 	const mat = Math.max(height, width) > 1.5 ? 0 : clamp(small * 0.17, 0.035, 0.105);
 	const rail = clamp(Math.max(height, width) * 0.03, 0.016, 0.034);
@@ -322,11 +327,21 @@ function space(list: Loose[], length: number) {
 function split(run: Loose[], first: boolean): Loose[][] {
 	const side = LONGEST - CORNER * 2;
 	const ahead = 8.4 - CORNER - DOOR.width - 0.8;
+	const lengths = first ? [side * 0.6, ahead, side * 0.6] : [side, ahead, side];
 	const out: Loose[][] = [[]];
 	for (const thing of run) {
 		const now = [...out.at(-1)!, thing];
-		if (out.at(-1)!.length && !share(now, first ? [side * 0.6, ahead, side * 0.6] : [side, ahead, side])) out.push([thing]);
+		if (out.at(-1)!.length && !share(now, lengths)) out.push([thing]);
 		else out[out.length - 1] = now;
+	}
+	// The last room gets its share, so nobody walks into one with a single picture in it.
+	for (let last = out.at(-1)!, before = out.at(-2); before && spread(last) < spread(before) * 0.8; ) {
+		let from = before.length - 1;
+		while (from > 0 && before[from].together) from--;
+		const moved = [...before.slice(from), ...last];
+		if (from < 1 || !share(moved, lengths)) break;
+		before.length = from;
+		last.splice(0, last.length, ...moved);
 	}
 	return out;
 }
@@ -355,17 +370,18 @@ export function standAt(hall: Hall, thing: Thing, shape: number): Standing {
 	const half = Math.tan((fov * Math.PI) / 360);
 	const card = thing.kind === 'picture' || thing.kind === 'slip' ? CARD.gap + CARD.width : 0;
 	const wide = thing.width / 2 + (shape < 0.8 ? 0.06 : card + 0.1);
-	const tall = thing.height / 2 + (thing.kind === 'object' ? 0.32 : 0.16);
+	const tall = thing.height / 2 + (thing.kind === 'object' ? 0.26 : 0.16);
 	const across = thing.yaw === 0 ? room.near - room.far : room.right - room.left;
 	const most = across - (thing.kind === 'object' ? 0.62 : 0) - 0.3;
-	const away = clamp(Math.max(tall / half, wide / (half * shape)), 0.75, most);
-	const y = thing.kind === 'object' ? thing.y + 0.3 : clamp(thing.y, 1.2, 1.75);
+	const words = thing.kind === 'text' || thing.kind === 'quote' || thing.kind === 'pointer';
+	const away = clamp(Math.max(tall / half, wide / (half * shape)), Math.min(words ? 1.9 : 0.75, most), most);
+	const y = thing.kind === 'object' ? thing.y + 0.2 : clamp(thing.y, 1.2, 1.75);
 	return {
 		x: round(thing.x + Math.sin(thing.yaw) * away),
 		y: round(y),
 		z: round(thing.z + Math.cos(thing.yaw) * away),
 		yaw: thing.yaw,
-		pitch: round(Math.atan2(thing.y - y, away)),
+		pitch: round(Math.atan2(thing.y - (thing.kind === 'object' ? 0.07 : 0) - y, away)),
 		fov
 	};
 }
