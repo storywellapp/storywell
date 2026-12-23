@@ -297,6 +297,24 @@ if (proof && crypto.subtle) {
 	});
 }
 
+/* ---------- The film of the rooms: it plays while it is in view, and stops when asked ---------- */
+
+const film = $('.film');
+if (film) {
+	const [video, button] = [$('video', film), $('[data-film]', film)];
+	let wanted = !still;
+	const tell = () => (button.textContent = video.paused ? 'Play' : 'Pause');
+	for (const change of ['play', 'pause']) video.addEventListener(change, tell);
+	button.addEventListener('click', () => {
+		wanted = video.paused;
+		wanted ? video.play().catch(tell) : video.pause();
+	});
+	new IntersectionObserver(([entry]) => {
+		if (entry.isIntersecting && wanted) video.play().catch(tell);
+		else if (!entry.isIntersecting) video.pause();
+	}, { threshold: 0.35 }).observe(video);
+}
+
 /* ---------- Copying the message for an AI helper ---------- */
 
 for (const button of $$('[data-copy]')) {

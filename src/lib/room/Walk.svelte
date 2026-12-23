@@ -4,6 +4,7 @@
 	 * at. Everything it says is in the panel beside it, as ordinary words and links,
 	 * and that panel works the same with a keyboard or a screen reader.
 	 */
+	import { forWalking } from './scenery.ts';
 	import { onMount, tick } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { enhance } from '#lib/exhibit/enhance.js';
@@ -78,7 +79,7 @@
 		(async () => {
 			try {
 				if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no 3D');
-				const { startWalk } = await import('./scene/walk.ts');
+				const { startWalk } = await forWalking();
 				const made = await startWalk({
 					canvas,
 					hall,

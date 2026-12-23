@@ -258,6 +258,13 @@ function home() {
 &lt;storywell-embed src="https://archive.yourmuseum.org/c/parade/exhibits/parade-day"&gt;…&lt;/storywell-embed&gt;</code></pre><p>${a(EXHIBIT_URL, 'See a full exhibit')}<br>${a('/guides/embedding', 'How it works in WordPress, Squarespace and Wix')}</p></div>
 </div></section>
 
+<section class="walk" id="walk" aria-labelledby="h-walk"><div class="in">
+	<div class="head"><h2 id="h-walk">Let people walk through it.</h2><p>Any exhibit you make can also be a set of rooms on the screen. Turn it on, and Storywell hangs the pictures in the order you chose. Visitors press Next to walk from one to the next. If you have a 3D scan of an object, they can turn it around and see every side.</p></div>
+	<figure class="film"><video src="/film/room.mp4" poster="/film/room.webp" width="1280" height="792" muted loop playsinline preload="none" aria-label="A walk through a sample exhibit: from the entrance, through a doorway, into a room of framed charts, and up to two of them."></video><button type="button" class="keycap small" data-film>Play</button>
+	<figcaption>Filmed in the sample archive. W. E. B. Du Bois and his students at Atlanta University drew these charts for the 1900 Paris Exposition. The Library of Congress keeps them.</figcaption></figure>
+	<p class="go">${key(`${EXHIBIT_URL}/room`, 'Walk through it yourself', 'orange')}${a('/guides/stewards-guide#a-room-to-walk-through', 'How to make one')}</p>
+</div></section>
+
 <section class="place" id="place" aria-labelledby="h-place">
 	<svg class="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="river" d="M-40 610C200 520 330 700 560 640S880 420 1090 470s240 160 420 90"/><g class="streets"><path d="M-20 180L1460 60M-20 400L1460 250M120 -20L300 920M430 -20L560 920M720 -20L800 920M1010 -20L1060 920M1290 -20L1330 920M-20 820L1460 720"/></g><path class="route" d="M740 118L1019 96L1302 73L1313 330"/>${[[740, 118, 5], [1019, 96, 4], [1302, 73, 3], [1307, 186, 2]].map(([x, y, n]) => `<g class="stop"><circle cx="${x}" cy="${y}" r="25"/><text x="${x}" y="${y + 9.5}">${n}</text></g>`).join('')}</svg>
 	<div class="in"><div class="words"><h2 id="h-place">Make a walking tour.</h2><p>Put your photographs and recordings on a map, and join the places into a walk. At each stop, people listen on their own phones and compare an old photograph with what stands there now. They can also take the whole tour from home.</p><p>Storywell makes a sign for each stop, with a code to scan. Homes, graves and other private places can stay off the map.</p><p class="go">${key(`${DEMO_URL}/m/millgate`, 'Take the sample tour', 'dark')}</p></div>
@@ -343,6 +350,7 @@ for (const [name, page] of Object.entries(pages)) writeFileSync(join(OUT, `${nam
 for (const file of ['site.css', 'site.js', 'early.js']) copyFileSync(join(HERE, file), join(OUT, file));
 cpSync(join(HERE, 'fonts'), join(OUT, 'fonts'), { recursive: true });
 for (const file of ['newsreader-latin-opsz-normal.woff2', 'instrument-sans-latin-wght-normal.woff2', 'ibm-plex-mono-latin-400-normal.woff2', 'LICENSE-Newsreader.txt', 'LICENSE-InstrumentSans.txt', 'LICENSE-IBMPlexMono.txt']) copyFileSync(join(HERE, '..', 'static', 'fonts', file), join(OUT, 'fonts', file));
+cpSync(join(HERE, 'film'), join(OUT, 'film'), { recursive: true });
 copyFileSync(join(HERE, 'objects', 'fingerprint.jpg'), join(OUT, 'objects', 'fingerprint.jpg'));
 for (const file of sizes.keys()) copyFileSync(join(HERE, 'objects', `${file}.webp`), join(OUT, 'objects', `${file}.webp`));
 if (existsSync(join(HERE, 'assets', 'share.png'))) copyFileSync(join(HERE, 'assets', 'share.png'), join(OUT, 'assets', 'share.png'));
@@ -359,6 +367,8 @@ ${OPEN ? '' : '  X-Robots-Tag: noindex, nofollow\n'}
 /fonts/*
   Cache-Control: public, max-age=86400
 /objects/*
+  Cache-Control: public, max-age=86400
+/film/*
   Cache-Control: public, max-age=86400
 `
 );

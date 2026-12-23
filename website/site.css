@@ -217,6 +217,15 @@ mark.on { background: var(--butter); box-shadow: 0 0 0 .13em var(--butter); bord
 .second h3 { font-weight: 800; font-size: clamp(28px, 2.9vw, 46px); line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
 .second p + p { margin-top: 1em; }
 
+/* ---------- Rooms to walk through ---------- */
+.walk { background: var(--ink); color: #fff; padding: var(--gap) 0; }
+.walk .head p { color: #cfd6f3; }
+.film { position: relative; margin-top: clamp(30px, 4vw, 60px); }
+.film video { display: block; width: 100%; height: auto; border-radius: 18px; background: #ece6dc; }
+.film .keycap { position: absolute; right: 18px; top: 18px; }
+.film figcaption { max-width: 46em; margin-top: 16px; font-size: 16px; color: #aab3d6; }
+.walk .go { margin-top: 30px; }
+
 /* ---------- One exhibit, three websites ---------- */
 .yours { background: var(--haze); padding: var(--gap) 0; }
 .yours .head > .choose { grid-column: 1 / -1; margin-top: 18px; }
