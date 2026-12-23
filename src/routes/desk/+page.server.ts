@@ -4,11 +4,13 @@ import { gettingStarted } from '#lib/server/guide.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { featureOn } from '#lib/server/features.ts';
 import { countKeptBack } from '#lib/server/scans.ts';
+import { alertsFor } from '#lib/server/alerts.ts';
+import { mailFor } from '#lib/server/mail.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const { active, isSteward } = await parent();
-	if (!active) return { queue: null };
+	if (!active) return { queue: null, mailTrouble: null };
 	if (!isSteward) redirect(303, '/desk/items');
 	const db = locals.db;
 	const [review, deposits, requests, drafts, steps, dismissed, keptBack, entities, guides] = await Promise.all([
@@ -75,7 +77,12 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	const chosen = tabs.find((tab) => tab === url.searchParams.get('tab'));
 	const tab = chosen ?? tabs.find((key) => counts[key] > 0) ?? 'review';
 	const showGuide = dismissed?.guide_dismissed !== 1 && steps.some((step) => !step.done);
-	return { queue: { review, deposits, requests, drafts, others }, counts, tab, keptBack, steps: showGuide ? steps : null };
+	const viewer = locals.viewer;
+	const mail = viewer.isOwner ? await mailFor(db) : null;
+	const mine = (await alertsFor(db, viewer))?.trouble;
+	// What stops everybody's email is shown to the owner, and what stops one person's to that person.
+	const mailTrouble = mine ? { reason: mine, href: '/account#alerts' } : mail?.stopped ? { reason: 'The person who connected the mailbox no longer owns the archive.', href: '/desk/settings/mail' } : mail?.trouble ? { reason: mail.trouble, href: '/desk/settings/mail' } : null;
+	return { mailTrouble, queue: { review, deposits, requests, drafts, others }, counts, tab, keptBack, steps: showGuide ? steps : null };
 };
 
 export const actions: Actions = {

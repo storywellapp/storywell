@@ -15,13 +15,14 @@ import { ANONYMOUS, canSeeEntity, canSeeRecord, loadItemCircles } from './access
 import { record } from './audit.ts';
 import { readFeatures, type CollectionRow } from './collections.ts';
 import { shownCue } from './cues.ts';
-import { all, one, placeholders, randomToken, run, sha256Hex } from './db.ts';
+import { all, one, placeholders, run, sha256Hex } from './db.ts';
 import { addressFor, forElsewhere } from './embed-html.ts';
 import { exhibitItems, showExhibit } from './exhibits.ts';
 import { chooseFile, serveFile } from './files.ts';
 import { requireSteward, text } from './guards.ts';
 import type { ItemRow } from './items.ts';
 import { placeForPage, visiblePlaces } from './places.ts';
+import { seal, sealHolds } from './signed.ts';
 import { blocksFor, itemFor, type StoryRow } from './stories.ts';
 import { loadTour, type StopPicture } from './tours.ts';
 
@@ -426,28 +427,15 @@ export async function publicFile(env: Env, request: Request, fileId: string, nam
  */
 const PASS_HOURS = 12;
 
-async function passKey(db: D1Database): Promise<CryptoKey> {
-	const read = () => one<{ value: string }>(db, "SELECT value FROM setting WHERE key = 'embed_key'");
-	let row = await read();
-	if (!row) {
-		await run(db, "INSERT INTO setting (key, value) VALUES ('embed_key', ?) ON CONFLICT(key) DO NOTHING", [randomToken()]);
-		row = await read();
-	}
-	return crypto.subtle.importKey('raw', new TextEncoder().encode(row!.value), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-}
-
-const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-
 export async function makePass(db: D1Database, collectionId: string): Promise<string> {
 	const words = `${collectionId}.${Math.floor(Date.now() / 1000) + PASS_HOURS * 3600}`;
-	return `${words}.${hex(await crypto.subtle.sign('HMAC', await passKey(db), new TextEncoder().encode(words)))}`;
+	return `${words}.${await seal(db, 'embed_key', words)}`;
 }
 
 export async function passOpens(db: D1Database, pass: string, collectionId: string): Promise<boolean> {
 	const match = pass.match(/^(([^.]+)\.(\d+))\.([0-9a-f]{64})$/);
 	if (!match || match[2] !== collectionId || Number(match[3]) < Date.now() / 1000) return false;
-	const signature = Uint8Array.from(match[4].match(/../g)!, (pair) => parseInt(pair, 16));
-	return crypto.subtle.verify('HMAC', await passKey(db), signature, new TextEncoder().encode(match[1]));
+	return sealHolds(db, 'embed_key', match[1], match[4]);
 }
 
 export { frameAncestors };

@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { canSeeRecord, loadItemCircles } from '#lib/server/access.ts';
+import { sendAlerts } from '#lib/server/alerts.ts';
 import { record } from '#lib/server/audit.ts';
 import { newId, one, run } from '#lib/server/db.ts';
 import { limitStrict, text } from '#lib/server/guards.ts';
@@ -54,8 +55,8 @@ export const actions: Actions = {
 		const id = newId();
 		await run(
 			event.locals.db,
-			`INSERT INTO request (id, collection_id, item_id, kind, name, contact, relation, body, created_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO request (id, collection_id, item_id, kind, name, contact, relation, body, about_me, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			[
 				id,
 				target.collectionId,
@@ -65,6 +66,7 @@ export const actions: Actions = {
 				text(form, 'contact', 200) || null,
 				text(form, 'relation', 200),
 				body,
+				kind === 'correction' && form.get('about_me') === 'on' ? 1 : 0,
 				Date.now()
 			]
 		);
@@ -75,6 +77,11 @@ export const actions: Actions = {
 			collectionId: target.collectionId,
 			detail: { kind }
 		});
+		// The person asking does not wait for the stewards' email to go.
+		const sending = sendAlerts(event.locals.env, { daily: false }).catch((problem) => console.error(problem));
+		const later = (event.platform as { ctx?: ExecutionContext } | undefined)?.ctx;
+		if (later) later.waitUntil(sending);
+		else await sending;
 		return { sent: true };
 	}
 };

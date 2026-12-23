@@ -1,4 +1,5 @@
 import { dateSort } from '../shared/dates.ts';
+import { sendAlerts } from './alerts.ts';
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
 import { clearLostMaps } from './basemap.ts';
@@ -132,7 +133,8 @@ export async function settleDates(db: D1Database): Promise<number> {
 
 /**
  * Runs every hour. The daily work is done once, early in the morning, and in the
- * other hours only a second home that is still being filled goes on. One part
+ * other hours only email alerts are sent, and a second home that is still being
+ * filled goes on. One part
  * that fails does not stop the rest, and reading files comes last because it is
  * the longest.
  */
@@ -144,6 +146,8 @@ export async function runJobs(env: Env, daily: boolean) {
 			console.error(problem);
 		}
 	};
+	// First, because somebody may be waiting for an answer, and it takes no time.
+	await each(() => sendAlerts(env, { daily }));
 	if (daily) {
 		await each(() => purgeContacts(env.DB));
 		await each(() => settleKeys(env.DB));

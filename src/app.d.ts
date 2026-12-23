@@ -20,6 +20,8 @@ declare global {
 		ASSETS: Fetcher;
 		/** Speech recognition. Missing when an installation has taken it out. */
 		AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+		/** Cloudflare's own way to send email. Missing on a computer of its own, or when an installation has taken it out. */
+		EMAIL?: { send(message: { to: string; from: string | { email: string; name: string }; subject: string; text: string; html: string }): Promise<unknown> };
 		SETUP_KEY?: string;
 		PUBLIC_ORIGIN?: string;
 		DEMO_MODE?: string;

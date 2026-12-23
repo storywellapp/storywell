@@ -37,6 +37,9 @@
 
 <svelte:head><title>Queue · Desk</title></svelte:head>
 
+{#if data.mailTrouble}
+	<p class="notice" role="status">An email alert was not sent. {data.mailTrouble.reason} <a href={data.mailTrouble.href}>Look at email alerts</a></p>
+{/if}
 {#if data.queue}
 	{#if data.steps}
 		<section class="start" aria-labelledby="start-title">
