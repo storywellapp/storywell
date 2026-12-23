@@ -331,8 +331,8 @@ Storywell always keeps the file you give it, exactly as it is. What visitors see
 | Kind | What visitors get | What to do first |
 |---|---|---|
 | JPEG, PNG, WebP, GIF | The picture. | Nothing. |
-| TIFF | A smaller copy that Storywell makes in your browser, from the first page of the file. Files over 320 MB can only be downloaded, and so can some kinds, such as CMYK or a black-and-white scan packed the way a fax is. | If you see that it cannot be shown, add it with Safari on a Mac, which opens more kinds. Or add a JPEG made with GIMP. |
-| HEIC, from an iPhone | A copy, if you add it with Safari on a Mac, iPhone or iPad. With another browser there is no picture. It can then be downloaded, unless it carries the place where it was taken. | Use Safari, or save it as JPEG with GIMP or with Preview on a Mac. |
+| TIFF | A smaller copy that Storywell makes in your browser, from the first page of the file. This works for photographs, and for the black-and-white pages that office scanners save. Files over 320 MB can only be downloaded, and so can a few rare kinds. | If you see that it cannot be shown, add it with Safari on a Mac, which opens a few more kinds. Or add a JPEG made with GIMP. |
+| HEIC, from an iPhone or another phone | A copy that Storywell makes in your browser, the right way up and without the place where it was taken. | Nothing. |
 | PSD | Nothing, until a steward opens the file to visitors. A PSD can hold whole photographs, and Storywell cannot tell whether one of them carries a place. After that it is a download, with no picture. | Save a JPEG or a TIFF with GIMP, and add both. |
 | RAW, such as CR2, NEF, ARW, DNG | A download, and usually no picture. CR3 stays with the stewards until one of them opens the file, because Storywell cannot tell whether it carries a place. | Make a JPEG with darktable, and add both. |
 | PDF | Its pages to read. The words in it can be searched. | Nothing. |

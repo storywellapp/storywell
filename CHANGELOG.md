@@ -47,6 +47,12 @@ The database changes by itself when the new version starts. Your records stay as
 - A list can have 25,000 rows. If it has more columns than a collection can have fields, the emptiest ones go together into one field for stewards only.
 - A ZIP inside a ZIP is opened. You are told about empty files, and about pictures and PDFs that do not open.
 
+**Pictures**
+
+- Black-and-white pages from an office scanner now get a copy that visitors can see, in every browser. These are the TIFF files that are packed the way a fax is. So do TIFFs in the four inks of a printer (CMYK), and pages that were scanned on their side.
+- Photos straight from an iPhone (HEIC) get one too when you add them with Chrome, Edge or Firefox. Until now that took Safari. The copy is the right way up and does not say where the photo was taken.
+- If your archive already holds files like these, open **Scans** and make the missing copies there.
+
 **Places in photographs**
 
 - A street, the name of a spot or an address that somebody typed into a photograph now counts like the place a phone writes. The original stays with the stewards, and visitors get a copy without it, until a steward opens the original. Storywell looks at your pictures again after the update, so some originals that visitors could download may be kept back. The **Scans** page lists published files that visitors now cannot open.

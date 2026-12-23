@@ -2,6 +2,7 @@
 // item, and words read by software or typed by a person.
 
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { anonymous, ORIGIN } from '../support/client.mjs';
 import { FAMILIES, HARBOR, member, sha256, sql, steward } from '../support/helpers.mjs';
@@ -86,6 +87,33 @@ test('web copies: they open to exactly the people the file opens to', async () =
 	assert.equal((await family.get(path)).status, 200);
 	await ada.form(`/desk/items/${item.id}?/withdraw`, { tombstone: '' });
 	assert.equal((await family.get(path)).status, 404, 'withdrawn');
+});
+
+test('web copies: what reads an iPhone’s picture comes from this archive, with its license', async () => {
+	const folder = '_app/immutable/workers';
+	const built = new URL(`../../.svelte-kit/output/client/${folder}/`, import.meta.url);
+	const [worker] = readdirSync(built).filter((name) => name.endsWith('.js'));
+	const [program] = readdirSync(new URL('assets/', built)).filter((name) => name.endsWith('.wasm'));
+	for (const name of [worker, `assets/${program}`]) {
+		const got = await fetchBytes(visitor, `/${folder}/${name}`);
+		assert.equal(got.status, 200, name);
+		assert.equal(got.hash, sha256(readFileSync(new URL(name, built))), name);
+	}
+	assert.match((await fetchBytes(visitor, `/${folder}/${worker}`)).type, /javascript/, 'or the browser refuses to run it');
+	assert.match((await visitor.text('/licenses/libheif.txt')).body, /GNU LESSER GENERAL PUBLIC LICENSE/);
+});
+
+test('web copies: a scanned page and an iPhone’s picture wait on the Scans page until they have one', async () => {
+	const fixture = (name) => unique(readFileSync(new URL(`../fixtures/pictures/${name}`, import.meta.url)));
+	for (const [name, mime] of [['g4_orientation_6.tif', 'image/tiff'], ['turned.heic', 'image/heic']]) {
+		const item = await add(ada, { original: fixture(name), mime, name, web: false });
+		const waits = async () => (await ada.text('/desk/scans')).body.includes(item.accession);
+		assert.ok(await waits(), name);
+		assert.equal((await ada.json(`/desk/api/files/${item.file}/web`, { width: 590, height: 88, web: await webCopy(ada) })).status, 200);
+		assert.ok(!(await waits()), `${name} is done`);
+		await publish(item.id);
+		assert.equal((await fetchBytes(visitor, `/file/${item.file}/${name}?size=web`)).type, 'image/webp', name);
+	}
 });
 
 test('places: a photograph that says where it was taken reaches visitors only as a copy that does not', async () => {
