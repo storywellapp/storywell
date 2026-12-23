@@ -13,24 +13,46 @@
 			? `/i/${accession}?t=${page ?? 0}`
 			: `/i/${accession}${page ? `?page=${page}&q=${encodeURIComponent(data.query)}` : ''}`;
 	/** A record is kept for searching one fact to a line. Shown in one row, the facts need something between them. */
-	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/\s*\n\s*/g, ' · ') : text);
+	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/([.?!])\s*\n\s*/g, '$1 ').replace(/\s*\n\s*/g, ' · ') : text);
 	const where = (page: number | null, scope: string) =>
 		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : scope === 'picture' ? 'from the picture itself' : page ? `page ${page}` : '';
+	/** One row for a record, where its best match stood, with its other pages or moments under it in their own order. */
+	const byRecord = (list: typeof data.hits) => {
+		const found = new Map<string, typeof data.hits>();
+		for (const hit of list) found.set(hit.accession, [...(found.get(hit.accession) ?? []), hit]);
+		return [...found.values()].map(([first, ...rest]) => ({ first, rest: rest.toSorted((a, b) => (a.page ?? 0) - (b.page ?? 0)) }));
+	};
+	const more = (rest: typeof data.hits) => {
+		const spoken = rest.every((hit) => hit.scope === 'cue');
+		return `${rest.length} more ${spoken ? (rest.length === 1 ? 'moment' : 'moments') : rest.length === 1 ? 'place' : 'places'} in this ${spoken ? 'recording' : 'record'}`;
+	};
 </script>
+
+{#snippet said(hit: (typeof data.hits)[number])}{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}{/snippet}
 
 {#snippet rows(list: typeof data.hits)}
 	<ol class="plain hits">
-		{#each list as hit, index (hit.accession + hit.page + index)}
+		{#each byRecord(list) as { first: hit, rest } (hit.accession)}
 			<li>
-				<a href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
+				<a class="hit" href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
 					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
 					<span class="words">
 						<strong>{hit.title}</strong>
-						<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
+						<span class="snippet">{@render said(hit)}</span>
 						<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
 					</span>
 					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> Hear it</span>{/if}
 				</a>
+				{#if rest.length}
+					<details>
+						<summary>{more(rest)}</summary>
+						<ul class="plain">
+							{#each rest as one, n (n)}
+								<li><a href={itemHref(one.accession, one.page, one.scope)}><span class="at">{where(one.page, one.scope).replace(/^at /, '') || 'the record'}</span> <span>{@render said(one)}</span></a></li>
+							{/each}
+						</ul>
+					</details>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -167,13 +189,15 @@
 		text-decoration-color: var(--accent-text);
 		text-underline-offset: 0.18em;
 	}
-	.hits a {
+	.hits > li {
+		border-bottom: 1px solid var(--rule);
+	}
+	.hit {
 		display: grid;
 		grid-template-columns: 6.25rem minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 1.25rem;
 		padding: 0.8rem 0.5rem;
-		border-bottom: 1px solid var(--rule);
 		text-decoration: none;
 	}
 	.hits a:hover {
@@ -199,6 +223,29 @@
 		background: var(--tile-1);
 		border-radius: 99px;
 	}
+	details {
+		margin: 0 0.5rem 0.9rem 8rem;
+	}
+	summary {
+		width: fit-content;
+		padding-block: 0.35rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+	}
+	details a {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 72ch);
+		gap: 0.75rem;
+		padding: 0.55rem 0.75rem;
+		color: var(--ink-2);
+		border-radius: var(--r-1);
+		text-decoration: none;
+	}
+	.at {
+		font-weight: 600;
+		color: var(--accent-text);
+		font-variant-numeric: tabular-nums;
+	}
 	.pager {
 		margin-top: 2rem;
 	}
@@ -209,7 +256,15 @@
 		form {
 			padding-left: 1rem;
 		}
-		.hits a {
+		details {
+			margin-left: 5.9rem;
+		}
+		details a {
+			grid-template-columns: 1fr;
+			gap: 0;
+			padding-inline: 0;
+		}
+		.hit {
 			grid-template-columns: 4.5rem minmax(0, 1fr);
 			gap: 0.9rem;
 			align-items: start;

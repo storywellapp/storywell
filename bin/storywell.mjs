@@ -1319,7 +1319,7 @@ async function readFonts(copy, get) {
 			look.text,
 			"instrument"
 		].find((one) => FONTS[one].file === file);
-		const bytes = await Promise.resolve().then(() => get(`/fonts/${file}`)).then(async (response) => new Uint8Array(response.ok ? await response.arrayBuffer() : 0)).catch(() => /* @__PURE__ */ new Uint8Array(0));
+		const bytes = await Promise.resolve().then(() => get(`/fonts/${file}`)).then(async (response) => new Uint8Array(response.ok ? await response.arrayBuffer() : [])).catch(() => /* @__PURE__ */ new Uint8Array(0));
 		return bytes.length > 4 && String.fromCharCode(...bytes.subarray(0, 4)) === "wOF2" ? [{
 			family: FONTS[key].stack.split(",")[0].replaceAll("'", ""),
 			data: base64(bytes)
