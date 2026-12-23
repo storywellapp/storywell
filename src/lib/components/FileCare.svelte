@@ -57,7 +57,7 @@
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
 	const readable = $derived(picture || file.mime === 'application/pdf');
 	const pages = $derived(file.pages ?? 1);
-	const held = $derived(!file.original_open && (file.location === 1 || file.location === 2));
+	const held = $derived(!file.original_open && Boolean(file.location));
 	const address = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const large = $derived(Math.max(file.width ?? 0, file.height ?? 0) > 2000);
 	const wants = $derived(picture && file.web_width === null && (file.width === null || large || held || !browsersShow(file.mime)));
@@ -119,7 +119,7 @@
 				<strong>{whatItSays(file.mime, file.location)}</strong>
 				{#if file.original_open}A steward has said the original may be public, so anyone who can open this item can download it and find that place.
 				{:else if file.public_copy}Only stewards can open the original. Visitors get the public copy.
-				{:else if file.web_width}Only stewards can open the original. Visitors get the web copy, which does not say where it was taken.
+				{:else if file.web_width}Only stewards can open the original. Visitors get the web copy, which does not carry the place.
 				{:else if picture}Only stewards can open the original. Visitors will see nothing until there is a web copy.
 				{:else}Only stewards can open it, and visitors get nothing. If it may be public, let visitors have it below. If not, save it again without the place, and add that as a new item.{/if}
 			</p>

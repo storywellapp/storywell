@@ -1147,5 +1147,9 @@
 		"one": "{n} lugar más en esta ficha",
 		"other": "{n} lugares más en esta ficha"
 	},
-	"This is about me or someone in my family. It goes near the top of the stewards’ list.": "Esto trata de mí o de alguien de mi familia. Va cerca del principio de la lista de los responsables."
+	"This is about me or someone in my family. It goes near the top of the stewards’ list.": "Esto trata de mí o de alguien de mi familia. Va cerca del principio de la lista de los responsables.",
+	"This browser cannot play this kind of recording. You can download it instead.": "Este navegador no puede reproducir este tipo de grabación. Puede descargarla.",
+	"Browsers cannot play this kind of recording. You can download it instead.": "Los navegadores no pueden reproducir este tipo de grabación. Puede descargarla.",
+	"This browser cannot play this kind of film. You can download it instead.": "Este navegador no puede reproducir este tipo de video. Puede descargarlo.",
+	"Browsers cannot play this kind of film. You can download it instead.": "Los navegadores no pueden reproducir este tipo de video. Puede descargarlo."
 }

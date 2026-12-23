@@ -130,7 +130,7 @@ export async function startImport(
 				input.id,
 				input.collectionId,
 				input.name.slice(0, 200) || 'Spreadsheet',
-				JSON.stringify({ sheet: input.sheet, total: input.total, plan: input.mapping, files: {} }),
+				JSON.stringify({ sheet: input.sheet, total: input.total, plan: input.mapping }),
 				viewer.memberId,
 				Date.now()
 			]
@@ -238,8 +238,14 @@ export async function addRows(db: D1Database, viewer: Viewer, batch: ImportRow, 
 		...recordRows(db, "item.id IN (SELECT value ->> 'id' FROM json_each(?)) AND item.import_id = ? AND item.created_at = ?", [json, batch.id, String(now)]),
 		stmt(
 			db,
-			`UPDATE import_batch SET items = items + (SELECT COUNT(*) FROM json_each(?) AS sent ${mine}), mapping = json_patch(mapping, json_object('files', json(?))) WHERE id = ?`,
-			[json, batch.id, now, JSON.stringify(Object.fromEntries(rows.filter((row) => row.files.length).map((row) => [row.id, row.files]))), batch.id]
+			`UPDATE import_batch SET items = items + (SELECT COUNT(*) FROM json_each(?) AS sent ${mine}) WHERE id = ?`,
+			[json, batch.id, now, batch.id]
+		),
+		stmt(
+			db,
+			`INSERT OR IGNORE INTO import_names (item_id, import_id, names) SELECT item.id, item.import_id, sent.value ->> '$.files' FROM json_each(?) AS sent ${mine}
+			 WHERE json_array_length(sent.value, '$.files') > 0`,
+			[json, batch.id, now]
 		),
 		stmt(db, `SELECT COUNT(*) AS n FROM json_each(?) AS sent ${mine}`, [json, batch.id, now])
 	]);
@@ -509,14 +515,13 @@ export interface ImportItem {
 
 /** What the browser needs to match a folder of scans: numbers, the names the sheet gave, and the files already there. */
 export async function importItems(db: D1Database, batch: ImportRow): Promise<ImportItem[]> {
-	const rows = await all<Omit<ImportItem, 'names' | 'have'> & { have: string }>(
+	const rows = await all<Omit<ImportItem, 'names' | 'have'> & { names: string | null; have: string }>(
 		db,
-		`SELECT item.id, item.accession, item.local_id, item.title, item.status,
+		`SELECT item.id, item.accession, item.local_id, item.title, item.status, import_names.names,
 			(SELECT json_group_array(json_object('name', file.name, 'size', blob.size)) FROM file JOIN blob ON blob.sha256 = file.sha256
 				WHERE file.item_id = item.id AND file.role = 'original') AS have
-		 FROM item WHERE item.collection_id = ? AND item.import_id = ? ORDER BY item.accession`,
+		 FROM item LEFT JOIN import_names ON import_names.item_id = item.id WHERE item.collection_id = ? AND item.import_id = ? ORDER BY item.accession`,
 		[batch.collection_id, batch.id]
 	);
-	const files = (JSON.parse(batch.mapping) as { files?: Record<string, string[]> }).files ?? {};
-	return rows.map((row) => ({ ...row, names: files[row.id] ?? [], have: JSON.parse(row.have) }));
+	return rows.map((row) => ({ ...row, names: JSON.parse(row.names ?? '[]'), have: JSON.parse(row.have) }));
 }

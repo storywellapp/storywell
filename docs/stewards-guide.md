@@ -113,7 +113,9 @@ One TIFF can hold several pages. Visitors see only the first, and **Add** tells 
 
 ### Where a file was made
 
-Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
+Phones often write the place into a photograph. Anyone who downloads the original could then find a home or a grave. Storywell looks inside each picture for this. People also type places into photographs: a newspaper may fill in the street, and a photographer may leave their own address there. Storywell looks for those too. The name of a city, a state or a country alone does not count.
+
+If it finds a place, or cannot tell, visitors cannot get the original. They get the web copy, which does not carry the place. If there is no web copy yet, they see nothing.
 
 Videos, recordings, PDFs, Word files and ZIPs are searched too. One that says where it was made stays with the stewards until one of you opens the file to visitors, and so does any file Storywell cannot read. The **Queue** and **Scans** pages list published files that are held back this way.
 

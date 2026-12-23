@@ -18,10 +18,12 @@
 		choicesFrom,
 		DEFAULT_CHOICES,
 		guessColumns,
+		keepTogether,
 		inBatches,
 		MOST_FIELDS,
 		MOST_ROWS,
 		newFieldLabel,
+		TOGETHER,
 		rowId,
 		TARGETS,
 		toSent,
@@ -110,10 +112,13 @@
 	const firstThree = $derived(sheet && step === 1 ? buildPlan({ ...sheet, rows: sheet.rows.slice(0, 3) }, columns, { ...choices, noTitle: 'stand-in', repeated: 'all' }, []).add : []);
 	const noTitleColumn = $derived(!columns.some((column) => column.target === 'title'));
 	const madeUp = $derived(newFields.filter((column) => !column.useStandard));
-	const tooMany = $derived(madeUp.length ? data.fields.filter((field) => !field.standard).length + new Set(madeUp.map((column) => newFieldLabel(column).toLowerCase())).size - MOST_FIELDS : 0);
+	const ownLabels = $derived(data.fields.filter((field) => !field.standard).map((field) => field.label.toLowerCase()));
+	/** A field with the same name is used again, as when an import that stopped is carried on. */
+	const tooMany = $derived(madeUp.length ? new Set([...ownLabels, ...madeUp.map((column) => newFieldLabel(column).toLowerCase())]).size - MOST_FIELDS : 0);
 	const joined = $derived(
 		TARGETS.map(([key, label]) => ({ label, headings: columns.filter((column) => column.target === key).map((column) => column.heading) })).filter((group) => group.headings.length > 1)
 	);
+	const together = $derived(columns.filter((column) => column.newLabel === TOGETHER && (column.target === 'new' || column.target.startsWith('field:'))));
 	const publishedHere = $derived(known.filter((item) => item.status === 'published').length);
 
 	async function show(next: number) {
@@ -278,11 +283,12 @@
 		// What an archive keeps in folders is nearly always paper.
 		if (found?.format === 'ead') choices.defaultKind = 'document';
 		same = 0;
-		if (!data.last || !useLast || data.resume) return;
-		const again = asLastTime(columns, data.last.plan, data.fields);
-		if (again.same === 0) return;
-		({ columns, same } = again);
-		choices = choicesFrom(data.last.plan);
+		const again = data.last && useLast && !data.resume ? asLastTime(columns, data.last.plan, data.fields) : null;
+		if (again?.same) {
+			({ columns, same } = again);
+			choices = choicesFrom(data.last!.plan);
+		}
+		columns = keepTogether(columns, data.fields);
 	}
 
 	async function reread(change: { letters?: Letters; headed?: boolean }) {
@@ -596,7 +602,8 @@
 	</ul>
 	{#if noTitleColumn}<p class="notice">No column goes to Title. Every item needs a title, so choose one, or go on and each row will get a stand-in such as “Untitled, 1994.12.3”.</p>{/if}
 	{#each joined as group}<p class="notice">{group.headings.join(' and ')} both go to “{group.label}”. Their words will be joined.</p>{/each}
-	{#if tooMany > 0}<p class="notice" role="alert">A collection can have {MOST_FIELDS} fields of its own, and this would make {many(tooMany, 'more', 'more')} than that. Leave some columns out, or send them to Description.</p>{/if}
+	{#if tooMany > 0}<p class="notice" role="alert">A collection can have {MOST_FIELDS} fields of its own, and this would make {many(tooMany, 'more', 'more')} than that. Leave some columns out, or put the ones with the fewest words together in one field. <button class="link-btn" onclick={() => (columns = keepTogether(columns, data.fields))}>Put them together</button></p>{/if}
+	{#if together.length}<p class="notice">{many(together.length, 'column goes', 'columns go')} into one field called “{TOGETHER}”, which only stewards see. Each one keeps its heading there. A collection can have {MOST_FIELDS} fields of its own, and this list has more.</p>{/if}
 	<div class="left-out">
 		{#if leftOutFilled.length}
 			<p><strong>{many(leftOutFilled.length, 'column')} will be left out:</strong> {leftOutFilled.map((column) => column.heading).join(', ')}. Your file is not changed, and you can bring them in later.</p>

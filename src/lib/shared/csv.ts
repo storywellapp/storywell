@@ -152,9 +152,12 @@ export function toSheet(records: string[][], headed = true): Sheet {
 		return { headings, rows: rows.map((row) => ({ ...row, n: row.n + first - 1 })), notes: said };
 	}
 	// Many sheets start with a title such as "Collection inventory, 2019" above the headings.
+	// ArchivesSpace's own sheet has a row of codes, which it asks people not to touch, and the names for people under it.
+	const codes = records.slice(first, first + 8).findIndex((record) => /^archivesspace field code/i.test((record[0] ?? '').trim()));
+	if (codes !== -1) first += codes + (/^field name/i.test((records[first + codes + 1]?.[0] ?? '').trim()) ? 1 : 0);
 	const widest = Math.max(...records.slice(first, first + 30).map(filled));
 	const start = first;
-	while (widest >= 3 && filled(records[first]) === 1 && first + 1 < records.length) {
+	while (codes === -1 && widest >= 3 && filled(records[first]) === 1 && first + 1 < records.length) {
 		const next = records.findIndex((record, index) => index > first && filled(record) > 0);
 		if (next === -1) break;
 		first = next;

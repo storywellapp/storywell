@@ -42,6 +42,7 @@
 	let reading = $state(false);
 	let problem = $state('');
 	let strays = $state(0);
+	let empty = $state<string[]>([]);
 	let showing = $state(PAGE);
 	let hash = '';
 	let pictures = $state.raw(new Map<number, string>());
@@ -108,6 +109,7 @@
 			}
 			words = known;
 			strays = found.strays;
+			empty = found.empty.map((piece) => piece.path);
 			showing = PAGE;
 			if (resume) {
 				about = { ...resume.about };
@@ -208,6 +210,7 @@
 		{many(pieces.length, 'file')} in all.
 		{#if written}{many(written, 'has', 'have')} words typed inside.{:else}None of them has words typed inside, so the titles come from the file names.{/if}
 		{#if strays}{many(strays, 'system file was', 'system files were')} left out.{/if}
+		{#if empty.length}{empty.length === 1 ? 'One file was' : `${empty.length} files were`} left out because there is nothing in {empty.length === 1 ? 'it' : 'them'}: {empty.slice(0, 10).join(', ')}{#if empty.length > 10}, and {empty.length - 10} more{/if}.{/if}
 		<button class="link-btn" onclick={() => { pieces = []; groups = []; forget(); }}>Choose another folder</button>
 	</p>
 

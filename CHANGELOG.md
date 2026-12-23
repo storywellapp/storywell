@@ -43,6 +43,13 @@ The database changes by itself when the new version starts. Your records stay as
 - Sample sheets to download for a museum, a family or community group, and an artist.
 - While you match the columns, the first three records show how they will look. The next list from the same program starts with the choices you made last time.
 - The guide says what visitors see for each kind of file, and which free program can change the ones they cannot.
+- It was tried with real exports from ArchivesSpace, AtoM, CollectiveAccess, CONTENTdm, DSpace, FileMaker, Omeka, PastPerfect, TMS and others, and with lists that museums publish. Many more headings go to the right place by themselves. FileMaker’s XML, packed library records (.mrc) and lists with one record on each line can be read too.
+- A list can have 25,000 rows. If it has more columns than a collection can have fields, the emptiest ones go together into one field for stewards only.
+- A ZIP inside a ZIP is opened. You are told about empty files, and about pictures and PDFs that do not open.
+
+**Places in photographs**
+
+- A street, the name of a spot or an address that somebody typed into a photograph now counts like the place a phone writes. The original stays with the stewards, and visitors get a copy without it, until a steward opens the original. Storywell looks at your pictures again after the update, so some originals that visitors could download may be kept back. The **Scans** page lists published files that visitors now cannot open.
 
 ## 0.3.0
 

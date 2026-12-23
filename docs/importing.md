@@ -241,7 +241,10 @@ Choose the file as your program saved it. There is no need to open it in Excel f
 | Dublin Core, OAI-PMH, MARCXML | .xml | One record becomes one item. |
 | EAD 2002 and EAD3 | .xml | Series become series, and what they hold becomes items. |
 | Omeka and eMuseum | .json, .xml | A page saved from the website. |
-| ZIP | .zip | With a list, with pictures, or with both. A ZIP with a password has to be unzipped first. |
+| JSON | .json, .jsonl | A list of records. One record on each line can be read too. |
+| FileMaker | .xml, .mer | The .mer file holds the headings. A .csv or .tab from FileMaker has none, so use .xlsx, .xml or .mer. |
+| Packed library records (MARC) | .mrc | Catalog records only. A library’s list of names or subjects has no things in it. |
+| ZIP | .zip | With a list, with pictures, or with both. A ZIP inside it is opened too. A ZIP with a password has to be unzipped first. |
 
 You can also copy a table from Word, Excel, Google Docs or a web page and paste it.
 
@@ -252,7 +255,8 @@ Files are read in your browser. Nothing is sent until you have checked it.
 You do not need to rename your headings. Storywell guesses where each column goes and you can change every guess.
 
 - **One row for each item**, with the headings in the first row. A title above the headings and blank rows are fine. Storywell skips them and says so. If there are no headings, untick **The first row holds the headings**.
-- **Up to 10,000 rows at a time.** Split a longer list into parts.
+- **Up to 25,000 rows at a time.** Split a longer list into parts.
+- **More columns than you need are fine.** A collection can have 40 fields of its own, and some programs give a hundred columns or more. The fullest ones get a field each. The rest go together into one field called Other details, for stewards only, each under its own heading.
 - **Keep your object numbers.** The number you already use, such as 1994.12.3, is kept beside the number Storywell gives. It is how scans are matched, and how you find a thing on the shelf.
 - **Write dates as you know them.** “about 1890”, “March 1893” and “1890-1895” are all kept as written. To place an item in time, Storywell needs a year with four digits.
 - **Separate subjects** with semicolons, or with the | sign. Commas stay inside a subject, so “Moss, Ada” is one subject.
@@ -304,7 +308,7 @@ Storage places, donors, prices, addresses and names of living people belong in f
 Choose **A folder of pictures and no list**, and then the folder. Each picture becomes one draft.
 
 - **Words inside the pictures.** Titles, captions, makers, dates, copyright and keywords that somebody typed in Lightroom, Bridge, Photos or a scanning program fill in the boxes. If there are none, the title comes from the file name.
-- **Where a picture was taken is never copied into a record.** If the camera wrote the place into the file, visitors get a copy without it, as with every photograph in Storywell.
+- **Where a picture was taken is never copied into a record.** If the camera wrote the place into the file, or somebody typed a street or an address into it, visitors get a copy without it, as with every photograph in Storywell.
 - **The day the camera wrote** becomes the date only for photographs, and you can turn that off. For pictures of paintings, objects or letters it is left out, because it is not the day the thing was made.
 - **Pictures that belong together.** Names that end in _front and _back, or in page numbers, become one item. You see each group before anything is sent, and can take it apart or join it to the one above. You can also say that everything in one folder is one thing.
 - **Folders.** The names of the folders can become the series.
@@ -327,18 +331,20 @@ Storywell always keeps the file you give it, exactly as it is. What visitors see
 | Kind | What visitors get | What to do first |
 |---|---|---|
 | JPEG, PNG, WebP, GIF | The picture. | Nothing. |
-| TIFF | A smaller copy that Storywell makes in your browser, from the first page of the file. A few unusual kinds, and files over 320 MB, can only be downloaded. | Usually nothing. If you see that it cannot be shown, add a JPEG made with GIMP. |
-| HEIC, from an iPhone | A copy, if you add it with Safari on a Mac, iPhone or iPad. With another browser it can only be downloaded. | Use Safari, or save it as JPEG with GIMP or with Preview on a Mac. |
-| PSD | A download, and no picture. | Save a JPEG or a TIFF with GIMP, and add both. |
-| RAW, such as CR2, NEF, ARW, DNG | A download, and no picture. | Make a JPEG with darktable, and add both. |
+| TIFF | A smaller copy that Storywell makes in your browser, from the first page of the file. Files over 320 MB can only be downloaded, and so can some kinds, such as CMYK or a black-and-white scan packed the way a fax is. | If you see that it cannot be shown, add it with Safari on a Mac, which opens more kinds. Or add a JPEG made with GIMP. |
+| HEIC, from an iPhone | A copy, if you add it with Safari on a Mac, iPhone or iPad. With another browser there is no picture. It can then be downloaded, unless it carries the place where it was taken. | Use Safari, or save it as JPEG with GIMP or with Preview on a Mac. |
+| PSD | Nothing, until a steward opens the file to visitors. A PSD can hold whole photographs, and Storywell cannot tell whether one of them carries a place. After that it is a download, with no picture. | Save a JPEG or a TIFF with GIMP, and add both. |
+| RAW, such as CR2, NEF, ARW, DNG | A download, and usually no picture. CR3 stays with the stewards until one of them opens the file, because Storywell cannot tell whether it carries a place. | Make a JPEG with darktable, and add both. |
 | PDF | Its pages to read. The words in it can be searched. | Nothing. |
-| Word | A download. | In Word choose File, Save As, PDF. In LibreOffice choose File, Export As, Export as PDF. |
+| Word, plain text, email (.eml) | A download. | In Word choose File, Save As, PDF. In LibreOffice choose File, Export As, Export as PDF. |
 | WAV, MP3, M4A, FLAC, OGG | A player. | Nothing. WAV files are large, so an MP3 beside one helps people on phones. |
-| WMA | A player that stays silent. | Make an MP3 or a WAV with Audacity. It needs the free FFmpeg library for this. |
+| WMA, AMR | A download. No browser plays them. | Make an MP3 or a WAV with Audacity. It needs the free FFmpeg library for this. |
 | MP4, WebM | A player. | Nothing. |
-| MOV | A player, which works in most browsers only if the film inside is H.264. New iPhones often use another kind. | Make an MP4 with HandBrake. |
-| AVI | A player that stays empty. | Make an MP4 with HandBrake. |
+| MOV, MKV, 3GP | A player if the visitor’s browser can play the film, and a download if it cannot. New iPhones often make a kind that some browsers cannot play. | Make an MP4 with HandBrake. |
+| AVI, WMV, MPG | A download. No browser plays them. | Make an MP4 with HandBrake. |
 | GLB | An object that visitors can turn around. | Export it with its pictures inside the one file. |
+
+An empty file is not taken, and you are told which one. A picture or a PDF that does not open is kept as it is, and you are told that it may be damaged. The small files that a Mac or Windows adds, such as Thumbs.db, are left out.
 
 These programs are free: [GIMP](https://www.gimp.org/), [darktable](https://www.darktable.org/), [Audacity](https://www.audacityteam.org/manual/installing-ffmpeg/), [HandBrake](https://handbrake.fr/) and [LibreOffice](https://www.libreoffice.org/). Keep your originals. A copy made for visitors does not replace them.
 

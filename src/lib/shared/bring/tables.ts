@@ -243,21 +243,38 @@ export function oldExcelXml(root: XmlNode): Table[] {
 
 const isLeaf = (node: XmlNode) => node.children.every((child) => typeof child === 'string');
 
+/** What FoxPro writes in a box for a number that nobody filled in. PastPerfect 5 is made with it. */
+const NOUGHT = /^0\.0+$/;
+
 /** One record of plain XML. A part inside a part is named after both, unless the outer one is only a wrapper. */
-function flat(node: XmlNode, facts: Facts, before = '', deep = 0) {
+function flat(node: XmlNode, facts: Facts, before = '', deep = 0, noughts = false) {
 	if (deep === 0) for (const key in node.attributes) if (!key.startsWith('xmlns') && !key.includes(':')) addFact(facts, key, node.attributes[key]);
 	for (const child of elements(node)) {
 		const heading = before && before !== child.name ? `${before} ${child.name}` : child.name;
-		if (isLeaf(child)) addFact(facts, heading, tidyLines(child.children.join('')));
+		if (isLeaf(child)) {
+			const words = tidyLines(child.children.join(''));
+			if (!noughts || !NOUGHT.test(words)) addFact(facts, heading, words);
+		}
 		else if (deep >= 6) addFact(facts, heading, wordsIn(child));
 		else {
 			const inner = elements(child);
-			flat(child, facts, inner.every((one) => one.name === inner[0].name) ? before : heading, deep + 1);
+			flat(child, facts, inner.every((one) => one.name === inner[0].name) ? before : heading, deep + 1, noughts);
 		}
 	}
 }
 
 const isRow = (node: XmlNode) => elements(node).filter(isLeaf).length >= 2;
+
+/**
+ * FileMaker's own XML. The names of the fields come first, and the rows after
+ * hold only values, in the same order: https://help.claris.com/en/pro-help/content/xml-format.html
+ */
+export function fileMakerXml(root: XmlNode): Table {
+	const headings = elements(element(root, 'METADATA') ?? root, 'FIELD').map((field) => attribute(field, 'NAME').replace('::', ' '));
+	const rows = elements(element(root, 'RESULTSET') ?? root, 'ROW').map((row) => elements(row, 'COL').map((column) => elements(column, 'DATA').map((data) => wordsIn(data)).filter(Boolean).join('; ')));
+	if (headings.length > MOST_COLUMNS || headings.length * rows.length > MOST_CELLS) throw new Error(TOO_LARGE);
+	return { name: attribute(element(root, 'DATABASE') ?? root, 'NAME').replace(/\.fmp12$|\.fp7$/i, '') || 'Records', records: [headings, ...rows] };
+}
 
 /**
  * XML that is only rows with names, as many databases write. Records are the
@@ -288,7 +305,9 @@ export function plainXml(root: XmlNode): Table[] {
 		}
 		return any;
 	};
-	look(root);
+	// A file with only one record in it, such as the facts kept beside a film at the Internet Archive.
+	if (!look(root) && isRow(root)) found.set(root.name, { name: root.name, nodes: [root] });
+	const noughts = root.name === 'VFPData';
 	return [...found.values()]
 		.sort((a, b) => b.nodes.length - a.nodes.length)
 		.slice(0, MOST_TABLES)
@@ -297,7 +316,7 @@ export function plainXml(root: XmlNode): Table[] {
 				name,
 				nodes.map((node) => {
 					const facts: Facts = new Map();
-					flat(node, facts);
+					flat(node, facts, '', 0, noughts);
 					return facts;
 				})
 			)
@@ -312,18 +331,22 @@ const short = (value: Json): string => {
 	return typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value);
 };
 
-const NAMES = ['@value', 'o:label', 'display_title', 'title', 'name', 'label', 'value', 'filename', 'url', '@id'];
+const NAMES = ['@value', 'o:label', 'display_title', 'displayDate', 'title', 'name', 'label', 'value', 'filename', 'url', '@id'];
+/** The Smithsonian and others write { "label": "Object Name", "content": "Barrel" }. */
+const isLabelled = (value: { [key: string]: Json }) => typeof value.label === 'string' && value.label !== '' && (typeof value.content === 'string' || typeof value.content === 'number');
 
 function plainFacts(record: { [key: string]: Json }, facts: Facts, before = '', deep = 0) {
 	for (const [key, value] of Object.entries(record)) {
 		const heading = before ? `${before} ${key}` : key;
 		if (Array.isArray(value)) {
 			for (const one of value.slice(0, 1000)) {
-				if (isRecord(one)) addFact(facts, heading, short(one[NAMES.find((name) => short(one[name] ?? null)) ?? ''] ?? null));
+				if (isRecord(one) && isLabelled(one)) addFact(facts, String(one.label), short(one.content));
+				else if (isRecord(one)) addFact(facts, heading, short(one[NAMES.find((name) => short(one[name] ?? null)) ?? ''] ?? null));
 				else addFact(facts, heading, short(one));
 			}
 		} else if (isRecord(value)) {
-			if (deep < 4) plainFacts(value, facts, key === 'fields' ? before : heading, deep + 1);
+			if (isLabelled(value)) addFact(facts, String(value.label), short(value.content));
+			else if (deep < 4) plainFacts(value, facts, key === 'fields' ? before : heading, deep + 1);
 		} else addFact(facts, heading, short(value));
 	}
 }
@@ -371,14 +394,42 @@ function omekaClassic(record: { [key: string]: Json }): Facts {
 	return facts;
 }
 
-export function jsonTables(text: string): { tables: Table[]; from: 'omeka-s' | 'omeka' | '' } {
-	const whole = JSON.parse(text) as Json;
+/** One record on each line, with nothing around them. A last line that was cut short is left out, and said. */
+function jsonLines(text: string): { whole: Json; cut: boolean } {
+	const lines = text.split(/\r?\n/).filter((line) => line.trim());
+	if (lines.length < 2 || !lines.every((line) => line.startsWith('{'))) throw new Error('Not a list of records.');
+	const records = lines.slice(0, -1).map((line) => JSON.parse(line) as Json);
+	try {
+		return { whole: [...records, JSON.parse(lines[lines.length - 1]) as Json], cut: false };
+	} catch {
+		return { whole: records, cut: true };
+	}
+}
+
+/** The longest list of records in a file, however far in it is. */
+function longest(value: Json, deep = 0): Json[] {
+	if (Array.isArray(value)) return value.some(isRecord) ? value : [];
+	if (!isRecord(value) || deep > 4) return [];
+	return Object.values(value).reduce<Json[]>((most, one) => {
+		const list = longest(one, deep + 1);
+		return list.length > most.length ? list : most;
+	}, []);
+}
+
+export function jsonTables(text: string): { tables: Table[]; from: 'omeka-s' | 'omeka' | ''; cut?: boolean } {
+	let whole: Json;
+	let cut = false;
+	try {
+		whole = JSON.parse(text) as Json;
+	} catch {
+		({ whole, cut } = jsonLines(text));
+	}
 	let list: Json[] = [];
 	if (Array.isArray(whole)) list = whole;
 	else if (isRecord(whole)) {
 		if (Array.isArray(whole.element_texts) || Array.isArray(whole['@type']) || typeof whole['o:id'] === 'number') list = [whole];
 		// Many programs put the list one step in, under a name such as "items" or "records".
-		else for (const value of Object.values(whole)) if (Array.isArray(value) && value.length > list.length && isRecord(value[0])) list = value;
+		else list = longest(whole);
 	}
 	const records = list.filter(isRecord);
 	if (records.some((record) => Array.isArray(record.element_texts))) return { tables: [fromFacts('Items', records.filter((record) => Array.isArray(record.element_texts)).map(omekaClassic))], from: 'omeka' };
@@ -392,5 +443,5 @@ export function jsonTables(text: string): { tables: Table[]; from: 'omeka-s' | '
 			return new Map([...facts].map(([heading, values]) => [spaced(heading), values]));
 		})
 	);
-	return { tables: [table], from: '' };
+	return { tables: [table], from: '', cut };
 }

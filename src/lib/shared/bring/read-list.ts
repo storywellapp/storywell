@@ -7,12 +7,13 @@
 import { readLetters, readText, toSheet, type Letters, type Sheet } from '../csv.ts';
 import { readXlsx } from '../xlsx.ts';
 import { isDbf, readDbf } from './dbf.ts';
-import { readLibraryXml } from './library.ts';
-import { htmlTables, jsonTables, oldExcelXml, pasted, plainXml, wordTables, type Table } from './tables.ts';
+import { packedMarc, readLibraryXml } from './library.ts';
+import { fileMakerXml, htmlTables, jsonTables, oldExcelXml, pasted, plainXml, wordTables, type Table } from './tables.ts';
+import { straighten } from './shapes.ts';
 import { listZip, unzipOne } from './unzip.ts';
 import { parseXml } from './xml.ts';
 
-export type Format = 'csv' | 'xlsx' | 'html' | 'word' | 'json' | 'omeka' | 'omeka-s' | 'dublin-core' | 'oai' | 'marc' | 'ead' | 'xml' | 'dbf' | 'pasted' | 'pictures';
+export type Format = 'csv' | 'xlsx' | 'html' | 'word' | 'json' | 'omeka' | 'omeka-s' | 'dublin-core' | 'oai' | 'marc' | 'ead' | 'xml' | 'dbf' | 'filemaker' | 'pasted' | 'pictures';
 
 export interface ListTable extends Table {
 	sheet: Sheet;
@@ -42,6 +43,7 @@ export const FORMAT_NAMES: Record<Format, string> = {
 	ead: 'a finding aid (EAD)',
 	xml: 'a list of records (XML)',
 	dbf: 'a database table (DBF)',
+	filemaker: 'a list from FileMaker (XML)',
 	pasted: 'what you pasted',
 	pictures: 'a folder of pictures'
 };
@@ -67,8 +69,11 @@ function wrongKind(name: string, bytes: Uint8Array): string | null {
 }
 
 const withSheets = (tables: Table[], headed: boolean): ListTable[] =>
-	tables.map((table) => ({ ...table, sheet: toSheet(table.records, headed && !table.headless) })).filter((table) => table.sheet.headings.length > 0 && table.sheet.rows.length > 0);
+	tables.map((table) => ({ ...table, sheet: headed && !table.headless ? straighten(toSheet(table.records)) : toSheet(table.records, false) })).filter((table) => table.sheet.headings.length > 0 && table.sheet.rows.length > 0);
 
+const NO_TABLE = 'This web page has no table in it, so there are no rows to bring in. Look in the program it came from for a menu called Export.';
+/** Omeka Classic can give the same page as data, so a person who saved the page is one step away. */
+const OMEKA_PAGE = 'This is a page of an Omeka website, as people see it. Open the page that lists the items, add ?output=omeka-xml to the end of its address, press Enter, and save that page instead.';
 const NOTHING = 'No rows were found in this file. The first row should hold the headings, with one item on each row below it.';
 
 function finished(format: Format, tables: ListTable[], notes: string[] = [], letters: Letters = 'utf-8'): ReadList {
@@ -110,30 +115,36 @@ export async function readList(name: string, bytes: Uint8Array, { letters, heade
 		return finished('dbf', withSheets([table], headed), notes);
 	}
 
+	const packed = packedMarc(bytes);
+	if (packed) return finished('marc', withSheets(packed.tables, true), packed.notes);
+
 	const read = readLetters(bytes, letters);
 	const text = read.text.replace(/^\uFEFF/, '');
 	const start = text.slice(0, 4000).trimStart();
 	if (/^(<\?xml[^>]*>\s*)?(<!--[^]{0,2000}?-->\s*)?<(!doctype\s+html|html|head|meta|body|table)\b/i.test(start)) {
-		return finished('html', withSheets(htmlTables(text).sort((a, b) => b.records.length - a.records.length), headed), [], read.letters);
+		const tables = withSheets(htmlTables(text).sort((a, b) => b.records.length - a.records.length), headed);
+		if (tables.length === 0) throw new Error(/\/items\/(show|browse)\b/.test(text) && /omeka/i.test(text) ? OMEKA_PAGE : NO_TABLE);
+		return finished('html', tables, [], read.letters);
 	}
 	if (/^<[?!a-z_]/i.test(start)) {
 		const root = parseXml(text);
 		if (root.name === 'Workbook') return finished('xlsx', withSheets(oldExcelXml(root), headed));
+		if (root.name === 'FMPXMLRESULT') return finished('filemaker', withSheets([fileMakerXml(root)], true));
 		const known = readLibraryXml(root);
 		if (known) return finished(known.from as Format, withSheets(known.tables, true), known.notes);
 		return finished('xml', withSheets(plainXml(root), true));
 	}
-	if (ending(name) === 'json' || /^\{\s*"|^\[\s*[{\]]/.test(start)) {
+	if (/^(json|jsonl|ndjson)$/.test(ending(name)) || /^\{\s*"|^\[\s*[{\]]/.test(start)) {
 		let found: ReturnType<typeof jsonTables>;
 		try {
 			found = jsonTables(text);
 		} catch {
 			throw new Error('This JSON file is damaged or was cut short. Export it again, and choose the new file.');
 		}
-		return finished(found.from || 'json', withSheets(found.tables, true));
+		return finished(found.from || 'json', withSheets(found.tables, true), found.cut ? ['The last record was cut short, so it was left out. If you did not mean to stop there, export the file again.'] : []);
 	}
 	if (text.slice(0, 4000).includes('\0')) throw new Error('This file is not a kind of list that can be read here. Save your list as Excel (.xlsx) or CSV, and choose that.');
-	const sheet = readText(text, headed);
+	const sheet = headed ? straighten(readText(text)) : readText(text, false);
 	if (sheet.headings.length === 0 || sheet.rows.length === 0) throw new Error(NOTHING);
 	return { format: 'csv', tables: [{ name: base, records: [], sheet }], notes: [], letters: read.letters };
 }

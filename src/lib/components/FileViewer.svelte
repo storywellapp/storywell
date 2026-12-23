@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PdfReader from './PdfReader.svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
-	import { browsersShow } from '#lib/shared/photo.ts';
+	import { browsersPlay, browsersShow } from '#lib/shared/photo.ts';
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
@@ -20,6 +20,15 @@
 	let { file, startPage = 1, alt = '', cover = null }: { file: Viewable; startPage?: number; alt?: string; cover?: string | null } = $props();
 	const src = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
+	/** Which films and recordings play differs from one browser to the next, so the player itself is asked. */
+	let silent = $state(false);
+	let player = $state<HTMLMediaElement>();
+	const unplayed = $derived(!browsersPlay(file.mime) || silent);
+	$effect(() => {
+		// It may have given up before this page was ready to listen.
+		if (player?.error) silent = true;
+	});
+
 	// A steward gets the original from the plain address, so ask for what visitors get.
 	const visitors = $derived(file.held ? '&copy=1' : '');
 </script>
@@ -34,11 +43,17 @@
 	<p class="unseen">{t('This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.')}</p>
 {:else if picture}
 	<p class="unseen">{t('Browsers cannot show this kind of picture. You can download it instead.')}</p>
+{:else if unplayed && /^(audio|video)\//.test(file.mime)}
+	<p class="unseen">
+		{file.mime.startsWith('audio/')
+			? silent ? t('This browser cannot play this kind of recording. You can download it instead.') : t('Browsers cannot play this kind of recording. You can download it instead.')
+			: silent ? t('This browser cannot play this kind of film. You can download it instead.') : t('Browsers cannot play this kind of film. You can download it instead.')}
+	</p>
 {:else if file.mime.startsWith('audio/')}
-	<audio controls preload="metadata" {src}></audio>
+	<audio bind:this={player} controls preload="metadata" {src} onerror={() => (silent = true)}></audio>
 {:else if file.mime.startsWith('video/')}
 	<!-- svelte-ignore a11y_media_has_caption -->
-	<video controls preload="metadata" {src}></video>
+	<video bind:this={player} controls preload="metadata" {src} onerror={() => (silent = true)}></video>
 {:else}
 	<p class="muted">{t('This file cannot be shown in the browser.')}</p>
 {/if}
