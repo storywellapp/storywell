@@ -126,7 +126,7 @@
 {/if}
 
 {#snippet unread()}
-	<p class="unread"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p>
+	<div class="unread"><p class="page"><T of="This translation was made by software. Nobody in the archive has checked it yet." both /></p></div>
 {/snippet}
 {#if t.unread && !filled}{@render unread()}{/if}
 
@@ -352,12 +352,13 @@
 		color: var(--accent-text);
 	}
 	.unread {
-		max-width: none;
-		margin: 0;
-		padding: 0.5rem var(--gutter);
 		font-size: 0.92rem;
 		color: var(--ink-2);
 		background: var(--wash);
+	}
+	.unread p {
+		margin-block: 0;
+		padding-block: 0.5rem;
 	}
 	.tongues {
 		grid-column: 1 / -1;

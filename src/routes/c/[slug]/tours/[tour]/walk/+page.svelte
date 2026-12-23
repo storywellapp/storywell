@@ -417,7 +417,7 @@
 			</div>
 			{#if away}<p class="away">{away}</p>{:else if leg}<p class="away">{legWords(leg, t)}</p>{/if}
 			{#if before?.onward}<p lang={t.own()}>{before.onward}</p>{/if}
-			{#if stop.landmark}<p><strong>{t('Look for')}</strong> {stop.landmark[0].toLowerCase()}{stop.landmark.slice(1)}</p>{/if}
+			{#if stop.landmark}<p><strong>{t('Look for:')}</strong> <span lang={t.own()}>{stop.landmark}</span></p>{/if}
 			{#if !stop.place.point}<p>{t('This place is not shown on the map, out of respect for the people closest to it.')}</p>{/if}
 			<div class="act">
 				<button type="button" class="btn big" onclick={() => arrive('button')}>{t('I’m here')}</button>
