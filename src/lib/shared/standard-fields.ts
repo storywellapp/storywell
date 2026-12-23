@@ -46,7 +46,7 @@ export const STANDARD_FIELDS: readonly StandardField[] = [
 		shown: true,
 		dc: 'dcterms:extent',
 		on_for: ['museum', 'artist'],
-		headings: ['dimensions', 'dimension details', 'dimnotes', 'physical dimension', 'physical dimensions', 'dimension override', 'size', 'measurements', 'overall dimensions', 'image size', 'imagesize', 'sheet size', 'frame size', 'framesize', 'dimension notes', 'item dimensions']
+		headings: ['dimensions', 'dimension details', 'dimnotes', 'physical dimension', 'physical dimensions', 'dimension override', 'size', 'measurements', 'overall dimensions', 'image size', 'imagesize', 'sheet size', 'frame size', 'framesize', 'dimension notes', 'item dimensions', 'height', 'width', 'depth']
 	},
 	{
 		key: 'extent',
@@ -146,7 +146,7 @@ export const STANDARD_FIELDS: readonly StandardField[] = [
 		shown: false,
 		dc: null,
 		on_for: ['community', 'museum', 'family'],
-		headings: ['donor', 'donor name', 'donated by', 'gift of', 'given by', 'lent by', 'lent or given by', 'lender', 'recfrom', 'received from', 'vendor', 'seller', 'immediate source of acquisition', 'acquisition information', 'donor/lender', 'source of acquisition']
+		headings: ['donor', 'donor name', 'donated by', 'gift of', 'given by', 'lent by', 'lent or given by', 'lender', 'recfrom', 'received from', 'vendor', 'seller', 'immediate source of acquisition', 'acquisition information', 'donor/lender', 'source of acquisition', 'acquired from']
 	},
 	{
 		key: 'provenance',

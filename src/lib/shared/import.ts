@@ -121,24 +121,24 @@ const alias = (target: string, headings: string) => {
 alias('accession', 'storywell number,storywell accession');
 alias(
 	'local_id',
-	'object id,object number,object no,objectid,accession,accession no,accession number,accession num,acc no,accession id,catalog number,catalogue number,catalog no,catalogue no,catalog id,identifier,inventory number,inventory no,item number,item no,item id,number,no,id,call number,local id,reference number,reference code,ref no,dc identifier,entry id,museum number,unique id,your object number,component unique identifier,accession id 1,accessno,piece id'
+	'object id,object number,object no,objectid,accession,accession no,accession number,accession num,acc no,accession id,catalog number,catalogue number,catalog no,catalogue no,catalog id,identifier,inventory number,inventory no,item number,item no,item id,number,no,id,call number,local id,reference number,reference code,ref no,dc identifier,entry id,museum number,unique id,your object number,your number,omeka number,entry object id,invno,objectnumber,inventorynumber,accessionnumber,component unique identifier,accession id 1,accessno,piece id'
 );
 alias('title', 'title,item title,object title,name,object name title,name title,title name,title or name,dc title,caption title,work title,title of work,piece name,piece title,artwork title,accession title,entry title');
 alias('title_as_found', 'title as found,title as first written,original title,inscribed title,former title,title on item');
-alias('kind', 'type,item type,object type,resource type,kind,kind of thing,object name,format,genre,category,classification,dc type,record type,material type,objname,entry type,piece type');
+alias('kind', 'type,item type,what it is,what is it,object type,resource type,kind,kind of thing,object name,format,genre,category,classification,dc type,record type,material type,objname,entry type,piece type');
 alias(
 	'date_text',
-	'date,dates,date created,created,date made,made on,date of creation,creation date,date text,display date,object date,year,year made,date original,dc date,made created,circa,production date,year range from,year range to,year from,year to,date from,date to,begin date,end date,start date,earliest date,latest date,earlydate,latedate,date expression,date 1 expression,issued,date issued,date s made,date s created'
+	'date,dates,date created,created,date made,made on,date of creation,creation date,date text,display date,displaydate,object date,year,year made,date original,dc date,made created,circa,production date,year range from,year range to,year from,year to,date from,date to,begin date,end date,start date,earliest date,latest date,earlydate,latedate,date expression,date 1 expression,issued,date issued,date s made,date s created'
 );
 alias(
 	'creator',
-	'creator,artist,maker,narrator,interviewee,author,photographer,made by,artist maker,artist creator,creator maker,creator artist photographer,artist name,created by,photographer studio,dc creator,manufacturer,artist or maker,creator name'
+	'creator,artist,maker,narrator,interviewee,author,photographer,made by,who made it,artist maker,artist creator,creator maker,creator artist photographer,artist name,created by,photographer studio,dc creator,manufacturer,artist or maker,creator name'
 );
 alias('description', 'description,full description,physical description,object description,item description,details,notes,dc description,scope and content,scope content,narrative,web description,label text,abstract,descrip,accession content description,scopecontent');
 alias('summary', 'summary,short description,brief description,caption');
 alias('subjects', 'subject,subjects,subject headings,keywords,tags,topics,search terms,subject terms,dc subject,lcsh,sterms,search term,classification terms');
 alias('place', 'place,places,place made,geographic location,geographic area,geography,place of origin,origin,place depicted,coverage,spatial coverage,town,city,site,place it is about,location depicted,location of photograph,dc coverage,spatial,county,location shown');
-alias('series', 'series,series title,album,collection,collection name,sub collection,subcollection,record group,body of work,portfolio,series album or box,folder title,collections,ispartof,is part of');
+alias('series', 'series,series title,album,collection,collection name,sub collection,subcollection,record group,body of work,portfolio,series album or box,album or box,folder title,collections,ispartof,is part of');
 alias('publisher', 'publisher,published by,dc publisher');
 alias('language', 'language,languages,dc language');
 alias('source', 'source,where it came from,acquisition source,dc source');
@@ -148,7 +148,7 @@ alias('rights_holder', 'rights holder,rightsholder,copyright holder,copyright ow
 alias('rights_note', 'rights note,rights notes,copyright notes,restrictions,use restrictions,reproduction rights');
 alias('content_note', 'content note,content warning,content advisory,note before viewing,sensitivity note');
 alias('alt_text', 'alt text,alternative text,image description,what the picture shows,what the picture shows for people who cannot see it,visual description');
-alias('file', 'file,files,file name,filename,file names,filenames,image,images,image file,image files,image name,image filename,photo,photos,scan,scans,media,media file,attachments,attachment,digital file,multimedia,image path,file path,imagefile,piece image filename or url,piece image filename,image url,media filename');
+alias('file', 'file,files,file name,filename,file names,filenames,image,images,image file,image files,image name,image filename,photo,photos,scan,scans,media,media file,attachments,attachment,digital file,multimedia,image path,file path,imagefile,piece image filename or url,piece image filename,image url,primary image url,primary image,image urls,additional image urls,media filename,contentdm file name,archival file,original filename,original file name,media filenames,imagefile1');
 
 for (const [key, label] of TARGETS) ALIASES[simple(label)] = key;
 /** The headings Storywell writes itself. A field of the collection's own with one of these names is marked in the download. */
@@ -174,7 +174,7 @@ const ROW_STATE = /^(active|inactive|draft|new|open|closed|done|complete|complet
 
 /** Bookkeeping that other programs add. Offered as something to leave out. */
 const LEAVE_OUT = new Set(
-	'record id,recordid,sys id,sysid,guid,uuid,created at,updated at,last modified,modified,modified by,updated by,updated,last updated,cataloged by,catalogued by,catalog date,cataloged on,date cataloged,date catalogued,entered by,date entered,flag,row,row number,state,who can see it,who can open the files,files in storywell,description level,level of description,hierarchical relationship,catby,catdate,updatedby,publish'
+	'record id,recordid,sys id,sysid,guid,uuid,created at,updated at,last modified,modified,modified by,updated by,updated,last updated,cataloged by,catalogued by,catalog date,cataloged on,date cataloged,date catalogued,entered by,date entered,flag,row,row number,state,who can see it,who can open the files,files in storywell,description level,level of description,hierarchical relationship,catby,catdate,updatedby,publish,contentdm number,contentdm file path,date modified,record status,audit user,uniqueid'
 		.split(',')
 		.map(simple)
 );
@@ -184,7 +184,7 @@ const PRIVATE = /\b(people|persons?|sitters?|names?|donor|address|phone|email|e 
 
 /** Vague headings give way when a plainer one for the same thing is on the sheet. */
 const WEAK = new Set(
-	'id,no,number,entry id,unique id,identifier,name,type,format,genre,category,classification,material type,notes,details,abstract,physical description,item description,object description,narrative,label text,web description,caption,collection,collection name,folder title,created,circa,created by,narrator,interviewee,accessno,record id'
+	'id,no,number,entry id,unique id,omeka number,item id,identifier,name,type,format,genre,category,classification,material type,notes,details,abstract,physical description,item description,object description,narrative,label text,web description,caption,collection,collection name,folder title,created,circa,created by,narrator,interviewee,accessno,record id'
 		.split(',')
 		.map(simple)
 );
@@ -282,6 +282,50 @@ export function guessColumns(sheet: Sheet, own: OwnField[]): Column[] {
 	}
 	return columns;
 }
+
+/** What a person chose for the columns of an earlier list from the same program. */
+export interface LastTime {
+	columns: Pick<Column, 'heading' | 'target' | 'newLabel' | 'newShown' | 'standard' | 'useStandard'>[];
+	choices?: Partial<Choices>;
+}
+
+/** Puts the columns where they went last time. Headings that were not there last time keep the guess. */
+export function asLastTime(columns: Column[], last: LastTime, own: OwnField[]): { columns: Column[]; same: number } {
+	const before = new Map(last.columns.map((column) => [simple(column.heading), column]));
+	const targets = new Set(TARGETS.map(([key]) => key));
+	let same = 0;
+	const next = columns.map((column): Column => {
+		const was = before.get(simple(column.heading));
+		if (!was || column.filled === 0) return column;
+		if (was.target === 'new') {
+			// The field made last time is one the collection has now.
+			const label = was.useStandard ? standardField(was.standard)?.label : was.newLabel;
+			const mine = own.find((field) => (was.useStandard && field.standard === was.standard) || simple(field.label) === simple(label || was.heading));
+			same++;
+			return mine ? { ...column, target: `field:${mine.id}`, why: '' } : { ...column, target: 'new', newLabel: was.newLabel, newShown: was.newShown === true, standard: was.standard, useStandard: was.useStandard, why: '' };
+		}
+		if (was.target === 'skip' || targets.has(was.target) || own.some((field) => `field:${field.id}` === was.target)) {
+			same++;
+			return { ...column, target: was.target, why: '' };
+		}
+		return column;
+	});
+	return { columns: next, same };
+}
+
+/** The answers that hold for any list from the same program. What to do with items already here is asked each time. */
+export const choicesFrom = (last: LastTime): Choices => {
+	const { rights = {}, kinds = {}, defaultKind, keepKindWords, noTitle, repeated } = last.choices ?? {};
+	return {
+		...structuredClone(DEFAULT_CHOICES),
+		rights: { ...rights },
+		kinds: { ...kinds },
+		...(KINDS.some(([kind]) => kind === defaultKind) && { defaultKind }),
+		...(keepKindWords !== undefined && { keepKindWords }),
+		...(noTitle && { noTitle }),
+		...(repeated && { repeated })
+	};
+};
 
 /** The name of the field that a column marked `new` will fill. */
 export const newFieldLabel = (column: Column): string =>
@@ -417,8 +461,21 @@ export interface Plan {
 	oralHistories: number;
 }
 
+/** An address as the name at its end: https://example.org/pictures/moss%20house.jpg?size=large is "moss house.jpg". */
+const plainName = (address: string) => {
+	const name = address.replace(/[?#].*$/, '');
+	try {
+		return decodeURIComponent(name);
+	} catch {
+		return name;
+	}
+};
+
+/** File names in one cell. Airtable writes each as "house.jpg (https://...)", and others give only the address. */
 const splitNames = (text: string) =>
 	text
+		.replace(/\s*\(https?:\/\/[^\s()]*\)\s*,?/gi, ';')
+		.replace(/https?:\/\/[^\s;|,]+/gi, plainName)
 		.split(/\s*[;|\n]\s*|,\s*(?=[^,;|]+\.[a-z0-9]{2,5}\s*(?:,|$))/i)
 		.map((name) => name.split(/[\\/]/).pop()?.trim() ?? '')
 		.filter(Boolean);
@@ -445,6 +502,14 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 	const met = new Set<string>();
 	const seenExisting = new Set<string>();
 	const hasKind = columns.some((column) => column.target === 'kind');
+	// Airtable and Omeka write "Houses,Porches". Commas stay inside a subject only where people typed them, as in "Moss, Ada".
+	const tight = new Set(
+		columns.flatMap((column, index) => {
+			if (column.target !== 'subjects') return [];
+			const cells = sheet.rows.map((row) => row.cells[index] ?? '');
+			return cells.some((cell) => cell.includes(',')) && !cells.some((cell) => /,(\s|\d|$)/.test(cell)) ? [index] : [];
+		})
+	);
 
 	for (const row of sheet.rows) {
 		const gathered: Record<string, string[]> = {};
@@ -459,7 +524,7 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 				line.fields[index] = value.slice(0, FIELD_LIMIT);
 				return;
 			}
-			(gathered[column.target] ??= []).push(value);
+			(gathered[column.target] ??= []).push(tight.has(index) ? value.replaceAll(',', ';') : value);
 		});
 		const joined = (target: string) => [...new Set(gathered[target] ?? [])].join(JOIN[target] ?? '; ');
 
@@ -468,7 +533,7 @@ export function buildPlan(sheet: Sheet, columns: Column[], choices: Choices, kno
 			.split(/[;|\n]/)
 			.map((subject) => subject.replace(/\s+/g, ' ').trim())
 			.filter(Boolean);
-		line.files = splitNames((gathered.file ?? []).join(';'));
+		line.files = row.files ?? splitNames((gathered.file ?? []).join(';'));
 
 		const number = joined('local_id');
 		const accession = joined('accession');

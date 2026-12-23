@@ -1,0 +1,125 @@
+[
+ {
+  "@context": "https://omeka.example.org/api-context",
+  "@id": "https://omeka.example.org/api/items/301",
+  "@type": [
+   "o:Item",
+   "dctype:StillImage"
+  ],
+  "o:id": 301,
+  "o:is_public": true,
+  "o:title": "Oyster shed",
+  "o:created": {
+   "@value": "2021-05-01T00:00:00+00:00",
+   "@type": "x"
+  },
+  "o:media": [
+   {
+    "@id": "https://omeka.example.org/api/media/302",
+    "o:id": 302
+   }
+  ],
+  "o:item_set": [
+   {
+    "@id": "x",
+    "o:id": 9
+   }
+  ],
+  "dcterms:title": [
+   {
+    "type": "literal",
+    "property_id": 1,
+    "property_label": "Title",
+    "is_public": true,
+    "@value": "Oyster shed"
+   }
+  ],
+  "dcterms:creator": [
+   {
+    "type": "literal",
+    "property_id": 2,
+    "property_label": "Creator",
+    "is_public": true,
+    "@value": "Reyes, Ana"
+   }
+  ],
+  "dcterms:created": [
+   {
+    "type": "literal",
+    "property_id": 20,
+    "property_label": "Date Created",
+    "is_public": true,
+    "@value": "1948"
+   }
+  ],
+  "dcterms:subject": [
+   {
+    "type": "literal",
+    "property_id": 3,
+    "property_label": "Subject",
+    "is_public": true,
+    "@value": "Oysters"
+   },
+   {
+    "type": "literal",
+    "property_id": 3,
+    "property_label": "Subject",
+    "is_public": true,
+    "@value": "Sheds"
+   }
+  ],
+  "dcterms:provenance": [
+   {
+    "type": "literal",
+    "property_id": 51,
+    "property_label": "Provenance",
+    "is_public": false,
+    "@value": "Bought from a neighbor who asked not to be named"
+   }
+  ],
+  "dcterms:rights": [
+   {
+    "type": "uri",
+    "property_id": 15,
+    "property_label": "Rights",
+    "is_public": true,
+    "@id": "http://rightsstatements.org/vocab/InC/1.0/",
+    "o:label": "In Copyright"
+   }
+  ],
+  "foaf:depicts": [
+   {
+    "type": "literal",
+    "property_id": 99,
+    "property_label": "depicts",
+    "is_public": true,
+    "@value": "Moss, Ada"
+   }
+  ]
+ },
+ {
+  "@id": "https://omeka.example.org/api/items/303",
+  "@type": "o:Item",
+  "o:id": 303,
+  "o:title": "Tally sheet",
+  "o:media": [],
+  "dcterms:title": [
+   {
+    "type": "literal",
+    "property_id": 1,
+    "property_label": "Title",
+    "is_public": true,
+    "@value": "Tally sheet"
+   }
+  ],
+  "dcterms:identifier": [
+   {
+    "type": "literal",
+    "property_id": 10,
+    "property_label": "Identifier",
+    "is_public": true,
+    "@value": "oy-3"
+   }
+  ]
+ }
+]
