@@ -301,11 +301,10 @@ if (proof && crypto.subtle) {
 	});
 }
 
-/* ---------- The film of the rooms: it plays while it is in view, and stops when asked ---------- */
+/* ---------- The films: each plays while it is in view, and stops when asked ---------- */
 
-const film = $('.film');
-if (film) {
-	const [video, button] = [$('video', film), $('[data-film]', film)];
+for (const button of $$('[data-film]')) {
+	const video = $('video', button.parentElement);
 	let wanted = !still;
 	const tell = () => (button.textContent = video.paused ? 'Play' : 'Pause');
 	for (const change of ['play', 'pause']) video.addEventListener(change, tell);

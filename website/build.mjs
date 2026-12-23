@@ -13,11 +13,13 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp'; // used only here, to read the size of each picture
+import { LOOKS, PALETTES, TITLE_FONTS } from '../src/lib/shared/looks.ts';
 import { SOURCE_URL } from '../src/lib/shared/product.ts';
 import { GUIDES, guidePage, guidesIndex } from './guides.mjs';
 
 const DEMO_URL = 'https://demo.storywell.app';
 const EXHIBIT_URL = `${DEMO_URL}/c/atlanta-at-paris-1900/exhibits/made-by-themselves`;
+const TOUR_URL = `${DEMO_URL}/c/sweet-auburn/tours/sweet-auburn-walk`;
 const DEPLOY_URL = `https://deploy.workers.cloudflare.com/?url=${SOURCE_URL}`;
 const GUIDE_URL = '/guides/for-organizations';
 const MAKER_URL = 'https://wilderidea.com';
@@ -142,6 +144,37 @@ const CHOICES = [
 const LETTER = '<div class="sheet"><p>Dear Nell,</p><p>We are on Canal Row now and I am back at the frames.</p></div>';
 const viewer = (who, name, line) => `<li class="viewer ${who}"><h3>${name}</h3><p class="is">${line}</p><div class="post">${LETTER}<div class="cover"><span>Miss Nell Hester<br>Atlanta, Georgia</span></div><p class="none">Nothing here</p></div><p class="can"><span class="reads">Can read it</span><span class="asks">Can ask to read it</span><span class="blank">Can’t tell it exists</span></p></li>`;
 
+/* ---------- Six looks ---------- */
+
+// The front page of the sample archive in each look, photographed as it is. The names and the lines are the ones an owner reads in the Desk.
+const looks = Object.entries(LOOKS).map(([value, { name, line }]) => ({ value, name, line }));
+const count = (n) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
+
+/* ---------- Bringing in what is already there ---------- */
+
+// Each one shows a list or a folder as people really have it, and the record that Storywell makes from it.
+// The column names in the sheets are matched by the program's own rules, which tests/catalog.unit.test.ts checks.
+const sheetOf = (cls, rows) => `<div class="have ${cls}" tabindex="0" role="region" aria-label="The list"><table>${rows.map((row, i) => `<tr>${row.map((cell) => (i ? `<td>${esc(cell)}</td>` : `<th>${esc(cell)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
+const HAVES = [
+	['program', 'A museum program', 'The list as PastPerfect saves it',
+		sheetOf('grid', [['OBJECTID', 'TITLE', 'EARLYDATE', 'CREATOR', 'IMAGEFILE'], ['1994.12.3', 'Painting the wall at 33rd and Giles', '1973', 'John H. White', '004\\1994123.JPG'], ['1994.12.4', 'Balloon seller, 47th Street', '1973', 'John H. White', '004\\1994124.JPG'], ['1994.12.5', 'Signing the church book', '1973', 'John H. White', '004\\1994125.JPG'], ['1994.12.6', 'Talent show in the lot', '1973', 'John H. White', '004\\1994126.JPG']]),
+		['photo-j12', 'Painting the wall at 33rd and Giles', '1994.12.3', '1973', 'John H. White'],
+		[['Save the list from your program', 'Choose your program, and Storywell shows you which menus to use. There are steps for PastPerfect, CatalogIt, Artwork Archive, Omeka, ArchivesSpace and eight more.'], ['Check where each column goes', 'Most columns already have a suggestion, such as TITLE for the title. You see your own first records as they will look, and change what is wrong.'], ['Add the folder of pictures', 'Each picture goes to its own record, by the file name in your list or by your object number.']]],
+	['sheet', 'A spreadsheet', 'A sheet that somebody made in Excel',
+		sheetOf('grid home', [['Number', 'What is it?', 'Title', 'When', 'Who took it', 'File'], ['31', 'slide', 'Talent show in the lot', 'summer 1973', 'John H. White', 'talent 31.jpg'], ['32', 'slide', 'Balloon seller', 'Aug 1973 ?', 'John H. White', 'balloons.jpg'], ['33', 'slide', 'Kids dancing', '1973', 'John H. White', 'dancing 33.jpg'], ['34', 'slide', 'Church, signing the book', '', 'John H. White', 'church 34.jpg'], ['35', 'slide', 'Mural, 33rd St', '1973', 'John H. White', 'mural.jpg']]),
+		['photo-j48', 'Talent show in the lot', '31', 'summer 1973', 'John H. White'],
+		[['Choose the file', 'An Excel or CSV file works as it is. From Google Sheets, download it as Excel first. You can also copy a table from a Word document and paste it in.'], ['Check where each column goes', 'Your own headings are fine. Dates stay the way you wrote them, even “summer 1973”. Columns with donors, prices or shelf numbers are kept where only your team sees them.'], ['Add the folder of pictures', 'They are matched by file name. You see the matches first, and place the leftover pictures yourself.']]],
+	['folder', 'A folder of pictures', 'Scans, and no list at all',
+		`<div class="have files"><ul>${[['balloon seller 47th st_front.jpg', 'j17'], ['balloon seller 47th st_back.jpg', 'back'], ['lake meadows band.jpg', 'j1'], ['IMG_2231.jpg', 'c18']].map(([name, pic]) => `<li>${pic === 'back' ? '<i>J. White<br>Aug ’73</i>' : img(`photo-${pic}`)}<span>${name}</span></li>`).join('')}</ul></div>`,
+		['photo-j17', 'Balloon seller 47th st', '', '', '', 'Front and back, 2 pictures'],
+		[['Choose the folder', 'Storywell starts one record for each picture. The front and the back of a photograph go together in one.'], ['Keep the words you already typed', 'Titles, captions and keywords from Lightroom, Bridge or Photos are read from the pictures. If there are none, the title comes from the file name.'], ['Fill in the rest over time', 'The people who know the pictures can help. Give them a link, and they add what they remember.']]],
+	['paper', 'A list on paper', 'A notebook, index cards or your memory',
+		`<div class="have ledger"><p>Box 2</p><ol><li>Waiting for the bus, 1974</li><li>The red double decker bus</li><li>Lunch in the park</li></ol></div>`,
+		['photo-c18', 'Waiting for the bus', '2.1', '1974', ''],
+		[['Download a sample sheet', 'There is one for a museum, one for a family or community group, and one for an artist. Each has the usual columns and three examples to type over.'], ['Type one row for each thing', 'A number and a title are enough to begin with. You can add more to the sheet later and bring it in again.'], ['Name each picture after its number', 'Call the scan of number 2.1 “2.1.jpg”, and Storywell puts it on the right record.']]]
+];
+const recordOf = ([pic, title, number, date, maker, note]) => `<div class="record">${img(pic)}<div><p class="draft">Private draft</p><h4>${title}</h4><dl>${[['Your number', number], ['Date', date], ['Made by', maker], ['Files', note]].filter(([, value]) => value).map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></div></div>`;
+
 /* ---------- One exhibit on three websites ---------- */
 
 const exhibit = `<div class="show"><h3>Parade Day, 1973</h3><p>Every August the whole South Side of Chicago came out for the Bud Billiken Parade.</p><div class="room"><figure>${img('photo-j19')}<figcaption>On the float</figcaption></figure><figure>${img('photo-j46')}<figcaption>Carrying the flags</figcaption></figure><figure>${img('photo-j9')}<figcaption>Along King Drive</figcaption></figure></div></div>`;
@@ -161,7 +194,7 @@ const ORIGINAL = createHash('sha256').update(readFileSync(join(HERE, 'objects', 
 
 const SHELF = [
 	['mama', 'Families and descendants', 'Collect photos, letters and family records from many relatives in one place. Decide together what people outside the family can see.'],
-	['museum', 'Museums', 'Bring in your catalog from Excel, PastPerfect or another program. Every object keeps the inventory number it already has, such as 1994.12.3. Then build exhibits from it.'],
+	['museum', 'Museums', 'Bring in your catalog and its pictures. Every object keeps the inventory number it already has, such as 1994.12.3. Then build exhibits and tours from it.'],
 	['talks', 'Oral history projects', 'Record interviews on a laptop or a phone. The person you interviewed hears the recording first and decides what can be shared.'],
 	['artist', 'Artists and photographers', 'Keep the full-size files of your work, with sizes, editions and rights. Show one body of work at a time.']
 ];
@@ -205,7 +238,8 @@ const ASKED = [
 	['What does it really cost?', 'Storywell is free. You pay the company that hosts it. At Cloudflare that is about $5 a month, which covers 10 GB of files. A museum with 100 GB would pay about $7, and one with 500 GB about $14.'],
 	['Can it read our papers, and handwriting?', `Yes, with a person checking. Storywell reads printed and typed pages in your scans, so that people can search the words. It can also draft a reading of handwritten letters. On clear handwriting it gets most words right. On faint or cramped pages it gets about one word in four wrong, and it does not always know which. So every reading is marked as a draft until someone on your team has compared it with the page. ${a('/guides/helpers', 'How it reads, and what it costs')}`],
 	['We have cassettes and home movies.', 'They need to be turned into digital files first. A local library or a transfer shop can often do that. After that, add them like anything else.'],
-	['What if we already have a catalog?', `Save it as a spreadsheet and bring it in, with the pictures. Storywell knows the usual column headings from PastPerfect, Artwork Archive, Omeka, ArchivesSpace and CONTENTdm. Your inventory numbers stay as they are. ${a('/guides/importing', 'How to bring in a catalog')}`],
+	['Can people read it in other languages?', 'Yes. Besides English, the menus and buttons come in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Chinese and Amharic, and you choose which of them to offer. Software made these translations and nobody who speaks the languages has checked them yet, so each page says so. If you speak one of them, we would be glad of your help. Storywell can also draft translations of your own titles, descriptions, exhibits and tours, for a person to check.'],
+	['What does it use AI for?', `Nothing, until you turn it on. It can draft a reading of a scan, a transcript, a description of a picture or a translation, and a person on your team checks each draft. You choose whether that happens in your own browser, on a computer of your own, at Cloudflare, or at a company you already pay. When somebody gives you material, the giving form asks whether an AI service may work on it. ${a('/guides/helpers', 'Which programs it uses, and what they cost')}`],
 	['Would a professional archivist be happy with it?', `We built it for that. You can describe things in the fields archives and museums use, such as creator, extent, materials and provenance, organize them into series, and publish a guide to a collection. Records can be handed to other systems in Dublin Core, EAD, IIIF and OAI-PMH, and copies follow BagIt. ${a('/guides/standards', 'The standards, one by one')}`],
 	['What if the person who set it up has left?', `Someone else on the team can carry on as before. If nobody can sign in, you can get back in with the printed safe key, or through the hosting account. If those are gone too, you can restore the archive from a copy. ${a('/guides/never-lose-it#if-the-person-who-set-it-up-has-gone', 'What to do, case by case')}`],
 	['Does it track visitors?', 'No. There are no ads and no visitor statistics, and Storywell keeps no record of who looked at what.'],
@@ -257,8 +291,17 @@ function home() {
 	<div class="second"><h3>Why two people check before anything is public</h3><div><p>Old papers can hurt people who are alive today. A letter may give a neighbor’s address, name a child, say where a grave is, or accuse someone of something that hasn’t been proven. Once a page is online, people can copy it, and you can’t take that back.</p><p>So one person gets an item ready, and a second person looks at it before the public can. If someone objects later, any one member of the team can take it down at once. If you work alone, you can turn the second check off.</p></div></div>
 </div></section>
 
+<section class="dress" id="looks" aria-labelledby="h-looks"><div class="in">
+	<div class="head"><h2 id="h-looks">Make it look like yours.</h2><p>Start from one of ${count(looks.length)} looks. These are pictures of our sample archive in each of them. In your archive, the pictures are your own.</p>
+	<div class="choose" data-choose="#dressed">${looks.map(({ value, name, line }, i) => `<button type="button" class="keycap" data-value="${value}" data-says="${esc(line)}" aria-pressed="${i === 0}">${name}</button>`).join('')}</div></div>
+	<div id="dressed" data-state="${looks[0].value}"><p role="status">${looks[0].line}</p><div class="screens">
+		<div class="big"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>${looks.map(({ value, name }) => `<div class="for-${value}">${img(`look-${value}-d`, `The front page of an archive in the ${name} look.`)}</div>`).join('')}</div>
+		<div class="hand">${looks.map(({ value }) => `<div class="for-${value}">${img(`look-${value}-m`)}</div>`).join('')}</div></div></div>
+	<div class="notes"><p data-come><b>Change the colors and the type.</b> There are ${count(Object.keys(PALETTES).length)} sets of colors, or pick a color of your own. Choose from ${count(TITLE_FONTS.length)} typefaces for titles, square or round corners, and a light or dark page.</p><p data-come><b>Arrange the front page.</b> Open with a slideshow, a wall of pictures, one picture or only words. Below that, choose what people see and in which order: exhibits, voices, walking tours, new items, or a few words of your own.</p><p data-come><b>Try it before anyone sees it.</b> Every change shows at once on your own pictures. Visitors see the old look until you press Save.</p></div>
+</div></section>
+
 <section class="yours" id="yours" aria-labelledby="h-yours"><div class="in">
-	<div class="head"><h2 id="h-yours">Put your exhibits on your own website.</h2><p>Build an exhibit in Storywell from your photographs, recordings and maps. Then paste two lines of code into a page of your website, and the exhibit appears there in that page’s own fonts and colors. When you change the exhibit, the page changes too.</p>
+	<div class="head"><h2 id="h-yours">Put your exhibits on your own website.</h2><p>Build an exhibit in Storywell from your photographs, recordings and maps. Then paste two lines of code into a page of your website, and the exhibit appears there in that page’s own fonts and colors. When you change the exhibit, the page changes too. Walking tours, stories and single items can be shown the same way.</p>
 	<div class="choose" data-choose="#site">${SITES.map(([value, label], i) => `<button type="button" class="keycap" data-value="${value}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div></div>
 	<div id="site" data-state="museum"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
 		${SITES.map(([value, , name, links]) => `<div class="masthead for-${value}"><b>${name}</b><span>${links.map((link) => `<span>${link}</span>`).join('')}</span></div>`).join('')}
@@ -276,12 +319,19 @@ function home() {
 
 <section class="place" id="place" aria-labelledby="h-place">
 	<svg class="map" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="river" d="M-40 610C200 520 330 700 560 640S880 420 1090 470s240 160 420 90"/><g class="streets"><path d="M-20 180L1460 60M-20 400L1460 250M120 -20L300 920M430 -20L560 920M720 -20L800 920M1010 -20L1060 920M1290 -20L1330 920M-20 820L1460 720"/></g><path class="route" d="M740 118L1019 96L1302 73L1313 330"/>${[[740, 118, 5], [1019, 96, 4], [1302, 73, 3], [1307, 186, 2]].map(([x, y, n]) => `<g class="stop"><circle cx="${x}" cy="${y}" r="25"/><text x="${x}" y="${y + 9.5}">${n}</text></g>`).join('')}</svg>
-	<div class="in"><div class="words"><h2 id="h-place">Make a walking tour.</h2><p>Put your photographs and recordings on a map, and join the places into a walk. Visitors follow the map on their phones, and the phone tells them when they reach a stop. There they can listen to a recording, and slide between an old photograph and the same place today.</p><p>You can also print a sign for each stop with a code to scan, and anyone can take the whole tour from home. A visitor’s location is never sent to you or to us. Homes, graves and other private places can stay off the map.</p><p class="go">${key(`${DEMO_URL}/m/millgate`, 'Take the sample tour', 'dark')}</p></div>
-	<div class="scene"><div class="phone" data-come><img src="/objects/phone-walk.webp" width="780" height="1688" alt="The Canal Row walk on a phone, with a start button and a map of its stops." loading="lazy" decoding="async" /></div><div class="post-sign">${img('sign', 'A sign on a post: The mill gate, stop 1 on the Canal Row walk. Scan it, hear what happened here.')}</div></div></div>
+	<div class="in"><div class="words"><h2 id="h-place">Make a walking tour.</h2><p>Put your photographs and recordings on a map, and join the places into a walk. A visitor follows the map on a phone. When they reach a stop, its story opens by itself, with a voice to listen to and an old photograph of the place they are standing in front of.</p><p>If you have an old map of the area, lay it over today’s streets, and visitors can slide from one to the other.</p><p>The phone uses its location to do this, and the location is never sent to you or to us. People who would rather not share it can press a button at each stop, or scan a sign that you print. Anyone can also take the whole tour from home.</p><p class="go">${key(TOUR_URL, 'Take the sample tour', 'dark')}</p></div>
+	<div class="scene"><figure class="phone" data-come><video src="/film/walk.mp4" poster="/film/walk.webp" width="640" height="1386" muted loop playsinline preload="none" aria-label="The sample tour on a phone. A dot moves along Auburn Avenue to the first stop. The stop opens with a photograph, a voice and its words. Then the map moves on to the second stop, and the streets of 1911 fade in over it."></video></figure><button type="button" class="keycap small dark" data-film>Play</button><div class="post-sign">${img('sign', 'A sign on a post: The mill gate, stop 1 on the Canal Row walk. Scan it, hear what happened here.')}</div></div></div>
 </section>
 
 <section class="shelf" id="for" aria-labelledby="h-for"><div class="in"><h2 id="h-for">Who it’s for.</h2></div>
 	<ul>${SHELF.map(([name, title, line]) => `<li><div class="on">${img(`shelf-${name}`)}</div><h3>${title}</h3><p>${line}</p></li>`).join('')}</ul></section>
+
+<section class="bring" id="bring" aria-labelledby="h-bring"><div class="in">
+	<div class="head"><h2 id="h-bring">Bring in what you already have.</h2><p>You don’t have to start over. Choose what you have now to see how it gets into the archive.</p>
+	<div class="choose" data-choose="#brought">${HAVES.map(([value, label], i) => `<button type="button" class="keycap" data-value="${value}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div></div>
+	<div id="brought" data-state="${HAVES[0][0]}">${HAVES.map(([value, label, what, have, record, steps]) => `<div class="for-${value}" role="group" aria-label="${label}"><div class="turns"><figure><figcaption>${what}</figcaption>${have}</figure><svg class="into" viewBox="0 0 80 40" aria-hidden="true"><path d="M4 20h66M54 5l17 15-17 15"/></svg><figure><figcaption>The record in your archive</figcaption>${recordOf(record)}</figure></div><ol class="how">${steps.map(([name, line]) => `<li><h3>${name}</h3><p>${line}</p></li>`).join('')}</ol></div>`).join('')}</div>
+	<div class="calm"><p><b>Nothing goes public by accident.</b> Everything you bring in is a private draft until you publish it. If an import went wrong, one button removes every draft from it that nobody has worked on. One list can have up to 25,000 rows.</p><p>${a('/guides/importing', 'Read the steps for each program')}</p></div>
+</div></section>
 
 <section class="origin" id="originals" aria-labelledby="h-origin"><div class="in">
 	<div class="words"><h2 id="h-origin">The original file never changes.</h2>

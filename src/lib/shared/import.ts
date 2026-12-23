@@ -151,6 +151,12 @@ alias('content_note', 'content note,content warning,content advisory,note before
 alias('alt_text', 'alt text,alternative text,image description,what the picture shows,what the picture shows for people who cannot see it,visual description');
 alias('file', 'file,files,file name,filename,file names,filenames,image,images,image file,image files,image name,image filename,photo,photos,scan,scans,media,media file,attachments,attachment,digital file,multimedia,image path,file path,imagefile,piece image filename or url,piece image filename,image url,primary image url,primary image,image urls,additional image urls,media filename,contentdm file name,archival file,original filename,original file name,media filenames,imagefile1,digital object uri,digital object path,file version file uri 1');
 
+// The questions people write at the top of a sheet they made themselves.
+alias('date_text', 'when,when taken,when it was taken,when was it taken,when made,when it was made,when was it made,date taken,taken on,about when,approximate date,approx date');
+alias('creator', 'who took it,who took the picture,who took the photo,who took the photograph,taken by,who wrote it,written by,who drew it,who painted it,who recorded it');
+alias('description', 'about it,what we know,what we know about it,the story,story behind it');
+alias('place', 'where,where taken,where it was taken,where was it taken,where made,where it was made,where was it made');
+
 for (const [key, label] of TARGETS) ALIASES[simple(label)] = key;
 /** The headings Storywell writes itself. A field of the collection's own with one of these names is marked in the download. */
 const RESERVED = new Set([...TARGETS.map(([, label]) => simple(label)), 'storywell number', 'object number']);

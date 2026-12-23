@@ -307,6 +307,11 @@
 		color: var(--ink-2);
 	}
 	@media (max-width: 48rem) {
+		/* The card takes the whole width here, so the button stands above it. */
+		.stop {
+			top: 1rem;
+			bottom: auto;
+		}
 		.split {
 			grid-template-columns: minmax(0, 1fr);
 		}

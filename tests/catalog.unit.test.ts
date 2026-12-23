@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import type { CatalogRow } from '../src/lib/server/catalog.ts';
 import { dublinCore } from '../src/lib/server/oai.ts';
 import { isTermUri, lookUpTerm } from '../src/lib/server/terms.ts';
+import { NO_WORDS } from '../src/lib/shared/bring/photo-words.ts';
+import { groupPictures, picturesSheet } from '../src/lib/shared/bring/pictures.ts';
 import { dcmiType } from '../src/lib/shared/describe.ts';
 import { DC_COLUMNS, dublinCoreCsv, FIELD_TERMS, rightsAddress, toDublinCore } from '../src/lib/shared/dublin-core.js';
 import { buildEad, escapeXml } from '../src/lib/shared/ead.js';
@@ -45,6 +47,19 @@ test('standard fields: a starting point switches on ten at most, each known by i
 const column = (headings: string[], own: Parameters<typeof guessColumns>[1] = [], samples: string[] = []) =>
 	guessColumns({ headings, rows: [{ n: 2, cells: headings.map((_, i) => samples[i] ?? 'x') }], notes: [] }, own);
 const goes = (columns: Column[]) => Object.fromEntries(columns.map((one) => [one.heading, one.standard && one.target === 'new' ? `+${one.standard}` : one.target]));
+
+test('import: the two sheets shown on the website go where it says they go', () => {
+	assert.deepEqual(goes(column(['OBJECTID', 'TITLE', 'EARLYDATE', 'CREATOR', 'IMAGEFILE'], [], ['1994.12.3', 'Painting the wall', '1973', 'John H. White', '004\\1994123.JPG'])), { OBJECTID: 'local_id', TITLE: 'title', EARLYDATE: 'date_text', CREATOR: 'creator', IMAGEFILE: 'file' });
+	assert.deepEqual(goes(column(['Number', 'What is it?', 'Title', 'When', 'Who took it', 'File'], [], ['31', 'slide', 'Talent show in the lot', 'summer 1973', 'John H. White', 'talent 31.jpg'])), {
+		Number: 'local_id', 'What is it?': 'kind', Title: 'title', When: 'date_text', 'Who took it': 'creator', File: 'file'
+	});
+	assert.deepEqual(goes(column(['Where was it taken?', 'What we know about it'])), { 'Where was it taken?': 'place', 'What we know about it': 'description' });
+	const files = ['balloon seller 47th st_front.jpg', 'balloon seller 47th st_back.jpg', 'lake meadows band.jpg'].map((path) => ({ path }));
+	const groups = groupPictures(files);
+	assert.deepEqual(groups, [[0, 1], [2]]);
+	const sheet = picturesSheet(files, groups, files.map(() => NO_WORDS), {} as Parameters<typeof picturesSheet>[3]);
+	assert.deepEqual(sheet.rows.map((row) => row.cells[sheet.headings.indexOf('Title')]), ['Balloon seller 47th st', 'Lake meadows band']);
+});
 
 test('import: an Artwork Archive sheet keeps its titles, and its descriptions stay descriptions', () => {
 	const columns = column(['Piece Name', 'Inventory Number', 'Medium', 'Height', 'Description', 'Tags', 'Collections', 'Price', 'Provenance Info', 'Signed', 'Edition: Number', 'Edition: Total Pieces', 'Piece Image Filename or URL']);
