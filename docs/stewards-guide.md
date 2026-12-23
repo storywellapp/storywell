@@ -31,6 +31,10 @@ Each field is private unless you choose **Visitors can see this**. Only stewards
 
 If a private field is already filled in on some items, showing it to visitors would make those words public. So if your collection asks for two stewards, a second steward has to read what is in the field and agree. Hiding a field takes one steward and happens at once.
 
+### Standard fields
+
+In Settings, **Add standard fields** lists the ones museums and archives use most, such as size, credit line and condition, with a line of help for each. Tick what you need. Ones that could cause harm, such as prices, storage places and earlier owners, start private.
+
 ## The words we use
 
 - **Item:** one thing in the archive. A letter, a thesis, a photograph, an interview.
@@ -60,14 +64,26 @@ Sign in and open **Desk**. The **Queue** shows what needs you: things to review,
 
 1. Go to **Add** and drop in your files.
 2. Give each one a title. Say what it is in plain, respectful words.
-3. If they share a maker, a series or a credit for the rights, fill that in once under **The same for all of these**.
+3. If they share a maker, a series, a date or a copyright status, fill that in once under **The same for all of these**.
 4. Press the **Save** button. Each one is now a private draft. Only stewards and the person who added it can see it.
 
 If you add several pictures at once, Storywell asks whether they are separate things or the pages of one thing. [Scans and photographs](#scans-and-photographs) explains what happens to them next.
 
+### Something that somebody else keeps
+
+Much of what matters to a community is in other people's hands: a report at the state archives, a collection at a university, a photograph a cousin will not part with. You can still list it. On the **Add** page, open **Does somebody else keep it?**, say what it is and who has it, and paste a link if it is online. Storywell makes a record without a file. When it is published, readers see what it is, who keeps it, and a link to it there.
+
 ### Things that belong together
 
 On an item's page, write the name of its series, album, box or body of work in **Part of**, such as *Auburn Avenue, 1978-1984*. Items with the same words there are shown together. Each series that visitors can see has its own address, which you can share.
+
+### Links between items
+
+At the bottom of an item, **Links** ties it to another: goes with, part of, another copy of, or answers. Type the other item’s number, or words from its title. Both pages show the link, but only to people who may see both items. A new link on a published item is read by a second steward first.
+
+### A guide to the whole collection
+
+**Guide to this collection** in the Desk is one page that says what the collection is, who made it, how much there is and how to use it. Every part is optional, and the page tells you which are still missing. You can also describe each series there. A second steward reads the guide before visitors see it, and again after each change.
 
 ### Your own numbers
 
@@ -75,7 +91,7 @@ If you already number your things, write that number in **Your own number**, suc
 
 ### Bringing in a spreadsheet
 
-If you have a list already, you can bring in the whole catalogue at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
+If you have a list already, you can bring in the whole catalog at once, with its scans. Open **Items** and choose **Bring in a spreadsheet**. You match the columns and check the rows before anything is saved. The link **How to prepare your sheet and scans** on that page has the details.
 
 Everything arrives as a private draft. If it went wrong, open the import and choose **Undo this import**. That removes the drafts nobody has worked on since, and their files. Items that someone has changed, sent for review or used somewhere else stay.
 
@@ -107,7 +123,7 @@ Storywell cannot tell when a street sign or a house number is in the picture. Lo
 
 ### Reading the printed words
 
-Search cannot find the words in a scan until they have been read or typed out. Software can read printed and typewritten English for you. It works inside your own browser, and the picture is not sent to anyone. It does not read handwriting, so letters and ledgers written by hand need a person to type them out.
+Search cannot find the words in a scan until they have been read or typed out. Software can read printed and typewritten English for you. It works inside your own browser, and the picture is not sent to anyone. For handwriting, see the next section.
 
 - To read many scans, open **Scans**, tick the ones you want, and press the **Read** button.
 - To read one, open the item, and under **Files** open **Read the printed words with software**.
@@ -119,9 +135,57 @@ If you add words to a published item, it goes back for review.
 
 If someone deposited the item and did not agree to its text being searchable, Storywell will not keep words for it.
 
+### Scanning an object
+
+A phone can make a 3D copy of an object that people can turn around. The file to save is a **GLB**. Add it like any other file. Storywell makes a still picture of it, and visitors press "Turn it around" to load the rest.
+
+**Ask first.** A scan is a copy, and anyone who can open it can print the object. Ask the person or community it belongs to before you scan it, and again before you publish. Some things should not be scanned at all, sacred things above all. If you have written terms with a donor, check that they cover this.
+
+Two apps that work:
+
+- **Scaniverse** (iPhone and Android, free). Choose a mesh, then the Detail setting, and export as GLB. Everything stays on your phone.
+- **KIRI Engine** (iPhone and Android, free for a few scans a week). It exports GLB, but it sends your photographs to its own computers to do the work. Do not use it for anything private.
+
+Apps change, so check what yours does with your pictures. Polycam's free plan does not export GLB.
+
+To get a good scan:
+
+1. Put the object on a plain table in soft, even light. A cloudy window is good. Direct sun is not.
+2. Walk around it slowly, once level with it and once from above. Do not turn the object instead.
+3. Avoid shiny, clear and very plain things, such as glass, silver or a white plate. They come out broken. Photograph them.
+4. Keep the file under 10 MB, so that it opens quickly on a phone. Over 25 MB, visitors can download it but not turn it around.
+
+On the item's page, turn the object until its best side faces you, then press "Make this side the front". If a scan says where it was made, visitors do not get it until you say so, as with any other file.
+
+### Help from software
+
+Software can do three more things, and all three are off until a steward turns them on:
+
+- **Read handwriting**, and give you a draft of the words on a page.
+- **Describe a picture**, and give you a draft for people who cannot see it.
+- **Suggest names, dates, places and subjects** from an item's text, each with the words it came from.
+
+Go to **Settings**, then **Help from software**. For each one, choose who does it:
+
+- **This browser**, for handwriting only. Nothing is sent to anyone. The first time, each computer downloads 791 MB, and reading needs about 4 GB of memory.
+- **Your own Cloudflare account**, if your archive runs on Cloudflare. A page of handwriting costs about a fifth of a cent, after a free daily allowance.
+- **A service you have a key for**: Anthropic, OpenAI, Google Gemini, or a model on a computer of your own. Storywell tries the key before it keeps it, and nobody can read the key here again. On the free tier of Google Gemini, Google uses what you send to improve its products.
+
+Set the most pages a month that may be sent. It starts at 300.
+
+**Handwriting.** On the **Scans** page, tick up to 50 scans and press **Draft the handwriting**. Leave the page open. You can stop, and it goes on later where it left off. Then choose **Compare** under **Words to check**. If two models read the page, the words where they differ are listed. Look at those first, and then read the rest, because the other words can be wrong too. Correct the draft, and press **I have checked this page**. Until then, visitors cannot see it or search it.
+
+On clear handwriting, software gets most words right. On faint, cramped or tabular pages it gets about one word in four wrong, and it does not always know which.
+
+**Suggestions.** On an item's page, under **Suggestions**, press **Look for names and dates**. Change the wording if you need to, and use or ignore each one. Nothing goes into the record until you do. Transcripts of interviews are not looked through.
+
+**What is never sent.** If an item is not open to everyone, Storywell asks you each time before it goes to a service. Material from a depositor who did not allow AI tools is left alone. So is an interview whose narrator has not said yes to software. Interviews never go to a service other than Cloudflare, because that is the only one narrators are asked about.
+
 ### Describing a picture
 
 Under **What the picture shows**, say who and what is in it in a sentence or two. This is for people who cannot see the picture. Their screen reader says these words aloud.
+
+If **Help from software** is on for this, press **Ask software for a draft**. Software is told not to say who someone is, or to guess their race, age or feelings. It can still get things wrong, so compare the draft with the picture. You know who the people are, and software does not.
 
 ## Inviting someone to share their work
 
@@ -244,6 +308,20 @@ An exhibit never opens an item further than the item itself allows. If visitors 
 
 If your collection asks for two stewards, saving a change to a published exhibit hides it until a second steward approves. **Take it down** works at once, and takes one steward. If you delete an exhibit, the items in it stay in the archive.
 
+### A room to walk through
+
+An exhibit can also be a set of rooms that visitors walk through on a screen. Open the exhibit, choose "A room to walk through", and tick the box. There is nothing to arrange. What comes first in the exhibit hangs first, and each room you named opens into the next. The exhibit's own page stays as it is, and gets a link to the room.
+
+Visitors press Next to go from one thing to the next, or choose a picture to walk up to it. The words beside the room are the same words as on the page. A recording opens the usual player with its transcript. Maps and timelines stay on the page, and the room points to them.
+
+**Sizes.** Things hang at the right size beside each other only if you say how large they are. Storywell reads the Size field where it can, such as "8 x 10 in", and asks you to confirm. Height comes first. If the numbers do not match the shape of the scan, it tells you. Something with no size hangs at a middling one, and its label says "Size not recorded".
+
+**Larger or real.** Most photographs are small, so a room shows everything larger by the same amount, and each label says how much. You can choose real size instead.
+
+**Content notes.** A picture with a content note hangs under a cloth. Visitors read the note and decide.
+
+If your collection asks for a second steward, then turning the room on or off, or changing a size, sends a published exhibit back for review. A size belongs to the item, so changing it also sends back any other room that uses the item.
+
 ## Showing it on your own website
 
 An exhibit, a story, an item, an interview, a place or a map can appear inside a page of your own website. It takes on your website's type and colors, and it always shows what is in the archive now. If you take something down here, it is gone there too.
@@ -288,11 +366,25 @@ Paste coordinates, or paste a map link, or press **Use where I am** while standi
 
 ## Walking tours
 
-A tour is a route through places, in order. Under **Places**, open **Tours** and make one. For each stop, choose a place and write what to say there. A stop can also show an item, or play an interview from a given moment.
+A tour is a route through places, in order. Under **Places**, open **Tours** and make one. For each stop, choose a place and write what to say there. That is enough: a stop with only a title and a few sentences is a finished stop. Everything below is optional.
 
-Write a **note for walkers**: how long the walk takes, whether it is accessible, and anything they should know about the ground, such as private land or a cemetery where quiet is expected.
+**A voice.** Open **A voice** at a stop and press **Record now**, or choose a recording that is already in the archive and say where to start and stop. A minute or less is best. A new recording is saved with the interviews as a private draft, so consent and review work as they always do, and visitors hear it once it is published there. If a recording is withdrawn later, the stop keeps its text.
 
-On a phone, a walker can tap **Use my location** to see how far the next stop is. Their location stays on their phone. Storywell never receives it.
+**Pictures.** Add plain pictures, or an old view and the same view today. With both, visitors can slide from one to the other. Press **Line up then and now** and move today's picture until one thing that has not changed, such as the corner of a roof, sits in the same spot in both. You can also add a panorama from a phone, or a 360 picture, for visitors to look around in. Say in words what it shows, for people who cannot see it. Take care at a place that is not on maps, because a picture can show where it is.
+
+**Finding it.** Write what to look for at the stop, and how to get from there to the next one. Phones are often wrong about where they are, and these two lines work without one.
+
+**Sources.** Write where the words come from, one source to a line. An item number, such as HS-0004, becomes a link with the item's title.
+
+Write a **note for walkers**: whether the way is accessible, and anything they should know about the ground, such as private land or a cemetery where quiet is expected. Under **Credits**, say who made the tour and who speaks in it.
+
+**Before you go out to take pictures,** press **Field card**. It prints a list of what each stop still needs. The code beside each stop opens it on your phone, if you are signed in there.
+
+**The streets.** At first the map shows the stops and nothing else. Press **Draw the streets** to add streets, water, rail lines and parks. Your archive's server asks OpenStreetMap, a free public map, for what is inside a box around the tour's public places. It does this once, and keeps the answer. Hidden places, and the real spot of approximate ones, are not sent. Visitors never contact OpenStreetMap. If you later hide or move one of the places, the streets come off the map until you draw them again. The same button is under **Places**, for the map of the whole collection.
+
+**What visitors get.** They choose between walking it and taking it from home. Everything loads when they press Start, after the page has said how large it is, so the stops still work where the signal is weak. Someone walking sees how far the next stop is and in which direction, and the page tells them when they arrive. **I'm here** always works, with or without a location. Their location stays on their phone. Storywell never receives it. There is also a page for each stop, for browsers without JavaScript, and a version to print for a visitor without a phone.
+
+Walk the whole route yourself before you publish it, with the phone you would expect a visitor to have.
 
 ## Markers and QR codes
 
@@ -326,9 +418,23 @@ A finding is a claim, so it needs evidence. State one thing the records show, li
 
 ## Keeping it safe
 
-Open **Safekeeping**. An archive in one place can be lost, so aim for three copies, one of them far away. Press **Get an export key** and follow the steps it shows to make a full copy on a computer. You paste one line into Terminal, and may want someone comfortable with that beside you the first time. Then put the copy on a drive and keep that drive with someone you trust. Record where it is. Do this at least twice a year.
+Open **Safekeeping**. The list at the top says what is safe and what is not yet. When every line is filled in, no one person, company or computer can take the archive with it.
 
-An export includes restricted material, private fields and original recordings. Keep it as carefully as you would the originals. Your exhibits are in it too, each as a page that any browser can open. The files are named by their fingerprints: `catalog/files.csv` opens as a spreadsheet and says which item each one belongs to and what it was called.
+**Make a copy.** Press **Save it to a folder or a drive** and choose a USB drive, or a folder that Google Drive or Dropbox keeps in step. Choose the same folder next time, and only what is new is copied. The copy opens in any browser without the internet: open `START-HERE.html` in it. Do this at least twice a year, and write down where the copy is. It holds private material and original recordings, so keep it as carefully as the originals.
+
+**Check a copy** reads each file again and tells you if one has changed or gone missing.
+
+**The nightly second copy** keeps the same folder at another company, in an account your organization opens. Set it up once, and Safekeeping tells you if it ever stops.
+
+**The safe key** is a code on paper that belongs to the organization. If everyone who could sign in has gone, whoever has the sheet can become a steward after three days. During those days any steward who is still there can say no.
+
+**The accounts sheet** says who holds the account where the archive runs, who pays, and when the web address must be renewed. It holds no passwords. Print it, and keep it with the safe key.
+
+**Only what visitors can see** makes a small website in a folder. Hand it out, or put it on any web host.
+
+**To put a copy back online**, set up a new Storywell and choose **I have a copy of an archive** on its first page. In an archive that already has other collections, the owner finds **Bring in a copy** in Settings.
+
+[Never losing your archive](https://github.com/storywellapp/storywell/blob/main/docs/never-lose-it.md) covers all of this, and what to do when the person who set it up has already gone.
 
 ## How the archive looks
 

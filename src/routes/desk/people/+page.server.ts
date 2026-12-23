@@ -6,6 +6,15 @@ import { hasRecentConfirmation, requireOwner, requireSteward, text } from '#lib/
 import { handover, stewardships, transferOwnership } from '#lib/server/owner.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** What goes no further now that the person who set it up has left. */
+async function stoppedWith(db: D1Database, collectionId: string, memberId: string) {
+	const [home, service] = await Promise.all([
+		one<{ company: string }>(db, 'SELECT company FROM second_home WHERE collection_id = ? AND created_by = ?', [collectionId, memberId]),
+		one(db, 'SELECT 1 FROM helper_service WHERE collection_id = ? AND created_by = ?', [collectionId, memberId])
+	]);
+	return { nightly: home?.company ?? null, software: service !== null };
+}
+
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	const db = locals.db;
@@ -127,9 +136,10 @@ export const actions: Actions = {
 			stmt(db, 'UPDATE deposit_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId])
 		]);
 		await record(db, { actor: viewer, action: 'role.removed', targetType: 'member', targetId: memberId, collectionId });
+		const stopped = await stoppedWith(db, collectionId, memberId);
 		// Someone who has just left can no longer see this page.
 		if (memberId === viewer.memberId) redirect(303, '/desk');
-		return {};
+		return { stopped };
 	},
 	makeOwner: async (event) => {
 		const viewer = requireOwner(event);

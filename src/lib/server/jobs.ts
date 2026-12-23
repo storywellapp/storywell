@@ -1,25 +1,36 @@
+import { dateSort } from '../shared/dates.ts';
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, lookInside } from './files.ts';
+import { settleKeys } from './safe-key.ts';
+import { sendAllHomes } from './second-home.ts';
 
-const BATCH = 50;
-const MAX_BYTES_TO_HASH = 256 * 1024 * 1024;
+const MB = 1024 * 1024;
+const MINUTE = 60 * 1000;
 
 interface BlobRow {
 	sha256: string;
 	size: number;
 }
 
-/** Reads stored bytes and compares them with the hash taken at upload. */
-export async function checkFixity(env: Env, limit = BATCH) {
+/**
+ * Reads stored files from end to end and compares them with the fingerprints
+ * taken when they arrived, the longest unread first. Each is marked as tried
+ * before it is read, so that one the server cannot get through does not keep the
+ * others waiting, and does not count as checked.
+ */
+export async function checkFixity(env: Env, budget: { files: number; bytes: number; largest: number } = { files: 50, bytes: 6 * 1024 * MB, largest: Infinity }) {
 	const blobs = await all<BlobRow>(
 		env.DB,
-		'SELECT sha256, size FROM blob ORDER BY verified_at IS NOT NULL, verified_at LIMIT ?',
-		[limit]
+		'SELECT sha256, size FROM blob WHERE size <= ? ORDER BY COALESCE(tried_at, verified_at) IS NOT NULL, COALESCE(tried_at, verified_at) LIMIT ?',
+		[Math.min(budget.largest, Number.MAX_SAFE_INTEGER), budget.files]
 	);
 	let checked = 0;
+	let bytes = 0;
 	const failed: string[] = [];
 	for (const blob of blobs) {
+		if (checked && bytes + blob.size > budget.bytes) break;
+		await run(env.DB, 'UPDATE blob SET tried_at = ? WHERE sha256 = ?', [Date.now(), blob.sha256]);
 		const ok = await verifyBlob(env, blob);
 		await run(env.DB, 'UPDATE blob SET verified_at = ?, verified_ok = ? WHERE sha256 = ?', [
 			Date.now(),
@@ -27,6 +38,7 @@ export async function checkFixity(env: Env, limit = BATCH) {
 			blob.sha256
 		]);
 		checked++;
+		bytes += blob.size;
 		if (!ok) failed.push(blob.sha256);
 	}
 	for (const sha256 of failed) {
@@ -45,10 +57,6 @@ export async function checkFixity(env: Env, limit = BATCH) {
 }
 
 async function verifyBlob(env: Env, blob: BlobRow): Promise<boolean> {
-	if (blob.size > MAX_BYTES_TO_HASH) {
-		const head = await env.FILES.head(blobKey(blob.sha256));
-		return head !== null && head.size === blob.size;
-	}
 	const object = await env.FILES.get(blobKey(blob.sha256));
 	if (!object) return false;
 	const digest = new (crypto as unknown as { DigestStream: typeof DigestStream }).DigestStream('SHA-256');
@@ -64,7 +72,10 @@ export async function purgeContacts(db: D1Database) {
 		db.prepare('UPDATE request SET contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
 		db.prepare('UPDATE deposit SET depositor_contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
 		db.prepare('UPDATE interview SET narrator_contact = NULL, purge_contact_at = NULL WHERE purge_contact_at < ?').bind(now),
-		db.prepare('DELETE FROM upload_proof WHERE created_at < ?').bind(now - 86400000),
+		// A copy that is being brought in may take days to arrive.
+		db
+			.prepare("DELETE FROM upload_proof WHERE created_at < ? AND owner NOT IN (SELECT 'restore:' || id FROM restore WHERE finished_at IS NULL AND started_at > ?)")
+			.bind(now - 86400000, now - 30 * 86400000),
 		db.prepare('DELETE FROM challenge WHERE expires_at < ?').bind(now),
 		db.prepare('DELETE FROM session WHERE expires_at < ?').bind(now),
 		db.prepare('DELETE FROM invite WHERE expires_at < ? AND used_at IS NULL').bind(now - 30 * 86400000)
@@ -80,7 +91,8 @@ export async function clearAbandonedUploads(env: Env) {
 			AND NOT EXISTS (SELECT 1 FROM file WHERE file.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM rendition WHERE rendition.sha256 = blob.sha256)
-			AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256) LIMIT 200`,
+			AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256)
+			AND NOT EXISTS (SELECT 1 FROM upload_proof WHERE upload_proof.sha256 = blob.sha256) LIMIT 200`,
 		[cutoff]
 	);
 	for (const { sha256 } of blobs) {
@@ -104,10 +116,43 @@ export async function clearStaleUploads(env: Env) {
 	}
 }
 
-export async function runDailyJobs(env: Env) {
-	await purgeContacts(env.DB);
-	await clearAbandonedUploads(env);
-	await clearStaleUploads(env);
-	await checkFixity(env);
-	await lookInside(env, 100);
+/**
+ * Gives a place in time to items that had none. Storywell learns to read more
+ * ways of writing a date, and what was saved before should gain from it too.
+ */
+export async function settleDates(db: D1Database): Promise<number> {
+	const items = await all<{ id: string; date_text: string }>(db, "SELECT id, date_text FROM item WHERE date_sort IS NULL AND date_text GLOB '*[0-9][0-9]*'");
+	const found = items.map((item) => ({ id: item.id, sort: dateSort(item.date_text) })).filter((item) => item.sort !== null);
+	for (let from = 0; from < found.length; from += 500) {
+		await run(db, "UPDATE item SET date_sort = new.value ->> 'sort' FROM json_each(?) AS new WHERE item.id = new.value ->> 'id' AND item.date_sort IS NULL", [JSON.stringify(found.slice(from, from + 500))]);
+	}
+	return found.length;
+}
+
+/**
+ * Runs every hour. The daily work is done once, early in the morning, and in the
+ * other hours only a second home that is still being filled goes on. One part
+ * that fails does not stop the rest, and reading files comes last because it is
+ * the longest.
+ */
+export async function runJobs(env: Env, daily: boolean) {
+	const each = async (work: () => Promise<unknown>) => {
+		try {
+			await work();
+		} catch (problem) {
+			console.error(problem);
+		}
+	};
+	if (daily) {
+		await each(() => purgeContacts(env.DB));
+		await each(() => settleKeys(env.DB));
+		await each(() => clearAbandonedUploads(env));
+		await each(() => clearStaleUploads(env));
+		await each(() => settleDates(env.DB));
+	}
+	await each(() => sendAllHomes(env, { files: 2000, bytes: 50 * 1024 * MB, until: Date.now() + 9 * MINUTE }, !daily));
+	if (daily) {
+		await each(() => lookInside(env, 100));
+		await each(() => checkFixity(env));
+	}
 }

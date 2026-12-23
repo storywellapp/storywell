@@ -3,6 +3,7 @@ import { canContribute, isSteward } from '#lib/server/access.ts';
 import { all, placeholders } from '#lib/server/db.ts';
 import { requireMember } from '#lib/server/guards.ts';
 import { readFeatures } from '#lib/server/collections.ts';
+import { waitingFor } from '#lib/server/safe-key.ts';
 import type { LayoutServerLoad } from './$types';
 
 const COOKIE = 'sw_desk_collection';
@@ -30,6 +31,7 @@ export const load: LayoutServerLoad = async (event) => {
 	}
 
 	return {
+		waiting: await waitingFor(event.locals.db, viewer),
 		mine,
 		active,
 		isSteward: active ? isSteward(viewer, active.id) : false,

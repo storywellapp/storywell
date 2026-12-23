@@ -1,0 +1,63 @@
+# When a version is tagged, packs the server for people who run Storywell on a
+# computer of their own: a ZIP file on the release, and a container image.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  server:
+    name: storywell-server.zip
+    if: github.repository == 'storywellapp/storywell'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run build:server
+      - name: Try it before anyone else does
+        run: |
+          SETUP_KEY=a-key node build/server/storywell-server.mjs --data "$RUNNER_TEMP/archive" --port 8897 &
+          node tests/smoke.mjs claim http://localhost:8897 a-key
+      - run: |
+          cd build/server && zip -qr "$GITHUB_WORKSPACE/storywell-server.zip" . && cd "$GITHUB_WORKSPACE"
+          sha256sum storywell-server.zip > storywell-server.zip.sha256
+      - run: |
+          gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Storywell ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md."
+          gh release upload "$GITHUB_REF_NAME" storywell-server.zip storywell-server.zip.sha256 --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  container:
+    name: ghcr.io/storywellapp/storywell
+    if: github.repository == 'storywellapp/storywell'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: names
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/storywellapp/storywell
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.names.outputs.tags }}
+          labels: ${{ steps.names.outputs.labels }}

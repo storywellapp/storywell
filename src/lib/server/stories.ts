@@ -1,4 +1,4 @@
-import { canOpenFiles, canSeeEntity, canSeeRecord, loadItemCircles, type Access, type Viewer } from './access.ts';
+import { canOpenFiles, canSeeEntity, canSeeRecord, loadCirclesFor, type Access, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, stmt } from './db.ts';
 import { featureOn } from './features.ts';
 import type { ItemRow } from './items.ts';
@@ -120,33 +120,42 @@ export interface ShownItem {
 	canListen: boolean;
 }
 
+/** Items as one reader may see them, put in `cache` by id, in three queries however many there are. Null for one they may not see at all. */
+export async function itemsFor(db: D1Database, viewer: Viewer, itemIds: string[], cache = new Map<string, ShownItem | null>()) {
+	const ids = [...new Set(itemIds)].filter((id) => !cache.has(id));
+	if (!ids.length) return cache;
+	const list = JSON.stringify(ids);
+	const [items, circles, interviews] = await Promise.all([
+		all<ItemRow>(db, "SELECT * FROM item WHERE id IN (SELECT value FROM json_each(?)) AND status != 'withdrawn'", [list]),
+		loadCirclesFor(db, ids),
+		all<{ item_id: string }>(db, 'SELECT item_id FROM interview WHERE item_id IN (SELECT value FROM json_each(?))', [list])
+	]);
+	for (const id of ids) cache.set(id, null);
+	for (const item of items) {
+		if (!canSeeRecord(viewer, item, circles.get(item.id)!)) continue;
+		const open = canOpenFiles(viewer, item, circles.get(item.id)!);
+		const interview = interviews.some((row) => row.item_id === item.id);
+		cache.set(item.id, {
+			accession: item.accession,
+			title: item.title,
+			kind: item.kind,
+			date_text: item.date_text,
+			thumb: open && !item.content_note ? item.thumb_file_id : null,
+			noted: item.content_note !== '',
+			alt: open && !item.content_note ? item.alt_text : '',
+			open,
+			interview,
+			canListen: open && interview
+		});
+	}
+	return cache;
+}
+
 /** An item as one reader may see it, or null if they may not see it at all. */
 export async function itemFor(db: D1Database, viewer: Viewer, itemId: string | null, cache = new Map<string, ShownItem | null>()) {
 	if (!itemId) return null;
-	if (cache.has(itemId)) return cache.get(itemId)!;
-	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE id = ?', [itemId]);
-	let shown: ShownItem | null = null;
-	if (item && item.status !== 'withdrawn') {
-		const circles = await loadItemCircles(db, item.id);
-		if (canSeeRecord(viewer, item, circles)) {
-			const open = canOpenFiles(viewer, item, circles);
-			const interview = (await one(db, 'SELECT 1 FROM interview WHERE item_id = ?', [item.id])) !== null;
-			shown = {
-				accession: item.accession,
-				title: item.title,
-				kind: item.kind,
-				date_text: item.date_text,
-				thumb: open && !item.content_note ? item.thumb_file_id : null,
-				noted: item.content_note !== '',
-				alt: open && !item.content_note ? item.alt_text : '',
-				open,
-				interview,
-				canListen: open && interview
-			};
-		}
-	}
-	cache.set(itemId, shown);
-	return shown;
+	await itemsFor(db, viewer, [itemId], cache);
+	return cache.get(itemId) ?? null;
 }
 
 export interface ShownPlace {

@@ -22,6 +22,7 @@ import {
 	type Look,
 	type ShownExhibit
 } from '../exhibit/types.ts';
+import { LARGEST_GLB } from '../room/glb.ts';
 import { readFeatures, type Features } from '../shared/features.ts';
 import { shownPoint } from '../shared/geo.ts';
 import { slug } from '../shared/markdown.ts';
@@ -36,6 +37,9 @@ export interface ExhibitRow {
 	summary: string;
 	credits: string;
 	look: Look;
+	/** Offered as a room to walk through. */
+	room: number;
+	room_size: 'larger' | 'real';
 	cover_item_id: string | null;
 	access: Access;
 	circle_id: string | null;
@@ -81,7 +85,7 @@ export type CleanBlock = Omit<ExhibitBlockRow, 'id' | 'exhibit_id' | 'sort'> & {
 const clip = (value: unknown, max: number) => (typeof value === 'string' ? value : '').slice(0, max);
 
 /** Whether an item has a sound or video file among its originals. */
-const HAS_MEDIA = `EXISTS (SELECT 1 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
+export const HAS_MEDIA = `EXISTS (SELECT 1 FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id
 	AND file.role = 'original' AND (blob.mime LIKE 'audio/%' OR blob.mime LIKE 'video/%'))`;
 
 /**
@@ -230,14 +234,18 @@ interface ItemFileRow {
 	height: number | null;
 	web: number;
 	words: number;
+	/** How far a scanned object is turned to show its front, or null for any other file. */
+	facing: number | null;
+	size: number;
 }
 
 /**
  * Items as one reader may see them, in a handful of queries however many there
  * are. Items they may not see, and withdrawn ones, are simply not in the answer.
- * `lines` names the items whose transcripts are wanted.
+ * `lines` names the items whose transcripts are wanted. `inRoom` adds how large
+ * things are, and their 3D scans.
  */
-async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], lines: Set<string>): Promise<Map<string, Loaded>> {
+async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], lines: Set<string>, inRoom = false): Promise<Map<string, Loaded>> {
 	const out = new Map<string, Loaded>();
 	const ids = [...new Set(itemIds)];
 	if (!ids.length) return out;
@@ -260,27 +268,29 @@ async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], line
 		? await all<ItemFileRow>(
 				db,
 				`SELECT file.id, file.item_id, file.role, blob.mime, file.width, file.height, rendition.file_id IS NOT NULL AS web,
-					EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND ${shownCue()}) AS words
+					EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND ${shownCue()}) AS words, file_view.facing, blob.size
 				 FROM file JOIN blob ON blob.sha256 = file.sha256 LEFT JOIN rendition ON rendition.file_id = file.id
+				 LEFT JOIN file_view ON file_view.file_id = file.id AND file_view.kind = 'model'
 				 WHERE file.item_id IN (SELECT value FROM json_each(?)) ORDER BY file.item_id, file.sort, file.created_at, file.id`,
 				[JSON.stringify([...open])]
 			)
 		: [];
-	const picks = new Map<string, { image?: ItemFileRow; thumb?: ItemFileRow; media?: ItemFileRow }>();
+	const picks = new Map<string, { image?: ItemFileRow; thumb?: ItemFileRow; media?: ItemFileRow; model?: ItemFileRow }>();
 	for (const row of visible) if (open.has(row.id)) picks.set(row.id, {});
 	const thumbs = new Set(visible.map((row) => row.thumb_file_id));
 	for (const file of files) {
 		const pick = picks.get(file.item_id)!;
 		if (file.role === 'thumb') {
 			if (thumbs.has(file.id)) pick.thumb = file;
-		} else if (/^(audio|video)\//.test(file.mime)) pick.media ??= file;
+		} else if (file.facing !== null) pick.model ??= inRoom && file.size <= LARGEST_GLB ? file : undefined;
+		else if (/^(audio|video)\//.test(file.mime)) pick.media ??= file;
 		else if (SHOWN_IMAGES.includes(file.mime) || (file.mime.startsWith('image/') && file.web)) pick.image ??= file;
 	}
 	// The same decision as when the bytes are asked for, so nothing here leads to a refusal.
 	const served = await chooseFiles(
 		db,
 		viewer,
-		[...picks.values()].flatMap((pick) => [pick.image, pick.thumb, pick.media].flatMap((file) => (file ? [file.id] : []))),
+		[...picks.values()].flatMap((pick) => [pick.image, pick.thumb, pick.media, pick.model].flatMap((file) => (file ? [file.id] : []))),
 		{ original: false }
 	);
 
@@ -308,7 +318,13 @@ async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], line
 				media:
 					pick.media && recording
 						? { id: pick.media.id, type: recording.mime.startsWith('video/') ? 'video' : 'audio', captions: pick.media.words === 1, lines: [] }
-						: null
+						: null,
+				...(inRoom
+					? {
+							size: row.height_mm && row.width_mm ? { height: row.height_mm, width: row.width_mm } : null,
+							model: pick.model && served.has(pick.model.id) ? { id: pick.model.id, bytes: pick.model.size, facing: pick.model.facing! } : null
+						}
+					: {})
 			}
 		});
 	}
@@ -417,7 +433,7 @@ export async function exhibitFor(db: D1Database, viewer: Viewer, exhibit: Exhibi
 	const every = [...entries.values()].flat();
 	const recorded = rows.filter((row) => row.kind === 'recording').flatMap((row) => entries.get(row.id)!.flatMap((entry) => entry.item_id ?? []));
 	const [items, places, hushed, site] = await Promise.all([
-		loadItems(db, viewer, [exhibit.cover_item_id, ...every.map((entry) => entry.item_id)].filter((id) => id !== null), new Set(recorded)),
+		loadItems(db, viewer, [exhibit.cover_item_id, ...every.map((entry) => entry.item_id)].filter((id) => id !== null), new Set(recorded), exhibit.room === 1),
 		exhibitPlaces(db, viewer, every.flatMap((entry) => entry.place_id ?? [])),
 		keptQuotes(db, quotesIn(rows, entries)),
 		loadSite(db)
@@ -500,7 +516,8 @@ export async function exhibitFor(db: D1Database, viewer: Viewer, exhibit: Exhibi
 		cover: withPicture(exhibit.cover_item_id),
 		archive: site.name,
 		collection: { slug: collection.slug, title: collection.title },
-		blocks
+		blocks,
+		...(exhibit.room === 1 ? { room: exhibit.room_size } : {})
 	};
 }
 
@@ -563,8 +580,11 @@ export async function listExhibits(
 
 /* ----------------------------------------------------------------- the Desk */
 
+/** What decides who sees an exhibit, or a tour. */
+export type Audience = Pick<ExhibitRow, 'access' | 'circle_id' | 'collection_id'>;
+
 /** Someone with no more than what the exhibit itself needs: anyone, one circle's member, or a steward. */
-export function audienceOf(exhibit: Pick<ExhibitRow, 'access' | 'circle_id' | 'collection_id'>): Viewer {
+export function audienceOf(exhibit: Audience): Viewer {
 	return {
 		memberId: null,
 		name: null,
@@ -606,7 +626,7 @@ function standing(row: PickRow, seen: Loaded | undefined): Pick<PickItem, 'shows
 	return { shows: 'all', note: '' };
 }
 
-async function pickItems(db: D1Database, exhibit: ExhibitRow, rows: PickRow[]): Promise<PickItem[]> {
+async function pickItems(db: D1Database, exhibit: Audience, rows: PickRow[]): Promise<PickItem[]> {
 	const seen = await loadItems(db, audienceOf(exhibit), rows.map((row) => row.id), new Set());
 	return rows.map((row) => ({
 		accession: row.accession,
@@ -630,10 +650,20 @@ export async function chosenItems(db: D1Database, exhibit: ExhibitRow): Promise<
 	return pickItems(db, exhibit, rows);
 }
 
+/** Chosen items by id, each with what visitors to this exhibit or tour would see of it. */
+export async function itemsToPick(db: D1Database, audience: Audience, itemIds: string[]): Promise<Map<string, PickItem>> {
+	const rows = await all<PickRow>(db, `SELECT ${PICK_COLUMNS} FROM item WHERE item.collection_id = ? AND item.id IN (SELECT value FROM json_each(?))`, [
+		audience.collection_id,
+		JSON.stringify([...new Set(itemIds)])
+	]);
+	const items = await pickItems(db, audience, rows);
+	return new Map(rows.map((row, i) => [row.id, items[i]]));
+}
+
 export const PICK_PAGE = 48;
 
 /** One page of the picker. Every word typed has to be somewhere in the record. */
-export async function searchToPick(db: D1Database, exhibit: ExhibitRow, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
+export async function searchToPick(db: D1Database, exhibit: Audience, options: { q: string; only: '' | 'pictures' | 'recordings'; page: number }) {
 	const words = options.q.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
 	const record = "lower(item.accession || ' ' || item.local_id || ' ' || item.title || ' ' || item.creator || ' ' || item.date_text || ' ' || item.place || ' ' || item.series || ' ' || item.summary)";
 	const kinds = { '': '', recordings: `AND ${HAS_MEDIA}`, pictures: `AND ${PICTURE} IS NOT NULL` }[options.only];

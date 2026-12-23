@@ -16,6 +16,7 @@ export const FAMILIES = 'democircle0000000001';
 
 /** The test server's own database file. Opening it directly is far quicker than starting wrangler for each question. */
 function databaseFile() {
+	if (process.env.STORYWELL_DATA) return `${process.env.STORYWELL_DATA}/archive.db`;
 	const folder = `${extra[extra.indexOf('--persist-to') + 1]}/v3/d1/miniflare-D1DatabaseObject`;
 	if (!extra.includes('--persist-to') || !existsSync(folder)) return null;
 	const found = readdirSync(folder).filter((name) => /^[0-9a-f]{64}\.sqlite$/.test(name));

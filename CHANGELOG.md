@@ -2,6 +2,73 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
+## 0.3.0
+
+**This version has a security fix.** In 0.2.0, words quoted in a finding, or written beside a name, could stay visible after the narrator or a steward closed the line they came from. If you use findings or names with interviews, update soon.
+
+**Never losing it**
+
+- **Safekeeping** is new. A list shows what is safe and what is not yet.
+- Make a full copy from your browser, to a drive or a folder, without a terminal. The next time, only what is new is copied. The copy opens in any browser without the internet, with search and players.
+- A second copy at another company, such as Backblaze or Amazon, brought up to date every night in an account you own.
+- A safe key on paper. If everyone who could sign in has gone, whoever has the sheet can take over after three days, unless a steward says no.
+- A page for the accounts behind the archive, to print, and reminders for your calendar.
+- Bring an archive back from a copy, on a new Storywell anywhere. Items keep their numbers, their history, and the rules about who can see them.
+- A copy of only what visitors can see, as a small website in a folder.
+
+**Where it runs**
+
+- Storywell no longer needs Cloudflare. The same program runs on a server or a computer of your own, with Docker or without.
+- `npm run setup` can connect your own web address, and `npm run doctor` says whether everything is in order.
+- Instructions for AI helpers such as Claude Code and Codex, so that they can set it up with you.
+
+**Describing the collection**
+
+- Standard fields that museums and archives use, to switch on in Settings. They do not count toward your 40 own fields.
+- Links between items, shown only to people who may see both.
+- A guide to the whole collection (a finding aid) to read, print, or download for ArchivesSpace. A Dublin Core spreadsheet of the public catalog.
+- Creative Commons licenses beside the rights statements, and a kind for sculpture.
+- The importer knows more headings. Earlier owners go to a private field, and a description never becomes a title.
+- Dates such as 1940s, c1890, 3/14/1893 and "19th century" now have a place in time, on the timeline and when sorting. Items you already have join them overnight.
+- When you add several files at once, you see each picture, and you can give them all one kind, date and copyright status. An artist's own work starts as in copyright.
+- Something that another library or person keeps can have a record here, with who has it and a link. No file is needed.
+- An item's page shows its picture beside the form, so you can see what you are describing.
+- New items no longer start as English unless your collection says so. Existing collections keep English.
+- A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
+
+**Rooms and scanned objects**
+
+- An exhibit can be offered as a room to walk through. One switch turns it on. The order of the exhibit is the order on the walls, and the exhibit's own page stays the main one. If a visitor's browser cannot show it, they get that page.
+- Items can have a real height and width. Storywell reads them from the Size field where the words are certain, and you confirm them. Labels in the room say how much larger than life things hang, or that the size is not recorded.
+- A GLB file from a 3D scanning app can be turned around on its item's page, and stands on a plinth in a room. Files that ask for anything outside themselves are kept and never opened.
+- A picture with a content note hangs under a cloth until the visitor chooses to look.
+
+**Help from software**
+
+- Software can draft a reading of handwriting, for one of you to check against the picture. On clear handwriting it gets most words right. On hard pages it gets about one word in four wrong.
+- It can also draft a description of a picture for people who cannot see it, and suggest names, dates, places and subjects from an item's text.
+- All of it is off until a steward turns it on in Settings. Reading can happen inside your own browser, where nothing is sent to anyone. Or it can use your own Cloudflare account, or a service you have a key for.
+- Visitors never see a draft. Storywell asks before anything that is not open to everyone goes to a service, and there is a limit on pages a month.
+
+**Walking tours**
+
+- A tour is now one page that visitors can walk or take from home. It loads everything at the start, so it keeps working where the signal is weak, and it tells a walker when they have arrived. Nobody's location leaves their phone.
+- A stop can have a voice, recorded in the browser or taken from an interview; an old view and today's, lined up so that visitors can slide between them; a panorama to look around in; what to look for; the way to the next stop; and sources. All of it is optional, and tours you have already made are unchanged.
+- Maps can show streets. A steward presses a button, and your archive asks OpenStreetMap once and keeps the answer. Hidden places are never sent.
+- You can print a card of what to photograph and record at each stop, and a paper version of the walk.
+- Fixed: on a place's page, the link to a tour could open the wrong stop when an earlier stop was hidden from the reader.
+
+**Who can see what**
+
+- Publishing a group of items now says when visitors would not see them, and lets you choose who can on the way.
+- When someone stops being a steward, the nightly copy and any service they set up stop too, until another steward says the account belongs to the organization.
+
+**Before you update**
+
+- The database changes. It updates itself on the first visit, and nothing is removed.
+- If you deleted the `SETUP_KEY` secret after claiming your archive, set it again before you turn on the nightly copy. It protects the key to your storage.
+- An export key made with the old terminal tool still works, and `storywell.mjs` is newer: download it again from your archive.
+
 ## 0.2.0
 
 **Showing the collection**

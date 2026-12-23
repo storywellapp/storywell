@@ -10,17 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { anonymous, ORIGIN, Person } from './support/client.mjs';
-
-const extra = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
-const sha256 = (data) => createHash('sha256').update(data).digest('hex');
-
-function sql(command) {
-	const output = execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--command', command, ...extra], {
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'ignore']
-	});
-	return JSON.parse(output)[0].results;
-}
+import { sha256, sql } from './support/helpers.mjs';
 
 /** Writes an invitation straight into the database, as a steward's action would. */
 function invite(token, grants) {
@@ -120,6 +110,8 @@ const publicPaths = [
 	'/c/harbor-street-mill/tours/canal-row-walk/5',
 	'/c/harbor-street-mill/tours/canal-row-walk/5/__data.json',
 	'/c/harbor-street-mill/tours/canal-row-walk/6',
+	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room',
+	'/c/harbor-street-mill/exhibits/fed-by-the-second-kitchen/room/__data.json',
 	'/m/secretplace',
 	'/m/millgate'
 ];
@@ -270,6 +262,18 @@ test('uploads: knowing a file’s hash does not unlock the file', async () => {
 		file: { sha256: secret, name: 'stolen.pdf' }
 	});
 	assert.equal(again.status, 400, 'a failed upload proves nothing');
+});
+
+test('something another library keeps gets a record with no file, and only a web address as its link', async () => {
+	const post = (more) => contributor.json('/desk/api/items', { collectionId, title: 'Report on the brickworks', kind: 'report', source: 'State archives', ...more });
+	const { status, data } = await post({ source_url: 'https://example.org/report', rights: 'InC' });
+	assert.equal(status, 200);
+	const page = (await contributor.text(`/desk/items/${data.id}`)).body;
+	assert.match(page, /State archives/);
+	assert.match(page, /https:\/\/example\.org\/report/);
+	assert.equal((await post({ source_url: 'javascript:alert(1)' })).status, 400);
+	assert.equal((await post({ title: ' ' })).status, 400);
+	assert.equal((await post({ source: '' })).status, 400, 'without a file or a keeper there is nothing to record');
 });
 
 test('uploads: people outside a collection cannot add to it', async () => {
@@ -870,13 +874,15 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 	const folder = mkdtempSync(join(tmpdir(), 'storywell-export-'));
 	try {
 		execFileSync('node', ['bin/storywell.mjs', 'export', '--from', ORIGIN, '--key', key, '--to', folder], { stdio: 'ignore' });
-		assert.deepEqual(readdirSync(folder).sort(), ['bag-info.txt', 'bagit.txt', 'data', 'manifest-sha256.txt', 'tagmanifest-sha256.txt']);
+		assert.deepEqual(readdirSync(folder).sort(), ['READ-ME.txt', 'START-HERE.html', 'bag-info.txt', 'bagit.txt', 'data', 'manifest-sha256.txt', 'tagmanifest-sha256.txt']);
 		const manifest = JSON.parse(execFileSync('cat', [join(folder, 'data/catalog/storywell-export.json')], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 		assert.ok(manifest.items.length > 3);
 		assert.equal(JSON.stringify(manifest.deposits).includes('jordan@example.org'), false, 'contact details stay out of exports');
 		const files = readFileSync(join(folder, 'data/catalog/files.csv'), 'utf8').trim().split('\n');
-		assert.equal(files.length, manifest.files.length + 1, 'every file is listed with its item');
+		assert.ok(files.length > manifest.files.length, 'every file is listed with its item, and the copies made of it');
 		for (const line of files.slice(1)) assert.ok(existsSync(join(folder, 'data', /"(files\/[^"]+)"/.exec(line)[1])), line);
+		// The tool ran while nothing else here could, so give fetch a moment to notice connections the server closed meanwhile.
+		await new Promise((resolve) => setTimeout(resolve, 50));
 		const handed = await fetch(`${ORIGIN}/storywell.mjs`);
 		assert.match(handed.headers.get('content-type'), /^text\/javascript/);
 		assert.equal(await handed.text(), readFileSync('bin/storywell.mjs', 'utf8'), 'the archive hands out the same tool');
@@ -891,7 +897,8 @@ test('leaving: a full copy can be exported and verified, and damage is detected'
 test('export tool: a hostile server cannot choose where files land', async () => {
 	const server = createServer((request, response) => {
 		response.setHeader('content-type', 'application/json');
-		response.end(JSON.stringify({ collection: { title: 'x' }, items: [], findings: [], people: [], events: [], files: [{ sha256: '../../../escape', mime: 'text/plain' }] }));
+		const files = [{ id: 'f', sha256: '../../../escape', name: 'x', role: 'original', mime: 'text/plain', size: 1 }];
+		response.end(JSON.stringify(request.url.includes('/part?') ? { rows: files, next: null } : { format: 'storywell-export', scope: 'everything', site: {}, collection: { title: 'x' }, lists: ['files'] }));
 	});
 	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const folder = mkdtempSync(join(tmpdir(), 'storywell-hostile-'));

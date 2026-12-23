@@ -2,8 +2,9 @@ import { fail, redirect } from '@sveltejs/kit';
 import { ANONYMOUS } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
-import { requireSteward, text } from '#lib/server/guards.ts';
+import { limitStrict, requireSteward, text } from '#lib/server/guards.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
+import { drawStreets, removeStreets, streetsDrawn } from '#lib/server/streets.ts';
 import { storySlug } from '#lib/server/stories.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -56,10 +57,28 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}))
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
-	return { places, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
+	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : null;
+	return { places, drawn, tours, markers: withState, stories, items, exhibits, tab, wanted: url.searchParams.get('target') ?? '', origin: url.origin };
 };
 
 export const actions: Actions = {
+	streets: async (event) => {
+		const collectionId = text(await event.request.formData(), 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
+		await limitStrict(event, 'streets');
+		const result = await drawStreets(event.locals.env, event.locals.db, viewer, { collectionId, tourId: null });
+		return result.ok ? { drew: true } : fail(400, { problem: result.reason });
+	},
+
+	unstreets: async (event) => {
+		const collectionId = text(await event.request.formData(), 'collection', 40);
+		const viewer = requireSteward(event, collectionId);
+		await requireFeature(event.locals.db, collectionId, 'places');
+		await removeStreets(event.locals.db, viewer, { collectionId, tourId: null });
+		return { saved: true };
+	},
+
 	place: async (event) => {
 		const form = await event.request.formData();
 		const collectionId = text(form, 'collection', 40);

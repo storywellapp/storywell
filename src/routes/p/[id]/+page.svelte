@@ -25,12 +25,12 @@
 			<h1>{place.name}</h1>
 			{#if place.summary}<div class="text"><Markdown blocks={renderMarkdown(place.summary)} /></div>{/if}
 			{#if data.tours.length}
-				<p class="tours">On the walk{data.tours.length > 1 ? 's' : ''}: {#each data.tours as tour, i (tour.slug)}{i ? ', ' : ''}<a href="/c/{data.collection?.slug}/tours/{tour.slug}/{tour.n + 1}">{tour.title}</a>{/each}</p>
+				<p class="tours">On the walk{data.tours.length > 1 ? 's' : ''}: {#each data.tours as tour, i (tour.slug)}{i ? ', ' : ''}<a href="/c/{data.collection?.slug}/tours/{tour.slug}/{tour.n}">{tour.title}</a>{/each}</p>
 			{/if}
 		</header>
 		<aside class="where">
 			{#if data.point}
-				<PlaceMap points={[{ id: place.id, name: place.name, lat: data.point.lat, lng: data.point.lng, approximate: data.point.approximate }]} height={300} label="Where it is" />
+				<PlaceMap points={[{ id: place.id, name: place.name, lat: data.point.lat, lng: data.point.lng, approximate: data.point.approximate }]} streets={data.streets} height={300} label="Where it is" />
 				{#if data.point.approximate}
 					<p class="muted small">Shown within about a kilometer, at the stewards’ choice.</p>
 				{:else}

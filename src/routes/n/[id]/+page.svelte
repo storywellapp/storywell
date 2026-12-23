@@ -24,6 +24,13 @@
 		</section>
 	{/if}
 
+	{#if data.person.uri}
+		<section class="ledger">
+			<div class="margin label">In other libraries</div>
+			<div class="body"><p><a href={data.person.uri.replace('http://', 'https://')} rel="noreferrer">This name at the Library of Congress</a></p></div>
+		</section>
+	{/if}
+
 	<section class="ledger">
 		<div class="margin label">Records</div>
 		<div class="body">

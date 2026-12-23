@@ -2,8 +2,10 @@
 	import type { PageProps } from './$types';
 	import { invalidateAll } from '$app/navigation';
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import ReadHandwriting from '#lib/components/ReadHandwriting.svelte';
 	import ReadWords from '#lib/components/ReadWords.svelte';
 	import { makeWebCopy } from '#lib/client/intake.ts';
+	import { MOST_AT_ONCE } from '#lib/shared/helpers.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
 
@@ -12,11 +14,16 @@
 	// Published items go back for review, so they are not chosen for you.
 	const reviewed = $derived(data.active?.second_review === 1);
 	const goesBack = (scan: { status: string }) => reviewed && scan.status === 'published';
-	const usual = (scan: PageProps['data']['unread'][number]) => !goesBack(scan);
+	const usual = (scan: PageProps['data']['unread'][number]) => !goesBack(scan) && scan.drafted === 0;
 	let changed = $state<Record<string, boolean>>({});
 	const isChosen = (scan: PageProps['data']['unread'][number]) => changed[scan.id] ?? usual(scan);
 	const chosen = $derived(data.unread.filter(isChosen));
 	const chosenPages = $derived(chosen.reduce((sum, scan) => sum + (scan.pages ?? 1), 0));
+
+	/** Handwriting that has no draft yet, and that software may read. */
+	const byHand = $derived(chosen.filter((scan) => !scan.refused && scan.drafted < (scan.pages ?? 1)));
+	const nextByHand = $derived(byHand.slice(0, MOST_AT_ONCE));
+	const handPages = $derived(nextByHand.reduce((sum, scan) => sum + (scan.pages ?? 1) - scan.drafted, 0));
 
 	const onPublished = $derived(data.pictures.filter(goesBack));
 	let publishedToo = $state(false);
@@ -59,7 +66,7 @@
 <svelte:head><title>Scans · Desk</title></svelte:head>
 
 <div class="page-head"><h1>Scans</h1><HelpLink topic="scans-and-photographs" /></div>
-<p class="lede">Make pictures quick to open, and make their words searchable. Your browser does the work, and nothing is sent to anyone else.</p>
+<p class="lede">Make pictures quick to open, and make their words searchable. Your browser does the work{data.help.engine && data.help.engine !== 'browser' ? `, except for handwriting, which goes to ${data.help.name} when you ask for it` : ', and nothing is sent to anyone else'}.</p>
 
 <section class="ledger">
 	<div class="margin label">Web copies</div>
@@ -117,11 +124,24 @@
 	<div class="margin label">Words to read</div>
 	<div class="body">
 		{#if data.unread.length}
-			<p>Search cannot find the words in these scans yet. Software can read English print and typewriting. It does not read handwriting, so letters and ledgers written by hand need a person to type them out.</p>
+			<p>Search cannot find the words in these scans yet. Software can read English print and typewriting. It can also draft a reading of handwriting, which a person then checks.</p>
 			{#if reviewed && data.unread.some((scan) => scan.status === 'published')}
 				<p>Adding words to a published item sends it back for review, and visitors cannot see it until a second steward approves it. Those are not ticked for you.</p>
 			{/if}
 			<ReadWords scans={chosen.map((scan) => ({ ...scan, label: scan.accession }))} button={chosenPages ? `Read ${chosenPages} ${chosenPages === 1 ? 'page' : 'pages'}` : 'Read the ones you choose'} ondone={invalidateAll} />
+			<div class="hand">
+				{#if data.help.engine}
+					<ReadHandwriting scans={nextByHand.map((scan) => ({ ...scan, label: scan.accession }))} help={data.help} button={handPages ? `Draft the handwriting on ${handPages} ${handPages === 1 ? 'page' : 'pages'}` : 'Draft the handwriting on the ones you choose'} ondone={invalidateAll} />
+					<p class="muted">
+						Use the first button for print and typewriting, and the second for writing by hand.
+						{data.help.engine === 'browser' ? 'Both happen in your browser.' : `Handwriting goes to ${data.help.name}. This month ${data.help.used} of ${data.help.limit} pages are used.`}
+						{#if byHand.length > MOST_AT_ONCE}The second takes the first {MOST_AT_ONCE} scans at a time.{/if}
+						<a href="/desk/settings/helpers">Change this</a>
+					</p>
+				{:else}
+					<p class="muted">Reading handwriting is off. <a href="/desk/settings/helpers">Set it up</a></p>
+				{/if}
+			</div>
 			<ul class="rows list">
 				{#each data.unread as scan (scan.id)}
 					<li>
@@ -129,7 +149,7 @@
 							<input type="checkbox" checked={isChosen(scan)} onchange={(event) => (changed[scan.id] = event.currentTarget.checked)} />
 							<span>
 								{scan.title}
-								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1}&#32;· {scan.pages} pages{/if}{#if scan.read}&#32;· {scan.read} read so far{/if}{#if scan.status === 'published'}&#32;· Published{/if}</span>
+								<span class="label">{scan.accession} · {scan.name}{#if (scan.pages ?? 1) > 1}&#32;· {scan.pages} pages{/if}{#if scan.read}&#32;· {scan.read} read so far{/if}{#if scan.drafted}&#32;· {scan.drafted === 1 ? 'a handwriting draft' : `${scan.drafted} handwriting drafts`}{/if}{#if data.help.engine && scan.refused}&#32;· not for handwriting software{/if}{#if scan.status === 'published'}&#32;· Published{/if}</span>
 							</span>
 						</label>
 						<a class="type" href="/desk/items/{scan.item_id}/words">Type it out<span class="visually-hidden"> {scan.title}</span></a>
@@ -145,8 +165,19 @@
 <section class="ledger">
 	<div class="margin label">Words to check</div>
 	<div class="body">
+		{#if data.drafts.length}
+			<p>These are drafts of handwriting. Visitors cannot see or search them until one of you has checked them against the picture.</p>
+			<ul class="rows list">
+				{#each data.drafts as item (item.id)}
+					<li>
+						<span>{item.title} <span class="label">{item.accession} · {item.pages} {item.pages === 1 ? 'page' : 'pages'}, by hand</span></span>
+						<a class="type" href="/desk/items/{item.id}/words">Compare<span class="visually-hidden"> {item.title}, handwriting</span></a>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		{#if data.unchecked.length}
-			<p>Software read these. Compare them with the picture, correct what is wrong, and mark them as checked. Until then, readers are told they may contain mistakes.</p>
+			<p>Software read these printed pages. Compare them with the picture, correct what is wrong, and mark them as checked. Until then, readers are told they may contain mistakes.</p>
 			<ul class="rows list">
 				{#each data.unchecked as item (item.id)}
 					<li>
@@ -155,7 +186,7 @@
 					</li>
 				{/each}
 			</ul>
-		{:else}
+		{:else if !data.drafts.length}
 			<p class="muted">Nothing is waiting to be checked.</p>
 		{/if}
 	</div>
@@ -190,6 +221,13 @@
 	.list .label {
 		display: block;
 		overflow-wrap: anywhere;
+	}
+	.hand {
+		margin-top: 1rem;
+	}
+	.hand p {
+		margin-top: 0.5rem;
+		max-width: 44rem;
 	}
 	.type {
 		flex: none;

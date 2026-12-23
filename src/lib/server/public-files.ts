@@ -18,16 +18,17 @@ const KEEPS_PRIVATE = `(EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AN
 /**
  * The original carries the place where it was made, or may do, whatever kind of
  * file it is, and no steward has opened it. Visitors get its web copy, or nothing. A file nobody has looked
- * inside yet is listed, and looked at before its bytes are sent.
+ * inside yet is listed, and looked at before its bytes are sent. Where nothing
+ * looks later, as in a copy that leaves the archive, `sure` holds it back too.
  */
-const HOLDS_PLACE = '(file.original_open = 0 AND COALESCE(file.location, 0) != 0)';
+const holdsPlace = (sure: boolean) => `(file.original_open = 0 AND COALESCE(file.location, ${sure ? 2 : 0}) != 0)`;
 
 /** SQL that is true when a visitor gets bytes for `file`. Needs `item` and `file` in the query. */
-export function openFileClause() {
+export function openFileClause(sure = false) {
 	const open = fileClause(ANONYMOUS, 'item');
 	return {
 		sql: `(${open.sql} AND (EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id)
-			OR (NOT ${KEEPS_PRIVATE} AND (NOT ${HOLDS_PLACE} OR EXISTS (SELECT 1 FROM rendition WHERE rendition.file_id = file.id)))))`,
+			OR (NOT ${KEEPS_PRIVATE} AND (NOT ${holdsPlace(sure)} OR EXISTS (SELECT 1 FROM rendition WHERE rendition.file_id = file.id)))))`,
 		params: open.params
 	};
 }
@@ -62,14 +63,14 @@ interface Row {
 	web_size: number;
 }
 
-const COLUMNS = `file.id, file.item_id, file.role, file.pages, COALESCE(copy.name, file.name) AS name,
-	shown.sha256, shown.mime, shown.size, copy.file_id IS NULL AND ${HOLDS_PLACE} AS held,
+const columns = (sure: boolean) => `file.id, file.item_id, file.role, file.pages, COALESCE(copy.name, file.name) AS name,
+	shown.sha256, shown.mime, shown.size, copy.file_id IS NULL AND ${holdsPlace(sure)} AS held,
 	CASE WHEN copy.file_id IS NULL THEN file.width END AS width, CASE WHEN copy.file_id IS NULL THEN file.height END AS height,
 	web.sha256 AS web_sha256, rendition.width AS web_width, rendition.height AS web_height, web.mime AS web_mime, web.size AS web_size`;
-const JOINS = `JOIN item ON item.id = file.item_id
+const joins = (sure: boolean) => `JOIN item ON item.id = file.item_id
 	LEFT JOIN access_copy copy ON copy.file_id = file.id
 	LEFT JOIN rendition ON rendition.file_id = file.id AND copy.file_id IS NULL
-	JOIN blob shown ON shown.sha256 = COALESCE(copy.sha256, CASE WHEN ${HOLDS_PLACE} THEN rendition.sha256 END, file.sha256)
+	JOIN blob shown ON shown.sha256 = COALESCE(copy.sha256, CASE WHEN ${holdsPlace(sure)} THEN rendition.sha256 END, file.sha256)
 	LEFT JOIN blob web ON web.sha256 = rendition.sha256`;
 
 const read = (row: Row): PublicFile => {
@@ -82,13 +83,13 @@ const read = (row: Row): PublicFile => {
 };
 
 /** Files a visitor may open, by item, in order. The thumbnail in use is among them, marked. */
-export async function publicFiles(db: D1Database, itemIds: string[]): Promise<Map<string, PublicFile[]>> {
+export async function publicFiles(db: D1Database, itemIds: string[], sure = false): Promise<Map<string, PublicFile[]>> {
 	const found = new Map<string, PublicFile[]>();
 	if (itemIds.length === 0) return found;
-	const open = openFileClause();
+	const open = openFileClause(sure);
 	const rows = await all<Row>(
 		db,
-		`SELECT ${COLUMNS} FROM file ${JOINS}
+		`SELECT ${columns(sure)} FROM file ${joins(sure)}
 		 WHERE file.item_id IN (SELECT value FROM json_each(?)) AND (file.role = 'original' OR file.id = item.thumb_file_id) AND ${open.sql}
 		 ORDER BY file.item_id, file.sort, file.id`,
 		[JSON.stringify(itemIds), ...open.params]

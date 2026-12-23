@@ -27,6 +27,14 @@
 </div>
 <p class="lede">Everything that happens here is written down and cannot be changed. Each entry is sealed to the one before it.</p>
 
+{#each data.origins as one (one.origin)}
+	<p class="muted">
+		This collection was brought in from {one.origin || 'another archive'}, with {one.n} earlier entries.
+		{one.unsound ? `${one.unsound} of them no longer match their seal.` : 'Each still matches the seal it was given there.'}
+		{#if data.earlier}<a href="/desk/history">Back to what happened here</a>{:else}<a href="/desk/history?earlier">Read them</a>{/if}
+	</p>
+{/each}
+
 {#if form?.check}
 	{#if form.check.ok}
 		<p class="notice good" role="status">All {form.check.count} entries in this archive’s history are intact.</p>
@@ -53,7 +61,7 @@
 	</table>
 </div>
 {#if data.events.length === 100}
-	<p class="more"><a href="?before={data.events[data.events.length - 1].seq}">Earlier</a></p>
+	<p class="more"><a href="?{data.earlier ? 'earlier&' : ''}before={data.events[data.events.length - 1].seq}">Earlier</a></p>
 {/if}
 
 <style>

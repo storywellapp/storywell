@@ -18,7 +18,7 @@ const ORDER: Record<StartingKey, string[]> = {
 	community: ['charter', 'statement', 'language', 'steward', 'passkey', 'agreement', 'items', 'copy'],
 	museum: ['statement', 'charter', 'fields', 'import', 'steward', 'passkey', 'exhibit', 'website', 'copy'],
 	'oral-history': ['charter', 'statement', 'interview', 'fields', 'steward', 'passkey', 'copy'],
-	artist: ['statement', 'work', 'credit', 'charter', 'steward', 'passkey', 'exhibit', 'website', 'copy'],
+	artist: ['statement', 'work', 'fields', 'credit', 'charter', 'steward', 'passkey', 'exhibit', 'website', 'copy'],
 	family: ['statement', 'items', 'charter', 'steward', 'passkey', 'copy']
 };
 
@@ -134,10 +134,12 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 			done: row.credited > 0
 		},
 		fields: {
-			title: museum ? 'Choose the details your catalog keeps' : 'Add your project and funder',
+			title: museum ? 'Choose the details your catalog keeps' : kind === 'artist' ? 'Choose the details you keep' : 'Add your project and funder',
 			why: museum
 				? 'Medium, dimensions, credit line and location are ready to add. You decide which ones visitors can see.'
-				: 'Your grant may ask for a credit on every interview. Add the boxes for it once, and they appear on each item.',
+				: kind === 'artist'
+					? 'Medium, dimensions, edition and price are ready to add. A price stays private unless you say otherwise.'
+					: 'Your grant may ask for a credit on every interview. Add the boxes for it once, and they appear on each item.',
 			href: '/desk/settings#fields',
 			done: row.fields > 0
 		},

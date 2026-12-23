@@ -51,6 +51,9 @@ export interface ItemRow {
 	sealed_until: number | null;
 	tombstone: string;
 	import_id: string | null;
+	/** Its real size, once a steward has confirmed it. */
+	height_mm: number | null;
+	width_mm: number | null;
 	/** The number the organization already uses for this. */
 	local_id: string;
 	series: string;
@@ -222,6 +225,11 @@ export async function createItem(
 	const entries = Object.entries(options.fields).filter(([key]) =>
 		(EDITABLE_FIELDS as readonly string[]).includes(key)
 	);
+	// The collection's usual language, or none at all. A guess would go out to libraries as a fact.
+	if (options.fields.language === undefined) {
+		const usual = await one<{ usual_language: string }>(db, 'SELECT usual_language FROM collection WHERE id = ?', [options.collectionId]);
+		entries.push(['language', usual?.usual_language ?? '']);
+	}
 	await run(
 		db,
 		`INSERT INTO item (id, collection_id, accession, created_by, deposit_id, created_at, updated_at
@@ -257,12 +265,17 @@ export async function updateItem(db: D1Database, id: string, fields: ItemFields)
 
 export const cleanSubjects = (subjects: string[]) => [...new Set(subjects.map((s) => s.trim()).filter(Boolean))].slice(0, 30);
 
-export async function setSubjects(db: D1Database, itemId: string, subjects: string[]) {
+/** `uris` holds the addresses of standard terms chosen just now. A subject that stays keeps the one it had. */
+export async function setSubjects(db: D1Database, itemId: string, subjects: string[], uris: Map<string, string> = new Map()) {
 	const clean = cleanSubjects(subjects);
 	await db.batch([
-		stmt(db, 'DELETE FROM item_subject WHERE item_id = ?', [itemId]),
+		stmt(db, 'DELETE FROM item_subject WHERE item_id = ? AND subject NOT IN (SELECT value FROM json_each(?))', [itemId, JSON.stringify(clean)]),
 		...clean.map((subject) =>
-			stmt(db, 'INSERT INTO item_subject (item_id, subject) VALUES (?, ?)', [itemId, subject])
+			stmt(db, "INSERT INTO item_subject (item_id, subject, uri) VALUES (?, ?, ?) ON CONFLICT (item_id, subject) DO UPDATE SET uri = excluded.uri WHERE excluded.uri != ''", [
+				itemId,
+				subject,
+				uris.get(subject) ?? ''
+			])
 		)
 	]);
 	await reindexItem(db, itemId);

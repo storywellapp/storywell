@@ -52,6 +52,15 @@ export interface ItemCircles {
 	file: string[];
 }
 
+/**
+ * SQL that is true while the person who set something up is still a steward of
+ * its collection. Storage and services at other companies may be in that person's
+ * own account, so nothing more goes there once they have left.
+ */
+export const makerIsSteward = (table: string) =>
+	`EXISTS (SELECT 1 FROM collection_role JOIN member ON member.id = collection_role.member_id
+		WHERE collection_role.collection_id = ${table}.collection_id AND collection_role.member_id = ${table}.created_by AND collection_role.role = 'steward' AND member.disabled_at IS NULL)`;
+
 export function isSteward(viewer: Viewer, collectionId: string): boolean {
 	return viewer.steward.includes(collectionId);
 }

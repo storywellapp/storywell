@@ -10,6 +10,7 @@ import { createInvite } from '../src/lib/server/auth.ts';
 import { addImportFiles, fillRows, undoOutlook, undoSome, type ImportRow } from '../src/lib/server/imports.ts';
 import { loadPublicCues, readTerms, replaceTranscript } from '../src/lib/server/interviews.ts';
 import { withdrawItem, type ItemRow } from '../src/lib/server/items.ts';
+import { settleDates } from '../src/lib/server/jobs.ts';
 import { answerOai } from '../src/lib/server/oai.ts';
 import { checkTranscript, draftPiece, saveLines, type LineEdit, type Work } from '../src/lib/server/transcripts.ts';
 import { RATE, toWav } from '../src/lib/shared/draft.ts';
@@ -348,4 +349,17 @@ test('sign-in links: one made for a smaller account does not open a bigger one',
 	w.sqlite.exec(grown[0]);
 	const { token: own } = await createInvite(w.db, { kind: 'recover', label: '', memberId: 'cal', createdBy: 'cal' });
 	assert.equal((await start(w, own)).status, 200);
+});
+
+test('dates: the daily work gives a place in time to items that had none, and touches no others', async () => {
+	const { db, add, sqlite } = database();
+	add('collection', { id: 'mill', slug: 'mill', prefix: 'HS', title: 'The Mill' });
+	const item = (id: string, date_text: string, date_sort: number | null) => add('item', { id, collection_id: 'mill', accession: `HS-${id}`, title: id, kind: 'photograph', date_text, date_sort, updated_at: 5 });
+	item('1', '1940s', null);
+	item('2', 'undated', null);
+	item('3', 'the summer of the flood, 1903', 19030601);
+	assert.equal(await settleDates(db), 1);
+	const rows = sqlite.prepare('SELECT date_sort, updated_at FROM item ORDER BY id').all().map((row: object) => Object.values(row));
+	assert.deepEqual(rows, [[19400101, 5], [null, 5], [19030601, 5]]);
+	assert.equal(await settleDates(db), 0);
 });

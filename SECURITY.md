@@ -17,5 +17,10 @@ See [docs/threat-model.md](docs/threat-model.md) for who we defend against, how,
 - Have at least two stewards, each with passkeys on two devices
 - Keep your recovery code on paper, away from your devices
 - Keep your Cloudflare account behind a passkey or security key. Anyone who controls that account controls the archive
-- Export a full copy regularly and keep it somewhere else
+- If you run it on a computer of your own, encrypt its disk and install its updates
+- Do the list on the Safekeeping page: a copy on a drive, a second copy every night, the safe key, and the accounts sheet
 - Upgrade when a new version appears
+
+## Which versions get fixes
+
+The newest one. When a fix is urgent, the release notes say so in the first line.

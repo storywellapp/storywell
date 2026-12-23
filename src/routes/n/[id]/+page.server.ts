@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { fileClause, recordClause } from '#lib/server/access.ts';
+import { fileClause, isSteward, recordClause } from '#lib/server/access.ts';
 import { all, one } from '#lib/server/db.ts';
+import { hushWords } from '#lib/server/quotes.ts';
 import { personClause } from '#lib/server/search.ts';
 import type { PageServerLoad } from './$types';
 
@@ -13,12 +14,13 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		born: string;
 		died: string;
 		summary: string;
+		uri: string;
 		collection_id: string;
 		slug: string;
 		title: string;
 	}>(
 		db,
-		`SELECT person.id, person.name, person.born, person.died, person.summary, person.collection_id,
+		`SELECT person.id, person.name, person.born, person.died, person.summary, person.uri, person.collection_id,
 			collection.slug, collection.title
 		 FROM person JOIN collection ON collection.id = person.collection_id
 		 WHERE person.id = ? AND ${access.sql}`,
@@ -27,12 +29,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!person) error(404, 'We could not find that.');
 	const clause = recordClause(viewer, 'item');
 	const file = fileClause(viewer, 'item');
-	const [names, records] = await Promise.all([
+	const [names, found] = await Promise.all([
 		all<{ name: string }>(db, 'SELECT name FROM person_name WHERE person_id = ? ORDER BY name', [person.id]),
 		// What is written in a record is file content, so it follows file access.
-		all<{ accession: string; title: string; date_text: string; page: number | null; as_written: string | null; reading: string; note: string | null }>(
+		all<{ item_id: string; accession: string; title: string; date_text: string; page: number | null; as_written: string | null; reading: string; note: string | null }>(
 			db,
-			`SELECT item.accession, item.title, item.date_text, mention.reading,
+			`SELECT mention.item_id, item.accession, item.title, item.date_text, mention.reading,
 				CASE WHEN ${file.sql} THEN mention.page END AS page,
 				CASE WHEN ${file.sql} THEN mention.as_written END AS as_written,
 				CASE WHEN ${file.sql} THEN mention.note END AS note
@@ -42,5 +44,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			[...file.params, ...file.params, ...file.params, person.id, ...clause.params]
 		)
 	]);
+	const records = (isSteward(viewer, person.collection_id) ? found : await hushWords(db, found, ['as_written', 'note'])).map(({ item_id: _item, ...row }) => row);
 	return { person, spellings: names.map((n) => n.name).filter((n) => n !== person.name), records };
 };

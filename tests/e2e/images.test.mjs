@@ -278,7 +278,7 @@ test('describing a picture: the description is used, and stays with the picture'
 test('safekeeping: web copies are counted, exported, and deleted with their item', async () => {
 	const item = await add(ada);
 	let shelf = await ada.text('/desk/safekeeping');
-	const count = () => Number((shelf.body.match(/<p class="big[^"]*">(\d+)<\/p>\s*<p class="label">Files,/) ?? [])[1]);
+	const count = () => Number((shelf.body.match(/<p>\s*(?:<!--.*?-->)*(\d+) files?,/) ?? [])[1]);
 
 	const before = count();
 	assert.ok(before > 0);
