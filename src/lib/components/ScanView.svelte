@@ -10,6 +10,7 @@
 	import { LARGEST_GLB } from '#lib/room/glb.ts';
 	import type { Stage } from '#lib/room/scene/scan.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
+	import Icon from './Icon.svelte';
 	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
@@ -124,9 +125,14 @@
 				onpointercancel={() => (hold = null)}
 			></canvas>
 		{:else if still}
-			<img src="/file/{still}/still?size=web" alt={alt || title} />
+			<!-- The button on the picture does the same, and it is the one for a keyboard. -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<img src="/file/{still}/still?size=web" alt={alt || title} onclick={() => !large && phase === 'still' && (!file.held || steward) && open()} />
 		{:else}
 			<p class="none">{file.held ? t('This scan is not open to everyone.') : t('There is no still picture of this object yet.')}</p>
+		{/if}
+		{#if (phase === 'still' || phase === 'opening') && !large && (!file.held || steward)}
+			<button type="button" class="open" onclick={open} disabled={phase === 'opening'}><Icon name="around" /> {phase === 'opening' ? t('Opening…') : t('Turn it around')}</button>
 		{/if}
 	</div>
 
@@ -143,8 +149,6 @@
 		<p class="small" role="status">{t(problem)}</p>
 	{:else if large}
 		<p class="small">{t('This scan is {size}, which is too large to show here. You can download it.', { size: formatBytes(file.size) })}</p>
-	{:else if !file.held || steward}
-		<p><button type="button" class="open" onclick={open} disabled={phase === 'opening'}>{phase === 'opening' ? t('Opening…') : t('Turn it around')}</button></p>
 	{/if}
 	<p class="small" aria-live="polite">{saying}</p>
 	{#if !file.held || steward}<p class="small"><T of={'<a>Download the scan</a> ({size}, a GLB file)'} values={{ size: formatBytes(file.size) }}>{#snippet a(words)}<a href="{address}?download" download={file.name}>{words}</a>{/snippet}</T></p>{/if}
@@ -155,11 +159,13 @@
 		margin: 0 0 1.75rem;
 	}
 	.box {
+		position: relative;
 		display: grid;
 		place-items: center;
-		height: min(70vh, 34rem);
+		height: min(62svh, 34rem);
 		overflow: hidden;
 		background: #ece8df;
+		border-radius: var(--r-3);
 	}
 	canvas {
 		display: block;
@@ -185,8 +191,7 @@
 		gap: 0.5rem;
 		margin: 0.6rem 0;
 	}
-	.buttons button,
-	.open {
+	.buttons button {
 		min-height: 2.75rem;
 		padding: 0.4rem 1rem;
 		border: 1px solid var(--rule-2);
@@ -196,10 +201,44 @@
 		font: inherit;
 		cursor: pointer;
 	}
-	.buttons button:hover,
-	.open:hover {
+	.buttons button:hover {
 		border-color: var(--accent-text);
 		color: var(--accent-text);
+	}
+	/* On the picture itself, where a finger goes first. */
+	.open {
+		position: absolute;
+		bottom: 1.1rem;
+		left: 50%;
+		translate: -50% 0;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		min-height: 3rem;
+		padding: 0.5rem 1.35rem;
+		border: 0;
+		border-radius: 999px;
+		font: 600 1rem/1.2 var(--sans);
+		white-space: nowrap;
+		color: #fff;
+		background: rgb(18 18 34 / 88%);
+		cursor: pointer;
+		transition: background-color 0.2s;
+	}
+	.open:hover {
+		background: rgb(18 18 34);
+	}
+	/* On a phone the foot of the picture is below the screen at first. */
+	@media (max-width: 44rem) {
+		.box {
+			height: min(52svh, 34rem);
+		}
+		.open {
+			top: 0.9rem;
+			bottom: auto;
+			left: 0.9rem;
+			translate: none;
+		}
 	}
 	p {
 		margin: 0.6rem 0 0;
