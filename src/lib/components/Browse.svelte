@@ -6,8 +6,11 @@
 	import ItemRows from './ItemRows.svelte';
 	import Timeline from './Timeline.svelte';
 	import Wall from './Wall.svelte';
+	import { translator } from '#lib/i18n/context.ts';
 
-	let { found, seriesWord = 'Series' }: { found: Browsing; seriesWord?: string } = $props();
+	const t = translator();
+
+	let { found, seriesWord = t('Series') }: { found: Browsing; seriesWord?: string } = $props();
 
 	const { filters, choices } = $derived(found);
 	const chosen = $derived(Boolean(filters.kind || filters.subject || filters.decade || filters.series));
@@ -39,7 +42,7 @@
 <div class="tools">
 	{#if choices.kinds.length > 1}
 		<ul class="chips kinds">
-			<li><a class="chip" class:on={!filters.kind} href={to({ kind: '' })} aria-current={filters.kind ? undefined : 'true'} data-sveltekit-noscroll>Everything</a></li>
+			<li><a class="chip" class:on={!filters.kind} href={to({ kind: '' })} aria-current={filters.kind ? undefined : 'true'} data-sveltekit-noscroll>{t('Everything')}</a></li>
 			{#each choices.kinds as choice (choice.kind)}
 				<li><a class="chip" href={to({ kind: filters.kind === choice.kind ? '' : choice.kind })} aria-current={filters.kind === choice.kind ? 'true' : undefined} data-sveltekit-noscroll>{kindLabel(choice.kind)} <small>{choice.n}</small></a></li>
 			{/each}
@@ -51,29 +54,29 @@
 			{#if filters.kind}<input type="hidden" name="kind" value={filters.kind} />{/if}
 			{#if filters.decade}<input type="hidden" name="decade" value={filters.decade} />{/if}
 			{#if choices.subjects.length}
-				<label class="visually-hidden" for="subject">Subject</label>
+				<label class="visually-hidden" for="subject">{t('Subject')}</label>
 				<select id="subject" name="subject" value={filters.subject} class:on={filters.subject} onchange={submit}>
-					<option value="">All subjects</option>
+					<option value="">{t('All subjects')}</option>
 					{#each choices.subjects as choice (choice.subject)}<option value={choice.subject}>{choice.subject} ({choice.n})</option>{/each}
 				</select>
 			{/if}
 			{#if choices.series.length}
 				<label class="visually-hidden" for="series">{seriesWord}</label>
 				<select id="series" name="series" value={filters.series} class:on={filters.series} onchange={submit}>
-					<option value="">All {seriesWord.toLowerCase()}</option>
+					<option value="">{t('All {x}', { x: seriesWord.toLowerCase() })}</option>
 					{#each choices.series as choice (choice.slug)}<option value={choice.slug}>{choice.name} ({choice.n})</option>{/each}
 				</select>
 			{/if}
-			<noscript><button class="btn quiet">Show</button></noscript>
+			<noscript><button class="btn quiet">{t('Show')}</button></noscript>
 		</form>
-		<nav class="pick" aria-label="How to show them">
-			<a href={to({ view: '' })} aria-current={found.view === 'wall' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="wall" size={18} /> Pictures</a>
-			<a href={to({ view: 'list' })} aria-current={found.view === 'list' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="list" size={18} /> List</a>
-			<a href={to({ view: 'time' })} aria-current={found.view === 'time' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="time" size={18} /> Timeline</a>
+		<nav class="pick" aria-label={t('How to show them')}>
+			<a href={to({ view: '' })} aria-current={found.view === 'wall' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="wall" size={18} /> {t('Pictures')}</a>
+			<a href={to({ view: 'list' })} aria-current={found.view === 'list' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="list" size={18} /> {t('List')}</a>
+			<a href={to({ view: 'time' })} aria-current={found.view === 'time' ? 'page' : undefined} data-sveltekit-noscroll><Icon name="time" size={18} /> {t('Timeline')}</a>
 		</nav>
 	</div>
 	{#if span.length}
-		<ol class="plain years" aria-label="Decades">
+		<ol class="plain years" aria-label={t('Decades')}>
 			{#each span as year (year.decade)}
 				<li>
 					{#if year.n}
@@ -87,18 +90,18 @@
 	{/if}
 	{#if chosen}
 		<p class="chosen">
-			<span>Showing</span>
-			{#if filters.kind}<a class="chip on" href={to({ kind: '' })} aria-label="Remove {kindLabel(filters.kind)}">{kindLabel(filters.kind)} <Icon name="close" size={14} /></a>{/if}
-			{#if filters.subject}<a class="chip on" href={to({ subject: '' })} aria-label="Remove {filters.subject}">{filters.subject} <Icon name="close" size={14} /></a>{/if}
-			{#if filters.series}{@const name = choices.series.find((one) => one.slug === filters.series)?.name ?? filters.series}<a class="chip on" href={to({ series: '' })} aria-label="Remove {name}">{name} <Icon name="close" size={14} /></a>{/if}
-			{#if filters.decade}<a class="chip on" href={to({ decade: '' })} aria-label="Remove {filters.decade}s">{filters.decade}s <Icon name="close" size={14} /></a>{/if}
-			<a href={found.view === 'wall' ? page.url.pathname : `?view=${found.view}`}>Clear all</a>
+			<span>{t('Showing')}</span>
+			{#if filters.kind}<a class="chip on" href={to({ kind: '' })} aria-label={t('Remove {kind}', { kind: kindLabel(filters.kind) })}>{kindLabel(filters.kind)} <Icon name="close" size={14} /></a>{/if}
+			{#if filters.subject}<a class="chip on" href={to({ subject: '' })} aria-label={t('Remove {subject}', { subject: filters.subject })}>{filters.subject} <Icon name="close" size={14} /></a>{/if}
+			{#if filters.series}{@const name = choices.series.find((one) => one.slug === filters.series)?.name ?? filters.series}<a class="chip on" href={to({ series: '' })} aria-label={t('Remove {name}', { name })}>{name} <Icon name="close" size={14} /></a>{/if}
+			{#if filters.decade}<a class="chip on" href={to({ decade: '' })} aria-label={t('Remove {decade}s', { decade: filters.decade })}>{filters.decade}s <Icon name="close" size={14} /></a>{/if}
+			<a href={found.view === 'wall' ? page.url.pathname : `?view=${found.view}`}>{t('Clear all')}</a>
 		</p>
 	{/if}
 </div>
 
 {#if found.items.length === 0}
-	<p class="muted empty">{chosen ? 'Nothing matches those choices.' : 'Nothing has been published here yet.'}</p>
+	<p class="muted empty">{chosen ? t('Nothing matches those choices.') : t('Nothing has been published here yet.')}</p>
 {:else if found.view === 'wall'}
 	<Wall items={found.items} heading="h2" />
 {:else if found.view === 'list'}
@@ -108,10 +111,10 @@
 {/if}
 
 {#if found.page > 1 || found.hasMore}
-	<nav class="pager" aria-label="Pages">
-		{#if found.page > 1}<a class="btn quiet" href={to({ page: found.page > 2 ? String(found.page - 1) : '' })} rel="prev"><Icon name="left" size={18} /> Earlier page</a>{/if}
-		<span>Page {found.page}</span>
-		{#if found.hasMore}<a class="btn quiet" href={to({ page: String(found.page + 1) })} rel="next">Next page <Icon name="right" size={18} /></a>{/if}
+	<nav class="pager" aria-label={t('Pages')}>
+		{#if found.page > 1}<a class="btn quiet" href={to({ page: found.page > 2 ? String(found.page - 1) : '' })} rel="prev"><Icon name="left" size={18} /> {t('Earlier page')}</a>{/if}
+		<span>{t('Page {page}', { page: found.page })}</span>
+		{#if found.hasMore}<a class="btn quiet" href={to({ page: String(found.page + 1) })} rel="next">{t('Next page')} <Icon name="right" size={18} /></a>{/if}
 	</nav>
 {/if}
 

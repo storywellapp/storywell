@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { ExhibitItem } from '#lib/exhibit/types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	/** Exhibits by their covers, like posters for a show. The first is the largest when there are several. */
 	let {
@@ -13,7 +16,7 @@
 		heading?: 'h2' | 'h3';
 		lead?: boolean;
 	} = $props();
-	const STANDING: Record<string, string> = { draft: 'Draft, not public', review: 'Waiting for review, not public' };
+	const STANDING: Record<string, string> = { draft: t('Draft, not public'), review: t('Waiting for review, not public') };
 </script>
 
 <ul class="plain covers" class:lead={lead && exhibits.length > 1} class:one={exhibits.length === 1}>

@@ -3,13 +3,16 @@
 	import { decade } from '#lib/shared/dates.ts';
 	import { kindLabel } from '#lib/shared/vocab.ts';
 	import ItemThumb from './ItemThumb.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { items }: { items: ListedItem[] } = $props();
 
 	const groups = $derived.by(() => {
 		const map = new Map<string, ListedItem[]>();
 		for (const item of items) {
-			const key = decade(item.date_sort) ?? 'Undated';
+			const key = decade(item.date_sort) ?? t('Undated');
 			map.set(key, [...(map.get(key) ?? []), item]);
 		}
 		return [...map.entries()];
@@ -25,7 +28,7 @@
 					<a href="/i/{item.accession}" data-item={item.accession}>
 						<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 						<span class="words">
-							<span class="when">{item.date_text || 'Undated'}</span>
+							<span class="when">{item.date_text || t('Undated')}</span>
 							<span class="title">{item.title}</span>
 							<span class="label">{kindLabel(item.kind)}</span>
 						</span>

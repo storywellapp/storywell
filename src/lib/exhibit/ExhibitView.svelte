@@ -21,6 +21,10 @@
 	import TimelineBlock from './TimelineBlock.svelte';
 	import type { Entry, ExhibitBlock, ExhibitPlace, ShownExhibit } from './types.ts';
 	import Words from './Words.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let {
 		exhibit,
@@ -78,7 +82,7 @@
 			<div class="sw-opening-words">
 				{#if exhibit.subtitle}<p class="sw-subtitle">{typeset(exhibit.subtitle)}</p>{/if}
 				{#if exhibit.summary}<p class="sw-summary">{typeset(exhibit.summary)}</p>{/if}
-				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>Walk through this exhibit</a></p>{/if}
+				{#if exhibit.room}<p class="sw-walk"><a href={roomPath ?? `${home}${exhibit.path}/room`}>{t('Walk through this exhibit')}</a></p>{/if}
 			</div>
 			{#if exhibit.cover?.image}<Figure entry={{ thing: exhibit.cover, caption: '' }} first />{/if}
 			<Rooms rooms={parts.rooms.map(({ section }) => section)} />
@@ -99,14 +103,14 @@
 
 		<footer class="sw-block sw-credits">
 			{#if exhibit.credits}
-				<svelte:element this={`h${heading + 1}`} class="sw-heading">Credits</svelte:element>
+				<svelte:element this={`h${heading + 1}`} class="sw-heading">{t('Credits')}</svelte:element>
 				<div class="sw-words"><Words source={exhibit.credits} level={heading + 2} /></div>
 			{/if}
 			<p class="sw-kept">
 				{#if home}
-					This exhibit is kept by <a href="{home}{exhibit.path}">{exhibit.archive}</a>.
+					<T of={'This exhibit is kept by <a>{archive}</a>.'} values={{ archive: exhibit.archive }}>{#snippet a(words)}<a href="{home}{exhibit.path}">{words}</a>{/snippet}</T>
 				{:else if exhibit.collection.slug}
-					Everything here is from <a href="/c/{exhibit.collection.slug}">{exhibit.collection.title}</a>, kept by {exhibit.archive}.
+					<T of={'Everything here is from <a>{title}</a>, kept by {archive}.'} values={{ title: exhibit.collection.title, archive: exhibit.archive }}>{#snippet a(words)}<a href="/c/{exhibit.collection.slug}">{words}</a>{/snippet}</T>
 				{/if}
 			</p>
 		</footer>

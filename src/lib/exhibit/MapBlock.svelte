@@ -6,6 +6,9 @@
 	import { getSite } from './site.ts';
 	import Spans from './Spans.svelte';
 	import type { ExhibitBlock } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { block, level }: { block: Extract<ExhibitBlock, { kind: 'map' }>; level: number } = $props();
 	const site = getSite();
@@ -25,9 +28,9 @@
 					{#if thing.summary}<p class="sw-label-made">{typeset(thing.summary)}</p>{/if}
 					{#if caption}<p class="sw-label-caption"><Spans nodes={inline(caption)} /></p>{/if}
 					{#if !thing.point}
-						<p class="sw-label-credit">Not drawn on the map.</p>
+						<p class="sw-label-credit">{t('Not drawn on the map.')}</p>
 					{:else if thing.point.approximate}
-						<p class="sw-label-credit">Shown as an area. The exact place is not given.</p>
+						<p class="sw-label-credit">{t('Shown as an area. The exact place is not given.')}</p>
 					{/if}
 				</li>
 			{/each}

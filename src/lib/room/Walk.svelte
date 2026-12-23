@@ -17,6 +17,10 @@
 	import { hang, type Thing } from './hang.ts';
 	import { saySize, sayShown } from './size.ts';
 	import type { Walk } from './scene/walk.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { exhibit, page, filePath = '/file/', preview = '' }: { exhibit: ShownExhibit; page: string; filePath?: string; preview?: string } = $props();
 
@@ -34,23 +38,23 @@
 	const needsAsking = (one: Thing) => Boolean(one.entry?.thing.content_note) && one.kind !== 'recording' && one.kind !== 'quote';
 	const covered = $derived(needsAsking(thing) && !uncovered.includes(at));
 
-	const NAMES: Record<Exclude<Thing['kind'], 'picture' | 'room'>, string> = { text: 'Words on the wall', quote: 'A quote', slip: 'No picture', recording: 'A recording', object: 'An object', pointer: '' };
+	const NAMES: Record<Exclude<Thing['kind'], 'picture' | 'room'>, string> = { text: t('Words on the wall'), quote: t('A quote'), slip: t('No picture'), recording: t('A recording'), object: t('An object'), pointer: '' };
 	const place = $derived.by(() => {
-		if (thing.kind === 'picture') return `Picture ${thing.number} of ${hall.pictures}`;
-		if (thing.kind === 'room') return thing.room ? `Room ${thing.room} of ${hall.rooms.length - 1}` : 'The entrance';
-		if (thing.kind === 'pointer') return thing.block?.kind === 'map' ? 'A map' : 'A timeline';
+		if (thing.kind === 'picture') return t('Picture {number} of {pictures}', { number: thing.number, pictures: hall.pictures });
+		if (thing.kind === 'room') return thing.room ? t('Room {room} of {x}', { room: thing.room, x: hall.rooms.length - 1 }) : t('The entrance');
+		if (thing.kind === 'pointer') return thing.block?.kind === 'map' ? t('A map') : t('A timeline');
 		return NAMES[thing.kind];
 	});
 	/** What a screen reader says on arriving: where this is in the walk, then what there is to see. */
 	const heard = $derived.by(() => {
 		if (thing.kind === 'room') return `${place}. ${room.title}. ${thing.room ? holds : ''}`.trim();
-		if (covered) return `${place}, covered. ${item!.title}. ${item!.content_note}`;
+		if (covered) return t('{place}, covered. {title}. {content_note}', { place, title: item!.title, content_note: item!.content_note });
 		return [place, item?.title ?? thing.title, thing.kind === 'picture' || thing.kind === 'object' ? item?.image?.alt : ''].filter(Boolean).join('. ');
 	});
 
 	/** "In this room: 6 pictures, a recording and an object." */
 	const holds = $derived.by(() => {
-		const counted: [Thing['kind'], string, string][] = [['picture', 'a picture', 'pictures'], ['object', 'an object', 'objects'], ['recording', 'a recording', 'recordings'], ['quote', 'a quote', 'quotes'], ['slip', 'a record with no picture', 'records with no picture'], ['pointer', 'a map or timeline', 'maps and timelines']];
+		const counted: [Thing['kind'], string, string][] = [['picture', t('a picture'), 'pictures'], ['object', t('an object'), 'objects'], ['recording', t('a recording'), 'recordings'], ['quote', t('a quote'), 'quotes'], ['slip', t('a record with no picture'), t('records with no picture')], ['pointer', t('a map or timeline'), t('maps and timelines')]];
 		const parts = counted.flatMap(([kind, one, more]) => {
 			const count = room.things.filter((other) => other.kind === kind).length;
 			return count ? [count === 1 ? one : `${count} ${more}`] : [];
@@ -146,15 +150,15 @@
 		<canvas bind:this={canvas} aria-hidden="true"></canvas>
 		{#if !started}
 			<p class="opening">
-				<span role="status">Opening the room…</span>
-				<noscript>The room needs JavaScript. <a href={page}>See the exhibit as a page</a> instead.</noscript>
+				<span role="status">{t('Opening the room…')}</span>
+				<noscript><T of="The room needs JavaScript. <a>See the exhibit as a page</a> instead.">{#snippet a(words)}<a href={page}>{words}</a>{/snippet}</T></noscript>
 			</p>
 		{/if}
 	</div>
 
-	<section class="panel" aria-label="What you are looking at" bind:this={panel}>
+	<section class="panel" aria-label={t('What you are looking at')} bind:this={panel}>
 		<header>
-			{#if preview}<p class="small"><strong>Preview.</strong> Anything visitors may not see is left out. <a href={preview}>Back to editing</a></p>{/if}
+			{#if preview}<p class="small"><T of="<strong>Preview.</strong> Anything visitors may not see is left out. <a>Back to editing</a>">{#snippet strong(words)}<strong>{words}</strong>{/snippet}{#snippet a(words)}<a href={preview}>{words}</a>{/snippet}</T></p>{/if}
 			<h1><a href={page}>{typeset(exhibit.title)}</a></h1>
 		</header>
 
@@ -168,70 +172,70 @@
 				{#if !thing.room}
 					{#if exhibit.subtitle}<p class="second">{typeset(exhibit.subtitle)}</p>{/if}
 					{#if exhibit.summary}<p>{typeset(exhibit.summary)}</p>{/if}
-					<p class="small">{touch ? 'Tap Next to walk through, or tap a picture to go up to it. Drag to look around.' : 'Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.'}</p>
+					<p class="small">{touch ? t('Tap Next to walk through, or tap a picture to go up to it. Drag to look around.') : t('Press Next, or the right arrow key, to walk through. Choose a picture to go up to it. Drag to look around.')}</p>
 				{:else if holds}<p>{holds}</p>{/if}
 			{:else if item && thing.kind !== 'quote'}
 				<h2><a href={recordUrl(site, item, thing.block?.kind === 'recording' ? thing.block.start : null)}>{typeset(item.title)}</a></h2>
 				{#if item.creator || item.date_text}<p class="second">{[item.creator, item.date_text].filter(Boolean).join(', ')}</p>{/if}
 				{#if covered}
 					<div class="asks">
-						<p><strong>Before you look.</strong> {item.content_note}</p>
-						<button type="button" class="btn" onclick={uncover}>Take off the cover</button>
+						<p><strong>{t('Before you look.')}</strong> {item.content_note}</p>
+						<button type="button" class="btn" onclick={uncover}>{t('Take off the cover')}</button>
 					</div>
 				{:else}
 					{#if thing.title}<p class="lead">{typeset(thing.title)}</p>{/if}
 					{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
 					{#if thing.entry?.caption}<p>{typeset(thing.entry.caption)}</p>{/if}
 					{#if thing.kind === 'recording'}
-						<p><button type="button" class="btn" onclick={listen}>{item.media?.type === 'video' ? 'Watch, with the transcript' : 'Listen, with the transcript'}</button></p>
+						<p><button type="button" class="btn" onclick={listen}>{item.media?.type === 'video' ? t('Watch, with the transcript') : t('Listen, with the transcript')}</button></p>
 					{:else if thing.kind === 'object'}
 						<div class="turn">
-							<button type="button" class="btn quiet" onclick={() => walk?.turn(at, -45)}>Turn left</button>
-							<button type="button" class="btn quiet" onclick={() => walk?.turn(at, 45)}>Turn right</button>
+							<button type="button" class="btn quiet" onclick={() => walk?.turn(at, -45)}>{t('Turn left')}</button>
+							<button type="button" class="btn quiet" onclick={() => walk?.turn(at, 45)}>{t('Turn right')}</button>
 						</div>
 					{:else if thing.kind === 'slip'}
-						<p class="small">There is no picture of this to show. Its record says more.</p>
+						<p class="small">{t('There is no picture of this to show. Its record says more.')}</p>
 					{/if}
-					{#if needsAsking(thing)}<p><button type="button" class="link-btn" onclick={cover}>Cover it again</button></p>{/if}
+					{#if needsAsking(thing)}<p><button type="button" class="link-btn" onclick={cover}>{t('Cover it again')}</button></p>{/if}
 				{/if}
 				<p class="small">
-					{#if thing.shown}{sayShown(thing.shown)}{#if item.size}{' '}It is {saySize(item.size)}.{/if}<br />{/if}
+					{#if thing.shown}{sayShown(thing.shown)}{#if item.size}{t('It is {size}.', { size: saySize(item.size) })}{/if}<br />{/if}
 					{item.credit}
 				</p>
 			{:else if thing.kind === 'quote'}
 				<blockquote><p>{typeset(thing.body)}</p></blockquote>
 				{#if thing.attribution}<p class="second">{thing.attribution}</p>{/if}
-				{#if item}<p class="small">From <a href={recordUrl(site, item, thing.block?.kind === 'quote' ? thing.block.start : null)}>{typeset(item.title)}</a>. {item.credit}</p>{/if}
+				{#if item}<p class="small"><T of={'From <a>{title}</a>. {credit}'} values={{ title: typeset(item.title), credit: item.credit }}>{#snippet a(words)}<a href={recordUrl(site, item, thing.block?.kind === 'quote' ? thing.block.start : null)}>{words}</a>{/snippet}</T></p>{/if}
 			{:else}
 				{#if thing.title}<h2>{typeset(thing.title)}</h2>{/if}
 				{#if thing.body}<div class="words"><Words source={thing.body} level={3} /></div>{/if}
-				{#if thing.kind === 'pointer'}<p><a class="btn quiet" href="{page}{thing.anchor ? `#${thing.anchor}` : ''}">{thing.block?.kind === 'map' ? 'See the map' : 'See the timeline'}</a></p>{/if}
+				{#if thing.kind === 'pointer'}<p><a class="btn quiet" href="{page}{thing.anchor ? `#${thing.anchor}` : ''}">{thing.block?.kind === 'map' ? t('See the map') : t('See the timeline')}</a></p>{/if}
 			{/if}
 		</div>
 
-		<nav aria-label="Rooms">
+		<nav aria-label={t('Rooms')}>
 			<details>
-				<summary>All the rooms</summary>
+				<summary>{t('All the rooms')}</summary>
 				<ol>
 					{#each hall.rooms as one (one.index)}
-						<li><button type="button" class="link-btn" aria-current={one.index === thing.room ? 'true' : undefined} onclick={() => go(one.things[0].at)}>{one.index ? typeset(one.title) : 'The entrance'}</button></li>
+						<li><button type="button" class="link-btn" aria-current={one.index === thing.room ? 'true' : undefined} onclick={() => go(one.things[0].at)}>{one.index ? typeset(one.title) : t('The entrance')}</button></li>
 					{/each}
 				</ol>
 			</details>
-			<a href={page}>See it as a page</a>
+			<a href={page}>{t('See it as a page')}</a>
 		</nav>
 	</section>
 
 	<div class="steps">
-		<button type="button" class="btn quiet" onclick={() => go(at - 1)} disabled={at === 0}>Back</button>
-		{#if at < hall.things.length - 1}<button type="button" class="btn" onclick={() => go(at + 1)}>Next</button>
-		{:else}<a class="btn" href={page}>Leave the room</a>{/if}
+		<button type="button" class="btn quiet" onclick={() => go(at - 1)} disabled={at === 0}>{t('Back')}</button>
+		{#if at < hall.things.length - 1}<button type="button" class="btn" onclick={() => go(at + 1)}>{t('Next')}</button>
+		{:else}<a class="btn" href={page}>{t('Leave the room')}</a>{/if}
 	</div>
 </div>
 
 {#if listening && thing.block?.kind === 'recording'}
 	<dialog bind:this={dialog} onclose={() => (listening = false)} aria-label={item?.title}>
-		<form method="dialog"><button class="btn quiet">Close</button></form>
+		<form method="dialog"><button class="btn quiet">{t('Close')}</button></form>
 		<div class="sw-exhibit" data-look={exhibit.look} bind:this={holder}><div class="sw-in"><Recording block={thing.block} start={thing.block.start} end={thing.block.end} level={2} /></div></div>
 	</dialog>
 {/if}

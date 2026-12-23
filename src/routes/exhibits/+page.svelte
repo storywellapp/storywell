@@ -1,15 +1,18 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import ExhibitCovers from '#lib/components/ExhibitCovers.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Exhibits · {data.site.name}</title></svelte:head>
+<svelte:head><title>{t('Exhibits')} · {data.site.name}</title></svelte:head>
 
 <div class="page">
-	<header><h1>Exhibits</h1></header>
-	{#if data.exhibits.length}<ExhibitCovers exhibits={data.exhibits} lead />{:else}<p class="muted">There are no exhibits here yet.</p>{/if}
+	<header><h1>{t('Exhibits')}</h1></header>
+	{#if data.exhibits.length}<ExhibitCovers exhibits={data.exhibits} lead />{:else}<p class="muted">{t('There are no exhibits here yet.')}</p>{/if}
 </div>
 
 <style>

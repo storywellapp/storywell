@@ -3,6 +3,9 @@
 	import type { StopPicture } from '#lib/server/tours.ts';
 	import { failed } from './failed.ts';
 	import { pictureUrl } from './files.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { picture, src = (url) => url, small = false }: { picture: StopPicture; src?: (url: string) => string; small?: boolean } = $props();
 	let missing = $state(false);
@@ -10,7 +13,7 @@
 
 {#snippet itself()}
 	{#if missing}
-		<p class="missing">This picture could not be loaded. {picture.image.alt}</p>
+		<p class="missing">{t('This picture could not be loaded. {alt}', { alt: picture.image.alt })}</p>
 	{:else}
 		<img src={src(pictureUrl(picture.image.id))} alt={picture.image.alt} width={picture.image.width} height={picture.image.height} decoding={small ? 'sync' : 'async'} {@attach failed(() => (missing = true))} />
 	{/if}
@@ -19,7 +22,7 @@
 <figure class:small>
 	{#if picture.note}
 		<details>
-			<summary><strong>Before you look:</strong> {picture.note} <span class="show">Show the picture</span></summary>
+			<summary><strong>{t('Before you look:')}</strong> {picture.note} <span class="show">{t('Show the picture')}</span></summary>
 			{@render itself()}
 		</details>
 	{:else}{@render itself()}{/if}

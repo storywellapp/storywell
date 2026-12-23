@@ -2,6 +2,9 @@
 	import type { PageProps } from './$types';
 	import Certainty from '#lib/components/Certainty.svelte';
 	import { CERTAINTY } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const groups = $derived(
@@ -14,12 +17,12 @@
 	);
 </script>
 
-<svelte:head><title>Findings · {data.collection.title}</title></svelte:head>
+<svelte:head><title>{t('Findings')} · {data.collection.title}</title></svelte:head>
 
 <div class="page">
 	<header>
-		<h1>Findings</h1>
-		<p class="lede">What the stewards believe these records show, and how sure they are. Every finding links to its evidence.</p>
+		<h1>{t('Findings')}</h1>
+		<p class="lede">{t('What the stewards believe these records show, and how sure they are. Every finding links to its evidence.')}</p>
 	</header>
 
 	{#each groups as group (group.key)}
@@ -30,14 +33,14 @@
 					<li class="come">
 						<a href="/f/{finding.id}">
 							<span class="statement">{finding.statement}</span>
-							<span class="label">{finding.sources} {finding.sources === 1 ? 'source' : 'sources'}</span>
+							<span class="label">{t.n(finding.sources, '{n} source', '{n} sources')}</span>
 						</a>
 					</li>
 				{/each}
 			</ul>
 		</section>
 	{:else}
-		<p class="muted">No findings have been published yet.</p>
+		<p class="muted">{t('No findings have been published yet.')}</p>
 	{/each}
 </div>
 

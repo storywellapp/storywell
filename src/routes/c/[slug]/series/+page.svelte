@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 	let { data }: PageProps = $props();
 </script>
 
@@ -14,7 +17,7 @@
 			<li>
 				<a href="/c/{data.collection.slug}/series/{encodeURIComponent(series.slug)}">
 					<span class="title">{series.name}</span>
-					<span class="label">{series.n} {series.n === 1 ? 'item' : 'items'}</span>
+					<span class="label">{t.n(series.n, '{n} item', '{n} items')}</span>
 				</a>
 			</li>
 		{/each}

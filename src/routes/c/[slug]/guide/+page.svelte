@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { GUIDE_PARTS } from '#lib/shared/finding-aid.js';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const words = $derived(data.words);
@@ -15,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>Guide to {words.title} · {data.site.name}</title>
+	<title>{t('Guide to {title}', { title: words.title })} · {data.site.name}</title>
 	{#if words.abstract}<meta name="description" content={words.abstract} />{/if}
 	{#if !data.published}<meta name="robots" content="noindex" />{/if}
 </svelte:head>
@@ -32,16 +36,16 @@
 	<!-- Not a header element: those are left off paper, and this is the title of the document. -->
 	<div class="head">
 		<p class="label"><a href="/c/{data.collection.slug}">{data.collection.title}</a></p>
-		<h1>Guide to {words.title}</h1>
+		<h1>{t('Guide to {title}', { title: words.title })}</h1>
 		{#if words.abstract}<p class="lede">{words.abstract}</p>{/if}
-		{#if !data.published}<p class="notice screen">Only stewards can see this page until the guide is published. <a href="/desk/finding-aid">Work on the guide</a>.</p>{/if}
+		{#if !data.published}<p class="notice screen"><T of="Only stewards can see this page until the guide is published. <a>Work on the guide</a>.">{#snippet a(words)}<a href="/desk/finding-aid">{words}</a>{/snippet}</T></p>{/if}
 	</div>
 
-	<section class="ledger first" aria-label="At a glance">
-		<div class="margin label">At a glance</div>
+	<section class="ledger first" aria-label={t('At a glance')}>
+		<div class="margin label">{t('At a glance')}</div>
 		<dl class="body facts">
 			{#each SHORT as key (key)}{#if words[key]}<div><dt class="label">{label(key)}</dt><dd>{words[key]}</dd></div>{/if}{/each}
-			<div><dt class="label">Described here</dt><dd><a href="#contents">{items(total)}</a></dd></div>
+			<div><dt class="label">{t('Described here')}</dt><dd><a href="#contents">{items(total)}</a></dd></div>
 		</dl>
 	</section>
 
@@ -55,7 +59,7 @@
 	{/each}
 
 	<section class="contents" id="contents">
-		<h2>What the collection holds</h2>
+		<h2>{t('What the collection holds')}</h2>
 		{#if data.series.length > 1}
 			<ul class="plain jump screen">{#each data.series as one (one.slug)}<li><a href="#series-{one.slug}">{one.name}</a> <span class="muted">{items(one.count)}</span></li>{/each}</ul>
 		{/if}
@@ -65,8 +69,8 @@
 				<div class="body">
 					<h3>{one.name}</h3>
 					{#if one.description}<div class="prose">{#each one.description.split(/\n\s*\n/) as para, n (n)}<p>{para}</p>{/each}</div>{/if}
-					{#if one.count}{@render list(one.items)}{:else}<p class="muted">Nothing in it is open to you yet. <a href="/ask?collection={data.collection.slug}&kind=access">Ask about it</a>.</p>{/if}
-					{#if one.count > one.items.length}<p><a href="/c/{data.collection.slug}/series/{encodeURIComponent(one.slug)}">See all {items(one.count)}</a></p>{/if}
+					{#if one.count}{@render list(one.items)}{:else}<p class="muted"><T of="Nothing in it is open to you yet. <a>Ask about it</a>.">{#snippet a(words)}<a href="/ask?collection={data.collection.slug}&kind=access">{words}</a>{/snippet}</T></p>{/if}
+					{#if one.count > one.items.length}<p><a href="/c/{data.collection.slug}/series/{encodeURIComponent(one.slug)}">{t('See all {count}', { count: items(one.count) })}</a></p>{/if}
 				</div>
 			</section>
 		{/each}
@@ -74,24 +78,24 @@
 			<section class="ledger">
 				<div class="margin label">{items(data.loose.count)}</div>
 				<div class="body">
-					{#if data.series.length}<h3>Other items</h3>{/if}
+					{#if data.series.length}<h3>{t('Other items')}</h3>{/if}
 					{@render list(data.loose.items)}
-					{#if data.loose.count > data.loose.items.length}<p><a href="/c/{data.collection.slug}?view=list">See the whole collection</a></p>{/if}
+					{#if data.loose.count > data.loose.items.length}<p><a href="/c/{data.collection.slug}?view=list">{t('See the whole collection')}</a></p>{/if}
 				</div>
 			</section>
 		{/if}
-		{#if !total && !data.series.length}<p class="muted">Nothing has been published here yet.</p>{/if}
+		{#if !total && !data.series.length}<p class="muted">{t('Nothing has been published here yet.')}</p>{/if}
 	</section>
 
 	{#if data.published}
 		<section class="ledger screen">
-			<div class="margin label">Take it with you</div>
+			<div class="margin label">{t('Take it with you')}</div>
 			<div class="body">
-				<p><a href="/c/{data.collection.slug}/guide.xml">Download this guide for ArchivesSpace and other archives’ programs</a> <span class="muted">(EAD 2002). It lists only what everyone may see.</span></p>
+				<p><a href="/c/{data.collection.slug}/guide.xml">{t('Download this guide for ArchivesSpace and other archives’ programs')}</a> <span class="muted">{t('(EAD 2002). It lists only what everyone may see.')}</span></p>
 				{#if undated || uncounted}
-					<p class="muted">Those programs insist on some facts that are not written here yet. {#if undated}The file says “undated” for the dates.{/if} {#if uncounted}For how much there is, it gives the number of items described online.{/if}</p>
+					<p class="muted">{t('Those programs insist on some facts that are not written here yet.')} {#if undated}{t('The file says “undated” for the dates.')}{/if} {#if uncounted}{t('For how much there is, it gives the number of items described online.')}{/if}</p>
 				{/if}
-				<p>To keep it on paper, print this page.</p>
+				<p>{t('To keep it on paper, print this page.')}</p>
 			</div>
 		</section>
 	{/if}

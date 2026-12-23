@@ -2,6 +2,9 @@
 	import PdfReader from './PdfReader.svelte';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { browsersShow } from '#lib/shared/photo.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	interface Viewable {
 		id: string;
@@ -22,27 +25,27 @@
 </script>
 
 {#if file.held && !picture}
-	<p class="unseen">The stewards are keeping this file back for now.</p>
+	<p class="unseen">{t('The stewards are keeping this file back for now.')}</p>
 {:else if file.mime === 'application/pdf'}
 	<PdfReader {src} name={file.name} {startPage} {cover} />
 {:else if picture && file.view !== 'none'}
 	<img src="{src}?size=web{visitors}" {alt} width={file.width} height={file.height} />
 {:else if picture && file.held}
-	<p class="unseen">This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.</p>
+	<p class="unseen">{t('This picture cannot be shown yet. The stewards need to make a copy of it for visitors first.')}</p>
 {:else if picture}
-	<p class="unseen">Browsers cannot show this kind of picture. You can download it instead.</p>
+	<p class="unseen">{t('Browsers cannot show this kind of picture. You can download it instead.')}</p>
 {:else if file.mime.startsWith('audio/')}
 	<audio controls preload="metadata" {src}></audio>
 {:else if file.mime.startsWith('video/')}
 	<!-- svelte-ignore a11y_media_has_caption -->
 	<video controls preload="metadata" {src}></video>
 {:else}
-	<p class="muted">This file cannot be shown in the browser.</p>
+	<p class="muted">{t('This file cannot be shown in the browser.')}</p>
 {/if}
 {#if !(file.held && file.view === 'none')}
 	<p class="file label">
-		{#if picture && file.view === 'web' && !file.held && browsersShow(file.mime)}<a href={src}>See it full size</a>{/if}
-		<a href="{src}?download{visitors}">{picture && file.held ? 'Download this picture' : file.name}</a>
+		{#if picture && file.view === 'web' && !file.held && browsersShow(file.mime)}<a href={src}>{t('See it full size')}</a>{/if}
+		<a href="{src}?download{visitors}">{picture && file.held ? t('Download this picture') : file.name}</a>
 		<span>{formatBytes(file.size)}</span>
 	</p>
 {/if}

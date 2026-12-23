@@ -8,6 +8,9 @@
 	import { failed } from './failed.ts';
 	import { pictureUrl } from './files.ts';
 	import Shown from './Shown.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { then, now, src = (url) => url }: { then: StopPicture; now: StopPicture; src?: (url: string) => string } = $props();
 
@@ -19,8 +22,8 @@
 	let missing = $state(false);
 	onMount(() => (live = true));
 
-	const before = $derived(then.date || 'Then');
-	const after = $derived(now.date && now.date !== before ? now.date : 'Now');
+	const before = $derived(then.date || t('Then'));
+	const after = $derived(now.date && now.date !== before ? now.date : t('Now'));
 
 	function drag(event: PointerEvent) {
 		if (!frame || (event.type === 'pointermove' && !event.buttons)) return;
@@ -43,8 +46,8 @@
 		</div>
 		<div class="turn">
 			<button type="button" onclick={() => (old = 100)} aria-pressed={old === 100}>{before}</button>
-			<label class="visually-hidden" for="{uid}-old">How much of the older picture to show</label>
-			<input id="{uid}-old" type="range" min="0" max="100" bind:value={old} aria-valuetext="{old} percent of the older picture" />
+			<label class="visually-hidden" for="{uid}-old">{t('How much of the older picture to show')}</label>
+			<input id="{uid}-old" type="range" min="0" max="100" bind:value={old} aria-valuetext={t('{old} percent of the older picture', { old })} />
 			<button type="button" onclick={() => (old = 0)} aria-pressed={old === 0}>{after}</button>
 		</div>
 		<figcaption>

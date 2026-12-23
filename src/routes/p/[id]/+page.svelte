@@ -7,6 +7,9 @@
 	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import { describeDistance } from '#lib/shared/geo.ts';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const place = $derived(data.place);
@@ -18,7 +21,7 @@
 	let map = $state<ArchiveMap>();
 	const near = (meters: number) => {
 		const words = describeDistance(meters);
-		return words === 'here' ? 'next to it' : words === 'far from here' ? '' : `${words} away`;
+		return words === 'here' ? t('next to it') : words === 'far from here' ? '' : t('{words} away', { words });
 	};
 </script>
 
@@ -31,32 +34,32 @@
 
 <div class="top" class:alone={!data.point}>
 	<header>
-		{#if place.status !== 'published'}<p class="notice">Not public yet.{#if data.steward} <a href="/desk/places/{place.id}">Edit</a>{/if}</p>{/if}
-		<p class="label"><a href="{base}/places">Places</a> · <a href={base}>{data.collection?.title}</a></p>
+		{#if place.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/{place.id}">{t('Edit')}</a>{/if}</p>{/if}
+		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a href={base}>{data.collection?.title}</a></p>
 		<h1>{place.name}</h1>
 		{#if place.summary}<div class="text"><Markdown blocks={renderMarkdown(place.summary)} /></div>{/if}
 		{#each data.tours as tour (tour.slug)}
-			<a class="btn quiet" href="{base}/tours/{tour.slug}#stop-{tour.n}"><Icon name="walk" size={18} /> Stop {tour.n} on {tour.title}</a>
+			<a class="btn quiet" href="{base}/tours/{tour.slug}#stop-{tour.n}"><Icon name="walk" size={18} /> {t('Stop {n} on {title}', { n: tour.n, title: tour.title })}</a>
 		{/each}
 		{#if data.point}
 			{#if data.point.approximate}
-				<p class="muted small">The map shows the area within about a kilometer, not the exact spot.</p>
+				<p class="muted small">{t('The map shows the area within about a kilometer, not the exact spot.')}</p>
 			{:else}
-				<p class="small"><a href="https://www.openstreetmap.org/?mlat={data.point.lat}&mlon={data.point.lng}#map=18/{data.point.lat}/{data.point.lng}" rel="noreferrer noopener" target="_blank">Open in OpenStreetMap</a> <span class="muted">· {data.point.lat.toFixed(5)}, {data.point.lng.toFixed(5)}</span></p>
+				<p class="small"><a href="https://www.openstreetmap.org/?mlat={data.point.lat}&mlon={data.point.lng}#map=18/{data.point.lat}/{data.point.lng}" rel="noreferrer noopener" target="_blank">{t('Open in OpenStreetMap')}</a> <span class="muted">· {data.point.lat.toFixed(5)}, {data.point.lng.toFixed(5)}</span></p>
 			{/if}
 		{:else}
 			<div class="unshown">
 				<Icon name="lock" size={22} />
 				<div>
-					<p><strong>The location is not shown.</strong></p>
-					<p>Some places, such as graves, sacred sites and homes, are kept off maps out of respect for the people closest to them.</p>
+					<p><strong>{t('The location is not shown.')}</strong></p>
+					<p>{t('Some places, such as graves, sacred sites and homes, are kept off maps out of respect for the people closest to them.')}</p>
 				</div>
 			</div>
 		{/if}
 	</header>
 	{#if data.point}
 		<div class="map">
-			<ArchiveMap bind:this={map} {points} current={place.id} source={data.map.source} streets={data.streets} height="max(24rem, 62svh)" label="Where it is" onready={() => map?.fly(place.id, { duration: 0 })} />
+			<ArchiveMap bind:this={map} {points} current={place.id} source={data.map.source} streets={data.streets} height="max(24rem, 62svh)" label={t('Where it is')} onready={() => map?.fly(place.id, { duration: 0 })} />
 		</div>
 	{/if}
 </div>
@@ -64,7 +67,7 @@
 <div class="page">
 	{#if data.items.length}
 		<section aria-labelledby="from">
-			<h2 id="from">From here</h2>
+			<h2 id="from">{t('From here')}</h2>
 			<Wall items={data.items} heading="h3" />
 			{#if data.notes.length}
 				<ul class="plain notes">{#each data.notes as one (one.accession)}<li><a href="/i/{one.accession}">{one.title}</a>. {one.note}</li>{/each}</ul>
@@ -73,7 +76,7 @@
 	{/if}
 	{#if data.near.length}
 		<section aria-labelledby="near">
-			<h2 id="near">Other places nearby</h2>
+			<h2 id="near">{t('Other places nearby')}</h2>
 			<ul class="plain others">
 				{#each data.near as one (one.id)}<li><a href="/p/{one.id}"><Icon name="pin" size={20} /> <span>{one.name}{#if near(one.meters)}<small>{near(one.meters)}</small>{/if}</span></a></li>{/each}
 			</ul>

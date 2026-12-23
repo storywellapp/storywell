@@ -2,6 +2,9 @@
 	import type { PageProps } from './$types';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import { kindLabel } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const person = $derived(data.person);
@@ -17,36 +20,36 @@
 
 <div class="page">
 	<header>
-		<p class="over"><a href="/c/{person.slug}/names">Names in {person.title}</a></p>
+		<p class="over"><a href="/c/{person.slug}/names">{t('Names in {title}', { title: person.title })}</a></p>
 		<h1>{person.name}</h1>
 		{#if person.born || person.died}
 			<p class="dates">{[person.born && `born ${person.born}`, person.died && `died ${person.died}`].filter(Boolean).join(', ')}</p>
 		{/if}
 		{#if person.summary}<p class="lede">{person.summary}</p>{/if}
 		{#if data.spellings.length}
-			<p class="also"><span class="muted">Also written</span> {#each data.spellings as spelling (spelling)}<span class="tag">{spelling}</span> {/each}</p>
+			<p class="also"><span class="muted">{t('Also written')}</span> {#each data.spellings as spelling (spelling)}<span class="tag">{spelling}</span> {/each}</p>
 		{/if}
 	</header>
 
 	<section>
-		<h2>{records.length} {records.length === 1 ? 'record names' : 'records name'} {person.name}</h2>
+		<h2>{t.n(records.length, '{n} record names {name}', '{n} records name {name}', { name: person.name })}</h2>
 		{#if records.length === 0}
-			<p class="muted">No published records name this person yet.</p>
+			<p class="muted">{t('No published records name this person yet.')}</p>
 		{:else}
 			<ol class="plain records">
 				{#each records as { item, places } (item.id)}
 					<li class="come">
 						<a href="/i/{item.accession}{places[0]?.page ? `?page=${places[0].page}` : ''}" data-item={item.accession}>
 							<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1.35} />
-							<span class="when">{item.date_text || 'Undated'}</span>
+							<span class="when">{item.date_text || t('Undated')}</span>
 							<strong>{item.title}</strong>
 							<span class="label">{kindLabel(item.kind)}</span>
 						</a>
 						{#each places as place, n (n)}
 							{#if place.as_written || place.note || place.reading === 'uncertain'}
 								<p class="written">
-									{#if place.as_written}Written as “{place.as_written}”{#if place.page}, page {place.page}{/if}{/if}
-									{#if place.reading === 'uncertain'}<span class="tag">Uncertain reading</span>{/if}
+									{#if place.as_written}{t('Written as “{as_written}”', { as_written: place.as_written })}{#if place.page}{t(', page {page}', { page: place.page })}{/if}{/if}
+									{#if place.reading === 'uncertain'}<span class="tag">{t('Uncertain reading')}</span>{/if}
 									{#if place.note}<br />{place.note}{/if}
 								</p>
 							{/if}
@@ -59,7 +62,7 @@
 
 	{#if data.company.length}
 		<section>
-			<h2>In the same records</h2>
+			<h2>{t('In the same records')}</h2>
 			<ul class="chips">
 				{#each data.company as other (other.id)}<li><a class="chip" href="/n/{other.id}">{other.name} <small>{other.n}</small></a></li>{/each}
 			</ul>
@@ -67,10 +70,10 @@
 	{/if}
 
 	<section class="note">
-		<p>Records can name different people the same way. A match here is a lead. It does not prove a family connection.</p>
+		<p>{t('Records can name different people the same way. A match here is a lead. It does not prove a family connection.')}</p>
 		<p class="row">
-			<a class="btn" href="/ask?kind=note&collection={person.slug}">Add what you know</a>
-			{#if person.uri}<a class="btn quiet" href={person.uri.replace('http://', 'https://')} rel="noreferrer">This name at the Library of Congress</a>{/if}
+			<a class="btn" href="/ask?kind=note&collection={person.slug}">{t('Add what you know')}</a>
+			{#if person.uri}<a class="btn quiet" href={person.uri.replace('http://', 'https://')} rel="noreferrer">{t('This name at the Library of Congress')}</a>{/if}
 		</p>
 	</section>
 </div>

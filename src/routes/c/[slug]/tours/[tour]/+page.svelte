@@ -21,6 +21,10 @@
 	import { Sound } from '#lib/tour/sound.svelte.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
 	import { captionsFrom, legWords, minutes } from '#lib/tour/tell.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const tour = $derived(data.tour);
@@ -154,7 +158,7 @@
 		const next = to === at + 1 && !(at < 0 && !data.map.source);
 		const there = await glide(heightOf(arrivals[to]), next ? travel(to) : 700);
 		if (!there) return;
-		said = `Stop ${stops[to].n}, ${stops[to].title}`;
+		said = t('Stop {n}, {title}', { n: stops[to].n, title: stops[to].title });
 		if (focus) arrivals[to].querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 	}
 
@@ -194,7 +198,7 @@
 		for (let i = from; i < stops.length && mine === run; i++) {
 			if (!(i === at && scene === 'stop' && !reading) && !(await glide(heightOf(arrivals[i]), travel(i)))) return;
 			if (mine !== run) return;
-			said = `Stop ${stops[i].n}, ${stops[i].title}`;
+			said = t('Stop {n}, {title}', { n: stops[i].n, title: stops[i].title });
 			await rest(calm ? 300 : 1500);
 			if (mine === run) await tell(i, mine);
 			if (mine === run) await rest(900);
@@ -276,13 +280,13 @@
 	<div class="bar" class:solid={reading || scene === 'end'}>
 		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span>{data.collection.title}</span></a>
 		<span class="grow"></span>
-		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>Walk it<span class="more">{" "}with your phone</span></span></a>{/if}
+		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>{t('Walk it')}<span class="more">{t('with your phone')}</span></span></a>{/if}
 	</div>
 
 	<div class="stage" aria-hidden="true" inert>
 		<div class="ground" class:seen={!live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end'}>
 			{#if data.map.source}
-				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label="The way" onready={() => (enter(at, scene), look())} />
+				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label={t('The way')} onready={() => (enter(at, scene), look())} />
 			{:else if spots.length > 1}
 				<div class="drawn"><Line stops={spots} route={data.map.route} at={stop?.n} {walked} /></div>
 			{/if}
@@ -298,32 +302,32 @@
 
 	<div class="over">
 		<header class="opening">
-			{#if tour.status !== 'published'}<p class="notice">Not public yet.{#if data.steward} <a href="/desk/places/tours/{tour.id}">Edit</a>{/if}</p>{/if}
+			{#if tour.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/tours/{tour.id}">{t('Edit')}</a>{/if}</p>{/if}
 			<h1>{tour.title}</h1>
 			{#if tour.summary}<p class="lede">{tour.summary}</p>{/if}
 			{#if stops.length}
 				<div class="ways">
-					{#if live}<button type="button" class="btn big" onclick={() => playAll(0)}><Icon name="play" size={20} /> Play the tour</button>{/if}
-					<a class="btn big quiet" href="#stop-{stops[0].n}" onclick={(event) => live && (event.preventDefault(), halt(), go(0))}>Go through it yourself <Icon name="down" size={20} /></a>
+					{#if live}<button type="button" class="btn big" onclick={() => playAll(0)}><Icon name="play" size={20} /> {t('Play the tour')}</button>{/if}
+					<a class="btn big quiet" href="#stop-{stops[0].n}" onclick={(event) => live && (event.preventDefault(), halt(), go(0))}>{t('Go through it yourself')} <Icon name="down" size={20} /></a>
 				</div>
 			{/if}
 			<p class="facts">
 				{[`${stops.length} ${stops.length === 1 ? 'stop' : 'stops'}`, voices ? `${voices} with something to hear` : '', tour.length_note || (far > 80 && onFoot ? `${(far / 1609.34).toFixed(1)} miles on foot` : ''), stops.length ? `${minutes(lasts)} to play` : ''].filter(Boolean).join(' · ')}
 			</p>
-			{#if tour.care_note}<p class="care"><strong>Before you go.</strong> {tour.care_note}</p>{/if}
+			{#if tour.care_note}<p class="care"><strong>{t('Before you go.')}</strong> {tour.care_note}</p>{/if}
 		</header>
-		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label="The route" /></div></noscript>{/if}
+		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label={t('The route')} /></div></noscript>{/if}
 
 		{#each stops as one, i (one.n)}
-			<section class="way" class:first={!i} class:short={!legs[i] && !data.map.source} bind:this={ways[i]} aria-label={i ? `On the way to ${one.title}` : undefined}>
+			<section class="way" class:first={!i} class:short={!legs[i] && !data.map.source} bind:this={ways[i]} aria-label={i ? t('On the way to {title}', { title: one.title }) : undefined}>
 				<div class="held">
 					{#if i ? legs[i] || stops[i - 1].onward : layer}
 						<div class="cue">
-							<p class="label">{i ? 'On to' : 'The first stop is'} {one.title}</p>
+							<p class="label">{i ? t('On to') : t('The first stop is')} {one.title}</p>
 							{#if legs[i]}<p class="far">{legWords(legs[i]!)}</p>{/if}
 							{#if i && stops[i - 1].onward}<p>{stops[i - 1].onward}</p>{/if}
 							{#if live && layer}
-								<label class="fade"><span>Today</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-label="From today’s streets to the map of {layer.date || 'long ago'}" /><span>{layer.date || 'Then'}</span></label>
+								<label class="fade"><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" bind:value={past} aria-label="From today’s streets to the map of {layer.date || 'long ago'}" /><span>{layer.date || t('Then')}</span></label>
 							{/if}
 						</div>
 					{/if}
@@ -338,7 +342,7 @@
 					{#if live && one.voice && !one.voice.note}
 						<button type="button" class="btn big hear" class:on={loaded === i && sound.playing} onclick={() => (auto ? halt() : hear(i))}>
 							<Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={20} />
-							{loaded === i && sound.playing ? 'Pause' : 'Listen'}{#if one.voice.end !== null}<span class="long">{formatTime((one.voice.end - one.voice.start) * 1000)}</span>{/if}
+							{loaded === i && sound.playing ? t('Pause') : t('Listen')}{#if one.voice.end !== null}<span class="long">{formatTime((one.voice.end - one.voice.start) * 1000)}</span>{/if}
 						</button>
 					{/if}
 				</div>
@@ -346,16 +350,16 @@
 					<StopParts stop={one} wide>
 						{#if one.voice}
 							<div class="heard">
-								{#if one.voice.note}<p><strong>Before you listen:</strong> {one.voice.note}</p>{/if}
-								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? 'Pause' : 'Listen'}</button>{/if}
+								{#if one.voice.note}<p><strong>{t('Before you listen:')}</strong> {one.voice.note}</p>{/if}
+								{#if live && one.voice.note}<button type="button" class="btn quiet" onclick={() => hear(i)}><Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={18} /> {loaded === i && sound.playing ? t('Pause') : t('Listen')}</button>{/if}
 								<noscript><audio controls preload="none" src="{soundUrl(one.voice.media.id)}#t={one.voice.start}{one.voice.end === null ? '' : `,${one.voice.end}`}" aria-label={one.voice.title}></audio></noscript>
 								{#if one.voice.lines.length}
 									<details>
-										<summary>Read what is said in the recording</summary>
+										<summary>{t('Read what is said in the recording')}</summary>
 										{#each one.voice.lines as line (line.at)}<p class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 									</details>
 								{/if}
-								<p class="from">From <a href="/i/{one.voice.accession}{one.voice.start ? `?t=${one.voice.start}` : ''}">{one.voice.title}</a>. {one.voice.credit}</p>
+								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: one.voice.title, credit: one.voice.credit }}>{#snippet a(words)}<a href="/i/{one.voice.accession}{one.voice.start ? `?t=${one.voice.start}` : ''}">{words}</a>{/snippet}</T></p>
 							</div>
 						{/if}
 					</StopParts>
@@ -365,16 +369,16 @@
 
 		<section class="ending" bind:this={ending} aria-labelledby="the-end">
 			<div class="card">
-				<h2 id="the-end">{onFoot ? 'The end of the walk' : 'The end of the tour'}</h2>
+				<h2 id="the-end">{onFoot ? t('The end of the walk') : t('The end of the tour')}</h2>
 				{#if met.length}
-					<p class="label">What you saw and heard</p>
+					<p class="label">{t('What you saw and heard')}</p>
 					<ul class="plain met">{#each met as [accession, item] (accession)}<li><a href="/i/{accession}">{item.title}</a>{#if item.credit}<span class="muted">{item.credit}</span>{/if}</li>{/each}</ul>
 				{/if}
-				{#if tour.credits}<div class="credits"><p class="label">Credits</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
+				{#if tour.credits}<div class="credits"><p class="label">{t('Credits')}</p><Markdown blocks={renderMarkdown(tour.credits)} /></div>{/if}
 				<p class="last">
-					{#if onFoot}<a class="btn" href="{base}/walk">Walk it with your phone</a>{/if}
-					<a class="btn quiet" href="{base}/paper">Print it</a>
-					<a class="btn quiet" href="/c/{data.collection.slug}/places">All the places</a>
+					{#if onFoot}<a class="btn" href="{base}/walk">{t('Walk it with your phone')}</a>{/if}
+					<a class="btn quiet" href="{base}/paper">{t('Print it')}</a>
+					<a class="btn quiet" href="/c/{data.collection.slug}/places">{t('All the places')}</a>
 				</p>
 			</div>
 		</section>
@@ -382,23 +386,23 @@
 
 	{#if live && stops.length}
 		{#if caption && !reading && scene !== 'end'}<p class="caption" aria-hidden="true">{#key caption}<span>{caption}</span>{/key}</p>{/if}
-		<nav class="rail" aria-label="Stops" class:away={scene === 'open'}>
-			<button type="button" class="round" onclick={() => (halt(), go(at - 1))} aria-label={at > 0 ? `Back to ${stops[at - 1].title}` : 'Back to the start'}><Icon name="left" /></button>
+		<nav class="rail" aria-label={t('Stops')} class:away={scene === 'open'}>
+			<button type="button" class="round" onclick={() => (halt(), go(at - 1))} aria-label={at > 0 ? t('Back to {title}', { title: stops[at - 1].title }) : t('Back to the start')}><Icon name="left" /></button>
 			<div class="middle">
 				<ol class="plain">
 					{#each stops as one, i (one.n)}
 						<li><a href="#stop-{one.n}" onclick={(event) => (event.preventDefault(), halt(), go(i))} aria-current={i === at ? 'step' : undefined} aria-label="{one.n}. {one.title}" title={one.title} class:past={i < at || scene === 'end'}><i style:width="{i < at || scene === 'end' ? 100 : i === at ? (loaded === i && sound.end !== null && sound.playing ? Math.max(8, ((sound.seconds - sound.start) / (sound.end - sound.start)) * 100) : 100) : 0}%"></i></a></li>
 					{/each}
 				</ol>
-				<p>{#if scene === 'end'}The end{:else if stop}<b>{stop.n}</b> {stop.title}{:else}{tour.title}{/if}</p>
+				<p>{#if scene === 'end'}{t('The end')}{:else if stop}<b>{stop.n}</b> {stop.title}{:else}{tour.title}{/if}</p>
 			</div>
-			<button type="button" class="round play" onclick={() => (busy ? halt() : playAll())} aria-label={busy ? 'Pause' : 'Play the tour from here'}><Icon name={busy ? 'pause' : 'play'} /></button>
-			<button type="button" class="round" disabled={scene === 'end'} onclick={() => (halt(), go(at + 1))} aria-label={at + 1 < stops.length ? `On to ${stops[at + 1].title}` : 'To the end'}><Icon name="right" /></button>
+			<button type="button" class="round play" onclick={() => (busy ? halt() : playAll())} aria-label={busy ? t('Pause') : t('Play the tour from here')}><Icon name={busy ? 'pause' : 'play'} /></button>
+			<button type="button" class="round" disabled={scene === 'end'} onclick={() => (halt(), go(at + 1))} aria-label={at + 1 < stops.length ? t('On to {title}', { title: stops[at + 1].title }) : t('To the end')}><Icon name="right" /></button>
 		</nav>
 		{#if points.length}
-			<button type="button" class="corner" class:away={scene === 'open'} class:reading={reading || scene === 'end'} onclick={openMap} aria-label="Open the map">
+			<button type="button" class="corner" class:away={scene === 'open'} class:reading={reading || scene === 'end'} onclick={openMap} aria-label={t('Open the map')}>
 				{#if spots.length > 1}<Line stops={spots} route={data.map.route} at={stop?.n} {walked} />{:else}<Icon name="pin" size={28} />{/if}
-				<span>Map</span>
+				<span>{t('Map')}</span>
 			</button>
 		{/if}
 	{/if}
@@ -406,13 +410,13 @@
 
 {#if sheetOpen}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-	<dialog class="sheet" bind:this={sheet} aria-label="The map of the tour" onclose={() => (sheetOpen = false)} onclick={(event) => event.target === sheet && sheet?.close()}>
-		<div class="top"><h2>{tour.title}</h2><button type="button" class="round" onclick={() => sheet?.close()} aria-label="Close the map"><Icon name="close" /></button></div>
+	<dialog class="sheet" bind:this={sheet} aria-label={t('The map of the tour')} onclose={() => (sheetOpen = false)} onclick={(event) => event.target === sheet && sheet?.close()}>
+		<div class="top"><h2>{tour.title}</h2><button type="button" class="round" onclick={() => sheet?.close()} aria-label={t('Close the map')}><Icon name="close" /></button></div>
 		<div class="both">
-			<ArchiveMap {points} route={data.map.route} walked={1} source={data.map.source} overlays={data.map.overlays} streets={data.streets} current={stop ? String(stop.n) : null} height="min(72svh, 46rem)" inPage={false} label="The map of the tour" onselect={(id) => (sheet?.close(), go(stops.findIndex((one) => String(one.n) === id)))} />
+			<ArchiveMap {points} route={data.map.route} walked={1} source={data.map.source} overlays={data.map.overlays} streets={data.streets} current={stop ? String(stop.n) : null} height="min(72svh, 46rem)" inPage={false} label={t('The map of the tour')} onselect={(id) => (sheet?.close(), go(stops.findIndex((one) => String(one.n) === id)))} />
 			<ol class="plain">
 				{#each stops as one, i (one.n)}
-					<li><button type="button" aria-current={i === at ? 'step' : undefined} onclick={() => (sheet?.close(), go(i))}><b>{one.n}</b><span>{one.title}{#if !one.place.point}<small>Not shown on the map, out of respect for the people closest to it</small>{:else if one.place.point.approximate}<small>The area is shown, not the spot</small>{/if}</span></button></li>
+					<li><button type="button" aria-current={i === at ? 'step' : undefined} onclick={() => (sheet?.close(), go(i))}><b>{one.n}</b><span>{one.title}{#if !one.place.point}<small>{t('Not shown on the map, out of respect for the people closest to it')}</small>{:else if one.place.point.approximate}<small>{t('The area is shown, not the spot')}</small>{/if}</span></button></li>
 				{/each}
 			</ol>
 		</div>

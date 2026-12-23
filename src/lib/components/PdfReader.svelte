@@ -3,6 +3,10 @@
 	import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 	import Icon from './Icon.svelte';
 	import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { src, name, startPage = 1, cover = null }: { src: string; name: string; startPage?: number; cover?: string | null } = $props();
 
@@ -76,18 +80,18 @@
 </script>
 
 {#if failed}
-	<p class="muted">This file could not be shown here. <a href={src}>Open it</a></p>
+	<p class="muted"><T of="This file could not be shown here. <a>Open it</a>">{#snippet a(words)}<a href={src}>{words}</a>{/snippet}</T></p>
 {:else}
 	<div class="frame" bind:this={frame}>
 		{#if cover && !drawn && startPage === 1}<img class="cover" src={cover} alt="" />{/if}
-		<canvas bind:this={canvas} class:waiting={cover && !drawn && startPage === 1} aria-label="Page {pageNumber} of {name}"></canvas>
-		{#if !pdf}<p class="label loading">Opening…</p>{/if}
+		<canvas bind:this={canvas} class:waiting={cover && !drawn && startPage === 1} aria-label={t('Page {pageNumber} of {name}', { pageNumber, name })}></canvas>
+		{#if !pdf}<p class="label loading">{t('Opening…')}</p>{/if}
 	</div>
 	{#if pageCount > 1}
 		<div class="pages">
-			<button class="btn quiet" type="button" onclick={() => go(pageNumber - 1)} disabled={pageNumber <= 1}><Icon name="left" size={18} /> Previous page</button>
-			<span class="label" aria-live="polite">Page {pageNumber} of {pageCount}</span>
-			<button class="btn quiet" type="button" onclick={() => go(pageNumber + 1)} disabled={pageNumber >= pageCount}>Next page <Icon name="right" size={18} /></button>
+			<button class="btn quiet" type="button" onclick={() => go(pageNumber - 1)} disabled={pageNumber <= 1}><Icon name="left" size={18} /> {t('Previous page')}</button>
+			<span class="label" aria-live="polite">{t('Page {pageNumber} of {pageCount}', { pageNumber, pageCount })}</span>
+			<button class="btn quiet" type="button" onclick={() => go(pageNumber + 1)} disabled={pageNumber >= pageCount}>{t('Next page')} <Icon name="right" size={18} /></button>
 		</div>
 	{/if}
 {/if}

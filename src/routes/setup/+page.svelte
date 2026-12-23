@@ -8,6 +8,9 @@
 	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	let key = $derived(data.suggestedKey);
@@ -20,11 +23,11 @@
 	let kind = $state('');
 	let review = $state('');
 	const examples: Record<string, [string, string]> = {
-		community: ['The Harbor Street Archive', 'Mill Workers’ Records'],
-		museum: ['The Harbor Street Museum', 'The Permanent Collection'],
-		'oral-history': ['Harbor Street Voices', 'Interviews, 2026'],
-		artist: ['Ruth Allen, Photographs', 'Work since 1978'],
-		family: ['The Allen Family Archive', 'Grandmother’s Albums']
+		community: [t('The Harbor Street Archive'), t('Mill Workers’ Records')],
+		museum: [t('The Harbor Street Museum'), t('The Permanent Collection')],
+		'oral-history': [t('Harbor Street Voices'), t('Interviews, 2026')],
+		artist: [t('Ruth Allen, Photographs'), t('Work since 1978')],
+		family: [t('The Allen Family Archive'), t('Grandmother’s Albums')]
 	};
 	const example = $derived(examples[kind] ?? examples.community);
 	let busy = $state(false);
@@ -66,18 +69,17 @@
 	}
 </script>
 
-<svelte:head><title>Set up Storywell</title></svelte:head>
+<svelte:head><title>{t('Set up Storywell')}</title></svelte:head>
 
-{#snippet brand()}<p class="brand"><Mark size={26} /> Storywell</p>{/snippet}
+{#snippet brand()}<p class="brand"><Mark size={26} /> {t('Storywell')}</p>{/snippet}
 
 {#if recoveryCode}
-	<Guest title="Your archive is ready" label={archive} tone={3} alone top={brand}>
-		{#snippet words()}<p>{invitation ? 'Two things to do before you go on.' : 'One thing to do before you go in.'}</p>{/snippet}
+	<Guest title={t('Your archive is ready')} label={archive} tone={3} alone top={brand}>
+		{#snippet words()}<p>{invitation ? t('Two things to do before you go on.') : t('One thing to do before you go in.')}</p>{/snippet}
 		{#if invitation}
-			<Part n={1} title="Send this invitation">
+			<Part n={1} title={t('Send this invitation')}>
 				<p class="muted">
-					It is for the person who will look after {collection}. It works once, for 14 days. When they have joined, open
-					People in the Desk and make them the owner. If the link is lost, you can make another in Settings.
+					{t('It is for the person who will look after {collection}. It works once, for 14 days. When they have joined, open People in the Desk and make them the owner. If the link is lost, you can make another in Settings.', { collection })}
 				</p>
 				<CopyLink value={invitation} />
 			</Part>
@@ -87,60 +89,59 @@
 		{/if}
 	</Guest>
 {:else if !data.hasKey}
-	<Guest title="One step is missing" tone={2} alone top={brand}>
-		<p class="lede">This installation has no setup key.</p>
-		<p>Add a secret called <code>SETUP_KEY</code> in your Cloudflare dashboard, then reload this page.</p>
+	<Guest title={t('One step is missing')} tone={2} alone top={brand}>
+		<p class="lede">{t('This installation has no setup key.')}</p>
+		<p>{t('Add a secret called')} <code>SETUP_KEY</code> {t('in your Cloudflare dashboard, then reload this page.')}</p>
 	</Guest>
 {:else}
-	<Guest title="Start your archive" tone={1} alone top={brand}>
+	<Guest title={t('Start your archive')} tone={1} alone top={brand}>
 		{#snippet words()}
-			<p>A few questions to begin with. You can change any of the answers later.</p>
+			<p>{t('A few questions to begin with. You can change any of the answers later.')}</p>
 		{/snippet}
 		<form onsubmit={begin}>
-			<Part n={1} title="You">
+			<Part n={1} title={t('You')}>
 				<div class="field">
-					<label for="key">Setup key</label>
+					<label for="key">{t('Setup key')}</label>
 					<input id="key" type="password" bind:value={key} required autocomplete="off" />
-					<span class="hint">The one you chose, or were given, when Storywell was installed.</span>
+					<span class="hint">{t('The one you chose, or were given, when Storywell was installed.')}</span>
 				</div>
 				<div class="field">
-					<label for="name">Your name</label>
+					<label for="name">{t('Your name')}</label>
 					<input id="name" type="text" bind:value={name} required autocomplete="name" />
 				</div>
 			</Part>
 
-			<Part n={2} title="What would you like to do?">
-				<label class="option"><input type="radio" name="way" value="new" bind:group={way} /><span><strong>Start a new archive</strong><span class="muted">You will look after it.</span></span></label>
-				<label class="option"><input type="radio" name="way" value="others" bind:group={way} /><span><strong>Set one up for someone else</strong><span class="muted">You own the archive until you hand it over, and you do not see inside the first collection. You get an invitation to send to the person who will look after it.</span></span></label>
-				<label class="option"><input type="radio" name="way" value="back" bind:group={way} /><span><strong>Bring back an archive from a copy</strong><span class="muted">You choose the folder or ZIP in the next step.</span></span></label>
+			<Part n={2} title={t('What would you like to do?')}>
+				<label class="option"><input type="radio" name="way" value="new" bind:group={way} /><span><strong>{t('Start a new archive')}</strong><span class="muted">{t('You will look after it.')}</span></span></label>
+				<label class="option"><input type="radio" name="way" value="others" bind:group={way} /><span><strong>{t('Set one up for someone else')}</strong><span class="muted">{t('You own the archive until you hand it over, and you do not see inside the first collection. You get an invitation to send to the person who will look after it.')}</span></span></label>
+				<label class="option"><input type="radio" name="way" value="back" bind:group={way} /><span><strong>{t('Bring back an archive from a copy')}</strong><span class="muted">{t('You choose the folder or ZIP in the next step.')}</span></span></label>
 			</Part>
 
 			{#if !bringing}
-				<Part n={3} title="What will it hold?">
+				<Part n={3} title={t('What will it hold?')}>
 					<StartingChoice bind:kind bind:review askReview={!forOthers} legend="" />
 				</Part>
 			{/if}
 
-			<Part n={bringing ? 3 : 4} title="What is it called?">
+			<Part n={bringing ? 3 : 4} title={t('What is it called?')}>
 				<div class="field">
-					<label for="archive">Name of the archive</label>
+					<label for="archive">{t('Name of the archive')}</label>
 					<input id="archive" type="text" bind:value={archive} required placeholder={example[0]} />
 				</div>
 				{#if !bringing}<div class="field">
-					<label for="collection">First collection</label>
+					<label for="collection">{t('First collection')}</label>
 					<input id="collection" type="text" bind:value={collection} required placeholder={example[1]} />
-					<span class="hint">One archive can hold many collections, each with its own stewards. You can add more later.</span>
+					<span class="hint">{t('One archive can hold many collections, each with its own stewards. You can add more later.')}</span>
 				</div>{/if}
 			</Part>
 
-			<Part n={bringing ? 4 : 5} title="Your passkey">
-				<p class="muted">There is no password. Your device makes a passkey, and from then on you sign in with your face, your fingerprint or your screen lock.</p>
+			<Part n={bringing ? 4 : 5} title={t('Your passkey')}>
+				<p class="muted">{t('There is no password. Your device makes a passkey, and from then on you sign in with your face, your fingerprint or your screen lock.')}</p>
 				{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
-				<button class="btn bright go" disabled={busy || !ready}>{busy ? 'Follow the prompt on your device' : 'Create my passkey'}</button>
+				<button class="btn bright go" disabled={busy || !ready}>{busy ? t('Follow the prompt on your device') : t('Create my passkey')}</button>
 				{#if !ready}
 					<p class="notice late">
-						This page has not finished loading. A new archive can take a minute to be ready everywhere. Wait a
-						minute, then reload the page.
+						{t('This page has not finished loading. A new archive can take a minute to be ready everywhere. Wait a minute, then reload the page.')}
 					</p>
 				{/if}
 			</Part>

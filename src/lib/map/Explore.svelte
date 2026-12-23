@@ -4,6 +4,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import type { MapPage, PlaceCard } from '#lib/server/map-page.ts';
 	import ArchiveMap from './ArchiveMap.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data, heading, maps = [] }: { data: MapPage; heading: string; /** Other collections with a map of their own. */ maps?: { slug: string; title: string; n: number }[] } = $props();
 
@@ -24,7 +27,7 @@
 	const card = $derived(data.places.find((place) => place.id === chosen) ?? null);
 	const unshown = $derived(data.places.filter((place) => !place.point).length);
 	const records = (n: number) => (n ? `${n} ${n === 1 ? 'record' : 'records'}` : '');
-	const facts = (place: PlaceCard) => [records(place.items), place.point ? (place.point.approximate ? 'shown by area' : '') : 'not shown on the map', place.status === 'published' ? '' : 'not public yet'].filter(Boolean).join(' · ');
+	const facts = (place: PlaceCard) => [records(place.items), place.point ? (place.point.approximate ? t('shown by area') : '') : t('not shown on the map'), place.status === 'published' ? '' : t('not public yet')].filter(Boolean).join(' · ');
 
 	function choose(id: string, fromMap = false) {
 		chosen = id;
@@ -53,7 +56,7 @@
 
 		{#if data.tours.length || data.drafts.length}
 			<section aria-labelledby="walks">
-				<h2 id="walks" class="label">Tours</h2>
+				<h2 id="walks" class="label">{t('Tours')}</h2>
 				<ul class="plain walks">
 					{#each data.tours as tour (tour.slug)}
 						<li>
@@ -64,16 +67,16 @@
 							</a>
 						</li>
 					{/each}
-					{#each data.drafts as tour (tour.slug)}<li><a href="/c/{data.collection.slug}/tours/{tour.slug}">{tour.title}</a> <span class="muted">not public yet</span></li>{/each}
+					{#each data.drafts as tour (tour.slug)}<li><a href="/c/{data.collection.slug}/tours/{tour.slug}">{tour.title}</a> <span class="muted">{t('not public yet')}</span></li>{/each}
 				</ul>
 			</section>
 		{/if}
 
 		{#if data.places.length}
 			<section aria-labelledby="all">
-				<h2 id="all" class="label">{data.places.length} {data.places.length === 1 ? 'place' : 'places'}</h2>
+				<h2 id="all" class="label">{t.n(data.places.length, '{n} place', '{n} places')}</h2>
 				{#if data.places.length > 8}
-					<label class="find"><Icon name="search" size={18} /><span class="visually-hidden">Find a place in this list</span><input type="search" placeholder="Find a place" bind:value={words} /></label>
+					<label class="find"><Icon name="search" size={18} /><span class="visually-hidden">{t('Find a place in this list')}</span><input type="search" placeholder={t('Find a place')} bind:value={words} /></label>
 				{/if}
 				<ul class="plain places">
 					{#each shown as place (place.id)}
@@ -84,30 +87,30 @@
 								{#if place.summary}<span class="muted clip">{place.summary}</span>{/if}
 								{#if facts(place)}<span class="facts">{facts(place)}</span>{/if}
 							</span>
-							{#if place.point}<button type="button" class="round" onclick={() => choose(place.id)} aria-label="Show {place.name} on the map" aria-pressed={place.id === chosen}><Icon name="aim" size={18} /></button>{/if}
+							{#if place.point}<button type="button" class="round" onclick={() => choose(place.id)} aria-label={t('Show {name} on the map', { name: place.name })} aria-pressed={place.id === chosen}><Icon name="aim" size={18} /></button>{/if}
 						</li>
 					{/each}
 				</ul>
-				{#if !shown.length}<p class="muted">No place here has those words.</p>{/if}
-				{#if unshown}<p class="muted small">Some places are not shown on the map, out of respect for graves, sacred sites and private homes.</p>{/if}
+				{#if !shown.length}<p class="muted">{t('No place here has those words.')}</p>{/if}
+				{#if unshown}<p class="muted small">{t('Some places are not shown on the map, out of respect for graves, sacred sites and private homes.')}</p>{/if}
 			</section>
 		{:else}
-			<p class="muted">There are no places here yet.</p>
+			<p class="muted">{t('There are no places here yet.')}</p>
 		{/if}
 	</div>
 
 	{#if points.length || words}
 		<div class="map">
-			<ArchiveMap bind:this={map} {points} source={data.map.source} overlays={data.map.overlays} streets={data.streets} current={near ?? chosen} height="100%" inPage={false} label="Places in {data.collection.title}" onselect={(id) => choose(id, true)} />
+			<ArchiveMap bind:this={map} {points} source={data.map.source} overlays={data.map.overlays} streets={data.streets} current={near ?? chosen} height="100%" inPage={false} label={t('Places in {title}', { title: data.collection.title })} onselect={(id) => choose(id, true)} />
 			{#if card}
 				<article class="card">
 					{#if card.picture}<img src="/file/{card.picture.id}/cover?size=web" alt={card.picture.alt} />{/if}
 					<div>
 						<h2>{card.name}</h2>
 						{#if card.summary}<p class="clip">{card.summary}</p>{/if}
-						<p class="row"><a class="btn" href="/p/{card.id}">See this place</a>{#if card.items}<span class="muted">{records(card.items)}</span>{/if}</p>
+						<p class="row"><a class="btn" href="/p/{card.id}">{t('See this place')}</a>{#if card.items}<span class="muted">{records(card.items)}</span>{/if}</p>
 					</div>
-					<button type="button" class="round shut" onclick={close} aria-label="Close, and show every place"><Icon name="close" size={18} /></button>
+					<button type="button" class="round shut" onclick={close} aria-label={t('Close, and show every place')}><Icon name="close" size={18} /></button>
 				</article>
 			{/if}
 		</div>

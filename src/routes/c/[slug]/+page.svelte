@@ -2,6 +2,9 @@
 	import type { PageProps } from './$types';
 	import Browse from '#lib/components/Browse.svelte';
 	import WaysIn from '#lib/components/front/WaysIn.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const several = $derived(data.collections.length !== 1);
@@ -17,17 +20,17 @@
 		{#if !several}<h1>{data.collection.title}</h1>{/if}
 		{#if data.collection.summary}<p class="lede">{data.collection.summary}</p>{/if}
 		<p class="links">
-			<span>{data.found.total} {data.found.total === 1 ? 'item' : 'items'}</span>
-			{#if data.found.choices.series.length > 1}<a href="/c/{data.collection.slug}/series">All {data.collection.seriesWord.toLowerCase()}</a>{/if}
-			{#if data.guide}<a href="/c/{data.collection.slug}/guide">Guide to this collection</a>{/if}
+			<span>{t.n(data.found.total, '{n} item', '{n} items')}</span>
+			{#if data.found.choices.series.length > 1}<a href="/c/{data.collection.slug}/series">{t('All {x}', { x: data.collection.seriesWord.toLowerCase() })}</a>{/if}
+			{#if data.guide}<a href="/c/{data.collection.slug}/guide">{t('Guide to this collection')}</a>{/if}
 		</p>
 	</section>
 	{#if data.ways.length}
 		<section class="ways" aria-labelledby="start-here">
-			<h2 id="start-here">Start here</h2>
+			<h2 id="start-here">{t('Start here')}</h2>
 			<WaysIn ways={data.ways} />
 		</section>
-		<h2 class="every">Every item</h2>
+		<h2 class="every">{t('Every item')}</h2>
 	{/if}
 	<Browse found={data.found} seriesWord={data.collection.seriesWord} />
 </div>

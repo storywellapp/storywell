@@ -1,20 +1,23 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 </script>
 
-<svelte:head><title>{page.status === 404 ? 'Not found' : 'Something went wrong'}</title></svelte:head>
+<svelte:head><title>{page.status === 404 ? t('Not found') : t('Something went wrong')}</title></svelte:head>
 
 <div class="page wrap">
 	<p class="label">{page.status}</p>
-	<h1>{page.status === 404 ? 'We could not find that.' : 'Something went wrong.'}</h1>
+	<h1>{page.status === 404 ? t('We could not find that.') : t('Something went wrong.')}</h1>
 	<p class="lede">
 		{#if page.status === 404}
-			It may have moved, or you may need to sign in to see it.
+			{t('It may have moved, or you may need to sign in to see it.')}
 		{:else}
 			{page.error?.message}
 		{/if}
 	</p>
-	<p class="row"><a class="btn" href="/">Back to the archive</a> {#if page.status === 404}<a class="btn quiet" href="/search">Search</a>{/if}</p>
+	<p class="row"><a class="btn" href="/">{t('Back to the archive')}</a> {#if page.status === 404}<a class="btn quiet" href="/search">{t('Search')}</a>{/if}</p>
 </div>
 
 <style>

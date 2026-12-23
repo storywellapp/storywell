@@ -8,12 +8,15 @@
 	import Spans from './Spans.svelte';
 	import { getSite, recordUrl } from './site.ts';
 	import type { Entry, ExhibitItem } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { entry, tag = 'figcaption', seconds = null, shared = false }: { entry: Entry<ExhibitItem>; tag?: 'figcaption' | 'div'; seconds?: number | null; shared?: boolean } = $props();
 	const site = getSite();
 	const item = $derived(entry.thing);
 	const made = $derived([item.creator, item.date_text].filter(Boolean).join(', '));
-	const more = $derived(item.media ? (item.media.type === 'audio' ? 'Full record and recording' : 'Full record and film') : 'Full record');
+	const more = $derived(item.media ? (item.media.type === 'audio' ? t('Full record and recording') : t('Full record and film')) : t('Full record'));
 </script>
 
 <svelte:element this={tag} class="sw-label">

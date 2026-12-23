@@ -4,6 +4,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import { kindLabel } from '#lib/shared/vocab.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	type Recording = (typeof data.recordings)[number];
@@ -18,12 +21,12 @@
 	}
 </script>
 
-<svelte:head><title>Voices · {data.site.name}</title></svelte:head>
+<svelte:head><title>{t('Voices')} · {data.site.name}</title></svelte:head>
 
 <div class="page">
 	<header>
-		<h1>Voices</h1>
-		<p class="lede">Interviews, music and film. Press play to hear one from the sentence shown.</p>
+		<h1>{t('Voices')}</h1>
+		<p class="lede">{t('Interviews, music and film. Press play to hear one from the sentence shown.')}</p>
 	</header>
 	<ul class="plain">
 		{#each data.recordings as one, index (one.accession)}
@@ -40,7 +43,7 @@
 				{/if}
 			</li>
 		{:else}
-			<li class="none muted">There are no recordings here yet.</li>
+			<li class="none muted">{t('There are no recordings here yet.')}</li>
 		{/each}
 	</ul>
 </div>

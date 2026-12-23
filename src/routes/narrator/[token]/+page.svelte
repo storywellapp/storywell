@@ -5,6 +5,10 @@
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { spokenDate } from '#lib/shared/dates.ts';
 	import { formatTime, type Line } from '#lib/shared/transcript.ts';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data, form }: PageProps = $props();
 
@@ -26,107 +30,106 @@
 </script>
 
 <svelte:head>
-	<title>Your interview · {data.site.name}</title>
+	<title>{t('Your interview')} · {data.site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
 {#if data.withdrawn || form?.done === 'withdrawn'}
-	<Guest title="Your interview has been withdrawn" label={data.collection} icon="check" tone={2}>
-		<p class="lede">It is no longer part of the archive, and nobody outside the stewards can see that it existed. The stewards will see that you withdrew it.</p>
-		<p class="muted">Thank you for your time, {first}.</p>
+	<Guest title={t('Your interview has been withdrawn')} label={data.collection} icon="check" tone={2}>
+		<p class="lede">{t('It is no longer part of the archive, and nobody outside the stewards can see that it existed. The stewards will see that you withdrew it.')}</p>
+		<p class="muted">{t('Thank you for your time, {first}.', { first })}</p>
 	</Guest>
 {:else}
-	<Guest title="Your interview, {first}" label={data.collection} icon="voice" tone={2} wide>
+	<Guest title={t('Your interview, {first}', { first })} label={data.collection} icon="voice" tone={2} wide>
 		{#snippet words()}
 			<p>Recorded{data.recorded_on ? ` on ${spokenDate(data.recorded_on)}` : ''}{data.interviewer ? ` with ${data.interviewer}` : ''}.</p>
-			<p>Listen to it, read it through, and decide how it may be shared. Nothing is shared until you say so.</p>
-			<p class="keep">Keep the address of this page. It is how you change your mind later. Anyone who has it can make these choices, so do not share it.</p>
+			<p>{t('Listen to it, read it through, and decide how it may be shared. Nothing is shared until you say so.')}</p>
+			<p class="keep">{t('Keep the address of this page. It is how you change your mind later. Anyone who has it can make these choices, so do not share it.')}</p>
 		{/snippet}
 
 		{#if form?.done === 'approved'}
-			<p class="notice good big" role="status">Thank you. Your choices are saved. The stewards cannot share it more widely than you allowed. You can come back to this page and change them at any time.</p>
+			<p class="notice good big" role="status">{t('Thank you. Your choices are saved. The stewards cannot share it more widely than you allowed. You can come back to this page and change them at any time.')}</p>
 		{:else if form?.done === 'changes'}
-			<p class="notice good big" role="status">Thank you. The stewards have your message. Nothing will be shared until you approve it.</p>
+			<p class="notice good big" role="status">{t('Thank you. The stewards have your message. Nothing will be shared until you approve it.')}</p>
 		{:else if data.status === 'approved'}
-			<p class="notice big">You approved this interview. You can change your choices below at any time.</p>
+			<p class="notice big">{t('You approved this interview. You can change your choices below at any time.')}</p>
 		{/if}
 		{#if form?.done === 'machine'}
 			<p class="notice good big" role="status">
-				{#if data.machine}Your answer is saved. A person will still correct every line.{:else}Your answer is saved. Software will not be used to write down your interview.{form.removed ? ' The unchecked draft it had made has been deleted.' : ''}{/if}
+				{#if data.machine}{t('Your answer is saved. A person will still correct every line.')}{:else}Your answer is saved. Software will not be used to write down your interview.{form.removed ? ' The unchecked draft it had made has been deleted.' : ''}{/if}
 			</p>
 		{/if}
 		{#if form?.problem}<p class="notice big" role="alert">{form.problem}</p>{/if}
 
 		{#if media}
 			<section class="listen">
-				<InterviewPlayer recording={{ src: media.src, mime: '', video: media.video, captions: null, transcript: lines }} title="Your interview" />
+				<InterviewPlayer recording={{ src: media.src, mime: '', video: media.video, captions: null, transcript: lines }} title={t('Your interview')} />
 			</section>
 		{/if}
 
 		{#if data.unchecked}
-			<p class="notice big">The words shown here were written down by software, and nobody has checked them yet. Expect mistakes. Only you and the stewards can read them until a steward has corrected them.</p>
+			<p class="notice big">{t('The words shown here were written down by software, and nobody has checked them yet. Expect mistakes. Only you and the stewards can read them until a steward has corrected them.')}</p>
 		{/if}
 
 		{#if data.asksMachine}
 			<form method="POST" action="?/machine" use:enhance={() => ({ update }) => update({ reset: false })} class="choose software">
-				<h2>Writing down what you said</h2>
+				<h2>{t('Writing down what you said')}</h2>
 				<fieldset>
-					<legend>May a computer program write down a first draft of what you said?</legend>
+					<legend>{t('May a computer program write down a first draft of what you said?')}</legend>
 					<p class="muted">
-						The sound would go to Cloudflare, the company whose computers hold this archive, and come back as text. Cloudflare says it does not keep the sound or train AI with it. A person then corrects every line. Anything you mark as
-						private is not sent.
+						{t('The sound would go to Cloudflare, the company whose computers hold this archive, and come back as text. Cloudflare says it does not keep the sound or train AI with it. A person then corrects every line. Anything you mark as private is not sent.')}
 					</p>
-					<label class="option"><input type="radio" name="machine" value="yes" checked={data.machine === true} /> <span><strong>Yes</strong>, that is all right with me.</span></label>
-					<label class="option"><input type="radio" name="machine" value="no" checked={data.machine === false} /> <span><strong>No.</strong> A person writes it down from the start. If there is a draft that nobody has checked, it is deleted.</span></label>
+					<label class="option"><input type="radio" name="machine" value="yes" checked={data.machine === true} /> <span><T of="<strong>Yes</strong>, that is all right with me.">{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span></label>
+					<label class="option"><input type="radio" name="machine" value="no" checked={data.machine === false} /> <span><T of="<strong>No.</strong> A person writes it down from the start. If there is a draft that nobody has checked, it is deleted.">{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span></label>
 				</fieldset>
-				<p class="muted">If you do not answer, that counts as no. This is separate from your choices below.</p>
-				<button class="btn quiet">Save this answer</button>
+				<p class="muted">{t('If you do not answer, that counts as no. This is separate from your choices below.')}</p>
+				<button class="btn quiet">{t('Save this answer')}</button>
 			</form>
 		{/if}
 
 		<form method="POST" action="?/approve" use:enhance={() => ({ update }) => update({ reset: false })} class="choose">
-			<h2>How it may be shared</h2>
+			<h2>{t('How it may be shared')}</h2>
 
 			<fieldset>
-				<legend>Who may listen to it?</legend>
+				<legend>{t('Who may listen to it?')}</legend>
 				<label class="option" class:on={listen === 'public'}>
 					<input type="radio" name="listen" value="public" bind:group={listen} />
-					<span><strong>Anyone</strong>, once the stewards publish it.</span>
+					<span><T of="<strong>Anyone</strong>, once the stewards publish it.">{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span>
 				</label>
 				<label class="option" class:on={listen === 'stewards'}>
 					<input type="radio" name="listen" value="stewards" bind:group={listen} />
-					<span><strong>Only the stewards</strong> who look after the collection.</span>
+					<span><T of="<strong>Only the stewards</strong> who look after the collection.">{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span>
 				</label>
 			</fieldset>
 
 			<fieldset>
-				<legend>Should it stay closed for a while?</legend>
-				<label class="check"><input type="checkbox" bind:checked={seal} /> <span>Keep it closed until a year I choose</span></label>
+				<legend>{t('Should it stay closed for a while?')}</legend>
+				<label class="check"><input type="checkbox" bind:checked={seal} /> <span>{t('Keep it closed until a year I choose')}</span></label>
 				{#if seal}
 					<div class="field year">
-						<label for="year">Closed until</label>
+						<label for="year">{t('Closed until')}</label>
 						<input id="year" name="sealed_until" type="number" inputmode="numeric" min={new Date().getFullYear() + 1} max={new Date().getFullYear() + 100} placeholder="2045" bind:value={sealYear} />
-						<span class="hint">People can see that it exists, but nobody can listen or read it until then.</span>
+						<span class="hint">{t('People can see that it exists, but nobody can listen or read it until then.')}</span>
 					</div>
 				{/if}
 			</fieldset>
 
 			<fieldset>
-				<legend>Searching</legend>
-				<label class="check"><input type="checkbox" name="search" checked={data.terms.search !== false} /> <span>Let people find it by searching for words I said</span></label>
+				<legend>{t('Searching')}</legend>
+				<label class="check"><input type="checkbox" name="search" checked={data.terms.search !== false} /> <span>{t('Let people find it by searching for words I said')}</span></label>
 			</fieldset>
 
 			{#if lines.length}
 				<details class="lines" open={privateCount > 0}>
 					<summary>Keep some parts private{privateCount ? ` (${privateCount} chosen)` : ''}</summary>
-					<p class="muted">Tick anything you said that should stay with the stewards. It will be left out of the transcript, and silenced in what others hear.</p>
+					<p class="muted">{t('Tick anything you said that should stay with the stewards. It will be left out of the transcript, and silenced in what others hear.')}</p>
 					<ol>
 						{#each data.cues.filter((cue) => cue.file_id === media?.id) as cue (cue.id)}
 							<li>
 								<label>
 									<input type="checkbox" name="private" value={cue.id} checked={cue.restricted === 1} />
 									<span class="t number">{formatTime(cue.start_ms)}</span>
-									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong>{' '}{/if}{cue.body || 'Private, and not written down.'}</span>
+									<span>{#if cue.speaker}<strong>{cue.speaker}:</strong>{' '}{/if}{cue.body || t('Private, and not written down.')}</span>
 								</label>
 							</li>
 						{/each}
@@ -135,29 +138,29 @@
 			{/if}
 
 			<div class="field contact">
-				<label for="contact">How can the stewards reach you? <span class="muted">(optional)</span></label>
+				<label for="contact">{t('How can the stewards reach you?')} <span class="muted">{t('(optional)')}</span></label>
 				<input id="contact" name="contact" type="text" autocomplete="email" />
-				<span class="hint">Only the stewards see this, and it is deleted after 30 days.</span>
+				<span class="hint">{t('Only the stewards see this, and it is deleted after 30 days.')}</span>
 			</div>
 
-			<p><button class="btn bright big-btn">{data.status === 'approved' ? 'Save my choices' : 'I approve'}</button></p>
+			<p><button class="btn bright big-btn">{data.status === 'approved' ? t('Save my choices') : t('I approve')}</button></p>
 		</form>
 
 		<details class="other">
-			<summary>Something needs changing</summary>
+			<summary>{t('Something needs changing')}</summary>
 			<form method="POST" action="?/changes" use:enhance class="stack">
-				<div class="field"><label for="note">What should change?</label><textarea id="note" name="note" rows="4" placeholder="At 12:40 I said 1951, but it was 1952."></textarea></div>
-				<div class="field"><label for="contact2">How can the stewards reach you? <span class="muted">(optional)</span></label><input id="contact2" name="contact" type="text" /></div>
-				<button class="btn quiet">Send to the stewards</button>
+				<div class="field"><label for="note">{t('What should change?')}</label><textarea id="note" name="note" rows="4" placeholder={t('At 12:40 I said 1951, but it was 1952.')}></textarea></div>
+				<div class="field"><label for="contact2">{t('How can the stewards reach you?')} <span class="muted">{t('(optional)')}</span></label><input id="contact2" name="contact" type="text" /></div>
+				<button class="btn quiet">{t('Send to the stewards')}</button>
 			</form>
 		</details>
 
 		<details class="other">
-			<summary>Withdraw my interview</summary>
+			<summary>{t('Withdraw my interview')}</summary>
 			<form method="POST" action="?/withdraw" use:enhance class="stack">
 				<p>It will be removed from the archive at once{data.published ? ', and taken down from the public site' : ''}. You do not need to give a reason.</p>
-				<label class="check"><input type="checkbox" name="sure" /> <span>Yes, withdraw it</span></label>
-				<button class="btn danger">Withdraw my interview</button>
+				<label class="check"><input type="checkbox" name="sure" /> <span>{t('Yes, withdraw it')}</span></label>
+				<button class="btn danger">{t('Withdraw my interview')}</button>
 			</form>
 		</details>
 

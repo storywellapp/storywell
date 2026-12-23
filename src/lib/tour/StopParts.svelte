@@ -10,6 +10,9 @@
 	import LookAround from './LookAround.svelte';
 	import Shown from './Shown.svelte';
 	import ThenNow from './ThenNow.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { stop, src = (url) => url, wide = false, children }: { stop: TourStop; src?: (url: string) => string; /** Laid out for a large window: the words on one side and the pictures large on the other. */ wide?: boolean; /** Goes under the words. */ children?: Snippet } = $props();
 	const item = $derived(stop.item && stop.item.accession !== stop.voice?.accession ? stop.item : null);
@@ -34,16 +37,16 @@
 				{:else}<span class="tile" aria-hidden="true">{#if stop.at !== null}<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg>{:else}<span class="label">{kindLabel(item.kind)}</span>{/if}</span>{/if}
 			</span>
 			<span class="words">
-				<span class="label">{stop.at !== null ? 'Listen' : 'From the archive'} · {item.accession}</span>
+				<span class="label">{stop.at !== null ? t('Listen') : t('From the archive')} · {item.accession}</span>
 				<span class="item-title">{item.title}</span>
-				{#if stop.at !== null}<span class="listen">▶ Play from {formatTime(stop.at * 1000)}</span>{/if}
+				{#if stop.at !== null}<span class="listen">{t('▶ Play from {time}', { time: formatTime(stop.at * 1000) })}</span>{/if}
 			</span>
 		</a>
 	{/if}
 
 	{#if stop.sources.length}
 		<details class="sources">
-			<summary>Where this comes from</summary>
+			<summary>{t('Where this comes from')}</summary>
 			<ul>{#each stop.sources as line, i (i)}<li><Markdown blocks={renderMarkdown(line)} /></li>{/each}</ul>
 		</details>
 	{/if}

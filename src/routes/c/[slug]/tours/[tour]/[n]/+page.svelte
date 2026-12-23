@@ -5,6 +5,10 @@
 	import { bearing, compass, describeDistance, distance } from '#lib/shared/geo.ts';
 	import { soundUrl } from '#lib/tour/files.ts';
 	import StopParts from '#lib/tour/StopParts.svelte';
+	import T from '#lib/i18n/T.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data }: PageProps = $props();
 	const stop = $derived(data.stop);
@@ -21,9 +25,9 @@
 		if (!you || !stop.place.point) return '';
 		const meters = distance(you, stop.place.point);
 		const words = describeDistance(meters);
-		if (words === 'here') return 'You are here.';
-		if (stop.place.point.approximate) return `About ${words} from you, roughly ${compass(bearing(you, stop.place.point))}.`;
-		return `${words[0].toUpperCase()}${words.slice(1)} ${compass(bearing(you, stop.place.point))} of you.`;
+		if (words === 'here') return t('You are here.');
+		if (stop.place.point.approximate) return t('About {words} from you, roughly {you}.', { words, you: compass(bearing(you, stop.place.point)) });
+		return t('{x}{x2} {you} of you.', { x: words[0].toUpperCase(), x2: words.slice(1), you: compass(bearing(you, stop.place.point)) });
 	});
 
 	function locate() {
@@ -35,17 +39,17 @@
 			return;
 		}
 		if (!navigator.geolocation) {
-			status = 'This browser cannot find its location.';
+			status = t('This browser cannot find its location.');
 			return;
 		}
-		status = 'Finding where you are…';
+		status = t('Finding where you are…');
 		watcher = navigator.geolocation.watchPosition(
 			(position) => {
 				you = { lat: position.coords.latitude, lng: position.coords.longitude };
 				status = '';
 			},
 			() => {
-				status = 'Your location could not be found. You can still follow the stops in order.';
+				status = t('Your location could not be found. You can still follow the stops in order.');
 				watcher = null;
 			},
 			{ enableHighAccuracy: true, maximumAge: 10000 }
@@ -63,31 +67,31 @@
 </svelte:head>
 
 <div class="page stop-page">
-	<nav class="crumbs" aria-label="Tour">
+	<nav class="crumbs" aria-label={t('Tour')}>
 		<a href={base}><Icon name="left" size={18} /> {data.tour.title}</a>
-		<span>Stop {stop.n} of {total}</span>
+		<span>{t('Stop {n} of {total}', { n: stop.n, total })}</span>
 	</nav>
 
 	<header>
 		<p class="n" aria-hidden="true">{stop.n}</p>
 		<h1>{stop.title}</h1>
 		{#if stop.title !== stop.place.name}<p><a href="/p/{stop.place.id}">{stop.place.name}</a></p>{/if}
-		{#if stop.landmark}<p class="find">Look for: {stop.landmark}</p>{/if}
+		{#if stop.landmark}<p class="find">{t('Look for: {landmark}', { landmark: stop.landmark })}</p>{/if}
 	</header>
 
 	<StopParts {stop} wide>
 		{#if stop.voice}
-			<section class="voice" aria-label="The recording at this stop">
-				{#if stop.voice.note}<p><strong>Before you listen:</strong> {stop.voice.note}</p>{/if}
+			<section class="voice" aria-label={t('The recording at this stop')}>
+				{#if stop.voice.note}<p><strong>{t('Before you listen:')}</strong> {stop.voice.note}</p>{/if}
 				<!-- The part to play is in the address, which browsers understand without any help. -->
 				<audio controls preload="none" src="{soundUrl(stop.voice.media.id)}#t={stop.voice.start}{stop.voice.end === null ? '' : `,${stop.voice.end}`}" aria-label={stop.voice.title}></audio>
 				{#if stop.voice.lines.length}
 					<details>
-						<summary>Read what is said in the recording</summary>
+						<summary>{t('Read what is said in the recording')}</summary>
 						{#each stop.voice.lines as line (line.at)}<p>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 					</details>
 				{/if}
-				<p class="muted small">From <a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">{stop.voice.title}</a>, {stop.voice.accession}</p>
+				<p class="muted small"><T of={'From <a>{title}</a>, {accession}'} values={{ title: stop.voice.title, accession: stop.voice.accession }}>{#snippet a(words)}<a href="/i/{stop.voice.accession}{stop.voice.start ? `?t=${stop.voice.start}` : ''}">{words}</a>{/snippet}</T></p>
 			</section>
 		{/if}
 	</StopParts>
@@ -104,26 +108,26 @@
 					streets={data.streets}
 					you={you && stop.place.point && distance(you, stop.place.point) < 3000 ? { ...you, accuracy: 20 } : null}
 					height={data.map.source ? 400 : 260}
-					label="Where this stop is"
+					label={t('Where this stop is')}
 				/>
 			</div>
 			<div class="where">
-				<h2>Getting there</h2>
-				<button class="btn quiet" type="button" onclick={locate}><Icon name="aim" size={18} /> {watcher !== null ? 'Stop using my location' : 'Use my location'}</button>
+				<h2>{t('Getting there')}</h2>
+				<button class="btn quiet" type="button" onclick={locate}><Icon name="aim" size={18} /> {watcher !== null ? t('Stop using my location') : t('Use my location')}</button>
 				{#if away}<p class="away">{away}</p>{/if}
 				{#if status}<p class="muted">{status}</p>{/if}
-				{#if !stop.place.point.approximate}<p><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">Directions in OpenStreetMap</a></p>{/if}
-				<p class="muted small">Your location stays on your phone.</p>
-				{#if stop.onward && next}<h2>On to {next.title}</h2><p>{stop.onward}</p>{/if}
+				{#if !stop.place.point.approximate}<p><a href="https://www.openstreetmap.org/directions?to={stop.place.point.lat}%2C{stop.place.point.lng}" rel="noreferrer noopener" target="_blank">{t('Directions in OpenStreetMap')}</a></p>{/if}
+				<p class="muted small">{t('Your location stays on your phone.')}</p>
+				{#if stop.onward && next}<h2>{t('On to {title}', { title: next.title })}</h2><p>{stop.onward}</p>{/if}
 			</div>
 		</div>
 	{:else if stop.onward && next}
-		<div class="where"><h2>On to {next.title}</h2><p>{stop.onward}</p></div>
+		<div class="where"><h2>{t('On to {title}', { title: next.title })}</h2><p>{stop.onward}</p></div>
 	{/if}
 
-	<nav class="steps" aria-label="Stops">
-		{#if previous}<a class="btn quiet" href="{base}/{previous.n}" rel="prev"><Icon name="left" size={18} /> {previous.n}. {previous.title}</a>{:else}<a class="btn quiet" href={base}>The whole tour</a>{/if}
-		{#if next}<a class="btn" href="{base}/{next.n}" rel="next">{next.n}. {next.title} <Icon name="right" size={18} /></a>{:else}<a class="btn" href={base}>The end. Back to the tour</a>{/if}
+	<nav class="steps" aria-label={t('Stops')}>
+		{#if previous}<a class="btn quiet" href="{base}/{previous.n}" rel="prev"><Icon name="left" size={18} /> {previous.n}. {previous.title}</a>{:else}<a class="btn quiet" href={base}>{t('The whole tour')}</a>{/if}
+		{#if next}<a class="btn" href="{base}/{next.n}" rel="next">{next.n}. {next.title} <Icon name="right" size={18} /></a>{:else}<a class="btn" href={base}>{t('The end. Back to the tour')}</a>{/if}
 	</nav>
 </div>
 

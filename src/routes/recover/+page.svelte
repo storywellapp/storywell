@@ -1,26 +1,29 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import Guest from '#lib/components/Guest.svelte';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Get back in</title></svelte:head>
+<svelte:head><title>{t('Get back in')}</title></svelte:head>
 
-<Guest title="Get back in" icon="lock" tone={2}>
-	{#snippet words()}<p>Type your code. After that you make a new passkey on this device, and sign in with it from then on.</p>{/snippet}
+<Guest title={t('Get back in')} icon="lock" tone={2}>
+	{#snippet words()}<p>{t('Type your code. After that you make a new passkey on this device, and sign in with it from then on.')}</p>{/snippet}
 	<form method="POST">
 		<div class="field">
-			<label for="code">Code</label>
+			<label for="code">{t('Code')}</label>
 			<input id="code" class="code" name="code" type="text" required autocomplete="off" autocapitalize="characters" spellcheck="false" />
 		</div>
 		{#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-		<button class="btn go">Continue</button>
+		<button class="btn go">{t('Continue')}</button>
 	</form>
-	<h2>Which code do I have?</h2>
+	<h2>{t('Which code do I have?')}</h2>
 	<div class="kinds">
-		<div><h3>A recovery code</h3><p>It belongs to one person, who was shown it when they made their account. It lets them in at once.</p></div>
-		<div><h3>A safe key</h3><p>It begins with SAFE and belongs to the organization. With it, a new person can take over when the people before them have gone. That takes three days, so that a steward who is still here can say no.</p></div>
+		<div><h3>{t('A recovery code')}</h3><p>{t('It belongs to one person, who was shown it when they made their account. It lets them in at once.')}</p></div>
+		<div><h3>{t('A safe key')}</h3><p>{t('It begins with SAFE and belongs to the organization. With it, a new person can take over when the people before them have gone. That takes three days, so that a steward who is still here can say no.')}</p></div>
 	</div>
 </Guest>
 

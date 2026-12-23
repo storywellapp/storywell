@@ -4,6 +4,9 @@
 	import { getSite, recordUrl } from './site.ts';
 	import Spans from './Spans.svelte';
 	import type { ExhibitBlock } from './types.ts';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { block }: { block: Extract<ExhibitBlock, { kind: 'quote' }> } = $props();
 	const site = getSite();
@@ -22,12 +25,12 @@
 		<figcaption class="sw-label">
 			{#if block.attribution}<p class="sw-label-title">{typeset(block.attribution)}</p>{/if}
 			{#if block.item}
-				<p class="sw-label-made">From {block.item.title}{block.item.date_text ? `, ${block.item.date_text}` : ''}</p>
+				<p class="sw-label-made">{t('From {title}{x}', { title: block.item.title, x: block.item.date_text ? `, ${block.item.date_text}` : '' })}</p>
 				<p class="sw-label-link">
 					{#if block.start !== null && block.item.media}
 						<a href={recordUrl(site, block.item, block.start)}>{block.item.media.type === 'audio' ? 'Hear' : 'See'} this said, at {clock(block.start)}</a>
 					{:else}
-						<a href={recordUrl(site, block.item)}>Full record{' '}<span class="sw-label-number">{block.item.accession}</span></a>
+						<a href={recordUrl(site, block.item)}>{t('Full record')}<span class="sw-label-number">{block.item.accession}</span></a>
 					{/if}
 				</p>
 			{/if}

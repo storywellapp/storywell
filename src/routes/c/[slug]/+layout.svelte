@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';
+	import { translator } from '#lib/i18n/context.ts';
+
+	const t = translator();
 
 	let { data, children }: LayoutProps = $props();
 	const root = $derived(`/c/${data.tabs.slug}`);
@@ -9,13 +12,13 @@
 	const tabs = $derived(
 		(
 			[
-				[root, 'Items', true],
-				[`${root}/exhibits`, 'Exhibits', data.tabs.exhibits],
-				[`${root}/stories`, 'Stories', data.tabs.stories],
-				[`${root}/places`, 'Places', data.tabs.map],
-				[`${root}/names`, 'Names', data.tabs.names],
-				[`${root}/findings`, 'Findings', data.tabs.findings],
-				[`${root}/about`, 'About', true]
+				[root, t('Items'), true],
+				[`${root}/exhibits`, t('Exhibits'), data.tabs.exhibits],
+				[`${root}/stories`, t('Stories'), data.tabs.stories],
+				[`${root}/places`, t('Places'), data.tabs.map],
+				[`${root}/names`, t('Names'), data.tabs.names],
+				[`${root}/findings`, t('Findings'), data.tabs.findings],
+				[`${root}/about`, t('About'), true]
 			] as [string, string, boolean][]
 		).filter(([, , on]) => on)
 	);
