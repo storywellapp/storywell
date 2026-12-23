@@ -105,7 +105,7 @@ When you add several scans of one letter, album or ledger, choose **Pages of one
 
 ### Web copies
 
-Large scans are slow to open, and browsers cannot show some kinds at all, such as TIFF. So Storywell makes a smaller copy for visitors to look at. The original stays exactly as it is.
+Large scans are slow to open, and browsers cannot show some kinds at all, such as TIFF, or the HEIC pictures that iPhones save. So Storywell makes a smaller copy for visitors to look at. The original stays exactly as it is.
 
 This usually happens when you add a picture. If some pictures still need a copy, open **Scans** and press **Make the copies**. Your browser does the work, so keep the page open. If your browser cannot open a picture, save it as a JPEG with other software, and add that copy on the item's page.
 

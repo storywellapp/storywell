@@ -95,6 +95,8 @@ A draft written by software is a file whose `text_source` is `machine` and whose
 
 `rendition` holds the web copy of a picture. `file.location` says whether the file carries the place where it was taken: 0 for no, 1 for yes, 2 for could not tell, 3 for a street or an address that somebody typed, and empty when nobody has looked. `checkLocation` reads the stored bytes on the server, so the answer does not depend on the browser that sent them. Unless a steward sets `original_open`, visitors get the web copy of a file marked 1, 2 or 3, or nothing.
 
+The browser of the person who adds a picture makes its small copies. `openPicture` asks the browser first. A TIFF or a phone’s HEIC that the browser cannot open is read in a worker, `src/lib/picture/worker.ts`, so that the page does not freeze. The TIFF reader is ours. HEIC is read by libheif (LGPL 3, `static/licenses/libheif.txt`), which this archive serves and which is fetched only when it is needed. Both hand back a copy of at most 4096 pixels, in the colors of the web, and never the whole picture.
+
 Printed words read by software are `passage` rows whose `source` is `machine`. Software never replaces words that a person typed. Drafts of handwriting are kept apart, in `helper_draft`, and become `passage` rows only when a person has checked them. [Help from software](helpers.md) has the rest.
 
 ## Exhibits
