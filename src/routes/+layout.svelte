@@ -17,8 +17,8 @@
 	const homeHost = $derived(data.site.homeUrl ? new URL(data.site.homeUrl).host.replace(/^www\./, '') : '');
 	const inDesk = $derived(page.url.pathname.startsWith('/desk'));
 	const bare = $derived(page.url.pathname.startsWith('/setup'));
-	/** Pages that fill the window themselves and need no footer under them. */
-	const filled = $derived(/\/tours\/[^/]+\/walk$/.test(page.url.pathname));
+	/** A tour fills the window by itself, with its own way back at the top. */
+	const filled = $derived(/\/tours\/[^/]+(\/walk)?$/.test(page.url.pathname) && !page.error && !inDesk);
 	let search = $state<SearchBox>();
 
 	const links = $derived.by(() => {
@@ -74,7 +74,7 @@
 
 <a class="skip" href="#main">Skip to content</a>
 
-{#if !bare}
+{#if !bare && !filled}
 	<header class="site">
 		<div class="page bar">
 			<a class="name" href="/">

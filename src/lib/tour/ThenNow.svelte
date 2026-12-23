@@ -123,7 +123,7 @@
 	}
 	figcaption span {
 		display: block;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.05rem;
 		color: var(--ink);
 	}

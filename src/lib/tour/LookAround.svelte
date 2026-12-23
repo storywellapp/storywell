@@ -129,7 +129,7 @@
 	}
 	.says {
 		margin: 0 0 0.6rem;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 	}
 	.box {

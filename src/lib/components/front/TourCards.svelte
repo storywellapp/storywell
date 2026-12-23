@@ -1,33 +1,22 @@
 <script lang="ts">
 	import type { FrontTour } from '#lib/server/front.ts';
+	import { fitted } from '#lib/tour/tell.ts';
 	import Icon from '../Icon.svelte';
 
 	let { tours, heading = 'h3' }: { tours: Pick<FrontTour, 'collection' | 'slug' | 'title' | 'summary' | 'length_note' | 'stops' | 'picture' | 'points'>[]; heading?: 'h2' | 'h3' } = $props();
-
-	/** The shape of the walk, drawn from its stops, north up. */
-	function path(points: { lat: number; lng: number }[]) {
-		if (points.length < 2) return null;
-		const squeeze = Math.cos((points[0].lat * Math.PI) / 180);
-		const flat = points.map((point) => [point.lng * squeeze, -point.lat]);
-		const [xs, ys] = [flat.map((p) => p[0]), flat.map((p) => p[1])];
-		const [left, top] = [Math.min(...xs), Math.min(...ys)];
-		const size = Math.max(Math.max(...xs) - left, Math.max(...ys) - top) || 1;
-		const [w, h] = [(Math.max(...xs) - left) / size, (Math.max(...ys) - top) / size];
-		return flat.map(([x, y]) => [10 + 80 * ((x - left) / size + (1 - w) / 2), 10 + 80 * ((y - top) / size + (1 - h) / 2)]);
-	}
 </script>
 
 <ul class="plain tours" class:one={tours.length === 1}>
 	{#each tours as tour (tour.collection + tour.slug)}
-		{@const line = path(tour.points)}
+		{@const line = tour.points.length > 1 ? fitted(tour.points) : null}
 		<li class="come">
 			<a href="/c/{tour.collection}/tours/{tour.slug}">
 				<span class="art" class:bare={!tour.picture}>
 					{#if tour.picture}<img src="/file/{tour.picture.id}/cover?size=web" alt="" loading="lazy" decoding="async" />{/if}
 					{#if line}
 						<svg viewBox="0 0 100 100" aria-hidden="true">
-							<path d="M{line.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}" pathLength="1" />
-							{#each line as [x, y], index (index)}<circle cx={x} cy={y} r={index === 0 ? 4.6 : 3.4} class:first={index === 0} />{/each}
+							<path d="M{line.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}" pathLength="1" />
+							{#each line as { x, y }, index (index)}<circle cx={x} cy={y} r={index === 0 ? 4.6 : 3.4} class:first={index === 0} />{/each}
 						</svg>
 					{/if}
 				</span>
