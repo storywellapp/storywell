@@ -69,7 +69,8 @@ export interface PreparedPicture extends Pick<Prepared, 'width' | 'height' | 'we
  */
 export async function preparePicture(file: Blob, mime = file.type, always = false, longSide = WEB_SIZE): Promise<PreparedPicture> {
 	const location = await findLocation(readerFor(file), file.size);
-	const inside = await tiffPages(readerFor(file));
+	// A camera's raw file holds several sizes of one photograph, and those are not pages.
+	const inside = mime === 'image/tiff' ? await tiffPages(readerFor(file)) : 1;
 	const picture = await openPicture(file);
 	if (!picture) return { width: null, height: null, web: null, thumb: null, location, showable: browsersShow(mime) && !location, inside };
 	const { width, height } = picture;
@@ -122,7 +123,7 @@ async function readPdf(file: File, report: Report) {
 }
 
 export async function prepareFile(file: File, report: Report): Promise<Prepared> {
-	if (file.size === 0) throw new Error('This file is empty, so there is nothing in it to keep. Look for another copy of it.');
+	if (file.size === 0) throw new Error(EMPTY);
 	const sha256 = await hashBlob(file, report);
 	// Some systems do not know what a TIFF or an iPhone picture is.
 	const model = isGlbName(file.name) && isGlb(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
@@ -195,6 +196,7 @@ export const mimeOf = (file: { name: string; type: string }) => {
 	return (MISNAMED.has(ending) && UNNAMED[ending]) || file.type || UNNAMED[ending] || 'application/octet-stream';
 };
 
+export const EMPTY = 'This file is empty, so there is nothing in it to keep. Look for another copy of it.';
 export const UNOPENED = 'It did not open here. It may be damaged or cut short, or have a password. It is kept exactly as it is, but look for a better copy.';
 
 /** What the server needs to know about a file that has been sent. */

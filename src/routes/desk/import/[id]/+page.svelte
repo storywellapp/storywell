@@ -31,6 +31,7 @@
 	let sending = $state(false);
 	let problem = $state('');
 	let unopened = $state<string[]>([]);
+	let empty = $state<string[]>([]);
 	let sure = $state(false);
 	let undoing = $state(false);
 	let undone = $state<number | null>(null);
@@ -63,6 +64,7 @@
 			const found = await gatherPictures(chosen);
 			const real = found.pictures;
 			strays = found.strays + found.sidecars.length;
+			empty = found.empty.map((piece) => piece.path);
 			const matches = matchFiles(real.map((file) => file.path), items).map((match, index): FileMatch => {
 				const itemId = settled?.get(real[index]);
 				return itemId ? { ...match, state: 'matched', itemId, why: '', listed: items.find((item) => item.id === itemId)?.names.indexOf(match.name) ?? -1 } : match;
@@ -196,6 +198,7 @@
 				<div class="matches">
 					<h2>{many(entries.length, 'file')}</h2>
 					{#if strays}<p class="muted">{many(strays, 'system file was', 'system files were')} ignored.</p>{/if}
+					{#if empty.length}<p class="muted">{empty.length === 1 ? 'One file was' : `${empty.length} files were`} left out because there is nothing in {empty.length === 1 ? 'it' : 'them'}: {empty.slice(0, 10).join(', ')}{#if empty.length > 10}, and {empty.length - 10} more{/if}.</p>{/if}
 					{#if already}<p class="muted">{many(already, 'file is', 'files are')} already on {already === 1 ? 'its item' : 'their items'} and will not be sent again.</p>{/if}
 
 					<details>

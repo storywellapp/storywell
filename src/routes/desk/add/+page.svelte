@@ -4,7 +4,8 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
-	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, UNOPENED } from '#lib/client/intake.ts';
+	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, EMPTY, UNOPENED } from '#lib/client/intake.ts';
+	import { isStray } from '#lib/shared/match-files.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { byFileName } from '#lib/shared/pages.ts';
@@ -54,7 +55,13 @@
 	const allSaved = $derived(entries.length > 0 && drafts === 0);
 	const anySaved = $derived(whole.saved !== null || single.some((entry) => entry.saved));
 
-	async function add(files: FileList | File[]) {
+	/** Small files that a Mac or Windows puts beside the real ones. */
+	let strays = $state(0);
+
+	async function add(chosen: FileList | File[]) {
+		const files = [...chosen].filter((file) => !isStray(file.name));
+		strays = chosen.length - files.length;
+		if (files.length === 0) return;
 		for (const file of files) {
 			const entry: Entry = {
 				key: nextKey++,
@@ -126,7 +133,7 @@
 			});
 			entry.stage = 'Ready';
 		} catch {
-			entry.problem = 'This file could not be read.';
+			entry.problem = entry.file.size === 0 ? EMPTY : 'This file could not be read.';
 			order = order.filter((key) => key !== entry.key);
 		}
 	}
@@ -307,6 +314,8 @@
 		<p class="notice about">This browser cannot open this kind of picture, so visitors will not see it yet. The original will be kept safe. Afterwards, add a JPEG copy on its page.</p>
 	{/if}
 {/snippet}
+
+{#if strays}<p class="muted" role="status">{strays === 1 ? 'One system file was' : `${strays} system files were`} left out.</p>{/if}
 
 {#if (scans.length > 1 && !allSaved) || together}
 	<fieldset class="grouping" disabled={saving || whole.saved !== null}>

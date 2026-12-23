@@ -31,10 +31,17 @@ const isTiff = async (blob: Blob) => {
 	return (a === 0x49 && b === 0x49 && c === 42 && d === 0) || (a === 0x4d && b === 0x4d && c === 0 && d === 42);
 };
 
+/** A camera's raw file is a TIFF whose first picture can be the size of a stamp. That is not what the photograph looks like. */
+const isStamp = (blob: Blob, bytes: number) => blob.size > 1024 * 1024 && blob.size > 10 * bytes;
+
 /** Null when this browser cannot read the picture. */
 export async function openPicture(blob: Blob): Promise<Picture | null> {
 	try {
 		const bitmap = await createImageBitmap(blob);
+		if ((await isTiff(blob)) && isStamp(blob, bitmap.width * bitmap.height * 3)) {
+			bitmap.close();
+			return null;
+		}
 		return {
 			width: bitmap.width,
 			height: bitmap.height,
@@ -61,8 +68,7 @@ async function openTiff(blob: Blob): Promise<Picture | null> {
 	const { decode } = await import('tiff');
 	const [image] = decode(await blob.arrayBuffer(), { pages: [0] });
 	const { width, height, data, samplesPerPixel: samples, bitsPerSample: bits } = image;
-	// A camera's raw file is a TIFF whose first picture can be the size of a stamp. That is not what the photograph looks like.
-	if (blob.size > 1024 * 1024 && blob.size > 10 * data.byteLength) return null;
+	if (isStamp(blob, data.byteLength)) return null;
 	const planar = image.fields.get(284) === 2;
 	if (![1, 8, 16].includes(bits) || planar || (image.tiled && samples > 1)) return null;
 	const palette = image.type === 3 ? image.palette : undefined;

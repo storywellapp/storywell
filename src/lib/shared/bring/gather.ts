@@ -64,12 +64,15 @@ export async function openZips(pieces: Piece[], deep = 0): Promise<Piece[]> {
 const kept = (pieces: Piece[]) => pieces.filter((piece) => !isStray(piece.name) && !piece.path.split('/').some((part) => part.startsWith('.') || part === '__MACOSX'));
 
 /** Everything is a picture, or a recording or paper, except the small notes kept beside them. */
-export async function gatherPictures(chosen: Piece[]): Promise<{ pictures: Piece[]; sidecars: Piece[]; strays: number }> {
+export async function gatherPictures(chosen: Piece[]): Promise<{ pictures: Piece[]; sidecars: Piece[]; strays: number; empty: Piece[] }> {
 	const all = await openZips(chosen);
 	const isNote = (piece: Piece) => /\.(xmp|json)$/i.test(piece.name);
-	const pictures = kept(all).filter((piece) => !isNote(piece));
+	const real = kept(all).filter((piece) => !isNote(piece));
+	const pictures = real.filter((piece) => piece.size > 0);
+	// There is nothing in these to keep, and a draft for one would only puzzle people.
+	const empty = real.filter((piece) => piece.size === 0);
 	const sidecars = all.filter((piece) => isNote(piece) && !piece.name.startsWith('.'));
-	return { pictures, sidecars, strays: all.length - pictures.length - sidecars.length };
+	return { pictures, sidecars, strays: all.length - real.length - sidecars.length, empty };
 }
 
 export async function gather(chosen: Piece[]): Promise<Gathered> {
