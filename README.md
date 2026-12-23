@@ -96,7 +96,7 @@ cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Open <http://localhost:8833/setup> and use the key from `.dev.vars`. `npm run seed`, in another terminal, fills in the made-up sample collection, and `node scripts/seed-atlanta.mjs` the real one.
+Open <http://localhost:8833/setup> and use the key from `.dev.vars`. `npm run seed`, in another terminal, fills in the made-up sample collection, and `node scripts/seed-atlanta.mjs`, `node scripts/seed-auburn.mjs` and `node scripts/seed-chicago.mjs` three made of real records. Add `--remove` (`npm run seed -- --remove`) to take one out again.
 
 ## How it is built
 

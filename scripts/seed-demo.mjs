@@ -4,6 +4,7 @@
 //
 //   npm run seed           sample data in your local database
 //   npm run seed -- --test adds marked restricted items for the leak tests
+//   npm run seed -- --remove takes the sample out again
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -11,10 +12,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './lib/open-archive.mjs';
+import { agreementFor, removalOf, writeHere } from './lib/sample.mjs';
 
 
 const TEST = process.argv.includes('--test');
 const REMOTE = process.argv.includes('--remote');
+const REMOVE = process.argv.includes('--remove');
 // Adds only the interview, places, tour, story and markers to an archive seeded before they existed.
 const ADD_ROUND_TWO = process.argv.includes('--add-round-two');
 const options = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
@@ -138,7 +141,8 @@ const steward = REMOTE
 	: ((await archive.DB.prepare(firstMember).first())?.id ?? null);
 
 const collection = 'democollection000001';
-sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', 'A sample archive. Harbor Street Mill, its town and its people are invented.');`);
+const tagline = 'A sample archive. Harbor Street Mill, its town and its people are invented.';
+sql.push(`INSERT OR REPLACE INTO setting (key, value) VALUES ('tagline', ${q(tagline)});`);
 sql.push(`INSERT INTO collection (id, slug, prefix, title, summary, statement, language_note, created_at, next_number) VALUES (
 	${q(collection)}, 'harbor-street-mill', 'HS', 'Harbor Street Mill',
 	'Records of the workers and families of a cotton mill in Alder Falls, 1889 to 1931. This collection is fictional.',
@@ -151,6 +155,7 @@ sql.push(`UPDATE collection SET
 	declines = 'Photographs of the dead. Records that name living people without their consent. Anything a family has asked us not to share.',
 	decides = 'Two stewards agree before anything is published. Any steward can take something down at once. Disagreements go to the Association, and its decision is recorded here.'
 	WHERE id = ${q(collection)};`);
+sql.push(agreementFor(collection, now));
 if (steward) sql.push(`INSERT OR IGNORE INTO collection_role (collection_id, member_id, role, added_at) VALUES (${q(collection)}, ${q(steward)}, 'steward', ${now});`);
 
 const circle = 'democircle0000000001';
@@ -653,14 +658,14 @@ if (ADD_ROUND_TWO) {
 	sql.splice(0, roundTwo, charter);
 	blobs.splice(0, blobs.length, ...blobs.filter((blob) => sql.some((statement) => statement.includes(blob.hash))));
 }
+if (REMOVE) {
+	// A line that somebody has written in its place stays.
+	sql.splice(0, sql.length, ...removalOf(collection), `DELETE FROM setting WHERE key = 'tagline' AND value = ${q(tagline)};`);
+	blobs.length = 0;
+}
 console.log(`Writing ${sql.length} statements and ${blobs.length} files`);
 if (archive) {
-	for (const statement of sql) await archive.DB.prepare(statement).run();
-	for (const blob of blobs) {
-		await archive.FILES.put(`blobs/${blob.hash.slice(0, 2)}/${blob.hash}`, readFileSync(blob.path), {
-			httpMetadata: { contentType: blob.mime }
-		});
-	}
+	await writeHere(archive, collection, sql, blobs);
 	await archive.dispose();
 } else {
 	const file = join(dir, 'seed.sql');
@@ -678,4 +683,4 @@ if (archive) {
 	execFileSync('npx', ['wrangler', 'd1', 'execute', 'DB', '--remote', '--file', file, ...options], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 rmSync(dir, { recursive: true, force: true });
-console.log('Sample archive ready. It is fictional.');
+console.log(REMOVE ? 'Harbor Street Mill is gone.' : 'Sample archive ready. It is fictional.');
