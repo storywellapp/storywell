@@ -2,6 +2,7 @@
 	import type { PageProps } from './$types';
 	import { enhance } from '$app/forms';
 	import DescribePicture from '#lib/components/DescribePicture.svelte';
+	import PrivateDetails from '#lib/components/PrivateDetails.svelte';
 	import Suggestions from '#lib/components/Suggestions.svelte';
 	import FileCare from '#lib/components/FileCare.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
@@ -57,11 +58,19 @@
 
 </script>
 
+{#snippet privateDetails()}
+	{#if data.checking}
+		<!-- Saved words are new words, so what was marked before them is cleared. -->
+		{#key data.checking.version}<PrivateDetails itemId={item.id} help={data.checking.help} auto={data.checking.auto} />{/key}
+	{/if}
+{/snippet}
+
 {#snippet nextStep()}
 <section class="ledger step">
 	<div class="margin label">Next step</div>
 	<div class="body">
 		{#if item.status === 'draft'}
+			{@render privateDetails()}
 			<form method="POST" action="?/submit" use:enhance>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will look at it before it goes live.' : 'This will publish it.'}</p>
@@ -78,6 +87,7 @@
 			{#if data.steward && !(data.secondReview && data.isSubmitter)}
 				<h2>Approve this?</h2>
 				<p class="muted">Read it through. Approving makes it visible to the people chosen under “Who can see this”.{#if data.files.some((file) => file.web_width)}&#32;Under Files, compare the copy visitors get with the original.{/if}</p>
+				{@render privateDetails()}
 				<div class="row">
 					<Approve revision={item.revision} />
 					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>

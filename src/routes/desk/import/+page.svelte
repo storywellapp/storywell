@@ -11,6 +11,7 @@
 	import { FORMAT_NAMES, readList, readPasted, type ListTable, type ReadList } from '#lib/shared/bring/read-list.ts';
 	import type { Letters, Sheet } from '#lib/shared/csv.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import { columnPlaces, COLUMNS_AT_ONCE, mayFillIn, openColumns, placeColumn, type ColumnAnswer } from '#lib/shared/decisions.ts';
 	import {
 		asLastTime,
 		buildPlan,
@@ -94,6 +95,14 @@
 	const shown = $derived<PlanRow | undefined>(preview[Math.min(shownAt, preview.length - 1)]);
 	const leftOut = $derived(columns.filter((column) => column.target === 'skip'));
 	const leftOutFilled = $derived(leftOut.filter((column) => column.filled > 0));
+	/** What software suggested, by the position of the column. `was` is the column before it was filled in. */
+	let offers = $state<Record<number, { key: string; label: string; was: Column | null }>>({});
+	let sendValues = $state(false);
+	let placing = $state(false);
+	let placed = $state('');
+	/** Goes up whenever the columns are read again, so that a late answer is not put on another list. */
+	let turn = 0;
+	const unplaced = $derived(data.placing && step === 1 ? openColumns(columns).filter((index) => !(index in offers)) : []);
 	const newFields = $derived(columns.filter((column) => column.target === 'new'));
 	const filledColumns = $derived(columns.filter((column) => column.filled > 0));
 	/** The first rows as they will look with the choices as they stand. */
@@ -216,8 +225,54 @@
 		match();
 	}
 
+	function forgetOffers() {
+		turn++;
+		offers = {};
+		placed = '';
+		placing = false;
+	}
+
+	/** Asks software about the columns that have no place yet. Whatever it fills in is marked, and a person still checks every column. */
+	async function suggestPlaces() {
+		const mine = ++turn;
+		const asked = unplaced;
+		const labels = new Map(columnPlaces(data.fields).map((place) => [place.key, place.label]));
+		let filled = 0;
+		let offered = 0;
+		placing = true;
+		problem = placed = '';
+		try {
+			const { ask } = await import('#lib/client/helpers.ts');
+			for (let at = 0; at < asked.length; at += COLUMNS_AT_ONCE) {
+				const some = asked.slice(at, at + COLUMNS_AT_ONCE);
+				const { places } = await ask<{ places: (ColumnAnswer | null)[] }>('/desk/api/helpers/columns', 'POST', {
+					collectionId: data.active?.id,
+					columns: some.map((index) => ({ heading: columns[index].heading, samples: sendValues ? columns[index].samples : [] }))
+				});
+				if (mine !== turn) return;
+				some.forEach((index, i) => {
+					const answer = places[i];
+					const column = columns[index];
+					// Someone may have chosen a place while the answer was on its way.
+					if (!answer || column.target !== 'new' || column.useStandard) return;
+					const fill = mayFillIn(columns, index, answer, data.fields);
+					offers[index] = { key: answer.key, label: labels.get(answer.key) ?? '', was: fill ? $state.snapshot(column) : null };
+					if (fill) {
+						columns[index] = placeColumn(column, answer.key, data.fields);
+						filled++;
+					} else offered++;
+				});
+			}
+			placed = [filled ? `${many(filled, 'column was', 'columns were')} filled in and marked “Suggested, please check”.` : '', offered ? `${many(offered, 'column has', 'columns have')} a suggestion you can use or leave.` : ''].filter(Boolean).join(' ') || 'There were no useful suggestions.';
+		} catch (error) {
+			if (mine === turn) problem = (error as Error).message;
+		}
+		if (mine === turn) placing = false;
+	}
+
 	/** Guesses where the columns go, or puts them where they went for the last list from the same program. */
 	function match() {
+		forgetOffers();
 		columns = guessColumns(sheet!, data.fields);
 		choices = structuredClone(DEFAULT_CHOICES);
 		// What an archive keeps in folders is nearly always paper.
@@ -284,6 +339,8 @@
 	/** Asks which numbers are already here, then works out what every row will become. */
 	async function check() {
 		if (!sheet || !data.active) return;
+		// An answer that is still on its way must not change columns that have been checked.
+		if (placing) forgetOffers();
 		working = true;
 		problem = '';
 		try {
@@ -470,6 +527,18 @@
 		{#if newFields.length}{many(newFields.length, 'column goes', 'columns go')} to a new field.{/if}
 		{#if leftOutFilled.length}{leftOutFilled.length === 1 ? 'One is' : `${leftOutFilled.length} are`} left out.{/if}
 	</p>
+	{#if data.placing && (unplaced.length || placing || placed)}
+		<div class="suggest">
+			{#if placed}<p role="status">{placed}</p>{/if}
+			{#if placing}
+				<p role="status">Looking at the columns. This can take a minute.</p>
+			{:else if unplaced.length && !placed}
+				<p><strong>Storywell does not recognize {many(unplaced.length, 'heading')}.</strong> {unplaced.length === 1 ? 'It goes' : 'They go'} to a new field unless you choose something else. Software can suggest a place for {unplaced.length === 1 ? 'it' : 'each'}. {data.placing.own ? 'The headings stay on your own computer.' : `The headings go to ${data.placing.name}.`}</p>
+				<label class="check"><input type="checkbox" bind:checked={sendValues} /> <span>Also {data.placing.own ? 'use' : 'send'} up to three values from each of these columns. The suggestions get better, but values can hold names or prices.</span></label>
+				<button class="btn quiet" onclick={suggestPlaces}>Suggest places</button>
+			{/if}
+		</div>
+	{/if}
 	<div class="match">
 	<div>
 	<ul class="rows columns">
@@ -484,7 +553,7 @@
 				</div>
 				<div class="to">
 					<label class="visually-hidden" for="target-{index}">Where “{column.heading}” goes</label>
-					<select id="target-{index}" bind:value={column.target} onchange={() => (column.why = '')}>
+					<select id="target-{index}" bind:value={column.target} onchange={() => { column.why = ''; delete offers[index]; }}>
 						<option value="skip">Leave this column out</option>
 						<optgroup label="Storywell’s own boxes">{#each TARGETS as [value, label]}<option {value}>{label}</option>{/each}</optgroup>
 						{#if data.fields.length}
@@ -510,6 +579,17 @@
 						</div>
 					{/if}
 					{#if column.why}<p class="hint">{column.why}</p>{/if}
+					{#if offers[index]}
+						{@const offer = offers[index]}
+						{#if offer.was}
+							<p class="hint suggested"><strong>Suggested, please check.</strong> <button class="link-btn" onclick={() => { columns[index] = offer.was!; delete offers[index]; }}>Put it back<span class="visually-hidden">: {column.heading}</span></button></p>
+						{:else}
+							<p class="hint suggested">
+								{offer.key === 'skip' ? 'This may be bookkeeping from another program.' : `This may belong in “${offer.label}”.`}
+								<button class="link-btn" onclick={() => { columns[index] = placeColumn(column, offer.key, data.fields); delete offers[index]; }}>{offer.key === 'skip' ? 'Leave it out' : 'Put it there'}<span class="visually-hidden">: {column.heading}</span></button>
+							</p>
+						{/if}
+					{/if}
 				</div>
 			</li>
 		{/each}
@@ -699,6 +779,18 @@
 {/if}
 
 <style>
+	.suggest {
+		max-width: 44rem;
+		margin-bottom: 1.5rem;
+		padding: 0.9rem 0 1rem;
+		border-block: 1px solid var(--rule);
+	}
+	.suggest p {
+		margin: 0 0 0.6rem;
+	}
+	.suggested {
+		color: var(--ink);
+	}
 	.help {
 		font-size: 0.95rem;
 	}

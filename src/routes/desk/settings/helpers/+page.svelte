@@ -5,6 +5,7 @@
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import { OWN_ADDRESS, OWN_COMMAND } from '#lib/shared/decisions.ts';
 	import { SERVICES } from '#lib/shared/helpers.ts';
 	import { MODEL_BYTES } from '#lib/shared/reading-model.ts';
 
@@ -17,6 +18,9 @@
 	let changing = $state(false);
 	let trying = $state(false);
 	let problem = $state('');
+	let ownProblem = $state('');
+	let movingOwn = $state(false);
+	let decide = $derived<string>(help.decide);
 
 	const JOBS = $derived([
 		{
@@ -42,6 +46,17 @@
 		}
 	]);
 
+	const tryOwn: SubmitFunction = async (input) => {
+		ownProblem = '';
+		await confirmFirst((message) => (ownProblem = message))(input);
+		trying = true;
+		return async ({ update, result }) => {
+			trying = false;
+			await update({ reset: false });
+			if (result.type === 'success') movingOwn = false;
+		};
+	};
+
 	const tryIt: SubmitFunction = async (input) => {
 		problem = '';
 		await confirmFirst((message) => (problem = message))(input);
@@ -58,9 +73,11 @@
 
 <p><a href="/desk/settings">Settings</a></p>
 <div class="page-head"><h1>Help from software</h1><HelpLink topic="help-from-software" /></div>
-<p class="lede">Software can draft a reading of handwriting, describe a picture, and pick out names and dates. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
+<p class="lede">Software can draft a reading of handwriting, describe a picture, pick out names and dates, match the columns of a list, and mark what may be private. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
+{#if form?.ownAdded}<p class="notice good" role="status">The program on your own computer answered. Now choose below what it may do.</p>{/if}
+{#if form?.ownForgotten}<p class="notice good" role="status">The address is deleted, and whatever used it is off.</p>{/if}
 {#if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 {#if form?.added}<p class="notice good" role="status">{service?.name} read the test picture. Now choose below what it may do.</p>{/if}
 {#if form?.forgotten}<p class="notice good" role="status">The key is deleted, and whatever used it is off.</p>{/if}
@@ -98,12 +115,32 @@
 		</section>
 	{/each}
 	<section class="ledger">
+		<div class="margin"><h2 class="label">Match columns, and look for private details</h2></div>
+		<div class="body">
+			<fieldset>
+				<legend>When you bring in a list, it can suggest where a column goes if Storywell does not recognize the heading. Before you publish, it can mark sentences that may give away something private about a living person. It only picks from choices, and you decide.</legend>
+				<label class="check"><input type="radio" name="decide" value="" bind:group={decide} /> <span><strong>Off.</strong></span></label>
+				{#if help.own}
+					<label class="check"><input type="radio" name="decide" value="own" bind:group={decide} /> <span><strong>Your own computer.</strong> Nothing leaves it, and it costs nothing. It uses the program at {help.own}.</span></label>
+				{/if}
+				{#if help.cloudflare}
+					<label class="check"><input type="radio" name="decide" value="cloudflare" bind:group={decide} /> <span><strong>Your own Cloudflare account.</strong> The headings, or the words of the item, go to Workers AI, run by Cloudflare, in the account that stores this archive. About a tenth of a cent for 12 columns or 24 sentences, after the free daily allowance.</span></label>
+				{/if}
+				{#if decide}
+					<label class="check nested"><input type="checkbox" name="on_review" checked={help.onReview} /> <span>Look for private details without being asked, when a steward opens an item that is ready to approve</span></label>
+				{/if}
+			</fieldset>
+			{#if !help.own && !help.cloudflare}<p class="muted">{data.selfHosted ? 'This needs a program on a computer of your own. It is free, and the steps are below.' : 'This needs your Cloudflare account to be connected to this archive.'}</p>{/if}
+			<p class="muted">Interviews go only to these two, and only when the narrator has said yes to software. It misses things, so it never takes the place of reading an item yourself.</p>
+		</div>
+	</section>
+	<section class="ledger">
 		<div class="margin"><h2 class="label">How much</h2></div>
 		<div class="body">
 			<div class="field number-field">
 				<label for="limit">Most pages a month</label>
 				<input id="limit" name="limit" type="number" min="0" max="100000" step="1" value={help.limit} required />
-				<span class="hint">This month {help.used} of {help.limit} {help.used === 1 ? 'is' : 'are'} used. A page, a picture, or 6,000 letters of text counts as one. Reading in this browser is not counted.</span>
+				<span class="hint">This month {help.used} of {help.limit} {help.used === 1 ? 'is' : 'are'} used. A page, a picture, 6,000 letters of text, 12 columns or 24 sentences counts as one. Work in this browser or on your own computer is not counted.</span>
 			</div>
 			<button class="btn">Save</button>
 		</div>
@@ -118,6 +155,45 @@
 		<p>Before a scan that is not open to everyone goes to a service, Storywell asks you each time. Material from someone who said no to software is never sent. The history keeps who asked and which model was used, and never the words.</p>
 	</div>
 </section>
+
+{#if data.selfHosted}
+	<section class="ledger" id="own">
+		<div class="margin"><h2 class="label">A program on your own computer</h2></div>
+		<div class="body">
+			{#if form?.ownProblem || ownProblem}<p class="notice" role="alert">{form?.ownProblem || ownProblem}</p>{/if}
+			{#if help.own && !movingOwn}
+				<dl><dt>Address</dt><dd class="number">{help.own}</dd></dl>
+				<div class="row">
+					<button type="button" class="btn quiet" onclick={() => (movingOwn = true)}>Change the address</button>
+					<form method="POST" action="?/forgetOwn" use:enhance><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the address</button></form>
+				</div>
+			{:else}
+				<p>This matches columns and looks for private details without sending anything to a company. It uses a free program called llama.cpp. If the steps look strange to you, ask the person who set up this archive.</p>
+				<ol>
+					<li>On a Mac, open Terminal and type <code>brew install llama.cpp</code>. For other computers, get it from <a href="https://github.com/ggml-org/llama.cpp/releases" rel="noreferrer">its page</a>.</li>
+					<li>
+						Start it with this command, and leave it running. The first time, it downloads 1.1 GB.
+						<pre><code>{OWN_COMMAND}</code></pre>
+					</li>
+					<li>Tell Storywell where it is.</li>
+				</ol>
+				<form method="POST" action="?/own" use:enhance={tryOwn}>
+					<input type="hidden" name="collection" value={data.active?.id} />
+					<div class="field">
+						<label for="own-address">Address</label>
+						<input id="own-address" name="address" type="text" required value={help.own || OWN_ADDRESS} autocapitalize="off" autocorrect="off" spellcheck="false" />
+						<span class="hint">Leave it as it is if the program runs on the same computer as the archive. It cannot be an address on the internet.</span>
+					</div>
+					<div class="row">
+						<button class="btn" disabled={trying}>{trying ? 'Trying it' : 'Try it and save'}</button>
+						{#if movingOwn}<button type="button" class="btn quiet" onclick={() => (movingOwn = false)}>Never mind</button>{/if}
+					</div>
+					<p class="muted after">It is asked two made-up questions. Nothing from the archive is sent.</p>
+				</form>
+			{/if}
+		</div>
+	</section>
+{/if}
 
 <section class="ledger" id="service">
 	<div class="margin"><h2 class="label">A service you have a key for</h2></div>
@@ -214,6 +290,19 @@
 	dd {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.nested {
+		margin-left: 1.9rem;
+	}
+	pre {
+		margin: 0.5rem 0;
+		padding: 0.75rem;
+		border: 1px solid var(--rule);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	li + li {
+		margin-top: 0.6rem;
 	}
 	.after {
 		margin-top: 0.75rem;
