@@ -26,7 +26,7 @@
 
 <svelte:head><title>Your account</title></svelte:head>
 
-<div class="page wrap">
+<div class="page wrap cards">
 	<h1>{data.viewer.name}</h1>
 	{#each data.waiting as use (use.id)}
 		<p class="notice">

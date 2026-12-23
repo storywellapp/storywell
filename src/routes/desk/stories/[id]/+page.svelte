@@ -309,7 +309,8 @@
 		border: 0;
 		border-bottom: 1px solid transparent;
 		background: none;
-		font-family: var(--serif);
+		font-family: var(--title);
+		font-weight: var(--title-weight);
 		font-size: clamp(2rem, 4.5vw, 2.9rem);
 		line-height: 1.1;
 		color: var(--ink);
@@ -412,7 +413,7 @@
 	.prose-input,
 	.quote-input {
 		width: 100%;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 		line-height: 1.6;
 		resize: vertical;

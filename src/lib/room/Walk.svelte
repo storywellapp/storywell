@@ -322,17 +322,17 @@
 		color: var(--ink-2);
 	}
 	.lead {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.15rem;
 	}
 	.words {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.08rem;
 		line-height: 1.55;
 	}
 	blockquote {
 		margin: 0;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.3rem;
 		line-height: 1.4;
 	}

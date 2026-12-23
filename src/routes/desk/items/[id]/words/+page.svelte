@@ -329,7 +329,7 @@
 	}
 	textarea {
 		min-height: min(52vh, 40rem);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.15rem;
 		line-height: 1.55;
 	}
@@ -361,7 +361,7 @@
 	}
 	.doubtful .btn {
 		padding-inline: 0.7rem;
-		font-family: var(--serif);
+		font-family: var(--read);
 		overflow-wrap: anywhere;
 	}
 	.hint {

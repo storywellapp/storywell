@@ -154,7 +154,7 @@
 		margin: 0.75rem 0;
 		padding-left: 1rem;
 		border-left: 2px solid var(--rule-2);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.08rem;
 	}
 	details.offer {

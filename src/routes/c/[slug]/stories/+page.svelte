@@ -73,7 +73,7 @@
 		place-items: center;
 	}
 	.mark {
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: 6rem;
 		line-height: 1;
 		color: var(--accent-text);

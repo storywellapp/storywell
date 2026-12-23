@@ -247,7 +247,7 @@ test('checking: edits save as they are made, and private lines are honoured', as
 test('interviews: the list says where each one stands, and names stay with stewards', async () => {
 	const page = await ada.text(`/desk/interviews?c=${HARBOR}`);
 	assert.equal(page.status, 200);
-	for (const words of [/Dora Draft/, /Check the draft transcript/, /Hours recorded/, /Approve it for publishing/]) assert.match(page.body, words);
+	for (const words of [/Dora Draft/, /Check the draft transcript/, /(Hours|Minutes) recorded/, /Approve it for publishing/]) assert.match(page.body, words);
 	assert.match(page.body, /href="\/desk\/interviews"/, 'it is in the desk navigation');
 	assert.doesNotMatch((await ada.text(`/desk/interviews?c=${HARBOR}&waiting=second`)).body, /Dora Draft/);
 	assert.equal((await cal.get('/desk/interviews')).status, 303, 'contributors do not see the list');

@@ -17,16 +17,20 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 	await requireFeature(locals.db, active.id, 'places');
 	const db = locals.db;
 	const [places, tours, markers, stories, items, exhibits] = await Promise.all([
-		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; lng: number | null; items: number }>(
+		all<{ id: string; name: string; summary: string; precision: string; status: string; lat: number | null; lng: number | null; items: number; thumb: string | null }>(
 			db,
 			`SELECT place.id, place.name, place.summary, place.precision, place.status, place.lat, place.lng,
-				(SELECT COUNT(*) FROM item_place WHERE item_place.place_id = place.id) AS items
+				(SELECT COUNT(*) FROM item_place WHERE item_place.place_id = place.id) AS items,
+				(SELECT item.thumb_file_id FROM item_place JOIN item ON item.id = item_place.item_id
+				 WHERE item_place.place_id = place.id AND item.thumb_file_id IS NOT NULL AND item.status != 'withdrawn' ORDER BY item.date_sort IS NULL, item.date_sort, item.accession LIMIT 1) AS thumb
 			 FROM place WHERE collection_id = ? ORDER BY name COLLATE NOCASE`,
 			[active.id]
 		),
-		all<{ id: string; slug: string; title: string; status: string; stops: number }>(
+		all<{ id: string; slug: string; title: string; status: string; stops: number; thumb: string | null }>(
 			db,
-			`SELECT tour.id, tour.slug, tour.title, tour.status, (SELECT COUNT(*) FROM tour_stop WHERE tour_stop.tour_id = tour.id) AS stops
+			`SELECT tour.id, tour.slug, tour.title, tour.status, (SELECT COUNT(*) FROM tour_stop WHERE tour_stop.tour_id = tour.id) AS stops,
+				(SELECT item.thumb_file_id FROM tour_stop LEFT JOIN tour_picture ON tour_picture.stop_id = tour_stop.id JOIN item ON item.id = COALESCE(tour_picture.item_id, tour_stop.item_id)
+				 WHERE tour_stop.tour_id = tour.id AND item.thumb_file_id IS NOT NULL AND item.status != 'withdrawn' ORDER BY tour_stop.sort, tour_picture.sort LIMIT 1) AS thumb
 			 FROM tour WHERE collection_id = ? ORDER BY title COLLATE NOCASE`,
 			[active.id]
 		),

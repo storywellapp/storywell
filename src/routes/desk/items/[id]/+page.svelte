@@ -427,7 +427,7 @@
 		margin-top: 0.75rem;
 	}
 	.interview .narrator {
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: 1.35rem;
 		margin: 0 0 0.35rem;
 	}

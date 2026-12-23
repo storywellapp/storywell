@@ -720,7 +720,7 @@
 		opacity: 0.22;
 	}
 	.sample {
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 		line-height: 1.15;
 		white-space: nowrap;

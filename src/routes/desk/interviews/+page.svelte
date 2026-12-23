@@ -29,7 +29,7 @@
 {:else}
 	<dl class="sums">
 		<div><dt>Interviews</dt><dd>{sum.interviews}</dd></div>
-		<div><dt>Hours recorded</dt><dd>{hours(sum.recorded_ms)}</dd></div>
+		{#if sum.recorded_ms < 3600000}<div><dt>Minutes recorded</dt><dd>{Math.ceil(sum.recorded_ms / 60000)}</dd></div>{:else}<div><dt>Hours recorded</dt><dd>{hours(sum.recorded_ms)}</dd></div>{/if}
 		<div><dt>Transcribed</dt><dd>{sum.transcribed}</dd></div>
 		<div><dt>Drafts to check</dt><dd>{sum.drafts}</dd></div>
 		<div><dt>Approved</dt><dd>{sum.approved}</dd></div>

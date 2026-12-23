@@ -750,7 +750,7 @@
 		border-radius: var(--r);
 		background: none;
 		color: var(--ink);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.12rem;
 		line-height: 1.5;
 		resize: none;

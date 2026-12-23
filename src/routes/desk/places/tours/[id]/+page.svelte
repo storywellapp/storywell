@@ -229,7 +229,7 @@
 		border: 0;
 		border-bottom: 1px solid transparent;
 		background: none;
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: clamp(2rem, 4.5vw, 2.9rem);
 		color: var(--ink);
 	}

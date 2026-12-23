@@ -359,7 +359,7 @@
 		font-size: 0.8rem;
 	}
 	.what strong {
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: 1.15rem;
 		font-weight: 400;
 		overflow-wrap: anywhere;

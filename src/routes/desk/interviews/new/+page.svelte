@@ -328,7 +328,7 @@
 		margin: 0.5rem 0 0.75rem;
 		padding-left: 1rem;
 		border-left: 2px solid var(--rule-2);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.08rem;
 	}
 	.choices {

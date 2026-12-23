@@ -122,7 +122,7 @@
 						<button class="btn {iv.status === 'approved' || iv.status === 'waived' ? 'quiet' : ''}">{iv.linkMade ? 'Make a new review link' : 'Make a review link'}</button>
 					</form>
 				</div>
-				{#if iv.linkMade}<p class="muted small">A new link stops the old one working, so it asks for your passkey.{#if iv.status === 'approved'} Choices made through a new link can only keep the interview narrower than the narrator has already allowed.{/if}</p>{/if}
+				{#if iv.linkMade}<p class="muted small">A new link stops the old one working, so it asks for your passkey.{#if iv.status === 'approved'}&#32;Choices made through a new link can only keep the interview narrower than the narrator has already allowed.{/if}</p>{/if}
 			{/if}
 			{#if iv.status !== 'approved' && iv.status !== 'waived'}
 				<details>
@@ -281,7 +281,7 @@
 		margin: 0.75rem 0;
 		padding: 0.25rem 0 0.25rem 1rem;
 		border-left: 2px solid var(--warn);
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.1rem;
 	}
 	.actions {

@@ -612,6 +612,24 @@ input[type='range'] {
 	border-bottom: 1px solid var(--rule);
 	padding: 0.95rem 0;
 }
+/* Where each section of a page is a card: what it is about on one side, what to do on the other. */
+.cards .ledger {
+	margin-bottom: 1rem;
+	padding: clamp(1.25rem, 2.4vw, 1.9rem);
+	background: var(--raised);
+	border: 1px solid var(--rule);
+	border-radius: var(--r-3);
+}
+.cards .ledger > .margin,
+.cards .ledger > .margin h2 {
+	font-family: var(--title);
+	font-weight: var(--title-weight);
+	font-size: calc(1.25rem * var(--title-size));
+	line-height: 1.2;
+}
+.cards .lede + .ledger {
+	margin-top: 1.75rem;
+}
 .ledger .rows {
 	border-top: 0;
 }

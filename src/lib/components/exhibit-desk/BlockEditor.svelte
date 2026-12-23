@@ -178,7 +178,7 @@
 	}
 	.prose-input {
 		min-height: 0;
-		font-family: var(--serif);
+		font-family: var(--read);
 		font-size: 1.12rem;
 		line-height: 1.55;
 		resize: none;

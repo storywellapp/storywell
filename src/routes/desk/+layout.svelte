@@ -83,7 +83,7 @@
 			<ul class="plain">{@render rows(care)}</ul>
 		</nav>
 	</div>
-	<div class="work">
+	<div class="work cards">
 		{#each data.waiting as use (use.id)}
 			<div class="notice waiting" role="alert">
 				<p>

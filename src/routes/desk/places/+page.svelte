@@ -6,11 +6,11 @@
 	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
 	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
 	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
+	import Shelf from '#lib/components/Shelf.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
-	const STATUS: Record<string, string> = { draft: 'Draft', review: 'Waiting for review', published: 'Published' };
 	const PRECISION: Record<string, string> = { exact: 'Exact', approximate: 'Approximate', hidden: 'Not shown on maps' };
 	const TABS = [
 		['places', 'Places'],
@@ -24,9 +24,9 @@
 <svelte:head><title>Places · Desk</title></svelte:head>
 
 <div class="page-head"><h1>Places</h1><HelpLink topic={help} /></div>
-<nav class="tabs" aria-label="Places">
+<nav class="chips" aria-label="Places">
 	{#each TABS as [key, label] (key)}
-		<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined}>{label} <span class="number">{key === 'places' ? data.places.length : key === 'tours' ? data.tours.length : active.length}</span></a>
+		<a class="chip" href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined}>{label} <small>{key === 'places' ? data.places.length : key === 'tours' ? data.tours.length : active.length}</small></a>
 	{/each}
 </nav>
 
@@ -35,52 +35,50 @@
 
 {#if data.tab === 'places'}
 	<p class="lede">Sites that matter to the collection. New places are hidden from maps until you choose otherwise.</p>
-	<form method="POST" action="?/place" use:enhance class="new">
-		<input type="hidden" name="collection" value={page.data.active?.id} />
-		<label for="pname" class="visually-hidden">Name</label>
-		<input id="pname" name="name" type="text" placeholder="Bethel Church" required />
-		<button class="btn">Add a place</button>
-	</form>
+	<Shelf
+		icon="pin"
+		items={data.places.map((place) => ({
+			id: place.id,
+			href: `/desk/places/${place.id}`,
+			title: place.name,
+			line: place.summary,
+			thumb: place.thumb,
+			status: place.status,
+			facts: [place.lat === null ? 'No location yet' : PRECISION[place.precision], `${place.items} ${place.items === 1 ? 'item' : 'items'}`]
+		}))}
+	>
+		{#snippet start()}
+			<form method="POST" action="?/place" use:enhance>
+				<input type="hidden" name="collection" value={page.data.active?.id} />
+				<div class="field"><label for="pname">What is the place called?</label><input id="pname" name="name" type="text" placeholder="Bethel Church" required /></div>
+				<button class="btn">Add a place</button>
+			</form>
+		{/snippet}
+	</Shelf>
 	{#if data.places.length}
-		<ul class="rows">
-			{#each data.places as place (place.id)}
-				<li>
-					<a class="title" href="/desk/places/{place.id}">{place.name}</a>
-					{#if place.summary}<p class="muted">{place.summary}</p>{/if}
-					<p class="label">{STATUS[place.status]} · {place.lat === null ? 'no location yet' : PRECISION[place.precision]} · {place.items} {place.items === 1 ? 'item' : 'items'}</p>
-				</li>
-			{/each}
-		</ul>
-		<h2 class="label streets-title">The map visitors see</h2>
+		<h2 class="streets-title">The map visitors see</h2>
 		<MapCard kept={data.kept} collection={page.data.active?.id ?? ''} about="this collection’s" />
 		<OldMapCard overlays={data.overlays} source={data.source} collection={page.data.active?.id ?? ''} points={data.places.flatMap(({ id, name, lat, lng, precision }) => (lat !== null && lng !== null && precision === 'exact' ? [{ id, name, lat, lng, approximate: false }] : []))} />
 		<details class="plain-map">
 			<summary>The plain map, for paper and old browsers</summary>
 			<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />
 		</details>
-	{:else}
-		<p class="muted">No places yet.</p>
 	{/if}
 {:else if data.tab === 'tours'}
 	<p class="lede">Routes through places, in order, with something to read or hear at each stop.</p>
-	<form method="POST" action="?/tour" use:enhance class="new">
-		<input type="hidden" name="collection" value={page.data.active?.id} />
-		<label for="tname" class="visually-hidden">Title</label>
-		<input id="tname" name="title" type="text" placeholder="Canal Row walk" required />
-		<button class="btn">Start a tour</button>
-	</form>
-	{#if data.tours.length}
-		<ul class="rows">
-			{#each data.tours as tour (tour.id)}
-				<li>
-					<a class="title" href="/desk/places/tours/{tour.id}">{tour.title}</a>
-					<p class="label">{STATUS[tour.status]} · {tour.stops} {tour.stops === 1 ? 'stop' : 'stops'}</p>
-				</li>
-			{/each}
-		</ul>
-	{:else}
-		<p class="muted">No tours yet. Add the places first, then put them in order here.</p>
-	{/if}
+	<Shelf
+		icon="walk"
+		empty="Add the places first, then put them in order here."
+		items={data.tours.map((tour) => ({ id: tour.id, href: `/desk/places/tours/${tour.id}`, title: tour.title, thumb: tour.thumb, status: tour.status, facts: [`${tour.stops} ${tour.stops === 1 ? 'stop' : 'stops'}`] }))}
+	>
+		{#snippet start()}
+			<form method="POST" action="?/tour" use:enhance>
+				<input type="hidden" name="collection" value={page.data.active?.id} />
+				<div class="field"><label for="tname">What is the tour called?</label><input id="tname" name="title" type="text" placeholder="Canal Row walk" required /></div>
+				<button class="btn">Start a tour</button>
+			</form>
+		{/snippet}
+	</Shelf>
 {:else}
 	<p class="lede">QR codes for signs, plaques and cards. A marker’s address never changes, and nobody’s scans are counted.</p>
 	{#if form?.made}
@@ -138,35 +136,13 @@
 {/if}
 
 <style>
-	.tabs {
-		display: flex;
-		gap: 1.5rem;
-		margin-block: 1rem 1.25rem;
-	}
-	.tabs a {
-		color: var(--ink-3);
-		text-decoration: none;
-		padding-bottom: 0.2rem;
-		border-bottom: 1px solid transparent;
-	}
-	.tabs a[aria-current] {
-		color: var(--ink);
-		border-bottom-color: var(--accent-text);
-	}
-	.new {
-		display: flex;
-		gap: 0.75rem;
-		max-width: 36rem;
-		margin: 1.25rem 0 1.75rem;
-	}
-	.new input {
-		flex: 1;
+	nav {
+		margin-block: 0.75rem 1.25rem;
 	}
 	.title {
 		font-family: var(--title);
 		font-weight: var(--title-weight);
 		font-size: 1.25rem;
-		text-decoration: none;
 	}
 	.small-title {
 		margin: 0;
@@ -205,6 +181,7 @@
 		}
 	}
 	.streets-title {
-		margin-top: 2.5rem;
+		margin: 3rem 0 0.9rem;
+		font-size: calc(1.75rem * var(--title-size));
 	}
 </style>

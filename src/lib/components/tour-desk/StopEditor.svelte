@@ -242,7 +242,7 @@
 	}
 	.stop-head select {
 		min-width: 0;
-		font-family: var(--serif);
+		font-family: var(--title);
 		font-size: 1.1rem;
 	}
 	.controls {
