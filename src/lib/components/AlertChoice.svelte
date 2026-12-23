@@ -69,3 +69,35 @@
 		<p class="muted hint">An email holds what kind of thing is waiting and how many. It never holds names, titles or what people wrote.</p>
 	</div>
 </section>
+
+<style>
+	.fields {
+		display: grid;
+		gap: 1.1rem;
+		max-width: 38rem;
+	}
+	.fields p,
+	.field {
+		margin: 0;
+	}
+	fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 0.5rem;
+		font-weight: 600;
+	}
+	summary {
+		padding-block: 0.4rem;
+	}
+	details[open] summary {
+		margin-bottom: 0.75rem;
+	}
+	.hint {
+		font-size: 0.925rem;
+	}
+</style>

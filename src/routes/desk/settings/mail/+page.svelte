@@ -124,3 +124,40 @@
 		<p>What kind of thing is waiting, how many there are, and a link to the Queue. Names, titles and what people wrote stay in the archive. Every email has a link that stops them.</p>
 	</div>
 </section>
+
+<style>
+	h2.label {
+		margin: 0;
+	}
+	.lede {
+		margin-bottom: 1.5rem;
+	}
+	.notice {
+		margin-bottom: 1rem;
+	}
+	.fields {
+		display: grid;
+		gap: 1.1rem;
+		max-width: 38rem;
+	}
+	.fields p,
+	.field {
+		margin: 0;
+	}
+	fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+	legend {
+		padding: 0;
+		margin-bottom: 0.5rem;
+		font-weight: 600;
+	}
+	.body > p,
+	.body > .field {
+		max-width: 38rem;
+		margin-bottom: 1.1rem;
+	}
+</style>

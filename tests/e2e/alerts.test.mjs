@@ -184,7 +184,7 @@ test('an address is on its own person’s page and nowhere else', async () => {
 	for (const path of ['/', '/account', '/desk', '/desk/people', '/desk/settings', SERVER, '/desk/history', '/desk/safekeeping'])
 		for (const person of [visitor, cora, quiet, ona]) assert.doesNotMatch((await person.text(path)).body, /sam@example\.org/, path);
 	assert.equal((await sam.form('/account?/alertForget')).value.alertGood, 'Your address is deleted. You will get no more emails.');
-	assert.equal(sql('SELECT COUNT(*) AS n FROM alert_choice WHERE address != \'\'')[0].n, 0);
+	assert.equal(sql("SELECT COUNT(*) AS n FROM alert_choice WHERE address = 'sam@example.org' OR new_address = 'sam@example.org'")[0].n, 0);
 });
 
 test('through Cloudflare’s own sending, as its local stand-in takes it', { skip: selfHosted && 'Only on Cloudflare' }, async () => {

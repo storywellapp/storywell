@@ -19,3 +19,16 @@
 		<p>The address it was for has been changed or removed. If you still get emails, sign in and open <a href="/account#alerts">your account page</a>.</p>
 	{/if}
 </div>
+
+<style>
+	.wrap {
+		padding-block: 3rem;
+	}
+	h1 {
+		margin-bottom: 1.25rem;
+	}
+	p {
+		max-width: 38rem;
+		margin-bottom: 1.5rem;
+	}
+</style>
