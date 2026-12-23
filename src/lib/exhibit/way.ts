@@ -30,6 +30,15 @@ const TOUCH = 24;
 
 const short = (value: number) => Number(value.toFixed(2));
 
+/** Beads along the way, so that no street's name lies under it. */
+function alongside(line: { x: number; y: number }[]) {
+	return line.slice(1).flatMap((to, i) => {
+		const from = line[i];
+		const steps = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 12));
+		return Array.from({ length: steps }, (_, step) => ({ x: from.x + ((to.x - from.x) * step) / steps, y: from.y + ((to.y - from.y) * step) / steps, r: 5 }));
+	});
+}
+
 /** Null when there is nothing a drawing would add to the list of stops. */
 export function drawWay({ stops, route, streets }: Pick<ExhibitTour, 'stops' | 'route'> & { streets: Streets | null }): DrawnWay | null {
 	const shown = stops.flatMap(({ n, name, point }) => (point ? [{ n, name, ...point }] : []));
@@ -67,7 +76,7 @@ export function drawWay({ stops, route, streets }: Pick<ExhibitTour, 'stops' | '
 	const under = streets
 		? layStreets(streets, project, ACROSS, high, [
 				...spots.map(({ x, y }) => ({ x, y, r: 24 })),
-				...line.filter((_, i) => i % 3 === 0).map(({ x, y }) => ({ x, y, r: 7 })),
+				...alongside(line),
 				// The scale and the north arrow keep their corners.
 				...[0, 1, 2, 3, 4, 5].map((i) => ({ x: 30 + i * 45, y: high * 0.94, r: 18 })),
 				{ x: ACROSS * 0.97, y: high * 0.09, r: 30 }
