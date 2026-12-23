@@ -44,7 +44,7 @@ export async function copyHeader(db: D1Database, collectionId: string, address: 
 		schema: SCHEMA_VERSION,
 		scope: 'everything',
 		exported_at: new Date().toISOString(),
-		site: { name: site.name, tagline: site.tagline, accent: site.accent, contact: site.contact, address },
+		site: { name: site.name, tagline: site.tagline, accent: site.accent, look: site.look, contact: site.contact, address },
 		team,
 		accounts: accountLines(accounts),
 		collection: collection!

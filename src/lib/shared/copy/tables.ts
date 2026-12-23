@@ -1,3 +1,4 @@
+import type { ChosenLook } from '../looks.ts';
 /**
  * What a copy of a collection is made of, table by table, in the order they can
  * be put back. The archive reads its own database with this list, and an archive
@@ -184,7 +185,7 @@ export interface Copy {
 	exported_at: string;
 	/** 'everything' for the archive's own copy, 'public' for what any visitor can see. */
 	scope: 'everything' | 'public';
-	site: { name: string; tagline: string; accent: string; contact: string; address: string };
+	site: { name: string; tagline: string; accent: string; contact: string; address: string; look?: ChosenLook };
 	/** Who looked after it when the copy was made. Names only. */
 	team: { name: string; role: string }[];
 	/** Who holds which account, written for whoever comes next. */

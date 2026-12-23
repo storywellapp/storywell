@@ -1,6 +1,7 @@
 import { createCRC32, createSHA256 } from 'hash-wasm';
 import { VISITOR_LIST, visitorList, wrongFolder, leftOver, planFiles, planTexts, readManifest, safePath, seal, type Sealed } from '../shared/copy/bag.ts';
 import { readCopy } from '../shared/copy/fetch.ts';
+import { readFonts } from '../shared/copy/look.ts';
 import { safeName } from '../shared/copy/names.ts';
 import { csv, type Placed } from '../shared/copy/texts.ts';
 import type { Copy, Row } from '../shared/copy/tables.ts';
@@ -273,7 +274,7 @@ export async function makeCopy(options: { /** The archive, when it is not the on
 	}
 
 	tell({ stage: 'writing' });
-	const texts = planTexts(copy, files);
+	const texts = planTexts(copy, files, await readFonts(copy, (path) => fetch(path)));
 	const gone: Sealed[] = [];
 	for (const one of scope === 'everything' ? leftOver(before, files) : []) {
 		const size = await sink.size(one.path);

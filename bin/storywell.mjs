@@ -753,6 +753,613 @@ ${exhibit.credits ? `<h2>Credits</h2>${words(exhibit.credits)}` : ""}
 </html>
 `;
 }
+// src/lib/shared/color.ts
+const parse = (hex) => [
+	1,
+	3,
+	5
+].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+const print = (rgb) => `#${rgb.map((part) => Math.round(Math.min(1, Math.max(0, part)) * 255).toString(16).padStart(2, "0")).join("")}`;
+const linear = (part) => part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4;
+const curved = (part) => part <= .0031308 ? part * 12.92 : 1.055 * part ** (1 / 2.4) - .055;
+/** To OKLab, where a step looks the same size in every color, and back. */
+function toLab(hex) {
+	const [r, g, b] = parse(hex).map(linear);
+	const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b);
+	const m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b);
+	const s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+	return [
+		.2104542553 * l + .793617785 * m - .0040720468 * s,
+		1.9779984951 * l - 2.428592205 * m + .4505937099 * s,
+		.0259040371 * l + .7827717662 * m - .808675766 * s
+	];
+}
+function fromLab([L, a, b]) {
+	const l = (L + .3963377774 * a + .2158037573 * b) ** 3;
+	const m = (L - .1055613458 * a - .0638541728 * b) ** 3;
+	const s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+	return print([
+		4.0767416621 * l - 3.3077115913 * m + .2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
+		-.0041960863 * l - .7034186147 * m + 1.707614701 * s
+	].map((part) => curved(Math.max(0, part))));
+}
+/** `share` of the first color, the rest of the second. */
+function mix(one, other, share) {
+	const [a, b] = [toLab(one), toLab(other)];
+	return fromLab(a.map((part, at) => part * share + b[at] * (1 - share)));
+}
+function brightness(hex) {
+	const [r, g, b] = parse(hex).map(linear);
+	return .2126 * r + .7152 * g + .0722 * b;
+}
+function contrast(one, other) {
+	const [a, b] = [brightness(one), brightness(other)];
+	return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+}
+/** The color itself where words in it can be read on this ground, or the nearest shade that can. */
+function readable(hex, ground, least = 4.6) {
+	const to = brightness(ground) > .2 ? "#000000" : "#ffffff";
+	for (let share = 1; share > 0; share -= .04) {
+		const shade = mix(hex, to, share);
+		if (contrast(shade, ground) >= least) return shade;
+	}
+	return to;
+}
+/** What to write in on top of a color. White where white can be read, else a near-black. */
+function writingOn(hex, dark = "#17161c") {
+	const white = contrast("#ffffff", hex);
+	return white >= 4.5 || white >= contrast(dark, hex) ? "#ffffff" : dark;
+}
+const isHex = (value) => typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+/** The same strength of color, turned around the color wheel. */
+function turned(hex, degrees) {
+	const [L, a, b] = toLab(hex);
+	const size = Math.max(.09, Math.hypot(a, b));
+	const angle = Math.atan2(b, a) + degrees * Math.PI / 180;
+	return fromLab([
+		Math.min(.82, Math.max(.5, L)),
+		size * Math.cos(angle),
+		size * Math.sin(angle)
+	]);
+}
+// src/lib/shared/looks.ts
+/**
+* How an archive looks: six complete looks to start from, and the few choices
+* that can be changed in each. A look is only data. `lookStyle` turns the choice
+* into the variables that `app.css` is written with, for light and for dark, and
+* checks that words can be read in whatever color somebody picks.
+*/
+const FONTS = {
+	parkinsans: {
+		name: "Parkinsans",
+		stack: "'Parkinsans', 'Instrument Sans', system-ui, sans-serif",
+		file: "parkinsans-latin-wght-normal.woff2",
+		weight: 700,
+		track: "-0.035em",
+		lead: 1.02,
+		size: 1
+	},
+	familjen: {
+		name: "Familjen Grotesk",
+		stack: "'Familjen Grotesk', 'Instrument Sans', system-ui, sans-serif",
+		file: "familjen-grotesk-latin-wght-normal.woff2",
+		weight: 600,
+		track: "-0.03em",
+		lead: 1.04,
+		size: 1.02
+	},
+	archivo: {
+		name: "Archivo Wide",
+		stack: "'Archivo', 'Instrument Sans', system-ui, sans-serif",
+		file: "archivo-latin-wdth-normal.woff2",
+		weight: 640,
+		track: "-0.03em",
+		lead: 1.04,
+		size: .86
+	},
+	hanken: {
+		name: "Hanken Grotesk",
+		stack: "'Hanken Grotesk', 'Instrument Sans', system-ui, sans-serif",
+		file: "hanken-grotesk-latin-wght-normal.woff2",
+		weight: 600,
+		track: "-0.03em",
+		lead: 1.06,
+		size: .96
+	},
+	shoulders: {
+		name: "Big Shoulders",
+		stack: "'Big Shoulders', Impact, 'Arial Narrow', sans-serif",
+		file: "big-shoulders-latin-wght-normal.woff2",
+		weight: 850,
+		track: "-0.01em",
+		lead: .92,
+		size: 1.3
+	},
+	newsreader: {
+		name: "Newsreader",
+		stack: "'Newsreader', 'Iowan Old Style', Georgia, serif",
+		file: "newsreader-latin-opsz-normal.woff2",
+		weight: 500,
+		track: "-0.022em",
+		lead: 1.04,
+		size: 1.06
+	},
+	baskerville: {
+		name: "Libre Baskerville",
+		stack: "'Libre Baskerville', Baskerville, Georgia, serif",
+		file: "libre-baskerville-latin-wght-normal.woff2",
+		weight: 500,
+		track: "-0.03em",
+		lead: 1.12,
+		size: .86
+	},
+	caprasimo: {
+		name: "Caprasimo",
+		stack: "'Caprasimo', Georgia, serif",
+		file: "caprasimo-latin-400-normal.woff2",
+		weight: 400,
+		track: "-0.01em",
+		lead: 1.04,
+		size: .98
+	},
+	instrument: {
+		name: "Instrument Sans",
+		stack: "'Instrument Sans', system-ui, sans-serif",
+		file: "instrument-sans-latin-wght-normal.woff2",
+		weight: 600,
+		track: "-0.03em",
+		lead: 1.06,
+		size: .98
+	},
+	atkinson: {
+		name: "Atkinson Hyperlegible",
+		stack: "'Atkinson Hyperlegible Next', 'Instrument Sans', system-ui, sans-serif",
+		file: "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+		weight: 700,
+		track: "-0.02em",
+		lead: 1.08,
+		size: .96
+	}
+};
+const TITLE_FONTS = [
+	"parkinsans",
+	"familjen",
+	"hanken",
+	"archivo",
+	"shoulders",
+	"newsreader",
+	"baskerville",
+	"caprasimo",
+	"atkinson"
+];
+const TEXT_FONTS = [
+	"instrument",
+	"hanken",
+	"atkinson",
+	"newsreader",
+	"baskerville"
+];
+const CORNERS = {
+	square: [
+		"0px",
+		"0px",
+		"0px"
+	],
+	soft: [
+		"6px",
+		"8px",
+		"10px"
+	],
+	round: [
+		"12px",
+		"16px",
+		"24px"
+	]
+};
+const PICTURES = [
+	"rows",
+	"columns",
+	"squares"
+];
+const TONES = [
+	"auto",
+	"light",
+	"dark"
+];
+/** Four colors that go together. The first is the one used for buttons and links. */
+const PALETTES = {
+	persimmon: [
+		"Persimmon",
+		"#f0512a",
+		"#7fb0f5",
+		"#ffcf5c",
+		"#27805f"
+	],
+	clay: [
+		"Red clay",
+		"#a63d2f",
+		"#d9a441",
+		"#7fa3a6",
+		"#5b6b45"
+	],
+	river: [
+		"River",
+		"#0d6e84",
+		"#f2a03d",
+		"#a9d6d5",
+		"#df6249"
+	],
+	sweetgrass: [
+		"Sweetgrass",
+		"#2c7a4b",
+		"#efc04a",
+		"#d8704a",
+		"#a8cfae"
+	],
+	indigo: [
+		"Indigo",
+		"#3547c9",
+		"#ff9b78",
+		"#bcd0ff",
+		"#f3c343"
+	],
+	magnolia: [
+		"Magnolia",
+		"#b1335a",
+		"#f3b9bd",
+		"#2f6d5e",
+		"#eeb54b"
+	],
+	plum: [
+		"Plum",
+		"#6b3a8c",
+		"#e7a13f",
+		"#c9b2dd",
+		"#3f8f86"
+	],
+	charcoal: [
+		"Charcoal",
+		"#2b2d31",
+		"#b9b2a4",
+		"#7d8590",
+		"#cfc7b7"
+	]
+};
+const LOOKS = {
+	porch: {
+		name: "Front porch",
+		line: "Warm and friendly, with round corners. Good for families, churches and neighborhood groups.",
+		title: "parkinsans",
+		text: "instrument",
+		corner: "round",
+		pictures: "rows",
+		tone: "auto",
+		palette: "persimmon",
+		band: .14,
+		light: {
+			ground: "#fffcf5",
+			raised: "#ffffff",
+			wash: "#f8f1e4",
+			ink: "#17182b",
+			ink2: "#474a60",
+			ink3: "#686b80",
+			rule: "#ebe3d3",
+			rule2: "#cdc4b1"
+		},
+		dark: {
+			ground: "#141525",
+			raised: "#1d1f33",
+			wash: "#232540",
+			ink: "#f7f3ea",
+			ink2: "#c5c4d2",
+			ink3: "#9a9bb0",
+			rule: "#2c2e4a",
+			rule2: "#484b6d"
+		}
+	},
+	gallery: {
+		name: "Gallery",
+		line: "White walls and plain type, so the pictures stand out. Good for museums and mixed collections.",
+		title: "familjen",
+		text: "instrument",
+		corner: "soft",
+		pictures: "rows",
+		tone: "auto",
+		palette: "indigo",
+		band: .08,
+		light: {
+			ground: "#ffffff",
+			raised: "#ffffff",
+			wash: "#f4f4f2",
+			ink: "#121315",
+			ink2: "#4a4d52",
+			ink3: "#6b6e74",
+			rule: "#e6e6e3",
+			rule2: "#c6c7c5"
+		},
+		dark: {
+			ground: "#0f1011",
+			raised: "#191a1c",
+			wash: "#1e2022",
+			ink: "#f4f4f1",
+			ink2: "#bfc0c0",
+			ink3: "#94969a",
+			rule: "#292b2e",
+			rule2: "#44474b"
+		}
+	},
+	night: {
+		name: "Night",
+		line: "Dark, wide and cinematic. Good for photographs, film and music.",
+		title: "archivo",
+		text: "hanken",
+		corner: "soft",
+		pictures: "rows",
+		tone: "dark",
+		palette: "persimmon",
+		band: .12,
+		light: {
+			ground: "#f4f2ed",
+			raised: "#ffffff",
+			wash: "#e9e6df",
+			ink: "#131316",
+			ink2: "#45454b",
+			ink3: "#66666d",
+			rule: "#dcd8ce",
+			rule2: "#bdb8ac"
+		},
+		dark: {
+			ground: "#0c0c0f",
+			raised: "#17171c",
+			wash: "#1d1d23",
+			ink: "#f5f2ec",
+			ink2: "#c0bdb8",
+			ink3: "#918f8d",
+			rule: "#27272e",
+			rule2: "#44444d"
+		}
+	},
+	reading: {
+		name: "Reading room",
+		line: "Cream paper and a book typeface. Good for letters, minutes and other documents.",
+		title: "newsreader",
+		text: "newsreader",
+		corner: "square",
+		pictures: "columns",
+		tone: "light",
+		palette: "sweetgrass",
+		band: .12,
+		light: {
+			ground: "#f7f1e5",
+			raised: "#fffbf2",
+			wash: "#ece3d1",
+			ink: "#211b15",
+			ink2: "#54493d",
+			ink3: "#716353",
+			rule: "#ddd1ba",
+			rule2: "#bfb096"
+		},
+		dark: {
+			ground: "#1a1613",
+			raised: "#25201b",
+			wash: "#2b2520",
+			ink: "#f3ebdd",
+			ink2: "#cbbfae",
+			ink3: "#a0937f",
+			rule: "#372f27",
+			rule2: "#574b3e"
+		}
+	},
+	poster: {
+		name: "Poster",
+		line: "Big type and strong color, like a handbill. Good for movements, music and local history.",
+		title: "shoulders",
+		text: "instrument",
+		corner: "square",
+		pictures: "squares",
+		tone: "light",
+		palette: "clay",
+		band: 1,
+		light: {
+			ground: "#fbf4e4",
+			raised: "#fffdf6",
+			wash: "#f1e6cd",
+			ink: "#15120e",
+			ink2: "#473f34",
+			ink3: "#6a5f4e",
+			rule: "#15120e",
+			rule2: "#15120e"
+		},
+		dark: {
+			ground: "#14110d",
+			raised: "#1f1b15",
+			wash: "#29231b",
+			ink: "#fbf4e4",
+			ink2: "#d2c7b1",
+			ink3: "#a59a84",
+			rule: "#4b4335",
+			rule2: "#6b604d"
+		}
+	},
+	studio: {
+		name: "Studio",
+		line: "Large pictures, small type and few words. Good for one artist or photographer.",
+		title: "hanken",
+		text: "hanken",
+		corner: "square",
+		pictures: "columns",
+		tone: "light",
+		palette: "charcoal",
+		band: .05,
+		light: {
+			ground: "#f1f1ef",
+			raised: "#ffffff",
+			wash: "#e6e6e3",
+			ink: "#1a1b1c",
+			ink2: "#505254",
+			ink3: "#5f6164",
+			rule: "#dadad6",
+			rule2: "#b9bab7"
+		},
+		dark: {
+			ground: "#141516",
+			raised: "#1e1f21",
+			wash: "#242628",
+			ink: "#efefec",
+			ink2: "#b9babb",
+			ink3: "#8f9194",
+			rule: "#2c2e30",
+			rule2: "#484a4d"
+		}
+	}
+};
+const DEFAULT_LOOK = "porch";
+const has = (object, key) => typeof key === "string" && Object.hasOwn(object, key);
+/** Keeps only what is known, so a setting from a newer or an edited copy cannot put anything else into a page. */
+function readLook(value) {
+	let raw = {};
+	try {
+		raw = (typeof value === "string" ? JSON.parse(value) : value) ?? {};
+	} catch {}
+	const chosen = { look: has(LOOKS, raw.look) ? raw.look : DEFAULT_LOOK };
+	if (isHex(raw.accent)) chosen.accent = raw.accent.toLowerCase();
+	else if (has(PALETTES, raw.palette)) chosen.palette = raw.palette;
+	if (TONES.includes(raw.tone)) chosen.tone = raw.tone;
+	if (TITLE_FONTS.includes(raw.title)) chosen.title = raw.title;
+	if (TEXT_FONTS.includes(raw.text)) chosen.text = raw.text;
+	if (has(CORNERS, raw.corner)) chosen.corner = raw.corner;
+	if (PICTURES.includes(raw.pictures)) chosen.pictures = raw.pictures;
+	return chosen;
+}
+/** The look with every choice filled in. */
+function wholeLook(chosen) {
+	const look = LOOKS[chosen.look];
+	const own = chosen.accent;
+	const colors = own ? [
+		own,
+		turned(own, 150),
+		turned(own, 60),
+		turned(own, 250)
+	] : PALETTES[chosen.palette ?? look.palette].slice(1);
+	return {
+		key: chosen.look,
+		...look,
+		tone: chosen.tone ?? look.tone,
+		title: chosen.title ?? look.title,
+		text: chosen.text ?? look.text,
+		corner: chosen.corner ?? look.corner,
+		pictures: chosen.pictures ?? look.pictures,
+		accent: colors[0],
+		colors
+	};
+}
+/** The variables for one page, as the value of a style attribute. Every part of it comes from this file or has been checked to be a plain color. */
+function lookStyle(chosen) {
+	const look = wholeLook(chosen);
+	const out = [];
+	const put = (name, value) => out.push(`--${name}:${value}`);
+	const [accent, second, third, fourth] = look.colors;
+	put("accent", accent);
+	put("on-accent", writingOn(accent));
+	[
+		second,
+		third,
+		fourth
+	].forEach((color, at) => (put(`c${at + 2}`, color), put(`on-c${at + 2}`, writingOn(color))));
+	for (const [letter, shades] of [["l", look.light], ["d", look.dark]]) {
+		put(`${letter}-ground`, shades.ground);
+		put(`${letter}-raised`, shades.raised);
+		put(`${letter}-wash`, shades.wash);
+		put(`${letter}-ink`, shades.ink);
+		put(`${letter}-ink-2`, shades.ink2);
+		put(`${letter}-ink-3`, shades.ink3);
+		put(`${letter}-rule`, shades.rule);
+		put(`${letter}-rule-2`, shades.rule2);
+		put(`${letter}-accent-text`, readable(accent, shades.ground));
+		const band = mix(accent, shades.ground, look.band);
+		put(`${letter}-band`, band);
+		put(`${letter}-on-band`, look.band === 1 ? writingOn(accent) : shades.ink);
+		put(`${letter}-band-link`, look.band === 1 ? writingOn(accent) : readable(accent, band));
+		look.colors.forEach((color, at) => put(`${letter}-tile-${at + 1}`, mix(color, shades.ground, letter === "l" ? .26 : .34)));
+	}
+	const title = FONTS[look.title];
+	put("title", title.stack);
+	put("title-weight", title.weight);
+	put("title-track", title.track);
+	put("title-lead", title.lead);
+	put("title-size", title.size);
+	put("title-width", look.title === "archivo" ? "118%" : "100%");
+	put("read", FONTS[look.text].stack);
+	put("sans", FONTS[look.text === "newsreader" || look.text === "baskerville" ? "instrument" : look.text].stack);
+	CORNERS[look.corner].forEach((size, at) => put([
+		"r",
+		"r-2",
+		"r-3"
+	][at], size));
+	return `${out.join(";")};`.replaceAll("\"", "'");
+}
+/** The typeface files worth asking for before the page is read. */
+const lookFonts = (chosen) => [.../* @__PURE__ */ new Set([FONTS[wholeLook(chosen).title].file, FONTS[wholeLook(chosen).text].file])];
+// src/lib/shared/copy/look.ts
+/** Copies made before there were looks have one color and nothing else. */
+const lookOf = (copy) => readLook(copy.site.look ?? { accent: copy.site.accent });
+function base64(bytes) {
+	let out = "";
+	for (let i = 0; i < bytes.length; i += 32768) out += String.fromCharCode(...bytes.subarray(i, i + 32768));
+	return btoa(out);
+}
+/** The archive's one or two typefaces. A copy without them is still whole: the page then uses the computer's own. */
+async function readFonts(copy, get) {
+	const look = wholeLook(lookOf(copy));
+	const wanted = lookFonts(lookOf(copy));
+	return (await Promise.all(wanted.map(async (file) => {
+		const key = [
+			look.title,
+			look.text,
+			"instrument"
+		].find((one) => FONTS[one].file === file);
+		const response = await get(`/fonts/${file}`).catch(() => null);
+		if (!response?.ok) return [];
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		return bytes.length > 4 && String.fromCharCode(...bytes.subarray(0, 4)) === "wOF2" ? [{
+			family: FONTS[key].stack.split(",")[0].replaceAll("'", ""),
+			data: base64(bytes)
+		}] : [];
+	}))).flat();
+}
+/** look.css, which stands beside archive.js. */
+function lookCss(copy, fonts) {
+	const look = lookOf(copy);
+	const { tone } = wholeLook(look);
+	const names = [
+		"ground",
+		"raised",
+		"wash",
+		"ink",
+		"ink-2",
+		"ink-3",
+		"rule",
+		"rule-2",
+		"accent-text",
+		"band",
+		"on-band",
+		"tile-1",
+		"tile-2",
+		"tile-3",
+		"tile-4"
+	];
+	const from = (letter) => names.map((name) => `--${name}:var(--${letter}-${name})`).join(";");
+	const light = `:root{${from("l")};color-scheme:light}`;
+	const dark = `:root{${from("d")};color-scheme:dark}`;
+	return [
+		"/* The colors and typefaces of the archive. The typefaces are free to use and to copy, under the SIL Open Font License: https://openfontlicense.org */",
+		`:root{${lookStyle(look)}}`,
+		tone === "dark" ? dark : light,
+		tone === "auto" ? `@media (prefers-color-scheme:dark){${dark}}` : "",
+		...fonts.map(({ family, data }) => `@font-face{font-family:'${family}';font-weight:100 900;font-stretch:62% 125%;src:url(data:font/woff2;base64,${data}) format('woff2')}`)
+	].filter(Boolean).join("\n");
+}
 // src/lib/shared/copy/reader.ts
 /**
 * The page a person opens to read a copy. It needs no internet, no server and
@@ -763,58 +1370,110 @@ ${exhibit.credits ? `<h2>Credits</h2>${words(exhibit.credits)}` : ""}
 * Plain script on purpose: whoever inherits a copy should be able to read this too.
 */
 const STYLE = String.raw`
-:root{--paper:#faf7f0;--ink:#1f1b16;--soft:#5d554a;--line:#d9d1c1;--wash:#f0eadd;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#1b1814;--ink:#f1ebdf;--soft:#b5ab9b;--line:#423b31;--wash:#28231d;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:1.05rem/1.6 Georgia,"Iowan Old Style","Times New Roman",serif}
-a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
-a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-header,main,footer{max-width:72rem;margin:0 auto;padding:0 1.25rem}
-header{padding-top:1.5rem}
-.top{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:.9rem}
-.top strong{font-size:1.25rem;font-weight:400;margin-right:auto}
-.top strong a{text-decoration:none}
-nav{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;font:1rem/1.6 system-ui,sans-serif}
-nav a{text-decoration:none;padding:.35rem 0}
-nav a[aria-current]{box-shadow:0 2px 0 var(--accent)}
-main{padding-top:2rem;padding-bottom:4rem;min-height:60vh}
-main:focus{outline:none}
-h1{font-weight:400;font-size:clamp(1.9rem,5vw,3rem);line-height:1.15;margin:0 0 .5rem;text-wrap:balance}
-h2{font-weight:400;font-size:1.6rem;line-height:1.25;margin:2.5rem 0 .75rem}
-h3{font-weight:600;font-size:1.1rem;margin:1.75rem 0 .4rem}
+html{scroll-padding-top:5rem;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:1.06rem/1.6 var(--read);overflow-wrap:break-word}
+a{color:inherit;text-decoration-color:var(--accent-text);text-decoration-thickness:1.5px;text-underline-offset:.2em}
+a:hover{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid var(--accent-text);outline-offset:3px;border-radius:4px}
+h1,h2,h3,.top strong{font-family:var(--title);font-weight:var(--title-weight);letter-spacing:var(--title-track);font-stretch:var(--title-width);text-wrap:balance}
+h1{font-size:calc(clamp(2.3rem,6vw,4.6rem)*var(--title-size));line-height:var(--title-lead);margin:0 0 1rem;max-width:18ch}
+h2{font-size:calc(clamp(1.6rem,3vw,2.3rem)*var(--title-size));line-height:1.12;margin:3.25rem 0 1rem}
+h3{font-size:calc(1.35rem*var(--title-size));line-height:1.2;margin:2rem 0 .5rem}
 p,.text{max-width:42rem;margin:0 0 1rem;overflow-wrap:anywhere}
 .text{white-space:pre-line}
-.small,.label{font:.9rem/1.5 system-ui,sans-serif;color:var(--soft)}
-.closed{display:inline-block;font:.85rem/1.4 system-ui,sans-serif;background:var(--wash);border-left:3px solid var(--accent);padding:.25rem .6rem;margin:.25rem 0 1rem}
-form{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.25rem 0;font:1rem system-ui,sans-serif}
-input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--soft);border-radius:3px;padding:.55rem .7rem;min-height:2.75rem}
-input{flex:1 1 18rem;max-width:32rem}
-button{font:1rem system-ui,sans-serif;color:var(--paper);background:var(--ink);border:0;border-radius:3px;padding:.6rem 1rem;min-height:2.75rem;cursor:pointer}
-button.at{background:none;color:inherit;text-decoration:underline;padding:0 .75rem 0 0;min-height:0;font-variant-numeric:tabular-nums}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13rem,45%),1fr));gap:1.5rem 1.25rem;list-style:none;padding:0;margin:1.5rem 0}
-.grid a{text-decoration:none;display:block}
-.grid .frame{display:grid;place-items:center;aspect-ratio:4/3;background:var(--wash);margin-bottom:.5rem;overflow:hidden;text-align:center;padding:.5rem}
-.grid img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
-.grid b{font-weight:400;display:block;line-height:1.35}
+.lead{font-size:clamp(1.15rem,1.7vw,1.4rem);line-height:1.45}
+.small,.label{font:500 .95rem/1.5 var(--sans);color:var(--ink-3)}
+header,main,footer>div{max-width:82rem;margin:0 auto;padding-inline:clamp(1.1rem,4vw,3rem)}
+.bar{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(12px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem 1.5rem;min-height:4.4rem;padding-block:.5rem}
+.top strong{font-size:calc(1.25rem*var(--title-size));margin-right:auto}
+.top strong a{text-decoration:none}
+nav{display:flex;gap:.15rem;overflow-x:auto;scrollbar-width:none;max-width:100%;font:500 1rem/1.3 var(--sans)}
+nav a{display:flex;align-items:center;flex:none;min-height:2.75rem;padding:0 .85rem;text-decoration:none;border-radius:var(--r)}
+nav a:hover,nav a[aria-current]{background:var(--wash)}
+nav a[aria-current]{font-weight:650}
+main{padding-block:1rem 5rem;min-height:70vh}
+main:focus{outline:none}
+.closed{display:inline-block;font:500 .95rem/1.4 var(--sans);background:var(--band);color:var(--on-band);border-radius:var(--r);padding:.4rem .9rem;margin:.25rem 0 1.25rem}
+.open{display:grid;gap:clamp(1.5rem,4vw,3.5rem);align-items:center;padding:clamp(1.5rem,4.5vw,4rem);margin-bottom:2.5rem;background:var(--band);color:var(--on-band);border-radius:var(--r-3)}
+.open .text{max-width:36rem}
+.open .small{color:inherit}
+.mosaic{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:clamp(5rem,9.5vw,8.5rem);gap:.5rem}
+.mosaic a{display:block;overflow:hidden;border-radius:var(--r-2)}
+.mosaic a:first-child{grid-area:span 2/span 2}
+.mosaic img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.mosaic a:hover img,.grid a:hover img,.ways a:hover img{transform:scale(1.045)}
+form{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0;font:1rem var(--sans)}
+input{flex:1 1 18rem;min-height:3.6rem;padding:0 1.2rem;font:500 1.15rem var(--sans);color:inherit;background:var(--raised);border:2px solid var(--ink);border-radius:var(--r-2)}
+button,.btn{display:inline-flex;align-items:center;gap:.5rem;min-height:3rem;padding:.4rem 1.3rem;font:600 1rem/1.25 var(--sans);color:var(--on-accent);background:var(--accent);border:0;border-radius:var(--r);text-decoration:none;cursor:pointer;transition:transform .2s}
+button:hover,.btn:hover{transform:translateY(-2px)}
+.kinds{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem;padding:0;list-style:none}
+.kinds button{min-height:2.75rem;padding:.2rem 1.05rem;font-weight:500;color:var(--ink);background:var(--raised);border:1px solid var(--rule-2);border-radius:99px}
+.kinds button[aria-pressed=true]{color:var(--ground);background:var(--ink);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(15.5rem,45%),1fr));gap:1.75rem 1.1rem;list-style:none;padding:0;margin:1.5rem 0 2.5rem}
+.grid a,.ways a{text-decoration:none;display:block}
+.frame{display:grid;place-items:center;aspect-ratio:4/3;background:var(--tile-1);margin-bottom:.7rem;overflow:hidden;text-align:center;border-radius:var(--r-2)}
+.grid li:nth-child(4n+2) .frame{background:var(--tile-2)}.grid li:nth-child(4n+3) .frame{background:var(--tile-3)}.grid li:nth-child(4n) .frame{background:var(--tile-4)}
+.frame .small{color:var(--ink);padding:1rem}
+.frame img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.grid b{font:600 1.08rem/1.35 var(--sans);display:block}
+.grid a:hover b,.ways a:hover b{text-decoration:underline;text-decoration-color:var(--accent-text);text-underline-offset:.2em}
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));gap:1.1rem;list-style:none;padding:0;margin:1.25rem 0 2.5rem}
+.ways a{display:grid;grid-template-rows:auto 1fr;height:100%;overflow:hidden;background:var(--tile-1);border-radius:var(--r-3)}
+.ways li:nth-child(4n+2) a{background:var(--tile-2)}.ways li:nth-child(4n+3) a{background:var(--tile-3)}.ways li:nth-child(4n) a{background:var(--tile-4)}
+.ways .frame{aspect-ratio:16/9;margin:0;border-radius:0}
+.ways .in{display:grid;align-content:start;gap:.4rem;padding:1.4rem 1.5rem 1.6rem}
+.ways b{font:var(--title-weight) calc(1.55rem*var(--title-size))/1.15 var(--title);letter-spacing:var(--title-track)}
+.ways .small{color:inherit}
+.item{display:grid;gap:1.75rem clamp(1.75rem,4vw,3.5rem);align-items:start}
+.item h1{font-size:calc(clamp(2rem,4vw,3.4rem)*var(--title-size))}
 figure{margin:0 0 1.5rem}
-figure img,figure video{max-width:100%;max-height:85vh;display:block;background:var(--wash)}
-figure audio{width:100%;max-width:42rem;display:block}
-figcaption{font:.9rem/1.5 system-ui,sans-serif;color:var(--soft);margin-top:.4rem}
-iframe{width:100%;height:80vh;border:1px solid var(--line)}
-table{border-collapse:collapse;max-width:52rem;width:100%;margin:1rem 0 2rem;font-size:1rem}
-th,td{text-align:left;vertical-align:top;padding:.5rem 1rem .5rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
-th{font:.9rem/1.7 system-ui,sans-serif;color:var(--soft);width:12rem}
+figure img,figure video{max-width:100%;max-height:84vh;display:block;background:var(--wash);border-radius:var(--r-2)}
+figure button.look{display:block;min-height:0;padding:0;background:none;border-radius:var(--r-2);cursor:zoom-in}
+figure button.look:hover{transform:none}
+figure audio{width:100%;display:block;accent-color:var(--accent-text)}
+.sound{position:sticky;top:5rem;z-index:3;padding:1rem;background:var(--band);border-radius:var(--r-3)}
+.sound.here{position:static;max-width:42rem}
+.sound figcaption{color:var(--on-band)}
+figcaption{font:500 .92rem/1.5 var(--sans);color:var(--ink-3);margin-top:.6rem}
+iframe{width:100%;height:84vh;border:1px solid var(--rule);border-radius:var(--r-2);background:#fff}
+table{border-collapse:collapse;width:100%;margin:1rem 0 1.5rem;font-size:1rem}
+th,td{text-align:left;vertical-align:top;padding:.65rem 1rem .65rem 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+th{font:600 .95rem/1.7 var(--sans);width:10.5rem}
 td{white-space:pre-line}
-.lines{list-style:none;padding:0;max-width:46rem}
-.lines li{margin:0 0 .7rem;padding-left:4.5rem;text-indent:-4.5rem}
-.lines .hidden{color:var(--soft);font-style:italic}
-blockquote{margin:1.5rem 0;padding-left:1.25rem;border-left:3px solid var(--accent);font-size:1.25rem;max-width:42rem}
-.plain{list-style:none;padding:0;max-width:52rem}
-.plain>li{border-top:1px solid var(--line);padding:1rem 0}
-footer{border-top:1px solid var(--line);padding-top:1rem;padding-bottom:3rem}
-@media print{nav,form,footer button{display:none}}
-@media (max-width:40rem){th,td{display:block;border:0;padding:0}th{padding-top:.7rem;border-top:1px solid var(--line);width:auto}}
+.card{padding:clamp(1.25rem,2.6vw,2rem);background:var(--raised);border:1px solid var(--rule);border-radius:var(--r-3)}
+.card table{margin:0}.card tr:first-child>*{border-top:0}
+.lines{list-style:none;padding:0;max-width:50rem}
+.lines li{display:grid;grid-template-columns:4.2rem minmax(0,1fr);gap:.2rem .6rem;padding:.65rem .8rem;border-radius:var(--r-2);transition:background .25s}
+.lines li.now{background:var(--tile-2)}
+.lines b{display:block;font:600 .95rem/1.4 var(--sans)}
+.lines .hidden{color:var(--ink-3);font-style:italic}
+button.at{align-self:start;min-height:1.9rem;padding:0;font-weight:600;color:var(--accent-text);background:none;font-variant-numeric:tabular-nums}
+.said{margin:3rem 0;padding:clamp(1.75rem,5vw,4rem);color:var(--on-c2);background:var(--c2);border-radius:var(--r-3)}
+.said p:first-child{max-width:24ch;margin:0;font:var(--title-weight) calc(clamp(1.7rem,4.2vw,3.3rem)*var(--title-size))/1.12 var(--title);letter-spacing:var(--title-track)}
+.said .small{margin:1.2rem 0 0;color:inherit}
+.plain{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(21rem,100%),1fr));gap:1rem}
+.plain>li{padding:1.3rem 1.4rem;background:var(--raised);border:1px solid var(--rule);border-radius:var(--r-2)}
+.plain>li>*:last-child{margin-bottom:0}
+.plain>li>b{font:600 1.15rem/1.35 var(--sans)}
+.steps{counter-reset:s}
+.map{display:block;width:100%;max-height:34rem;margin:1rem 0 1.5rem;background:var(--wash);border-radius:var(--r-3)}
+.map line{stroke:var(--rule)}.map circle{fill:var(--accent)}.map text{font:600 11px var(--sans);fill:var(--on-accent);text-anchor:middle}
+.next{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:3.5rem}
+.next a{display:grid;gap:.2rem;padding:1.2rem 1.4rem;font-weight:600;background:var(--wash);border-radius:var(--r-2);text-decoration:none}
+.next a:last-child{grid-column:2;text-align:right}
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b0b10f5}
+dialog img{width:100%;height:100%;object-fit:contain;cursor:zoom-out}
+dialog button{position:fixed;top:1rem;right:1rem}
+footer{background:var(--band);color:var(--on-band)}
+footer>div{padding-block:2rem}
+footer .small{margin:0;color:inherit}
+@media (min-width:60rem){.open.pictured{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.item.two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+@media (max-width:40rem){th,td{display:block;border:0;padding:0}th{padding-top:.7rem;border-top:1px solid var(--rule);width:auto}.top{padding-top:.8rem}main{padding-top:.5rem}.open{padding:1.75rem 1.4rem}}
+@media (prefers-reduced-motion:no-preference){main>*{animation:come .5s cubic-bezier(.2,.8,.2,1) both}main>*:nth-child(2){animation-delay:.06s}@keyframes come{from{opacity:0;transform:translateY(14px)}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,form,.kinds,.next,footer button{display:none}main>*{animation:none}}
 `;
 const SCRIPT = String.raw`
 (function () {
@@ -824,7 +1483,6 @@ const SCRIPT = String.raw`
 		main.textContent = 'The file archive.js is missing. It belongs in the folder "reading room". The files and the catalog are still here to open by themselves.';
 		return;
 	}
-	document.documentElement.style.setProperty('--accent', room.archive.accent);
 	var byNumber = new Map(room.items.map(function (item) { return [item.number, item]; }));
 
 	/** Builds one element. Anything given as text stays text. */
@@ -855,7 +1513,59 @@ const SCRIPT = String.raw`
 	}
 	function link(number, words) { return el('a', { href: '#/item/' + encodeURIComponent(number) }, words || number); }
 	function closed(words) { return words ? el('p', { class: 'closed' }, words) : null; }
-	function text(words) { return words ? el('p', { class: 'text' }, words) : null; }
+	/** Words with the few marks a steward may have typed: [a link](https://…), **strong** and *leaning*. */
+	function inline(words) {
+		var out = [], last = 0, found, marks = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+		while ((found = marks.exec(words))) {
+			out.push(words.slice(last, found.index));
+			if (found[1]) out.push(/^https?:\/\//i.test(found[2]) ? el('a', { href: found[2], rel: 'noreferrer' }, found[1]) : found[1]);
+			else out.push(el(found[3] ? 'strong' : 'em', {}, found[3] || found[4]));
+			last = found.index + found[0].length;
+		}
+		return out.concat(words.slice(last));
+	}
+	function text(words) { return words ? el('p', { class: 'text' }, inline(words)) : null; }
+	/** The first picture among some items that can be shown without a note first. */
+	function pictureOf(numbers) {
+		for (var i = 0; i < numbers.length; i++) {
+			var item = byNumber.get(numbers[i]);
+			if (item && item.thumb && !item.warning) return item.thumb;
+		}
+		return null;
+	}
+	function inside(piece) {
+		return piece.parts.flatMap(function (one) { return one.kind === 'items' ? one.items.map(function (item) { return item.number; }) : one.item ? [one.item] : []; });
+	}
+	/** Exhibits, stories and tours as cards with a picture. */
+	function ways(kinds) {
+		return el('ul', { class: 'ways' }, kinds.flatMap(function (kind) {
+			return room[kind[0]].map(function (piece, at) {
+				var picture = pictureOf(inside(piece));
+				return el('li', {}, el('a', { href: '#/' + kind[0] + '/' + at }, picture ? el('span', { class: 'frame' }, el('img', { src: to(picture), alt: '', loading: 'lazy' })) : null,
+					el('span', { class: 'in' }, el('span', { class: 'small' }, [kind[1], piece.under].filter(Boolean).join(' · ')), el('b', {}, piece.title), piece.summary ? el('span', {}, piece.summary) : null, piece.closed ? el('span', { class: 'small' }, piece.closed) : null)));
+			});
+		}));
+	}
+	/** Where things are, drawn from their coordinates alone. */
+	function map(places) {
+		var spots = places.map(function (place, i) { var at = (place.at || '').split(',').map(Number); return { n: i + 1, name: place.name, y: at[0], x: at[1] }; }).filter(function (spot) { return isFinite(spot.x) && isFinite(spot.y); });
+		if (spots.length < 2) return null;
+		var xs = spots.map(function (s) { return s.x; }), ys = spots.map(function (s) { return s.y; });
+		var left = Math.min.apply(null, xs), right = Math.max.apply(null, xs), low = Math.min.apply(null, ys), high = Math.max.apply(null, ys);
+		var k = Math.cos((low + high) / 2 * Math.PI / 180);
+		var wide = Math.max((right - left) * k, 1e-6), tall = Math.max(high - low, 1e-6);
+		var scale = Math.min(840 / wide, 400 / tall);
+		var ns = 'http://www.w3.org/2000/svg';
+		function draw(tag, attributes, words) { var node = document.createElementNS(ns, tag); for (var key in attributes) node.setAttribute(key, attributes[key]); if (words) node.textContent = words; return node; }
+		var svg = draw('svg', { viewBox: '0 0 1000 520', class: 'map', role: 'img', 'aria-label': 'Where the ' + spots.length + ' places are, from north at the top to south' });
+		for (var g = 1; g < 10; g++) svg.append(draw('line', { x1: g * 100, x2: g * 100, y1: 0, y2: 520 }));
+		for (g = 1; g < 6; g++) svg.append(draw('line', { x1: 0, x2: 1000, y1: g * 87, y2: g * 87 }));
+		spots.forEach(function (spot) {
+			var x = 500 + (spot.x - (left + right) / 2) * k * scale, y = 260 - (spot.y - (low + high) / 2) * scale;
+			var one = draw('g', {}); one.append(draw('title', {}, spot.n + '. ' + spot.name), draw('circle', { cx: x, cy: y, r: 13 }), draw('text', { x: x, y: y + 4 }, String(spot.n))); svg.append(one);
+		});
+		return svg;
+	}
 	function many(count, one, more) { return count + ' ' + (count === 1 ? one : more); }
 
 	function card(item, caption) {
@@ -893,16 +1603,41 @@ const SCRIPT = String.raw`
 			if (found.length > asked.shown) results.append(el('button', { type: 'button', onclick: function () { asked.shown += 120; draw(); } }, 'Show more'));
 		}
 		var search = el('input', { type: 'search', 'aria-label': 'Search everything in this copy', placeholder: 'Search titles, descriptions, transcripts and pages', value: asked.q, oninput: function (event) { asked.q = event.target.value; asked.shown = 60; draw(); } });
-		var choose = el('select', { 'aria-label': 'Kind of item', oninput: function (event) { asked.kind = event.target.value; asked.shown = 60; draw(); } }, el('option', { value: '' }, 'Every kind'), kinds.map(function (kind) { return el('option', { value: kind, selected: kind === asked.kind }, kind); }));
+		var choose = el('ul', { class: 'kinds', 'aria-label': 'Kind of item' }, [''].concat(kinds).map(function (kind) {
+			return el('li', {}, el('button', { type: 'button', 'aria-pressed': String(kind === asked.kind), onclick: function (event) {
+				asked.kind = kind; asked.shown = 60;
+				choose.querySelectorAll('button').forEach(function (one) { one.setAttribute('aria-pressed', String(one === event.currentTarget)); });
+				draw();
+			} }, kind || 'Everything'));
+		}));
 		draw();
-		return [el('h1', {}, room.collection.title), text(room.collection.summary), el('form', { role: 'search', onsubmit: function (event) { event.preventDefault(); } }, search, kinds.length > 1 ? choose : null), status, results];
+		var pictured = room.items.filter(function (item) { return item.thumb && !item.warning; });
+		// Spread over the whole collection, not only its beginning.
+		var some = pictured.length < 3 ? [] : [0, 1, 2, 3, 4, 5].map(function (i) { return pictured[Math.floor(i * pictured.length / 6)]; }).filter(function (item, i, all) { return all.indexOf(item) === i; });
+		if (some.length > 3 && some.length < 6) some = some.slice(0, 3);
+		return [
+			el('section', { class: some.length ? 'open pictured' : 'open' },
+				el('div', {}, el('h1', {}, room.collection.title), room.collection.summary ? el('p', { class: 'text lead' }, room.collection.summary) : null, el('p', { class: 'small' }, 'A copy made on ' + madeOn() + '.')),
+				some.length ? el('div', { class: 'mosaic' }, some.map(function (item) { return el('a', { href: '#/item/' + encodeURIComponent(item.number) }, el('img', { src: to(item.thumb), alt: item.alt || item.title })); })) : null),
+			room.exhibits.length + room.stories.length + room.tours.length ? ways([['exhibits', 'Exhibit'], ['tours', 'Walking tour'], ['stories', 'Story']]) : null,
+			el('section', {}, el('form', { role: 'search', onsubmit: function (event) { event.preventDefault(); } }, search), kinds.length > 1 ? choose : null, status, results)
+		];
+	}
+
+	function madeOn() { return new Date(room.made).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
+	/** One picture as large as the window. */
+	function enlarge(source, alt) {
+		var dialog = el('dialog', { 'aria-label': alt || 'Picture' }, el('img', { src: source, alt: alt, onclick: function () { dialog.close(); } }), el('button', { type: 'button', onclick: function () { dialog.close(); } }, 'Close'));
+		dialog.addEventListener('close', function () { dialog.remove(); });
+		document.body.append(dialog);
+		dialog.showModal();
 	}
 
 	function shownFile(item, file) {
 		var open = el('a', { href: to(file.path) }, 'Open the file');
 		var caption = el('figcaption', {}, [file.what, file.name, size(file.size)].join(' · '), '. ', open);
-		if (file.kind === 'image' && file.show) return el('figure', {}, el('img', { src: to(file.show), alt: item.alt, loading: 'lazy' }), caption);
-		if (file.kind === 'audio' || file.kind === 'video') return el('figure', {}, el(file.kind, { controls: true, preload: 'metadata', src: to(file.path) }), caption);
+		if (file.kind === 'image' && file.show) return el('figure', {}, el('button', { type: 'button', class: 'look', title: 'See it larger', onclick: function () { enlarge(to(file.show), item.alt); } }, el('img', { src: to(file.show), alt: item.alt || item.title, loading: 'lazy' })), caption);
+		if (file.kind === 'audio' || file.kind === 'video') return el('figure', { class: file.kind === 'audio' ? 'sound' : null }, el(file.kind, { controls: true, preload: 'metadata', src: to(file.path) }), caption);
 		if (file.kind === 'pdf') return el('figure', {}, el('iframe', { src: to(file.path), title: file.name, loading: 'lazy' }), caption);
 		return el('figure', {}, caption);
 	}
@@ -918,41 +1653,61 @@ const SCRIPT = String.raw`
 		} else show();
 		var lines = item.lines.length
 			? [el('h2', {}, 'What was said'), item.draft ? closed('Written by software. Nobody had checked it when this copy was made.') : null, el('ol', { class: 'lines' }, item.lines.map(function (line) {
-				if (line.hidden && !line.text) return el('li', { class: 'hidden' }, line.time + '  A part kept private');
+				if (line.hidden && !line.text) return el('li', { class: 'hidden' }, el('span', {}, line.time), el('span', {}, 'A part kept private'));
 				return el('li', {}, el('button', { type: 'button', class: 'at', onclick: function () {
 					var player = files.querySelector('audio, video');
 					if (player) { player.currentTime = line.at; player.play(); }
-				} }, line.time), line.hidden ? el('span', { class: 'small' }, '(kept private) ') : null, line.who ? el('b', {}, line.who + ': ') : null, line.text);
+				} }, line.time), el('span', {}, line.who ? el('b', {}, line.who) : null, line.hidden ? el('span', { class: 'small' }, '(kept private) ') : null, line.text));
 			}))]
 			: null;
 		var pages = item.pages.length
 			? [el('h2', {}, 'What it says'), item.draft && !item.lines.length ? closed('Read by software. Nobody had checked it when this copy was made.') : null, item.pages.map(function (page) { return [el('h3', {}, page.label), text(page.text)]; })]
 			: null;
+		if (item.lines.length) {
+			// The line being spoken is marked while a recording plays.
+			files.addEventListener('timeupdate', function (event) {
+				var time = event.target.currentTime, now = -1;
+				item.lines.forEach(function (line, i) { if (line.at <= time + 0.15) now = i; });
+				main.querySelectorAll('.lines li').forEach(function (one, i) { one.classList.toggle('now', i === now); });
+			}, true);
+		}
 		var before = room.items[at - 1];
 		var after = room.items[at + 1];
+		var facts = el('div', { class: 'card' }, el('table', {}, el('tbody', {}, item.facts.map(function (fact) { return el('tr', {}, el('th', { scope: 'row' }, fact[0]), el('td', {}, fact[1])); }))));
+		var said = [text(item.description), lines, pages];
 		return [
-			el('p', { class: 'label' }, item.kind), el('h1', {}, item.title), closed(item.closed), text(item.summary), files, text(item.description),
-			el('table', {}, el('tbody', {}, item.facts.map(function (fact) { return el('tr', {}, el('th', { scope: 'row' }, fact[0]), el('td', {}, fact[1])); }))),
-			item.links.length ? [el('h2', {}, 'Goes with'), el('ul', { class: 'plain' }, item.links.map(function (one) { var other = byNumber.get(one.number); return other ? el('li', {}, one.label + ': ', link(one.number, other.title)) : null; }))] : null,
-			lines, pages,
-			el('p', { class: 'small' }, before ? ['Before: ', link(before.number, before.title), '. '] : null, after ? ['Next: ', link(after.number, after.title)] : null)
+			el('div', {}, el('p', { class: 'label' }, item.kind), el('h1', {}, item.title), closed(item.closed), item.summary ? el('p', { class: 'text lead' }, item.summary) : null),
+			el('div', { class: 'item two' }, el('div', {}, files, said), facts),
+			item.links.length ? el('section', {}, el('h2', {}, 'Goes with'), el('ul', { class: 'plain' }, item.links.map(function (one) { var other = byNumber.get(one.number); return other ? el('li', {}, el('p', { class: 'small' }, one.label), link(one.number, other.title)) : null; }))) : null,
+			before || after ? el('p', { class: 'next' }, before ? el('a', { href: '#/item/' + encodeURIComponent(before.number) }, el('span', { class: 'small' }, 'Before'), before.title) : null, after ? el('a', { href: '#/item/' + encodeURIComponent(after.number) }, el('span', { class: 'small' }, 'Next'), after.title) : null) : null
 		];
 	}
 
 	function part(one) {
 		if (one.kind === 'heading') return el('h2', {}, one.text);
 		if (one.kind === 'text') return text(one.text);
-		if (one.kind === 'quote') return el('blockquote', {}, one.text, el('p', { class: 'small' }, [one.by, one.item && byNumber.has(one.item) ? link(one.item) : null].filter(Boolean).flatMap(function (thing, i) { return i ? [', ', thing] : [thing]; })));
+		if (one.kind === 'quote') return el('blockquote', { class: 'said' }, el('p', {}, one.text), el('p', { class: 'small' }, [one.by, one.item && byNumber.has(one.item) ? link(one.item) : null].filter(Boolean).flatMap(function (thing, i) { return i ? [', ', thing] : [thing]; })));
+		if (one.kind === 'sound') {
+			var item = byNumber.get(one.item);
+			var played = item && !item.warning ? item.files.filter(function (file) { return file.kind === 'audio' || file.kind === 'video'; }) : [];
+			// The copy made for visitors, when there is one: private parts are silent in it.
+			var file = played.find(function (file) { return file.what === 'The copy visitors get'; }) || played[0];
+			var stretch = one.from === null && one.to === null ? '' : '#t=' + (one.from || 0) + (one.to === null ? '' : ',' + one.to);
+			return [one.title ? el('h3', {}, one.title) : null, text(one.text), file
+				? el('figure', { class: file.kind === 'audio' ? 'sound here' : null }, el(file.kind, { controls: true, preload: 'metadata', src: to(file.path) + stretch, 'aria-label': item.title }), el('figcaption', {}, one.caption ? [one.caption, '. '] : null, link(item.number, item.title)))
+				: item ? cards([{ number: item.number, caption: one.caption }]) : null];
+		}
 		if (one.kind === 'items') return [one.title ? el('h3', {}, one.title) : null, text(one.text), cards(one.items)];
-		return [one.title ? el('h3', {}, one.title) : null, text(one.text), one.places.length ? el('ul', { class: 'plain' }, one.places.map(function (place) { return el('li', {}, place.name, place.at ? el('span', { class: 'small' }, ' (' + place.at + ')') : null, place.caption ? '. ' + place.caption : null); })) : null];
+		return [one.title ? el('h3', {}, one.title) : null, text(one.text), map(one.places), one.places.length ? el('ul', { class: 'plain' }, one.places.map(function (place, i) { return el('li', {}, el('b', {}, (one.places.length > 1 ? (i + 1) + '. ' : '') + place.name), place.at ? el('span', { class: 'small' }, ' (' + place.at + ')') : null, place.caption ? el('p', {}, place.caption) : null); })) : null];
 	}
 	function piecePage(kind, at) {
 		var piece = room[kind][Number(at)];
 		if (!piece) return missing();
-		return [el('h1', {}, piece.title), piece.under ? el('p', { class: 'label' }, piece.under) : null, closed(piece.closed), text(piece.summary), piece.parts.map(part), piece.credits ? [el('h2', {}, 'Credits'), text(piece.credits)] : null];
+		var picture = pictureOf(inside(piece));
+		return [el('section', { class: picture ? 'open pictured' : 'open' }, el('div', {}, piece.under ? el('p', { class: 'small' }, piece.under) : null, el('h1', {}, piece.title), closed(piece.closed), piece.summary ? el('p', { class: 'text lead' }, piece.summary) : null), picture ? el('figure', {}, el('img', { src: to(picture), alt: '' })) : null), el('div', {}, kind === 'tours' ? map(piece.parts.flatMap(function (one) { return one.kind === 'places' ? one.places : []; })) : null, piece.parts.map(part)), piece.credits ? [el('h2', {}, 'Credits'), text(piece.credits)] : null];
 	}
 	function listPage(kind, title) {
-		return [el('h1', {}, title), el('ul', { class: 'plain' }, room[kind].map(function (piece, at) { return el('li', {}, el('a', { href: '#/' + kind + '/' + at }, piece.title), piece.under ? el('span', { class: 'small' }, ' ' + piece.under) : null, text(piece.summary), closed(piece.closed)); }))];
+		return [el('h1', {}, title), ways([[kind, '']])];
 	}
 	function numbers(list) { return list.length ? el('p', { class: 'small' }, list.flatMap(function (number, i) { return i ? [', ', link(number)] : [link(number)]; })) : null; }
 
@@ -961,7 +1716,7 @@ const SCRIPT = String.raw`
 			return [el('h1', {}, 'People'), el('ul', { class: 'plain' }, room.people.map(function (person) { return el('li', {}, el('b', {}, person.name), person.years ? el('span', { class: 'small' }, ' ' + person.years) : null, person.others ? el('p', { class: 'small' }, 'Also written: ' + person.others) : null, text(person.about), numbers(person.items)); }))];
 		},
 		places: function () {
-			return [el('h1', {}, 'Places'), el('ul', { class: 'plain' }, room.places.map(function (place) { return el('li', {}, el('b', {}, place.name), place.at ? el('span', { class: 'small' }, ' ' + place.at) : null, text(place.about), numbers(place.items)); }))];
+			return [el('h1', {}, 'Places'), map(room.places), el('ul', { class: 'plain' }, room.places.map(function (place, i) { return el('li', {}, el('b', {}, (i + 1) + '. ' + place.name), place.at ? el('span', { class: 'small' }, ' ' + place.at) : null, text(place.about), numbers(place.items)); }))];
 		},
 		findings: function () {
 			return [el('h1', {}, 'Findings'), el('ul', { class: 'plain' }, room.findings.map(function (finding) { return el('li', {}, el('p', { class: 'text' }, finding.statement), el('p', { class: 'small' }, finding.certainty), text(finding.note), finding.evidence.map(function (one) { return el('p', { class: 'small' }, one.how + ': ', byNumber.has(one.item) ? link(one.item) : one.item, one.quote ? '. “' + one.quote + '”' : null); })); }))];
@@ -974,7 +1729,7 @@ const SCRIPT = String.raw`
 			];
 		},
 		about: function () {
-			var day = new Date(room.made).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+			var day = madeOn();
 			return [
 				el('h1', {}, 'About this copy'),
 				text(room.everything
@@ -1019,20 +1774,21 @@ const SCRIPT = String.raw`
 })();
 `;
 const escape = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\"", "&quot;");
-/** `data` is the way from this page to archive.js. */
-const readerPage = (title, data) => `<!doctype html>
+/** `folder` is the way from this page to the folder that holds archive.js and look.css. */
+const readerPage = (title, folder) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title>
+<link rel="stylesheet" href="${folder}look.css">
 <style>${STYLE}</style>
 </head>
 <body>
-<header><div class="top"><strong></strong><nav aria-label="Main"></nav></div></header>
+<div class="bar"><header class="top"><strong></strong><nav aria-label="Main"></nav></header></div>
 <main tabindex="-1"><noscript><p>This page needs JavaScript, which most browsers have turned on. You can also open the folders beside it: “files” holds every file, and “catalog” holds the descriptions as spreadsheets.</p></noscript></main>
-<footer><p class="small">Kept with Storywell, free software for community archives. This page works without the internet.</p></footer>
-<script src="${data}"><\/script>
+<footer><div><p class="small">Kept with Storywell, free software for community archives. This page works without the internet.</p></div></footer>
+<script src="${folder}archive.js"><\/script>
 <script>${SCRIPT}<\/script>
 </body>
 </html>
@@ -2073,6 +2829,12 @@ function roomFrom(copy, files, base) {
 		...item,
 		slug: seriesSlug(say(item.series))
 	})), "slug");
+	const second = (value) => value === null || value === void 0 ? null : Number(value);
+	const part = (item, from, to) => ({
+		item: number(item),
+		from: second(from),
+		to: second(to)
+	});
 	return {
 		guide: guide ? {
 			parts: GUIDE_PARTS.map((part) => [part.label, say(guide[part.key]) || (defaults[part.key] ?? "")]).filter(([, value]) => value),
@@ -2126,6 +2888,13 @@ function roomFrom(copy, files, base) {
 				text: say(block.body),
 				places: inside.flatMap((one) => placed(one.place_id, say(one.caption)))
 			}];
+			if (block.kind === "recording" && number(inside[0]?.item_id)) return [{
+				kind: "sound",
+				title,
+				text: say(block.body),
+				...part(inside[0]?.item_id, block.start_s, block.end_s),
+				caption: say(inside[0]?.caption)
+			}];
 			const head = block.kind === "section" && title ? [{
 				kind: "heading",
 				text: title
@@ -2178,16 +2947,19 @@ function roomFrom(copy, files, base) {
 			const place = placeById.get(stop.place_id);
 			const heading = say(stop.title) || say(place?.name);
 			const pictures = rows(copy, "tour_pictures").filter((row) => row.stop_id === stop.id).toSorted((a, b) => Number(a.sort) - Number(b.sort));
-			const shown = [
-				...listed(stop.item_id, ""),
-				...listed(stop.voice_item_id, ""),
-				...pictures.flatMap((row) => listed(row.item_id, say(row.caption)))
-			];
+			const shown = [...listed(stop.item_id, ""), ...pictures.flatMap((row) => listed(row.item_id, say(row.caption)))];
 			return [
 				{
 					kind: "heading",
 					text: `${index + 1}. ${heading}`
 				},
+				...number(stop.voice_item_id) ? [{
+					kind: "sound",
+					title: "",
+					text: "",
+					...part(stop.voice_item_id, stop.voice_start_s, stop.voice_end_s),
+					caption: ""
+				}] : [],
 				...[
 					stop.landmark,
 					stop.body,
@@ -2244,7 +3016,7 @@ function planFiles(copy) {
 		path: top + file.path
 	}));
 }
-function planTexts(copy, files) {
+function planTexts(copy, files, fonts = []) {
 	const top = copy.scope === "public" ? "" : "data/";
 	const inside = files.map((file) => ({
 		...file,
@@ -2255,7 +3027,11 @@ function planTexts(copy, files) {
 	return [
 		{
 			path: copy.scope === "public" ? "index.html" : "START-HERE.html",
-			text: readerPage(title, `${top}reading%20room/archive.js`)
+			text: readerPage(title, `${top}reading%20room/`)
+		},
+		{
+			path: `${top}reading room/look.css`,
+			text: lookCss(copy, fonts)
 		},
 		{
 			path: `${top}reading room/archive.js`,
@@ -2492,7 +3268,7 @@ async function exportArchive({ from, key, to, public: open }) {
 		process.stdout.write(`\r${index + 1} of ${files.length} files checked`);
 	}
 	if (files.length) process.stdout.write("\n");
-	const texts = planTexts(copy, files);
+	const texts = planTexts(copy, files, await readFonts(copy, (path) => fetch(new URL(path, from))));
 	const gone = [];
 	for (const one of scope === "everything" ? leftOver(before, files) : []) {
 		const size = await sizeOf(join(to, one.path));

@@ -6,6 +6,7 @@ import { all, one, run, sha256Hex } from './db.ts';
 import { blobKey } from './files.ts';
 import { EnoughForNow, getObject, putObject, removeObject, StoreProblem, tryStore, type Store } from './s3.ts';
 import { planFiles, planTexts, seal, type Sealed } from '../shared/copy/bag.ts';
+import { readFonts } from '../shared/copy/look.ts';
 import type { Copy } from '../shared/copy/tables.ts';
 import { readEndpoint } from '../shared/storage.ts';
 
@@ -195,7 +196,7 @@ export async function sendHome(env: Env, collectionId: string, budget: Budget): 
 				}
 				return { path, sha256: about.sha256, size: about.size };
 			};
-			const texts = planTexts(copy, files);
+			const texts = planTexts(copy, files, await readFonts(copy, (path) => env.ASSETS.fetch(new URL(path, 'https://this.archive'))));
 			for (const one of texts) entries.push(await write(one.path, one.text));
 			// The catalog as it stood in each month stays, in case a mistake is only noticed later.
 			await write(monthly(copy), texts.find((one) => one.path.endsWith('/storywell-export.json'))!.text);

@@ -326,6 +326,8 @@ test('nightly copy: everything goes to another company, whole, and only what is 
 		assert.deepEqual([checked.changed, checked.missing, checked.extra], [[], [], 0], 'it is the same complete copy');
 		assert.deepEqual((await readFound(shelf)).missing, []);
 
+		assert.match(await (await shelf.get('data/reading room/look.css').open()).text(), /url\(data:font\/woff2;base64,d09GMg/, 'the page looks like the archive without the internet');
+
 		const all = puts;
 		await send();
 		assert.equal(puts, all, 'nothing is sent twice');
