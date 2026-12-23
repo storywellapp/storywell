@@ -45,12 +45,12 @@
 			</label>
 			<label class="option">
 				<input type="radio" name="review" value="two" bind:group={review} required />
-				<span><strong>{t('Two of us')}</strong><span class="muted">{start.twoPeople}</span></span>
+				<span><strong>{t('Two of us')}</strong><span class="muted">{t(start.twoPeople)}</span></span>
 			</label>
 			<p class="hint">{t('You can change this later in Settings. The change is written in the history.')}</p>
 		</fieldset>
 	{:else}
-		<p class="why">{t('{twoPeople} You can add drafts straight away, and publish once a second person has joined.', { twoPeople: start.twoPeople })}</p>
+		<p class="why">{t(start.twoPeople)} {t('You can add drafts straight away, and publish once a second person has joined.')}</p>
 	{/if}
 {/if}
 

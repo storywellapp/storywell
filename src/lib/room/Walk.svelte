@@ -235,7 +235,7 @@
 	</section>
 
 	<div class="steps">
-		<button type="button" class="btn quiet" onclick={() => go(at - 1)} disabled={at === 0}>{t('Back')}</button>
+		<button type="button" class="btn quiet" onclick={() => go(at - 1)} disabled={at === 0}>{t('Previous')}</button>
 		{#if at < hall.things.length - 1}<button type="button" class="btn" onclick={() => go(at + 1)}>{t('Next')}</button>
 		{:else}<a class="btn" href={page}>{t('Leave the room')}</a>{/if}
 	</div>

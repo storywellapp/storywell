@@ -56,7 +56,7 @@
 		<div class="body">
 			{#if data.guide}<p><T of="<a>Guide to this collection</a>, with what it holds, series by series.">{#snippet a(words)}<a href="/c/{data.collection.slug}/guide">{words}</a>{/snippet}</T></p>{/if}
 			<p>
-				<T of="The public catalog as a spreadsheet: <a>with plain headings</a>, or <a2>with the headings libraries share</a2>">{#snippet a(words)}<a href="/c/{data.collection.slug}/catalog.csv">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}/dublin-core.csv">{words}</a>{/snippet}</T> <span class="muted">{t('(Dublin Core, which Omeka S can read)')}</span>.
+				<T of="The public catalog as a spreadsheet: <a>with plain headings</a>, or <a2>with the headings libraries share</a2> (Dublin Core, which Omeka S can read).">{#snippet a(words)}<a href="/c/{data.collection.slug}/catalog.csv">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}/dublin-core.csv">{words}</a>{/snippet}</T>
 			</p>
 		</div>
 	</section>

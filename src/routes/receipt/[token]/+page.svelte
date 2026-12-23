@@ -45,7 +45,7 @@
 	{#if status === 'received' || status === 'accepted'}
 		<ol class="steps">
 			{#each steps as step (step.name)}
-				<li class:done={step.done}><span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>{step.name}<span class="visually-hidden">{step.done ? t(': done') : t(': not yet')}</span></li>
+				<li class:done={step.done}><span class="dot">{#if step.done}<Icon name="check" size={16} />{/if}</span>{step.name}<span class="visually-hidden">({step.done ? t('done') : t('not yet')})</span></li>
 			{/each}
 		</ol>
 	{/if}

@@ -36,7 +36,7 @@ const LISTS = {
 	'src/lib/shared/rights.ts': [...RIGHTS, ...LICENSES].map(([code]) => rightsUse(code)),
 	'src/lib/shared/pages.ts': [wordsNote('machine', false), wordsNote('machine', true), wordsNote('typed', true), wordsNote('', true)],
 	'src/lib/shared/links.ts': LINK_CHOICES.map((choice) => choice.label),
-	'src/lib/shared/starting-points.ts': Object.values(STARTING_POINTS).flatMap(({ label, hint }) => [label, hint]),
+	'src/lib/shared/starting-points.ts': Object.values(STARTING_POINTS).flatMap(({ label, hint, twoPeople }) => [label, hint, twoPeople]),
 	'src/lib/shared/standard-fields.ts': [...STANDARD_GROUPS, ...STANDARD_FIELDS.map((field) => field.label)]
 };
 
@@ -50,7 +50,9 @@ export function wordsInCode() {
 	const add = (sentence, file) => found.set(sentence, [...new Set([...(found.get(sentence) ?? []), file])]);
 	for (const file of files('src').filter((one) => /\.(svelte|ts|js)$/.test(one) && !one.startsWith('src/lib/i18n/'))) {
 		const code = readFileSync(join(ROOT, file), 'utf8');
-		for (const [, sentence] of code.matchAll(new RegExp(String.raw`(?<![\w.$])(?:t|say|phrase)\(\s*${STRING}`, 'g'))) add(clean(sentence), file);
+		for (const [, sentence] of code.matchAll(new RegExp(String.raw`(?<![\w.$])(?:t|phrase)\(\s*${STRING}`, 'g'))) add(clean(sentence), file);
+		// The one script that also runs on other websites has its own name for t().
+		if (file.endsWith('exhibit/enhance.js')) for (const [, sentence] of code.matchAll(new RegExp(String.raw`\bsay\(\s*${STRING}`, 'g'))) add(clean(sentence), file);
 		for (const [, one, many] of code.matchAll(new RegExp(String.raw`(?<![\w.$])t\.n\([^'\n]*?,\s*${STRING},\s*${STRING}`, 'g'))) add(pluralKey(clean(one), clean(many)), file);
 		for (const [, plain, quoted] of code.matchAll(new RegExp(String.raw`<T\s+of=(?:"([^"]*)"|\{${STRING}\})`, 'g'))) add(plain ?? clean(quoted), file);
 	}

@@ -41,7 +41,7 @@
 	<section class="ledger privacy">
 		<div class="margin label">{t('Your privacy')}</div>
 		<div class="body">
-			<p>{t('You can read everything public without an account. Cookies are used only to keep stewards and circle members signed in.')}</p>
+			<p>{t('You can read everything public without an account. Cookies are used only to keep stewards and circle members signed in, and to remember the language you choose.')}</p>
 			<p>{t('If you send a question, your contact details go only to the stewards and are deleted 30 days after they reply.')}</p>
 			<p><T of="To ask for something to be corrected or removed, use the link on any item, or <a>write to the stewards</a>.">{#snippet a(words)}<a href="/ask?kind=removal">{words}</a>{/snippet}</T></p>
 		</div>

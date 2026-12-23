@@ -280,7 +280,7 @@
 	<div class="bar" class:solid={reading || scene === 'end'}>
 		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span lang={t.own()}>{data.collection.title}</span></a>
 		<span class="grow"></span>
-		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>{t('Walk it')}<span class="more">{t('with your phone')}</span></span></a>{/if}
+		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span><T of="Walk it<more> with your phone</more>">{#snippet more(words)}<span class="more">{words}</span>{/snippet}</T></span></a>{/if}
 	</div>
 
 	<div class="stage" aria-hidden="true" inert>

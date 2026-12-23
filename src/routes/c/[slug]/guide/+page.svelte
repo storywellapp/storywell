@@ -91,7 +91,7 @@
 		<section class="ledger screen">
 			<div class="margin label">{t('Take it with you')}</div>
 			<div class="body">
-				<p><a href="/c/{data.collection.slug}/guide.xml">{t('Download this guide for ArchivesSpace and other archives’ programs')}</a> <span class="muted">{t('(EAD 2002). It lists only what everyone may see.')}</span></p>
+				<p><T of="<a>Download this guide for ArchivesSpace and other archives’ programs</a> (EAD 2002). It lists only what everyone may see.">{#snippet a(words)}<a href="/c/{data.collection.slug}/guide.xml">{words}</a>{/snippet}</T></p>
 				{#if undated || uncounted}
 					<p class="muted">{t('Those programs insist on some facts that are not written here yet.')} {#if undated}{t('The file says “undated” for the dates.')}{/if} {#if uncounted}{t('For how much there is, it gives the number of items described online.')}{/if}</p>
 				{/if}

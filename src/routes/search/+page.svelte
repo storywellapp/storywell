@@ -65,7 +65,7 @@
 							<strong>{person.name}</strong>
 							{#if person.born || person.died}<span class="label">{[person.born && t('born {year}', { year: person.born }), person.died && t('died {year}', { year: person.died })].filter(Boolean).join(', ')}</span>{/if}
 							{#if person.summary}<span lang={t.own()} class="muted">{person.summary}</span>{/if}
-							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}{t(', recorded as {matched}', { matched: person.matched })}{/if}</span>
+							<span class="label">{matchLabel[person.match]}{#if person.matched !== person.name}<br />{t('recorded as {matched}', { matched: person.matched })}{/if}</span>
 						</a>
 					</li>
 				{/each}

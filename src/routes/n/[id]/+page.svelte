@@ -48,7 +48,7 @@
 						{#each places as place, n (n)}
 							{#if place.as_written || place.note || place.reading === 'uncertain'}
 								<p class="written">
-									{#if place.as_written}{t('Written as “{as_written}”', { as_written: place.as_written })}{#if place.page}{t(', page {page}', { page: place.page })}{/if}{/if}
+									{#if place.as_written}{place.page ? t('Written as “{as_written}”, page {page}', { as_written: place.as_written, page: place.page }) : t('Written as “{as_written}”', { as_written: place.as_written })}{/if}
 									{#if place.reading === 'uncertain'}<span class="tag">{t('Uncertain reading')}</span>{/if}
 									{#if place.note}<br />{place.note}{/if}
 								</p>

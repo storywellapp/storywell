@@ -8,6 +8,7 @@
 	import StartingChoice from '#lib/components/StartingChoice.svelte';
 	import RecoveryCode from '#lib/components/RecoveryCode.svelte';
 	import { createPasskey } from '#lib/client/passkey.ts';
+	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
 
 	const t = translator();
@@ -91,7 +92,7 @@
 {:else if !data.hasKey}
 	<Guest title={t('One step is missing')} tone={2} alone top={brand}>
 		<p class="lede">{t('This installation has no setup key.')}</p>
-		<p>{t('Add a secret called')} <code>SETUP_KEY</code> {t('in your Cloudflare dashboard, then reload this page.')}</p>
+		<p><T of="Add a secret called <code>SETUP_KEY</code> in your Cloudflare dashboard, then reload this page.">{#snippet code(words)}<code>{words}</code>{/snippet}</T></p>
 	</Guest>
 {:else}
 	<Guest title={t('Start your archive')} tone={1} alone top={brand}>

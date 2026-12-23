@@ -11,14 +11,14 @@
 <div class="page">
 	<header>
 		<p class="number"><a href="/i/{data.accession}">{data.accession}</a></p>
-		<h1 lang={t.own(item?.language)}>{data.title}</h1>
-		{#if data.note}<p class="muted">{data.note}</p>{/if}
+		<h1 lang={t.own(data.language)}>{data.title}</h1>
+		{#if data.note}<p class="muted">{t(data.note)}</p>{/if}
 	</header>
-	{#if data.content_note}<p lang={t.own(item?.language)} class="notice">{data.content_note}</p>{/if}
+	{#if data.content_note}<p lang={t.own(data.language)} class="notice">{data.content_note}</p>{/if}
 	{#if data.alt}
 		<section class="ledger">
 			<div class="margin label">{t('What it shows')}</div>
-			<div class="body prose"><p>{data.alt}</p></div>
+			<div class="body prose"><p lang={t.own(data.language)}>{data.alt}</p></div>
 		</section>
 	{/if}
 	{#each data.pages as page (page.page)}
@@ -28,8 +28,8 @@
 				{#if data.scans}<br /><a href="/i/{data.accession}?page={page.page}">{t('See the picture')}</a>{/if}
 			</div>
 			<div class="body prose">
-				{#if page.body}<p lang={t.own(item?.language)}>{page.body}</p>{:else}<p class="muted none">{t('There are no words for this page yet.')}</p>{/if}
-				{#if page.note}<p class="label note">{page.note}</p>{/if}
+				{#if page.body}<p lang={t.own(data.language)}>{page.body}</p>{:else}<p class="muted none">{t('There are no words for this page yet.')}</p>{/if}
+				{#if page.note}<p class="label note">{t(page.note)}</p>{/if}
 			</div>
 		</section>
 	{:else}

@@ -23,7 +23,7 @@
 <div class="page paper">
 	<div class="screen-only spread">
 		<p class="muted">{t('This is what prints. The buttons and menus stay behind.')}</p>
-		<div class="row"><a class="btn quiet" href="/c/{data.collection.slug}/tours/{tour.slug}">{t('Back')}</a><button class="btn" onclick={() => print()}>{t('Print')}</button></div>
+		<div class="row"><a class="btn quiet" href="/c/{data.collection.slug}/tours/{tour.slug}">{t('Back to the tour')}</a><button class="btn" onclick={() => print()}>{t('Print')}</button></div>
 	</div>
 
 	<div class="opening">
