@@ -65,7 +65,9 @@ sql(`INSERT INTO item_link (id, item_id, other_id, kind, created_at) VALUES ('co
 	INSERT INTO tour_stop (id, tour_id, sort, place_id, landmark, onward, sources, voice_item_id, voice_start_s) VALUES ('copystop1', 'copytour1', 0, '${place.id}', 'The gate', 'Turn left', 'HS-0090' || char(10) || 'HS-0001', '${CLOSED_FILE}', 4);
 	INSERT INTO tour_picture (stop_id, sort, role, item_id, caption, zoom) VALUES ('copystop1', 0, 'then', '${OPEN}', 'The gate in 1893', 1.25), ('copystop1', 1, 'picture', '${HIDDEN}', 'SENTINEL caption', 1);
 	INSERT INTO file_view (file_id, kind, degrees_h, degrees_v) VALUES ('${picture.id}', 'around', 240, 58);
-	INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_at) VALUES ('copystreet1', '${HARBOR}', 'copytour1', '[{"id":"nowhere","lat":1,"lng":2}]', '{"names":["SENTINEL street"]}', 1)`);
+	INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_at) VALUES ('copystreet1', '${HARBOR}', 'copytour1', '[{"id":"nowhere","lat":1,"lng":2}]', '{"names":["SENTINEL street"]}', 1);
+	INSERT INTO tour_route (tour_id, points, legs, ways, drawn_at) VALUES ('copytour1', '[{"id":"nowhere","lat":12.3456,"lng":45.6789}]', '[]', '{"lines":"SENTINEL ways"}', 1);
+	INSERT INTO old_map (id, collection_id, tour_id, item_id, corners, created_at, updated_at) SELECT 'copyold' || row_number() OVER (ORDER BY accession), '${HARBOR}', 'copytour1', id, '[[-84.39,33.76],[-84.38,33.76],[-84.38,33.75],[-84.39,33.75]]', 1, 1 FROM item WHERE accession IN ('HS-0002', 'HS-0090') AND collection_id = '${HARBOR}'`);
 after(() =>
 	sql(`DELETE FROM item_link WHERE id LIKE 'copylink%'; DELETE FROM finding_aid WHERE id = 'copyguide1'; DELETE FROM series_note WHERE slug = 'copy-hidden';
 		DELETE FROM tour WHERE id = 'copytour1'; DELETE FROM file_view WHERE file_id = '${picture.id}'; DELETE FROM street_map WHERE id = 'copystreet1'`)
@@ -114,6 +116,8 @@ test('copies: the copy for visitors holds nothing a visitor could not see', asyn
 	const [stop] = copy.tour_stops.filter((one) => one.tour_id === 'copytour1');
 	assert.deepEqual([stop.landmark, stop.voice_item_id, stop.voice_start_s, stop.sources], ['The gate', null, null, 'HS-0001']);
 	assert.deepEqual(copy.tour_pictures.filter((one) => one.stop_id === 'copystop1').map((one) => one.caption), ['The gate in 1893']);
+	assert.deepEqual(copy.old_maps.map((one) => [one.tour_id, one.accession]), [['copytour1', 'HS-0002']], 'a closed map is not in it');
+	assert.ok(!copy.tour_routes.some((one) => one.tour_id === 'copytour1'), 'no way to draw between hidden places');
 	assert.equal(copy.guides[0].scope, 'Wage books & letters');
 });
 

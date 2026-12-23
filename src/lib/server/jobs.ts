@@ -1,6 +1,7 @@
 import { dateSort } from '../shared/dates.ts';
 import { all, run } from './db.ts';
 import { record } from './audit.ts';
+import { clearLostMaps } from './basemap.ts';
 import { blobKey, lookInside } from './files.ts';
 import { settleKeys } from './safe-key.ts';
 import { sendAllHomes } from './second-home.ts';
@@ -148,6 +149,7 @@ export async function runJobs(env: Env, daily: boolean) {
 		await each(() => settleKeys(env.DB));
 		await each(() => clearAbandonedUploads(env));
 		await each(() => clearStaleUploads(env));
+		await each(() => clearLostMaps(env));
 		await each(() => settleDates(env.DB));
 	}
 	await each(() => sendAllHomes(env, { files: 2000, bytes: 50 * 1024 * MB, until: Date.now() + 9 * MINUTE }, !daily));

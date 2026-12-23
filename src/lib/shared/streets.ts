@@ -83,7 +83,7 @@ relation["leisure"="park"];
 out geom(${box.join(',')}) qt;`;
 }
 
-type XY = [number, number];
+export type XY = [number, number];
 interface Found {
 	kind: StreetKind;
 	name: string;
@@ -137,7 +137,7 @@ function join(lines: XY[][]): XY[][] {
 }
 
 /** Leaves out bends too small to see. `k` makes a step east as long as a step north. */
-function smooth(line: XY[], k: number, limit: number): XY[] {
+export function smooth(line: XY[], k: number, limit: number): XY[] {
 	if (line.length < 3) return line;
 	const keep = new Uint8Array(line.length);
 	keep[0] = keep[line.length - 1] = 1;

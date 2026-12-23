@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 
@@ -30,7 +30,7 @@
 		</header>
 		<aside class="where">
 			{#if data.point}
-				<PlaceMap points={[{ id: place.id, name: place.name, lat: data.point.lat, lng: data.point.lng, approximate: data.point.approximate }]} streets={data.streets} height={300} label="Where it is" />
+				<ArchiveMap points={[{ id: place.id, name: place.name, lat: data.point.lat, lng: data.point.lng, approximate: data.point.approximate }]} source={data.map.source} streets={data.streets} height={data.map.source ? 380 : 300} names={false} label="Where it is" />
 				{#if data.point.approximate}
 					<p class="muted small">Shown within about a kilometer, at the stewards’ choice.</p>
 				{:else}
