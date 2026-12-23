@@ -46,7 +46,7 @@ export const STANDARD_FIELDS: readonly StandardField[] = [
 		shown: true,
 		dc: 'dcterms:extent',
 		on_for: ['museum', 'artist'],
-		headings: ['dimensions', 'dimension details', 'dimnotes', 'physical dimension', 'physical dimensions', 'dimension override', 'size', 'measurements', 'overall dimensions', 'image size', 'imagesize', 'sheet size', 'frame size', 'framesize', 'dimension notes', 'item dimensions', 'height', 'width', 'depth']
+		headings: ['dimensions', 'dimension details', 'dimnotes', 'physical dimension', 'physical dimensions', 'dimension override', 'size', 'measurements', 'overall dimensions', 'image size', 'imagesize', 'sheet size', 'frame size', 'framesize', 'dimension notes', 'item dimensions']
 	},
 	{
 		key: 'extent',

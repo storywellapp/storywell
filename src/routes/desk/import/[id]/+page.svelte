@@ -281,7 +281,7 @@
 		{#if undone !== null}<p class="notice good" role="status">{many(undone, 'draft')} {undone === 1 ? 'was' : 'were'} removed.</p>{/if}
 		{#if data.outlook.canUndo > 0}
 			<p>
-				Undoing removes {data.outlook.canUndo === 1 ? 'the one draft' : `the ${data.outlook.canUndo.toLocaleString('en-US')} drafts`} from this import that nobody has worked on, with their files. It cannot be brought back, except by bringing in the sheet again. Their Storywell numbers are not used again.
+				Undoing removes {data.outlook.canUndo === 1 ? 'the one draft' : `the ${data.outlook.canUndo.toLocaleString('en-US')} drafts`} from this import that nobody has worked on, with their files. It cannot be brought back, except by bringing in the same {data.pictures ? 'pictures' : 'list'} again. Their Storywell numbers are not used again.
 			</p>
 		{:else if data.batch.undone_at}
 			<p>There is nothing left to undo.</p>

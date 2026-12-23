@@ -4,6 +4,7 @@
 	import type { PageProps } from './$types';
 	import { Refused, send } from '#lib/client/send.ts';
 	import { afterNavigate } from '$app/navigation';
+	import { mimeOf } from '#lib/client/intake.ts';
 	import { carry } from '#lib/client/carried.ts';
 	import { gather, type Gathered, type Piece } from '#lib/shared/bring/gather.ts';
 	import { programFor, type ProgramKey } from '#lib/shared/bring/programs.ts';
@@ -52,6 +53,8 @@
 	const program = $derived(programFor(from));
 	const STEPS = $derived(['What you have', from === 'pictures' ? 'Choose the pictures' : 'Match the columns', 'Check', 'Bring in']);
 	let step = $state(0);
+	/** Choosing the pictures is the second step, though it shares a page with the first. */
+	const at = $derived(from === 'pictures' && step === 0 ? 1 : step);
 	/** What the import will be called: the name of the file, or of the folder. */
 	let name = $state('');
 	let sheet = $state.raw<Sheet | null>(null);
@@ -94,6 +97,7 @@
 	const newFields = $derived(columns.filter((column) => column.target === 'new'));
 	const filledColumns = $derived(columns.filter((column) => column.filled > 0));
 	/** The first rows as they will look with the choices as they stand. */
+	let look = $state(0);
 	const firstThree = $derived(sheet && step === 1 ? buildPlan({ ...sheet, rows: sheet.rows.slice(0, 3) }, columns, { ...choices, noTitle: 'stand-in', repeated: 'all' }, []).add : []);
 	const noTitleColumn = $derived(!columns.some((column) => column.target === 'title'));
 	const madeUp = $derived(newFields.filter((column) => !column.useStandard));
@@ -135,6 +139,8 @@
 		reading = true;
 		try {
 			const sorted: Gathered = await gather(chosen);
+			// One picture alone is not a list, though a file of an unknown kind might be.
+			if (sorted.lists.every((one) => /^(image|audio|video)\//.test(mimeOf({ name: one.name, type: '' })))) sorted.pictures.push(...sorted.lists.splice(0));
 			if (sorted.lists.length === 0) {
 				onlyPictures = sorted.pictures.length > 0;
 				throw new Error(onlyPictures ? 'These are pictures, and there is no list with them.' : 'No list was found in what you chose. Choose the file you saved from your program.');
@@ -214,6 +220,8 @@
 	function match() {
 		columns = guessColumns(sheet!, data.fields);
 		choices = structuredClone(DEFAULT_CHOICES);
+		// What an archive keeps in folders is nearly always paper.
+		if (found?.format === 'ead') choices.defaultKind = 'document';
 		same = 0;
 		if (!data.last || !useLast || data.resume) return;
 		const again = asLastTime(columns, data.last.plan, data.fields);
@@ -372,7 +380,7 @@
 
 <ol class="steps" aria-label="Steps">
 	{#each STEPS as name, index}
-		<li aria-current={step === index ? 'step' : undefined} class:done={index < step}>{index + 1}. {name}</li>
+		<li aria-current={at === index ? 'step' : undefined} class:done={index < at}>{index + 1}. {name}</li>
 	{/each}
 </ol>
 
@@ -520,7 +528,12 @@
 	<aside aria-labelledby="first-three">
 		<h3 id="first-three">{firstThree.length === 1 ? 'How the first one will look' : `How the first ${firstThree.length === 2 ? 'two' : 'three'} will look`}</h3>
 		<p class="muted">This changes as you choose.</p>
-		<div class="three">{#each firstThree as row (row.n)}<Preview {row} {columns} fields={data.fields} small />{/each}</div>
+		{#if firstThree.length > 1}
+			<div class="row which" role="group" aria-label="Which one to show">
+				{#each firstThree as row, index (row.n)}<button class="btn quiet" aria-pressed={look === index} onclick={() => (look = index)}>{['First', 'Second', 'Third'][index]}</button>{/each}
+			</div>
+		{/if}
+		{#if firstThree.length}{@const row = firstThree[Math.min(look, firstThree.length - 1)]}<Preview {row} {columns} fields={data.fields} small />{/if}
 	</aside>
 	</div>
 	<div class="row">
@@ -529,9 +542,9 @@
 	</div>
 {:else if step === 2 && plan}
 	<h2 tabindex="-1" bind:this={heading}>
-		{#if plan.add.length === 0 && plan.fill.length === 0}Nothing to bring in{:else if plan.fill.length === 0}{many(plan.add.length, 'new item')}{:else if plan.add.length === 0}{many(plan.fill.length, 'item')} to fill in{:else}{many(plan.add.length, 'new item')}, {many(plan.fill.length, 'item')} to fill in{/if}
+		{#if plan.add.length === 0 && plan.fill.length === 0}Nothing new to bring in{:else if plan.fill.length === 0}{many(plan.add.length, 'new item')}{:else if plan.add.length === 0}{many(plan.fill.length, 'item')} to fill in{:else}{many(plan.add.length, 'new item')}, {many(plan.fill.length, 'item')} to fill in{/if}
 	</h2>
-	<p>Nothing has been saved yet. Here is what we noticed.</p>
+	<p>{plan.add.length + plan.fill.length === 0 && plan.existing.length ? 'Everything in this list is already in the collection. If you want to fill boxes that are still empty, choose that here.' : 'Nothing has been saved yet. Here is what we noticed.'}</p>
 
 	<ul class="rows checks">
 		{#if known.length}
@@ -656,7 +669,7 @@
 				<div class="row">
 					<button class="btn quiet" onclick={() => (shownAt = Math.max(0, shownAt - 1))} disabled={shownAt === 0}>Earlier</button>
 					<button class="btn quiet" onclick={() => (shownAt = Math.min(preview.length - 1, shownAt + 1))} disabled={shownAt >= preview.length - 1}>Next</button>
-					<button class="btn quiet" onclick={() => (shownAt = Math.floor(Math.random() * preview.length))}>Any row</button>
+					<button class="btn quiet" onclick={() => (shownAt = Math.floor(Math.random() * preview.length))}>{folder ? 'Any item' : 'Any row'}</button>
 				</div>
 			</div>
 			<div class="shown" aria-live="polite"><Preview row={shown} {columns} fields={data.fields} /></div>
@@ -751,6 +764,7 @@
 		grid-template-columns: minmax(0, 1fr) 21rem;
 		align-items: start;
 		gap: 2rem 3rem;
+		margin-bottom: 1.5rem;
 	}
 	.match aside {
 		position: sticky;
@@ -765,9 +779,17 @@
 		margin: 0.2rem 0 0.75rem;
 		font-size: 0.9rem;
 	}
-	.three {
-		display: grid;
-		gap: 0.75rem;
+	.which {
+		gap: 0.4rem;
+		margin-bottom: 0.6rem;
+	}
+	.which .btn {
+		min-height: 2.75rem;
+		padding-inline: 0.9rem;
+	}
+	.which [aria-pressed='true'] {
+		border-color: var(--ink);
+		box-shadow: inset 0 0 0 1px var(--ink);
 	}
 	.columns > li {
 		display: grid;

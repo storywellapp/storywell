@@ -147,6 +147,9 @@
 		max-width: 44rem;
 		margin-top: 1.5rem;
 	}
+	.paste .btn {
+		justify-self: start;
+	}
 	.sources {
 		max-width: 60rem;
 		margin-top: 2rem;

@@ -215,17 +215,18 @@
 		<fieldset>
 			<legend>What are these pictures?</legend>
 			<label class="check"><input type="radio" name="what" checked={about.photographs} onchange={() => (about.photographs = true)} /> <span>Photographs. Each photograph is the thing itself.</span></label>
+			{#if about.photographs && taken}
+				<div class="nested">
+					<label class="check"><input type="checkbox" bind:checked={about.dates} /> <span>Use the day the camera wrote as the date of {many(taken, 'photograph')}</span></label>
+					<p class="hint">Turn this off if a phone or a camera was used to copy old prints.</p>
+				</div>
+			{/if}
 			<label class="check"><input type="radio" name="what" checked={!about.photographs} onchange={() => (about.photographs = false)} /> <span>Pictures of something else, such as paintings, objects or letters.</span></label>
 			{#if !about.photographs}
 				<div class="field nested">
 					<label for="pictures-kind">What do they show?</label>
 					<select id="pictures-kind" bind:value={about.kind}>{#each KINDS as [value, label]}<option {value}>{label}</option>{/each}</select>
 					<p class="hint">The day the camera wrote is left out, because it is the day the picture was taken and not the day the thing was made.</p>
-				</div>
-			{:else if taken}
-				<div class="nested">
-					<label class="check"><input type="checkbox" bind:checked={about.dates} /> <span>Use the day the camera wrote as the date of {many(taken, 'photograph')}</span></label>
-					<p class="hint">Turn this off if a phone or a camera was used to copy old prints.</p>
 				</div>
 			{/if}
 		</fieldset>

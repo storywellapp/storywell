@@ -154,6 +154,13 @@ for (const [key, label] of TARGETS) ALIASES[simple(label)] = key;
 /** The headings Storywell writes itself. A field of the collection's own with one of these names is marked in the download. */
 const RESERVED = new Set([...TARGETS.map(([, label]) => simple(label)), 'storywell number', 'object number']);
 
+/** PastPerfect's codes, and other headings in capitals, as names that people would give a field. */
+const CODES: Record<string, string> = { EARLYDATE: 'Earliest date', LATEDATE: 'Latest date', OBJECTID: 'Object number', HOMELOC: 'Where it is kept' };
+const readable = (heading: string) => {
+	const words = heading.replace(/_+/g, ' ').trim().slice(0, 80);
+	return CODES[words] ?? (/^[A-Z][A-Z ]{5,}$/.test(words) ? words[0] + words.slice(1).toLowerCase() : words);
+};
+
 /** Which standard field a heading belongs to. */
 const STANDARD: Record<string, string> = {};
 for (const field of STANDARD_FIELDS) for (const heading of [field.label, ...field.headings]) STANDARD[simple(heading)] ??= field.key;
@@ -204,7 +211,7 @@ export function guessColumns(sheet: Sheet, own: OwnField[]): Column[] {
 			samples: [...new Set(values)].slice(0, 3),
 			filled: values.length,
 			target: '',
-			newLabel: heading.replace(/_+/g, ' ').trim().slice(0, 80),
+			newLabel: readable(heading),
 			newShown: false,
 			why: '',
 			standard: '',
