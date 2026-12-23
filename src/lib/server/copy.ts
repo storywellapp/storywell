@@ -6,7 +6,7 @@ import { featureOn } from './features.ts';
 import { guideContents, loadGuide } from './finding-aids.ts';
 import { shownPoint } from '../shared/geo.ts';
 import { openFileClause, publicFiles } from './public-files.ts';
-import { keptQuotes } from './quotes.ts';
+import { hushWords, keptQuotes } from './quotes.ts';
 import { SCHEMA_VERSION } from './schema-version.ts';
 import { personClause } from './search.ts';
 import { loadSite } from './site.ts';
@@ -96,7 +96,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 	const c = header.collection;
 	const collection: Row = Object.fromEntries(['id', 'slug', 'title', 'summary', 'statement', 'language_note', 'answers_to', 'collects', 'declines', 'decides'].map((key) => [key, c[key] ?? '']));
 	const record = recordClause(ANONYMOUS, 'item');
-	const open = openFileClause();
+	const open = openFileClause(true);
 	const visible = `item.collection_id = ? AND ${record.sql}`;
 	const from = [collectionId, ...record.params];
 	const person = personClause(ANONYMOUS);
@@ -141,7 +141,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		all<Row>(db, `SELECT * FROM ${table} WHERE ${column} IN (SELECT value FROM json_each(?)) ORDER BY rowid`, [ids(rows)]);
 
 	const [files, passages, cues, interviews, mentions, evidence, blocks, storyBlocks, stops, itemPlaces, links, guide, notes] = await Promise.all([
-		publicFiles(db, items.map((item) => String(item.id))),
+		publicFiles(db, items.map((item) => String(item.id)), true),
 		// The words on a page are the page, so they follow the file. Words only software has read wait for a person here.
 		all<Row>(
 			db,
@@ -246,7 +246,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		names,
 		mentions: mentions.filter((row) => shownPeople.has(row.person_id)),
 		findings,
-		evidence: evidence.filter((row) => shownFindings.has(row.finding_id)),
+		evidence: await hushWords(db, evidence.filter((row) => shownFindings.has(row.finding_id)) as (Row & { item_id: string })[], ['quote']),
 		places: places.map(({ lat, lng, precision, ...place }) => {
 			const point = shownPoint(precision as 'exact', lat as number | null, lng as number | null);
 			return { ...place, lat: point?.lat ?? null, lng: point?.lng ?? null };

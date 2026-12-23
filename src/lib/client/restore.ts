@@ -1,4 +1,4 @@
-import { COPY_TABLES, allFiles, rows, type Copy, type Row } from '../shared/copy/tables.ts';
+import { COPY_TABLES, HELD_LISTS, allFiles, rows, type Copy, type Row } from '../shared/copy/tables.ts';
 import { hashOf } from './copy.ts';
 import { Refused } from './send.ts';
 import { plain, readLists, readText, type Shelf } from './shelf.ts';
@@ -113,7 +113,8 @@ export async function bringIn(road: Road, shelf: Shelf, found: Found, resume: st
 			})
 		).id;
 	}
-	const step = <T,>(body: Record<string, unknown>) => road.post<T>(`/desk/api/restore/${id}`, body);
+	// Every step says which copy it is from. Two copies of one collection must never be mixed.
+	const step = <T,>(body: Record<string, unknown>) => road.post<T>(`/desk/api/restore/${id}`, { ...body, made: copy.exported_at });
 	const already = new Set((await road.get<{ files: string[] }>(`/desk/api/restore/${id}`)).files);
 
 	const lost: string[] = [];
@@ -152,7 +153,7 @@ export async function bringIn(road: Road, shelf: Shelf, found: Found, resume: st
 		after = (await step<{ next: string | null }>({ step: 'search', after })).next;
 		tell({ done: Math.min(items, progress.done + 4) });
 	}
-	for (const list of ['items', 'exhibits', 'stories', 'tours', 'guides']) {
+	for (const list of HELD_LISTS) {
 		const standing = rows(copy, list).map((row) => ({ id: row.id, status: row.status }));
 		for (const part of chunks(standing)) await step({ step: 'release', list, rows: part });
 	}

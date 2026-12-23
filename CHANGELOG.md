@@ -28,6 +28,9 @@ These notes are shown to the people who look after an archive when a new version
 - Creative Commons licenses beside the rights statements, and a kind for sculpture.
 - The importer knows more headings. Earlier owners go to a private field, and a description never becomes a title.
 - Dates such as 1940s, c1890, 3/14/1893 and "19th century" now have a place in time, on the timeline and when sorting. Items you already have join them overnight.
+- When you add several files at once, you see each picture, and you can give them all one kind, date and copyright status. An artist's own work starts as in copyright.
+- Something that another library or person keeps can have a record here, with who has it and a link. No file is needed.
+- An item's page shows its picture beside the form, so you can see what you are describing.
 - New items no longer start as English unless your collection says so. Existing collections keep English.
 - A button to look up a standard term at the Library of Congress. Nothing is sent until you press it.
 
@@ -52,6 +55,12 @@ These notes are shown to the people who look after an archive when a new version
 - Maps can show streets. A steward presses a button, and your archive asks OpenStreetMap once and keeps the answer. Hidden places are never sent.
 - You can print a card of what to photograph and record at each stop, and a paper version of the walk.
 - Fixed: on a place's page, the link to a tour could open the wrong stop when an earlier stop was hidden from the reader.
+
+**Who can see what**
+
+- Publishing a group of items now says when visitors would not see them, and lets you choose who can on the way.
+- The words quoted in a finding, and beside a name, disappear for visitors when the narrator or a steward closes the line they came from.
+- When someone stops being a steward, the nightly copy and any service they set up stop too, until another steward says the account belongs to the organization.
 
 **Before you update**
 

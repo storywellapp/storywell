@@ -64,10 +64,14 @@ Sign in and open **Desk**. The **Queue** shows what needs you: things to review,
 
 1. Go to **Add** and drop in your files.
 2. Give each one a title. Say what it is in plain, respectful words.
-3. If they share a maker, a series or a credit for the rights, fill that in once under **The same for all of these**.
+3. If they share a maker, a series, a date or a copyright status, fill that in once under **The same for all of these**.
 4. Press the **Save** button. Each one is now a private draft. Only stewards and the person who added it can see it.
 
 If you add several pictures at once, Storywell asks whether they are separate things or the pages of one thing. [Scans and photographs](#scans-and-photographs) explains what happens to them next.
+
+### Something that somebody else keeps
+
+Much of what matters to a community is in other people's hands: a report at the state archives, a collection at a university, a photograph a cousin will not part with. You can still list it. On the **Add** page, open **Does somebody else keep it?**, say what it is and who has it, and paste a link if it is online. Storywell makes a record without a file. When it is published, readers see what it is, who keeps it, and a link to it there.
 
 ### Things that belong together
 

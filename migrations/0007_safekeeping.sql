@@ -79,6 +79,8 @@ CREATE TABLE restore (
   finished_at   INTEGER
 );
 CREATE INDEX restore_collection ON restore(collection_id);
+-- One at a time, or stopping one could take out what another had finished.
+CREATE UNIQUE INDEX restore_open ON restore(collection_id) WHERE finished_at IS NULL;
 
 -- The history an archive had before it came here. Each entry keeps the seal it
 -- was given there. It cannot join this installation's own chain.

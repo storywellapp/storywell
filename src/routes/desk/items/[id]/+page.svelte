@@ -12,6 +12,7 @@
 	import OwnFieldInputs from '#lib/components/OwnFieldInputs.svelte';
 	import TermLookup from '#lib/components/TermLookup.svelte';
 	import { LINK_CHOICES } from '#lib/shared/links.ts';
+	import { startingPoint } from '#lib/shared/starting-points.ts';
 	import { CHECKLIST, LICENSES, RIGHTS } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
@@ -64,6 +65,7 @@
 			<form method="POST" action="?/submit" use:enhance>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will look at it before it goes live.' : 'This will publish it.'}</p>
+				{#if item.record_access === 'stewards'}<p class="notice">Visitors will not see it yet, because it is still set to “Stewards only”. You can change that under <a href="#who">Who can see this</a>.</p>{/if}
 				{#each CHECKLIST as question}
 					<label class="check">
 						<input type="checkbox" name={question.key} />
@@ -165,6 +167,10 @@
 	<section class="ledger">
 		<div class="margin label">What it is</div>
 		<div class="body fields">
+			{#if item.thumb_file_id}
+				{#snippet picture()}<img class="seen" src="/file/{item.thumb_file_id}/small" alt={item.alt_text || 'The picture this page is about'} />{/snippet}
+				{#if item.content_note}<details class="covered"><summary>Show the picture</summary>{@render picture()}</details>{:else}{@render picture()}{/if}
+			{/if}
 			<div class="field"><label for="title">Title</label><input id="title" name="title" type="text" value={item.title} required /><span class="hint">Describe it in respectful, plain terms.</span></div>
 			<div class="field"><label for="title_as_found">Title as found <span class="muted">(optional)</span></label><input id="title_as_found" name="title_as_found" type="text" value={item.title_as_found} /><span class="hint">The original wording, kept for accuracy, even if harmful.</span></div>
 			<div class="pair">
@@ -210,7 +216,7 @@
 			{#if data.steward}<TermLookup id="look-up-subject" collectionId={item.collection_id} kind="subjects" choose={addSubject} />{/if}
 		</div>
 	</section>
-	<OwnFieldInputs fields={data.own} />
+	<OwnFieldInputs fields={data.own} suggest={data.steward ? startingPoint(data.collectionKind).fields.map((field) => field.label) : []} settings="/desk/settings?c={item.collection_id}#fields" />
 	<section class="ledger">
 		<div class="margin label">Rights</div>
 		<div class="body fields">
@@ -300,10 +306,10 @@
 </section>
 
 {#if data.steward}
-	<section class="ledger">
+	<section class="ledger" id="who">
 		<div class="margin label">Who can see this</div>
 		<div class="body">
-			<form method="POST" action="?/access" use:enhance>
+			<form method="POST" action="?/access" use:enhance={() => ({ update }) => update({ reset: false })}>
 				<fieldset>
 					<legend>Who can find this record?</legend>
 					{#each [['public', 'Anyone', 'Listed publicly and found in search.'], ['circle', 'Chosen circles', 'Only people in the circles you pick.'], ['stewards', 'Stewards only', 'Hidden from everyone else.']] as [value, title, hint]}
@@ -445,6 +451,17 @@
 	}
 	.seal {
 		max-width: 16rem;
+	}
+	.seen {
+		max-width: 100%;
+		max-height: 18rem;
+		margin-bottom: 1.25rem;
+	}
+	.covered {
+		margin-bottom: 1.25rem;
+	}
+	.covered .seen {
+		margin-top: 0.75rem;
 	}
 	.top {
 		margin-bottom: 1.25rem;

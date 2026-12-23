@@ -19,7 +19,8 @@
 	let problem = $state('');
 
 	/** The one that was cut short, when the same copy is chosen again. */
-	const resume = $derived(found ? (data.unfinished.find((one) => one.collection_id === found?.copy.collection.id) ?? null) : null);
+	const begun = $derived(found ? (data.unfinished.find((one) => one.collection_id === found?.copy.collection.id) ?? null) : null);
+	const resume = $derived(begun && begun.made_at === String(found?.copy.exported_at ?? '') ? begun : null);
 
 	const road: Road = {
 		get: async (path) => (await fetch(path)).json(),
@@ -104,11 +105,19 @@
 				<p class="notice">{found.missing.length} {found.missing.length === 1 ? 'file is' : 'files are'} missing from it: {found.missing.slice(0, 8).join(', ')}{found.missing.length > 8 ? ' and others' : ''}. {found.copy.version >= 3 ? 'If it was saved as several ZIP files, choose all of them.' : ''} You can go on without {found.missing.length === 1 ? 'it' : 'them'}.</p>
 			{/if}
 			{#if resume}<p class="muted">Part of it arrived on {formatDay(resume.started_at)}. It goes on from there.</p>{/if}
-			<p class="muted">Visitors see nothing until all of it has arrived. Then what was public is public again, and what was private is private.</p>
+			{#if begun && !resume}
+				<p class="notice">Part of another copy of this collection, made on {begun.made_at.slice(0, 10)}, arrived on {formatDay(begun.started_at)}. Two copies cannot be mixed. Choose that one to go on with it, or take out what has arrived and start with this one.</p>
+				<div class="row">
+					<button type="button" class="btn" onclick={() => cancel(begun.id)}>Take out what has arrived</button>
+					<button type="button" class="btn quiet" onclick={() => (found = null)}>Choose another</button>
+				</div>
+			{:else}
+			<p class="muted">Visitors see no items until all of it has arrived. Then what was public is public again, and what was private is private.</p>
 			<div class="row">
 				<button type="button" class="btn" onclick={start}>{resume ? 'Go on' : 'Bring it in'}</button>
 				<button type="button" class="btn quiet" onclick={() => (found = null)}>Choose another</button>
 			</div>
+			{/if}
 		</div>
 	</section>
 {:else}

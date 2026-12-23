@@ -264,6 +264,18 @@ test('uploads: knowing a file’s hash does not unlock the file', async () => {
 	assert.equal(again.status, 400, 'a failed upload proves nothing');
 });
 
+test('something another library keeps gets a record with no file, and only a web address as its link', async () => {
+	const post = (more) => contributor.json('/desk/api/items', { collectionId, title: 'Report on the brickworks', kind: 'report', source: 'State archives', ...more });
+	const { status, data } = await post({ source_url: 'https://example.org/report', rights: 'InC' });
+	assert.equal(status, 200);
+	const page = (await contributor.text(`/desk/items/${data.id}`)).body;
+	assert.match(page, /State archives/);
+	assert.match(page, /https:\/\/example\.org\/report/);
+	assert.equal((await post({ source_url: 'javascript:alert(1)' })).status, 400);
+	assert.equal((await post({ title: ' ' })).status, 400);
+	assert.equal((await post({ source: '' })).status, 400, 'without a file or a keeper there is nothing to record');
+});
+
 test('uploads: people outside a collection cannot add to it', async () => {
 	const result = await family.json('/desk/api/items', { collectionId, title: 'x', kind: 'document', file: { sha256: 'a'.repeat(64), name: 'x' } });
 	assert.notEqual(result.status, 200);

@@ -86,7 +86,7 @@
 							<span><strong>Your own Cloudflare account.</strong> {job.sends} goes to Workers AI, run by Cloudflare, in the account that stores this archive. {job.free}</span>
 						</label>
 					{/if}
-					{#if service}
+					{#if service && !service.stopped}
 						<label class="check">
 							<input type="radio" name={job.key} value="service" checked={help[job.key] === 'service'} />
 							<span><strong>{service.name}.</strong> {job.sends} goes to {service.name}, on your own key. {known?.cost}{job.key === 'read' && service.second_model ? ' Each page is read twice, so add the price of the second model.' : ''}</span>
@@ -123,6 +123,7 @@
 	<div class="margin"><h2 class="label">A service you have a key for</h2></div>
 	<div class="body">
 		{#if service && !changing}
+			{#if service.stopped}<p class="notice">The person who put this key in is no longer a steward here, so it is not used any more. Put in a key that belongs to your organization, or delete this one.</p>{/if}
 			<dl>
 				<dt>Service</dt><dd>{service.name}</dd>
 				{#if service.company === 'other'}<dt>Address</dt><dd class="number">{service.address}</dd>{/if}

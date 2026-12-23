@@ -251,6 +251,9 @@ test('coming back: a second time is refused, and so is a copy that was tampered 
 	assert.equal(made.status, 200, JSON.stringify(made.data));
 	const step = (body) => heir.json(`/desk/api/restore/${made.data.id}`, body);
 	const item = { id: 'intruderitem00000001', collection_id: HARBOR, accession: 'XX-0001', title: 'In', status: 'published', source_url: 'javascript:alert(1)', created_at: 1, updated_at: 1 };
+	const mixed = await step({ step: 'rows', list: 'items', rows: [item], made: '2026-06-01T00:00:00.000Z' });
+	assert.equal(mixed.status, 409, 'a step from another copy of the same collection');
+	assert.match(mixed.data.message, /different copy/);
 	assert.equal((await step({ step: 'rows', list: 'items', rows: [item] })).data.saved, 1);
 	const [{ sha256: known }] = sql(`SELECT sha256 FROM file WHERE id = 'demofile000000000090'`);
 	const file = { id: 'intruderfile00000001', item_id: item.id, sha256: known, name: 'x', role: 'original', created_at: 1 };

@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { canOpenFiles, canSeeRecord, isSteward, loadItemCircles } from '#lib/server/access.ts';
 import { all, one, placeholders } from '#lib/server/db.ts';
 import type { ItemRow } from '#lib/server/items.ts';
+import { hushWords } from '#lib/server/quotes.ts';
 import { personClause } from '#lib/server/search.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
@@ -171,7 +172,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		own,
 		links,
 		voices,
-		mentions,
+		mentions: steward || !interview ? mentions : (await hushWords(db, mentions.map((row) => ({ ...row, item_id: item.id })), ['as_written'])).map(({ item_id: _item, ...row }) => row),
 		findings,
 		startPage: Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1,
 		startAt: Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0,

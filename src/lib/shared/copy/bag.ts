@@ -62,6 +62,9 @@ This folder is a small website. It holds what any visitor could see of
 
 Open index.html to read it. To put it online, upload the whole folder to
 any web host. It needs no database, no program and no account with us.
+
+If an older one is there already, delete that one first. Otherwise things
+that were closed since would still be on the web.
 `;
 	}
 	return `${title.toUpperCase()}
@@ -103,6 +106,25 @@ settings, choose "Bring in a copy" and pick this folder.
 export const encodePath = (path: string) => path.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
 export const decodePath = (path: string) => path.replace(/%0A/gi, '\n').replace(/%0D/gi, '\r').replaceAll('%25', '%');
 
+/**
+ * The list a copy for visitors keeps of its own files, so that the next one made
+ * in the same folder takes out whatever has been closed since. The folder goes
+ * on the web, and a file nobody lists there can still be opened.
+ */
+export const VISITOR_LIST = 'list-of-files.txt';
+export const visitorList = (entries: { path: string; sha256: string }[]) => fingerprintLines(entries);
+
+/** Why a copy of this kind cannot go into a folder that has the other kind, or null. */
+export const wrongFolder = (scope: Copy['scope'], has: { bag: boolean; visitorList: boolean }): string | null =>
+	scope === 'public' && has.bag
+		? 'That folder holds a complete copy, with private things in it. Choose another place for the copy that visitors may see.'
+		: scope !== 'public' && has.visitorList
+			? 'That folder holds a copy for visitors, which may be on the web. Choose another place for the complete copy.'
+			: null;
+
+const fingerprintLines = (list: { path: string; sha256: string }[]) =>
+	list.map((one) => `${one.sha256}  ${encodePath(one.path)}`).sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1)).join('\n') + '\n';
+
 export interface Sealed {
 	path: string;
 	sha256: string;
@@ -111,7 +133,7 @@ export interface Sealed {
 
 /** The files that make the folder a bag. `hash` gives the SHA-256 of some text. */
 export async function seal(copy: Copy, entries: Sealed[], hash: (text: string) => Promise<string> | string, made = new Date()): Promise<Text[]> {
-	const lines = (list: { path: string; sha256: string }[]) => list.map((one) => `${one.sha256}  ${encodePath(one.path)}`).sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1)).join('\n') + '\n';
+	const lines = fingerprintLines;
 	const payload = entries.filter((one) => one.path.startsWith('data/'));
 	const tags = entries.filter((one) => !one.path.startsWith('data/'));
 	const bytes = payload.reduce((sum, one) => sum + one.size, 0);

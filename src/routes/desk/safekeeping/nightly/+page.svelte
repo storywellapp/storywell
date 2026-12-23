@@ -63,7 +63,9 @@
 				<Going words={at.total ? `${at.done} of ${at.total} files are there` : 'Starting'} value={at.done} max={at.total} />
 			{:else}
 				<p>
-					{#if data.home.problem}
+					{#if data.home.stopped}
+						<strong>It has stopped.</strong> The person who set this up is no longer a steward here, and nothing has been sent since they left. If the account at {data.home.company} belongs to your organization, let it go on. If it was their own, use other storage, and ask them to delete what is there.
+					{:else if data.home.problem}
 						<strong>It is not working.</strong> {data.home.problem}
 					{:else if data.home.whole_at && data.home.files_done >= data.home.files_total}
 						<strong>Everything is there.</strong> {data.home.files_total} files and the whole catalog, on {formatMoment(data.home.whole_at)}.
@@ -72,7 +74,9 @@
 					{/if}
 				</p>
 				<div class="row">
-					<button type="button" class="btn" onclick={sendNow}>Copy now</button>
+					{#if data.home.stopped}
+						<form method="POST" action="?/keep" use:enhance={trySave}><input type="hidden" name="collection" value={data.active?.id} /><button class="btn">The account is ours. Go on</button></form>
+					{:else}<button type="button" class="btn" onclick={sendNow}>Copy now</button>{/if}
 					<button type="button" class="btn quiet" onclick={() => (changing = true)}>Use other storage, or a new key</button>
 				</div>
 			{/if}

@@ -1,4 +1,4 @@
-import type { Viewer } from './access.ts';
+import { makerIsSteward, type Viewer } from './access.ts';
 import { record } from './audit.ts';
 import { closeBox, openBox } from './box.ts';
 import { wholeCopy } from './copy.ts';
@@ -40,11 +40,15 @@ export interface HomeRow {
 	catalog_mark: string;
 }
 
+/** What a page says when the person who set it up has gone. The account may have been their own. */
+const STOPPED = 'The person who set this up is no longer a steward here, so nothing has been sent since they left. Open this page and say whether the account belongs to your organization.';
+
 /** Everything a page may know about it. The secret is never among that. */
 export const homeFor = (db: D1Database, collectionId: string) =>
-	one<Omit<HomeRow, 'secret_box' | 'catalog_mark'>>(
+	one<Omit<HomeRow, 'secret_box' | 'catalog_mark'> & { stopped: number }>(
 		db,
-		`SELECT collection_id, company, endpoint, region, bucket, folder, key_id, created_at, tried_at, whole_at, problem, files_total, files_done
+		`SELECT collection_id, company, endpoint, region, bucket, folder, key_id, created_at, tried_at, whole_at, files_total, files_done,
+			NOT ${makerIsSteward('second_home')} AS stopped, CASE WHEN ${makerIsSteward('second_home')} THEN problem ELSE '${STOPPED}' END AS problem
 		 FROM second_home WHERE collection_id = ?`,
 		[collectionId]
 	);
@@ -68,6 +72,9 @@ export async function saveHome(env: Env, viewer: Viewer, collectionId: string, i
 	if (!/^[a-z0-9][a-z0-9.-]{1,62}$/i.test(input.bucket)) return 'That is not a bucket name. It has only letters, numbers, dots and dashes.';
 	if (!input.keyId || !input.secret) return 'Fill in both parts of the key.';
 	const folder = input.folder.replace(/[^a-z0-9/_ .-]/gi, '').replace(/^\/+|\/+$/g, '');
+	if (await one(env.DB, 'SELECT 1 FROM second_home WHERE endpoint = ? AND bucket = ? AND folder = ? AND collection_id != ?', [address.endpoint, input.bucket, folder, collectionId])) {
+		return 'Another collection here is already kept in that folder, and they would write over each other. Give this one a folder of its own.';
+	}
 	const store: Store = { endpoint: address.endpoint, region: input.region || 'us-east-1', bucket: input.bucket, keyId: input.keyId, secret: input.secret };
 	try {
 		await tryStore(store, folder ? `${folder}/` : '');
@@ -85,6 +92,12 @@ export async function saveHome(env: Env, viewer: Viewer, collectionId: string, i
 	]);
 	await record(env.DB, { actor: viewer, action: 'second_home.set', collectionId, detail: { company: input.company, bucket: store.bucket } });
 	return null;
+}
+
+/** A steward says that the account belongs to the organization. From now on it is theirs to answer for. */
+export async function keepHome(db: D1Database, viewer: Viewer, collectionId: string) {
+	await run(db, "UPDATE second_home SET created_by = ?, problem = '' WHERE collection_id = ?", [viewer.memberId, collectionId]);
+	await record(db, { actor: viewer, action: 'second_home.kept', collectionId });
 }
 
 export async function forgetHome(db: D1Database, viewer: Viewer, collectionId: string) {
@@ -111,7 +124,7 @@ export interface Sent {
 /** Sends what is missing, as far as the budget goes, and carries on from there next time. */
 export async function sendHome(env: Env, collectionId: string, budget: Budget): Promise<Sent | null> {
 	const { DB: db } = env;
-	const home = await one<HomeRow>(db, 'SELECT * FROM second_home WHERE collection_id = ?', [collectionId]);
+	const home = await one<HomeRow & { trusted: number }>(db, `SELECT second_home.*, ${makerIsSteward('second_home')} AS trusted FROM second_home WHERE collection_id = ?`, [collectionId]);
 	if (!home) return null;
 	await run(db, 'UPDATE second_home SET tried_at = ? WHERE collection_id = ?', [Date.now(), collectionId]);
 	const top = home.folder ? `${home.folder}/` : '';
@@ -129,6 +142,7 @@ export async function sendHome(env: Env, collectionId: string, budget: Budget): 
 		if (problem && problem !== home.problem) await record(db, { action: 'second_home.failed', collectionId, detail: { problem } });
 		return { total, done, whole, problem };
 	};
+	if (!home.trusted) return finish(false, STOPPED);
 	try {
 		const secret = await openBox(env, purpose(collectionId), home.secret_box);
 		if (secret === null) throw new StoreProblem('The setup key of this installation has changed, so the storage key cannot be opened. Fill in the storage key again.');
@@ -187,8 +201,9 @@ export async function sendHome(env: Env, collectionId: string, budget: Budget): 
 			await write(monthly(copy), texts.find((one) => one.path.endsWith('/storywell-export.json'))!.text);
 			for (const one of await seal(copy, entries, sha256Hex)) await write(one.path, one.text);
 			await run(db, 'UPDATE second_home SET catalog_mark = ? WHERE collection_id = ?', [mark, collectionId]);
-			await tidy(db, store, top, collectionId, wanted);
+			await noteGone(db, collectionId, wanted);
 		}
+		await clearGone(db, store, top, collectionId, wanted);
 		await readBack(db, store, top, collectionId);
 		return finish(true, '');
 	} catch (problem) {
@@ -207,16 +222,25 @@ const mimeOf = (path: string) => {
 	return types[path.split('.').pop() ?? ''] ?? 'text/plain; charset=utf-8';
 };
 
-/** Notes files the archive no longer has, and removes the ones that have been gone long enough. */
-async function tidy(db: D1Database, store: Store, top: string, collectionId: string, wanted: Set<string>) {
-	const now = Date.now();
+/** Notes when the archive stopped having a file, or has it again. */
+async function noteGone(db: D1Database, collectionId: string, wanted: Set<string>) {
 	const held = await all<{ path: string; gone_at: number | null }>(db, 'SELECT path, gone_at FROM second_home_file WHERE collection_id = ?', [collectionId]);
-	for (const row of held.filter((one) => !wanted.has(one.path) && !one.path.startsWith(MONTHLY)).slice(0, 200)) {
-		if (!row.gone_at) await run(db, 'UPDATE second_home_file SET gone_at = ? WHERE collection_id = ? AND path = ?', [now, collectionId, row.path]);
-		else if (row.gone_at < now - KEPT_DAYS * DAY) {
-			await removeObject(store, top + row.path);
-			await run(db, 'DELETE FROM second_home_file WHERE collection_id = ? AND path = ?', [collectionId, row.path]);
-		}
+	const changed = held.filter((one) => !one.path.startsWith(MONTHLY) && wanted.has(one.path) === (one.gone_at !== null));
+	for (let at = 0; at < changed.length; at += 500) {
+		await run(db, 'UPDATE second_home_file SET gone_at = CASE WHEN gone_at IS NULL THEN ? END WHERE collection_id = ? AND path IN (SELECT value FROM json_each(?))', [
+			Date.now(),
+			collectionId,
+			JSON.stringify(changed.slice(at, at + 500).map((one) => one.path))
+		]);
+	}
+}
+
+/** Removes the ones that have been gone long enough. Asked every night, also when nothing else has changed. */
+async function clearGone(db: D1Database, store: Store, top: string, collectionId: string, wanted: Set<string>) {
+	const due = await all<{ path: string }>(db, 'SELECT path FROM second_home_file WHERE collection_id = ? AND gone_at < ? LIMIT 200', [collectionId, Date.now() - KEPT_DAYS * DAY]);
+	for (const { path } of due.filter((one) => !wanted.has(one.path))) {
+		await removeObject(store, top + path);
+		await run(db, 'DELETE FROM second_home_file WHERE collection_id = ? AND path = ?', [collectionId, path]);
 	}
 }
 

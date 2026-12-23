@@ -32,7 +32,7 @@
 		circles: { id: string; name: string }[];
 		seriesList: string[];
 		clear: () => void;
-		keep: () => void;
+		keep: () => Promise<void>;
 	} = $props();
 
 	let dialog: HTMLDialogElement;
@@ -48,6 +48,8 @@
 	let sent = $state(0);
 	let problem = $state('');
 	let result = $state<Result | null>(null);
+	/** Someone about to publish went to choose who can see the items first. */
+	let comingBack = $state(false);
 
 	const things = (n: number) => (n === 1 ? '1 item' : `${n.toLocaleString('en-US')} items`);
 	const drafts = $derived(chosen.filter((item) => item.status === 'draft').length);
@@ -74,6 +76,7 @@
 
 	function start(next: Action) {
 		action = next;
+		comingBack = false;
 		answers = {};
 		problem = '';
 		result = null;
@@ -116,6 +119,16 @@
 		await invalidateAll();
 	}
 
+	/** The items have changed since they were chosen, so they are read again before anything is published. */
+	async function goOn() {
+		working = true;
+		await keep();
+		working = false;
+		result = null;
+		comingBack = false;
+		action = 'submit';
+	}
+
 	/** Choosing who can see things usually comes just before sending them for review, so the group stays chosen. */
 	function finish() {
 		if (!result) return;
@@ -155,7 +168,10 @@
 				{#if result.skipped.length > 100}<p class="muted">And {things(result.skipped.length - 100)} more.</p>{/if}
 			{/if}
 		</div>
-		<button class="btn" onclick={() => dialog.close()}>Close</button>
+		<div class="row">
+			{#if comingBack}<button class="btn" disabled={working} onclick={goOn}>{secondReview ? 'Go on and send them for review' : 'Go on to publish'}</button>{/if}
+			<button class="btn" class:quiet={comingBack} disabled={working} onclick={() => dialog.close()}>Close</button>
+		</div>
 	{:else}
 		{#if action === 'submit'}
 			<p>Your answers are saved with every one of these items. If an answer is not true for one of them, take that one out of the group first.</p>
@@ -192,8 +208,13 @@
 		{/if}
 		{#if (action === 'submit' && !secondReview) || action === 'approve' || action === 'submit'}
 			<p class="notice">
-				Once published, anyone can see {open === picked.length ? (picked.length === 1 ? 'this record' : 'all of these records') : `${open.toLocaleString('en-US')} of these records`}.
-				{#if hidden}{hidden === picked.length ? 'They stay' : `${things(hidden)} stay${hidden === 1 ? 's' : ''}`} visible to stewards only, because that is how “Who can see them” is set.{/if}
+				{#if hidden === picked.length}
+					Visitors will not see {picked.length === 1 ? 'it' : 'any of them'} yet, because {picked.length === 1 ? 'it is' : 'they are'} still set to “Stewards only”.
+				{:else}
+					Once published, anyone can see {open === picked.length ? (picked.length === 1 ? 'this record' : 'all of these records') : `${open.toLocaleString('en-US')} of these records`}.
+					{#if hidden}Visitors will not see {things(hidden)}, still set to “Stewards only”.{/if}
+				{/if}
+				{#if hidden && action === 'submit'}<button type="button" class="link-btn" onclick={() => ((action = 'access'), (comingBack = true))}>Choose who can see them</button>{/if}
 			</p>
 		{:else if published && secondReview && (action === 'series' || action === 'access')}
 			<p class="notice">

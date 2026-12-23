@@ -179,6 +179,17 @@ export async function lookInside(env: Env, limit: number, collectionId: string |
 	for (const file of files) await checkLocation(env.DB, env.FILES, file.sha256, file.size);
 }
 
+/** Published files of a collection that nobody has looked inside yet. */
+export const countUnseen = async (db: D1Database, collectionId: string) =>
+	(
+		await all<{ n: number }>(
+			db,
+			`SELECT COUNT(DISTINCT file.sha256) AS n FROM file JOIN item ON item.id = file.item_id
+			 WHERE file.location IS NULL AND item.collection_id = ? AND item.status = 'published' AND item.file_access = 'public'`,
+			[collectionId]
+		)
+	)[0].n;
+
 export const webCopyName = (name: string, mime: string) =>
 	`${name.replace(/\.[a-z0-9]{1,5}$/i, '')}.${mime === 'image/webp' ? 'webp' : 'jpg'}`;
 
