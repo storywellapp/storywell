@@ -6,6 +6,11 @@ updates:
     groups:
       small-updates:
         update-types: [minor, patch]
+    # A new major version of a library changes how the program is built or run, so
+    # a person takes those one at a time. Security fixes are still proposed.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
