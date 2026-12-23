@@ -44,7 +44,7 @@
 	 * archive. Until it is ready, and wherever it cannot run (no map fetched, no
 	 * JavaScript, no WebGL, on paper), the drawn map stands in its place.
 	 */
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import type { Map as GLMap } from 'maplibre-gl';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
 	import type { Streets } from '#lib/shared/streets.ts';
@@ -75,7 +75,8 @@
 		controls = true,
 		paper = false,
 		onselect,
-		onready
+		onready,
+		onplain
 	}: {
 		points: MapPoint[];
 		/** The way, as longitude and latitude. */
@@ -110,18 +111,23 @@
 		onselect?: (id: string) => void;
 		/** The MapLibre map itself, for the Desk's editors. */
 		onready?: (map: GLMap) => void;
+		/** Told when the drawn map stands in because this one cannot run, and when it runs again. */
+		onplain?: (plain: boolean) => void;
 	} = $props();
 
 	/** Rounding to two decimal places leaves a point within about 600 meters. */
 	const APPROX_METERS = 600;
 	const SPACE = 56;
 
+	let frame = $state.raw<HTMLDivElement>()!;
 	let holder = $state.raw<HTMLDivElement>()!;
 	let pinLayer = $state.raw<HTMLDivElement>()!;
 	let probes = $state.raw<HTMLSpanElement>()!;
 	let map = $state.raw<GLMap | null>(null);
 	let engine: typeof import('./engine.ts');
 	let live = $state(false);
+	/** This browser cannot draw the streets, or has stopped, or they did not come. */
+	let plain = $state(false);
 	let space = $state(0);
 	let full = $state(false);
 	let turned = $state(false);
@@ -267,6 +273,14 @@
 	/** The points can change a moment before the pins are gathered again. */
 	const standing = $derived(groups.filter((group) => group.ids.every((id) => byId.has(id))));
 
+	const pinOf = (id: string) => pinLayer?.children[standing.findIndex((group) => group.ids.includes(id))]?.querySelector<HTMLElement>('.pin');
+	/** Puts the keyboard on a place's pin. The answer is whether there is one in sight. */
+	export function focusOn(id: string): boolean {
+		const pin = live ? pinOf(id) : null;
+		pin?.focus({ preventScroll: true });
+		return Boolean(pin) && document.activeElement === pin;
+	}
+
 	/** Works out which pins stand together. Only the zoom matters, so moving sideways never reshuffles them. */
 	function regroup() {
 		if (!map) return;
@@ -319,6 +333,11 @@
 			event.preventDefault();
 			const spots = group.ids.map((id) => byId.get(id)!);
 			pause();
+			// The pin that was pressed comes apart, so the keyboard goes on from the first place in it.
+			map?.once('moveend', async () => {
+				await tick();
+				if (document.activeElement === document.body) focusOn(group.ids[0]);
+			});
 			map?.fitBounds(
 				[
 					[Math.min(...spots.map((p) => p.lng)), Math.min(...spots.map((p) => p.lat))],
@@ -347,8 +366,12 @@
 		motion.addEventListener('change', calm);
 		const recolor = () => map?.setStyle(mapStyle(looks()), { diff: true });
 		scheme.addEventListener('change', recolor);
+		// Streets that did not come are asked for again when the signal is back.
+		const again = () => plain && !map && link && begin();
+		addEventListener('online', again);
 		return () => {
 			gone = true;
+			removeEventListener('online', again);
 			motion.removeEventListener('change', calm);
 			scheme.removeEventListener('change', recolor);
 			pause();
@@ -367,14 +390,28 @@
 			live = false;
 			map?.remove();
 			map = null;
-			if (url) void begin().catch((problem) => console.error(problem));
+			if (url) void begin();
 		});
 	});
 
+	$effect(() => onplain?.(plain));
+
 	async function begin() {
-		if (!document.createElement('canvas').getContext('webgl2')) return;
-		engine = await import('./engine.ts');
-		if (gone) return;
+		const url = link!.url;
+		try {
+			if (!document.createElement('canvas').getContext('webgl2')) throw new Error('No WebGL');
+			engine = await import('./engine.ts');
+			if (whole) await engine.gather(url);
+			if (gone || map || url !== link?.url) return;
+			make();
+			plain = false;
+		} catch {
+			// The drawn map stands in, and says so.
+			if (!gone && !map) plain = true;
+		}
+	}
+
+	function make() {
 		const { maplibre } = engine;
 		const box = link!.box;
 		const wide = box ? Math.max(0.25, (box[2] - box[0]) * 4) : 0;
@@ -395,7 +432,8 @@
 			// Only this archive is ever asked.
 			transformRequest: (url) => ({ url: url.startsWith('archive:') || url.startsWith('blob:') || new URL(url, location.href).origin === location.origin ? url : 'data:,' }),
 			locale: {
-				'Map.Title': t('{label}. The arrow keys move it', { label }),
+				// The frame around it has the name.
+				'Map.Title': t('{label}. The arrow keys move it', { label: t('Map') }),
 				'CooperativeGesturesHandler.WindowsHelpText': t('Hold Ctrl and scroll to come closer'),
 				'CooperativeGesturesHandler.MacHelpText': t('Hold ⌘ and scroll to come closer'),
 				'CooperativeGesturesHandler.MobileHelpText': t('Use two fingers to move the map')
@@ -419,6 +457,17 @@
 			});
 		}
 		made.on('error', ({ error }) => console.warn(error?.message ?? error));
+		// A phone short of memory takes the drawing away, and may give it back.
+		made.on('webglcontextlost', () => {
+			live = full = false;
+			plain = true;
+		});
+		made.on('webglcontextrestored', () => {
+			made.once('idle', () => {
+				plain = false;
+				live = true;
+			});
+		});
 		made.once('load', () => {
 			if (gone) return;
 			live = true;
@@ -515,17 +564,32 @@
 		requestAnimationFrame(() => map?.resize());
 		return () => (document.documentElement.style.overflow = '');
 	});
+	/** The large map covers the page, so the keyboard stays in it. */
+	function keys(event: KeyboardEvent) {
+		if (!full) return;
+		if (event.key === 'Escape') full = false;
+		if (event.key !== 'Tab') return;
+		const stops = [...frame.querySelectorAll<HTMLElement>('a, button, input, select, canvas')].filter((el) => el.tabIndex >= 0 && el.checkVisibility({ visibilityProperty: true }));
+		const at = stops.indexOf(document.activeElement as HTMLElement);
+		if (at >= 0 && at !== (event.shiftKey ? 0 : stops.length - 1)) return;
+		event.preventDefault();
+		stops.at(event.shiftKey ? -1 : 0)?.focus();
+	}
+	const percent = (part: number) => new Intl.NumberFormat(t.lang, { style: 'percent' }).format(part);
 	const closer = (by: number) => {
 		pause();
 		map?.easeTo({ zoom: map.getZoom() + by, duration: still ? 0 : 350, essential: true });
 	};
 </script>
 
-<svelte:window onkeydown={(event) => full && event.key === 'Escape' && (full = false)} />
+<svelte:window onkeydown={keys} />
 
 {#if link}
-	<div class="frame" class:live class:full class:paper style:--tall={tall} role="region" aria-label={label}>
-		<div class="drawn"><PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={typeof height === 'number' ? height : 460} {label} /></div>
+	<div class="frame" class:live class:full class:paper style:--tall={tall} bind:this={frame} role={full ? 'dialog' : 'region'} aria-modal={full ? 'true' : undefined} aria-label={label}>
+		<div class="drawn" style:padding-top="{plain ? pad.top : 0}px" style:padding-left="{plain && pad.left ? pad.left + 40 : 0}px">
+			<div class="sketch" bind:clientHeight={space}><PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={space || (typeof height === 'number' ? height : 460)} full={plain} {label} /></div>
+			{#if plain}<p class="instead">{t('The street map cannot be shown here. This is a simple drawing instead.')}</p>{/if}
+		</div>
 		<div class="holder" bind:this={holder}></div>
 		<div class="pins" bind:this={pinLayer}>
 			{#each standing as group (group.key)}
@@ -578,7 +642,7 @@
 					<select aria-label={t('Which old map')} value={layer.id} onchange={(event) => ((chosen = event.currentTarget.value), (sheer = null))}>{#each overlays as one (one.id)}<option value={one.id}>{one.date ? `${one.date}, ` : ''}{one.title}</option>{/each}</select>
 				{:else}<span lang={t.own()} class="title">{layer.title}</span>{/if}
 				{#if layer.note}<span class="note">{layer.note}</span>{/if}
-				<label><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" value={strength} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label={t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
+				<label><span>{t('Today')}</span><input type="range" min="0" max="1" step="0.01" value={strength} aria-valuetext={percent(strength)} oninput={(event) => (sheer = Number(event.currentTarget.value))} aria-label={t('From today’s streets to the old map')} /><span>{layer.date || t('Then')}</span></label>
 			</div>
 		{/if}
 		{#if live}<a class="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">{t('© OpenStreetMap')}</a>{/if}
@@ -621,7 +685,34 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		box-sizing: border-box;
+	}
+	.sketch {
+		display: grid;
 		align-content: center;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.sketch :global(.wrap) {
+		position: relative;
+	}
+	/* Drawn as high as the frame, so what is written under it goes on it. */
+	.sketch :global(.credit) {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0.4rem;
+		margin: 0;
+		background: color-mix(in srgb, var(--raised) 78%, transparent);
+	}
+	.instead {
+		max-width: none;
+		margin: 0;
+		padding: 0.6rem 0.9rem calc(0.6rem + var(--map-foot, 0px));
+		color: var(--ink);
+		background: var(--raised);
+		font-size: 0.92rem;
+		line-height: 1.4;
 	}
 	.live .drawn {
 		display: none;
@@ -630,9 +721,11 @@
 		position: absolute;
 		inset: 0;
 		opacity: 0;
+		visibility: hidden;
 		transition: opacity 0.6s var(--ease);
 	}
 	.live .holder {
+		visibility: visible;
 		opacity: 1;
 	}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Places on a map that fills the window, beside a list of them. Pressing either one shows it on the other. */
+	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { MapPage, PlaceCard } from '#lib/server/map-page.ts';
@@ -16,6 +17,9 @@
 	/** The row under the pointer, which only lights its pin. */
 	let near = $state<string | null>(null);
 	let words = $state('');
+	let title = $state<HTMLElement>();
+	/** What was pressed to open the card. The keyboard goes back there when it closes. */
+	let from: HTMLElement | null = null;
 
 	const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 	const shown = $derived(data.places.filter((place) => !words.trim() || fold(`${place.name} ${place.summary}`).includes(fold(words.trim()))));
@@ -24,6 +28,13 @@
 			.filter((place) => place.point)
 			.map((place) => ({ id: place.id, name: place.name, ...place.point!, href: `/p/${place.id}`, thumb: place.picture ? `/file/${place.picture.id}/thumb` : null }))
 	);
+	/** How many places are left, said once the typing stops. */
+	let left = $state(0);
+	$effect(() => {
+		const now = words.trim() ? shown.length : 0;
+		const soon = setTimeout(() => (left = now), 700);
+		return () => clearTimeout(soon);
+	});
 	const card = $derived(data.places.find((place) => place.id === chosen) ?? null);
 	const unshown = $derived(data.places.filter((place) => !place.point).length);
 	const records = (n: number) => (n ? t.n(n, '{n} record', '{n} records') : '');
@@ -32,11 +43,18 @@
 	function choose(id: string, fromMap = false) {
 		chosen = id;
 		map?.fly(id);
+		from = fromMap ? null : (document.activeElement as HTMLElement | null);
+		if (fromMap) void tick().then(() => title?.focus({ preventScroll: true }));
 		if (fromMap) list?.querySelector(`[data-place="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
 	}
-	function close() {
+	async function close() {
+		const id = chosen;
 		chosen = null;
 		map?.fit();
+		await tick();
+		if (document.activeElement !== document.body) return;
+		if (from?.isConnected) from.focus({ preventScroll: true });
+		else if (id && !map?.focusOn(id)) list?.querySelector<HTMLElement>(`[data-place="${id}"] a`)?.focus();
 	}
 </script>
 
@@ -91,7 +109,8 @@
 						</li>
 					{/each}
 				</ul>
-				{#if !shown.length}<p class="muted">{t('No place here has those words.')}</p>{/if}
+				<p class="visually-hidden" role="status">{left ? t.n(left, '{n} place', '{n} places') : ''}</p>
+				<div role="status">{#if !shown.length}<p class="muted">{t('No place here has those words.')}</p>{/if}</div>
 				{#if unshown}<p class="muted small">{t('Some places are not shown on the map, out of respect for graves, sacred sites and private homes.')}</p>{/if}
 			</section>
 		{:else}
@@ -106,7 +125,7 @@
 				<article class="card">
 					{#if card.picture}<img src="/file/{card.picture.id}/cover?size=web" alt={card.picture.alt} />{/if}
 					<div>
-						<h2>{card.name}</h2>
+						<h2 tabindex="-1" bind:this={title}>{card.name}</h2>
 						{#if card.summary}<p lang={t.own()} class="clip">{card.summary}</p>{/if}
 						<p class="row"><a class="btn" href="/p/{card.id}">{t('See this place')}</a>{#if card.items}<span class="muted">{records(card.items)}</span>{/if}</p>
 					</div>
