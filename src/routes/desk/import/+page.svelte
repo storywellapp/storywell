@@ -428,7 +428,7 @@
 		<li>
 			<h3>Columns</h3>
 			<p>
-				{#if newFields.length}{many(newFields.length, 'new field')}: {newFields.map((column) => `${column.newLabel || column.heading}${column.newShown ? ' (visitors may see it)' : ''}`).join(', ')}.{/if}
+				{#if newFields.length}{many(newFields.length, 'new field')}: {newFields.map((column) => `${newFieldLabel(column)}${column.newShown ? ' (visitors may see it)' : ''}`).join(', ')}.{/if}
 				{#if newFields.some((column) => !column.newShown)}Fields without a note are for stewards only.{/if}
 				{leftOutFilled.length ? `Left out: ${leftOutFilled.map((column) => column.heading).join(', ')}.` : 'No column with anything in it is left out.'}
 			</p>
@@ -465,7 +465,7 @@
 						{@const column = columns[Number(index)]}
 						{@const own = data.fields.find((field) => `field:${field.id}` === column.target)}
 						<div>
-							<dt>{own?.label ?? column.newLabel}</dt>
+							<dt>{own?.label ?? newFieldLabel(column)}</dt>
 							<dd>{value} <span class="label">{(own ? own.shown : column.newShown) ? 'visitors may see this' : 'stewards only'}</span></dd>
 						</div>
 					{/each}

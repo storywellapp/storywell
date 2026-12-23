@@ -1,37 +1,42 @@
-const MONTHS = [
-	'january',
-	'february',
-	'march',
-	'april',
-	'may',
-	'june',
-	'july',
-	'august',
-	'september',
-	'october',
-	'november',
-	'december'
-];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+/** Whole words only, so that "maybe 1893" is not in May. */
+const MONTH = /(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])/;
+
+const number = (year: number, month = 1, day = 1) =>
+	year * 10000 + (month >= 1 && month <= 12 ? month : 1) * 100 + (month >= 1 && month <= 12 && day >= 1 && day <= 31 ? day : 1);
 
 /**
- * Turns the date as a person wrote it into a number for sorting: YYYYMMDD.
- * Accepts what archives really contain: "1893", "about 1890", "1890s",
- * "March 1893", "March 14, 1893", "1893-03-14", "1890-1895", "undated".
- * Returns null when no year can be found. The original text is always kept.
+ * Turns the date as a person wrote it into a number for sorting: YYYYMMDD, the
+ * beginning of the time it names. Accepts what archives really contain: "1893",
+ * "c1890", "1890s", "March 1893", "14 Mar. 1893", "3/14/1893", "1893-03-14",
+ * "1890-95", "[189-?]", "19th century", "undated". Returns null when no year can
+ * be found. The original text is always kept.
  */
 export function dateSort(text: string): number | null {
 	const value = text.trim().toLowerCase();
-	const iso = value.match(/\b(\d{4})-(\d{2})(?:-(\d{2}))?\b/);
-	if (iso) return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3] ?? 1);
+	const iso = value.match(/(?<!\d)(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?!\d)/);
+	// "1890-95" is a span of years, and not a month.
+	if (iso && Number(iso[2]) >= 1 && Number(iso[2]) <= 12) return number(Number(iso[1]), Number(iso[2]), Number(iso[3] ?? 1));
 
-	const year = value.match(/\b(\d{4})\b/);
-	if (!year) return null;
+	const slashes = value.match(/(?<!\d)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?!\d)/);
+	if (slashes) {
+		const [first, second, year] = slashes.slice(1).map(Number);
+		// The month comes first, as in the United States, unless it cannot.
+		return first > 12 ? number(year, second, first) : number(year, first, second);
+	}
 
-	const monthIndex = MONTHS.findIndex((m) => value.includes(m) || value.includes(m.slice(0, 3) + '.'));
-	if (monthIndex === -1) return Number(year[1]) * 10000 + 101;
+	const year = value.match(/(?<!\d)(?!0000)(\d{4})(?!\d)/);
+	if (!year) {
+		const decade = value.match(/(?<!\d)(1\d{2}|20\d)[-_?x](?!\d)/);
+		if (decade) return number(Number(decade[1]) * 10);
+		const century = value.match(/(?<!\d)(1\d|2[01])(?:st|th)[ -]?c(?:ent(?:ury|\.)?|\.)?(?![a-z])/);
+		return century ? number((Number(century[1]) - 1) * 100) : null;
+	}
 
-	const day = value.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b(?!\d)/);
-	return Number(year[1]) * 10000 + (monthIndex + 1) * 100 + Number(day?.[1] ?? 1);
+	const month = value.match(MONTH);
+	if (!month) return number(Number(year[1]));
+	const day = value.match(/(?<!\d)(\d{1,2})(?:st|nd|rd|th)?(?![\da-z])/);
+	return number(Number(year[1]), MONTHS.indexOf(month[1].slice(0, 3)) + 1, Number(day?.[1] ?? 1));
 }
 
 export function decade(sort: number | null): string | null {
