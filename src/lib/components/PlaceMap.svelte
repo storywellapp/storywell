@@ -23,8 +23,9 @@
 		current = null,
 		streets = null,
 		height = 360,
+		full = false,
 		label = 'Map'
-	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; label?: string } = $props();
+	}: { points: Spot[]; route?: boolean; you?: { lat: number; lng: number } | null; current?: string | null; streets?: Streets | null; height?: number; /** As high as asked, however narrow it is. */ full?: boolean; label?: string } = $props();
 
 	const uid = $props.id();
 	const PAD = 46;
@@ -34,7 +35,7 @@
 
 	let measured = $state(0);
 	const WIDTH = $derived(measured || 800);
-	const tall = $derived(Math.round(Math.min(height, Math.max(220, WIDTH * 0.78))));
+	const tall = $derived(Math.round(full ? Math.max(height, 220) : Math.min(height, Math.max(220, WIDTH * 0.78))));
 
 	const frame = $derived.by(() => {
 		if (!points.length && !you) return null;
@@ -51,8 +52,9 @@
 		const maxX0 = Math.max(...xs) + extra;
 		const minY0 = Math.min(...ys) - extra;
 		const maxY0 = Math.max(...ys) + extra;
-		const innerW = WIDTH - PAD * 2;
-		const innerH = tall - PAD * 2;
+		// Never less than nothing, for the moment before the page has a width.
+		const innerW = Math.max(40, WIDTH - PAD * 2);
+		const innerH = Math.max(40, tall - PAD * 2);
 		const scale = Math.min(innerW / Math.max(maxX0 - minX0, 300), innerH / Math.max(maxY0 - minY0, 300 * (innerH / innerW)));
 		const cx = (minX0 + maxX0) / 2;
 		const cy = (minY0 + maxY0) / 2;
@@ -151,7 +153,7 @@
 		{#if path}<path d={path} class="route" />{/if}
 
 		{#each placed as p (p.id)}
-			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate} aria-label={p.n ? `${p.n}. ${p.name}` : p.name}>
+			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate} aria-label={p.n ? `${p.n} ${p.name}` : p.name}>
 				<title>{p.name}{p.approximate ? ' (approximate)' : ''}</title>
 				{#if p.approximate}
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} class="area" />

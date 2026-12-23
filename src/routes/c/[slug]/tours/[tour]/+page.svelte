@@ -279,7 +279,7 @@
 		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span>Walk it<span class="more">{" "}with your phone</span></span></a>{/if}
 	</div>
 
-	<div class="stage" aria-hidden="true">
+	<div class="stage" aria-hidden="true" inert>
 		<div class="ground" class:seen={!live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end'}>
 			{#if data.map.source}
 				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label="The way" onready={() => (enter(at, scene), look())} />

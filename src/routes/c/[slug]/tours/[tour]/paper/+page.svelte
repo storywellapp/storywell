@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import Markdown from '#lib/components/Markdown.svelte';
-	import PlaceMap from '#lib/components/PlaceMap.svelte';
+	import ArchiveMap from '#lib/map/ArchiveMap.svelte';
 	import { renderMarkdown } from '#lib/shared/markdown.ts';
 	import Shown from '#lib/tour/Shown.svelte';
 
@@ -19,7 +19,7 @@
 
 <div class="page paper">
 	<div class="screen-only spread">
-		<p class="muted">The whole walk on paper. It prints without the buttons and menus.</p>
+		<p class="muted">This is what prints. The buttons and menus stay behind.</p>
 		<div class="row"><a class="btn quiet" href="/c/{data.collection.slug}/tours/{tour.slug}">Back</a><button class="btn" onclick={() => print()}>Print</button></div>
 	</div>
 
@@ -40,7 +40,7 @@
 		</div>
 	</div>
 
-	{#if points.length}<div class="map"><PlaceMap {points} streets={data.streets} route height={420} label="The route" /></div>{/if}
+	{#if points.length}<div class="map"><ArchiveMap {points} streets={data.streets} source={data.map.source} route={data.map.route} walked={1} height={420} label="The route" controls={false} paper /></div>{/if}
 
 	{#each data.stops as stop (stop.n)}
 		<section>
@@ -59,9 +59,22 @@
 </div>
 
 <style>
+	/* Paper is white whatever the look, so that what is on the screen is what comes out of the printer. */
 	.paper {
-		max-width: 48rem;
-		padding-block: 2rem 4rem;
+		--ink: #15161c;
+		--ink-2: #454753;
+		--ink-3: #55575f;
+		--rule: #cfd0d6;
+		--rule-2: #9a9ca6;
+		--wash: #f1f1ee;
+		--ground: #fff;
+		color: var(--ink);
+		background: #fff;
+		max-width: 50rem;
+		margin-block: 1.5rem 3rem;
+		padding: clamp(1.25rem, 5vw, 3rem);
+		border-radius: var(--r-2);
+		box-shadow: var(--lift);
 	}
 	.screen-only {
 		margin-bottom: 2rem;
@@ -74,8 +87,8 @@
 	}
 	h1 {
 		margin: 0.3rem 0 0.8rem;
-		font-size: 2.6rem;
-		line-height: 1.05;
+		font-size: calc(clamp(2.4rem, 7vw, 3.6rem) * var(--title-size));
+		line-height: 1;
 	}
 	.code p {
 		margin: 0.4rem 0 0;
@@ -84,9 +97,10 @@
 	}
 	.care {
 		padding-left: 0.8rem;
-		border-left: 3px solid var(--warn);
+		border-left: 3px solid var(--accent);
 	}
 	.map {
+		max-width: 42.5rem;
 		margin: 1.5rem 0;
 	}
 	section {
@@ -99,18 +113,21 @@
 		align-items: center;
 		gap: 0.7rem;
 		margin: 0 0 0.6rem;
-		font-size: 1.6rem;
+		font-size: calc(1.7rem * var(--title-size));
 		break-after: avoid;
 	}
 	.n {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border: 1.5px solid currentColor;
+		width: 2.1rem;
+		height: 2.1rem;
+		color: #fff;
+		background: var(--ink);
 		border-radius: 50%;
-		font-size: 0.85rem;
+		font-size: 1rem;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
 	}
 	section :global(p) {
 		line-height: 1.55;
@@ -119,7 +136,7 @@
 		margin: 1rem 0;
 		padding-left: 1rem;
 		border-left: 2px solid var(--rule-2);
-		font-family: var(--serif);
+		font-family: var(--read);
 	}
 	blockquote p {
 		margin: 0 0 0.4rem;
@@ -157,7 +174,9 @@
 		}
 		.paper {
 			max-width: none;
+			margin: 0;
 			padding: 0;
+			box-shadow: none;
 		}
 	}
 </style>

@@ -173,11 +173,11 @@ test('streets: a service that is down changes nothing, and hiding a place takes 
 
 test('places: the link to a tour opens the stop the reader will find there', async () => {
 	await sql(`UPDATE place SET access = 'stewards' WHERE id = '${PLACES.gate}'`);
-	const link = (await visitor.text(`/p/${PLACES.market}`)).body.match(/tours\/downtown-test-walk\/(\d+)/)?.[1];
+	const link = (await visitor.text(`/p/${PLACES.market}`)).body.match(/tours\/downtown-test-walk#stop-(\d+)/)?.[1];
 	assert.equal(link, '2');
 	const page = (await visitor.text(`${MINE}/${link}`)).body;
 	assert.match(page, /<h1[^>]*>Test market/);
-	assert.match((await ada.text(`/p/${PLACES.market}`)).body, /tours\/downtown-test-walk\/3/);
+	assert.match((await ada.text(`/p/${PLACES.market}`)).body, /tours\/downtown-test-walk#stop-3/);
 	await sql(`UPDATE place SET access = 'public' WHERE id = '${PLACES.gate}'`);
 });
 

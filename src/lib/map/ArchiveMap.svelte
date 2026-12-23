@@ -70,6 +70,7 @@
 		whole = false,
 		names = true,
 		controls = true,
+		paper = false,
 		onselect,
 		onready
 	}: {
@@ -101,6 +102,8 @@
 		/** Write the names of places beside their pins where there is room. */
 		names?: boolean;
 		controls?: boolean;
+		/** It will be printed. The browser then keeps the picture of the map for the printer. */
+		paper?: boolean;
 		onselect?: (id: string) => void;
 		/** The MapLibre map itself, for the Desk's editors. */
 		onready?: (map: GLMap) => void;
@@ -116,6 +119,7 @@
 	let map = $state.raw<GLMap | null>(null);
 	let engine: typeof import('./engine.ts');
 	let live = $state(false);
+	let space = $state(0);
 	let full = $state(false);
 	let turned = $state(false);
 	let groups = $state.raw<Group[]>([]);
@@ -257,6 +261,9 @@
 		ticking = requestAnimationFrame(tick);
 	}
 
+	/** The points can change a moment before the pins are gathered again. */
+	const standing = $derived(groups.filter((group) => group.ids.every((id) => byId.has(id))));
+
 	/** Works out which pins stand together. Only the zoom matters, so moving sideways never reshuffles them. */
 	function regroup() {
 		if (!map) return;
@@ -326,7 +333,7 @@
 	const say = (group: Group) => {
 		const spots = group.ids.map((id) => byId.get(id)!);
 		const one = ({ n, name, approximate }: MapPoint) => `${n === undefined ? '' : `${n}. `}${name}${approximate ? ', approximate' : ''}`;
-		return spots.length > 1 ? `${spots.length} places: ${spots.map(one).join('; ')}. Come closer` : one(spots[0]);
+		return spots.length > 1 ? `${spots.length === Number(group.text) ? `${spots.length} places` : group.text}: ${spots.map(one).join('; ')}. Come closer` : one(spots[0]);
 	};
 
 	onMount(() => {
@@ -373,6 +380,8 @@
 			style: mapStyle(looks()),
 			attributionControl: false,
 			maplibreLogo: false,
+			canvasContextAttributes: { preserveDrawingBuffer: paper },
+			...(paper ? { pixelRatio: 2 } : {}),
 			cooperativeGestures: inPage,
 			bounds: bounds(),
 			fitBoundsOptions: { padding: room(), maxZoom: nearest(), pitch: lean },
@@ -383,7 +392,7 @@
 			// Only this archive is ever asked.
 			transformRequest: (url) => ({ url: url.startsWith('archive:') || url.startsWith('blob:') || new URL(url, location.href).origin === location.origin ? url : 'data:,' }),
 			locale: {
-				'Map.Title': label,
+				'Map.Title': `${label}. The arrow keys move it`,
 				'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl and scroll to come closer',
 				'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ and scroll to come closer',
 				'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map'
@@ -512,11 +521,11 @@
 <svelte:window onkeydown={(event) => full && event.key === 'Escape' && (full = false)} />
 
 {#if link}
-	<div class="frame" class:live class:full style:--tall={tall} role="region" aria-label={label}>
+	<div class="frame" class:live class:full class:paper style:--tall={tall} role="region" aria-label={label}>
 		<div class="drawn"><PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={typeof height === 'number' ? height : 460} {label} /></div>
 		<div class="holder" bind:this={holder}></div>
 		<div class="pins" bind:this={pinLayer}>
-			{#each groups as group (group.key)}
+			{#each standing as group (group.key)}
 				{@const point = byId.get(group.ids[0])}
 				{#if point}
 					<div class="at" data-lng={group.x} data-lat={group.y} class:top={group.ids.includes(current ?? '')}>
@@ -572,8 +581,10 @@
 		{#if live}<a class="credit" href="https://www.openstreetmap.org/copyright" rel="noreferrer noopener" target="_blank">© OpenStreetMap</a>{/if}
 		<span class="probes" bind:this={probes} hidden>{#each COLOR_NAMES as name (name)}<i class={name}></i>{/each}</span>
 	</div>
+{:else if typeof height === 'string'}
+	<div class="room" style:height bind:clientHeight={space}><PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={space || 460} full {label} /></div>
 {:else}
-	<PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={typeof height === 'number' ? height : 460} {label} />
+	<PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} {height} {label} />
 {/if}
 
 <style>
@@ -1062,5 +1073,27 @@
 		.credit {
 			display: none;
 		}
+		/* A map made for printing prints as it stands. */
+		.live.paper {
+			height: var(--tall);
+			break-inside: avoid;
+			print-color-adjust: exact;
+			-webkit-print-color-adjust: exact;
+		}
+		.live.paper .drawn {
+			display: none;
+		}
+		.live.paper .holder,
+		.live.paper .pins,
+		.live.paper .credit {
+			display: block;
+		}
+	}
+	.room {
+		overflow: hidden;
+	}
+	.room :global(.map) {
+		border: 0;
+		border-radius: 0;
 	}
 </style>

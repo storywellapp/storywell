@@ -331,7 +331,7 @@
 
 {#snippet bar()}
 	<div class="look bar" data-tone="dark" class:solid={reading || stage === 'end'}>
-		<a class="back" href={base} aria-label="Back to the tour page"><Icon name="left" size={18} /> <span>{tour.title}</span></a>
+		<a class="back" href={base}><Icon name="left" size={18} /> <span>{tour.title}</span></a>
 		{#if stage === 'walk'}<button type="button" class="chip" onclick={() => options?.showModal()} aria-haspopup="dialog"><Icon name="list" size={18} /> <span>{stop.n} of {stops.length}</span></button>{/if}
 	</div>
 {/snippet}
