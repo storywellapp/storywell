@@ -28,6 +28,12 @@
 	let problem = $state('');
 	let nextKey = 0;
 
+	/** A small picture of each, so that nobody has to name “IMG 4101” from memory. */
+	const pictures = new Map<number, string>();
+	function picture(entry: Entry) {
+		if (!pictures.has(entry.key)) pictures.set(entry.key, URL.createObjectURL(entry.prepared!.thumb!));
+		return pictures.get(entry.key)!;
+	}
 	const ready = $derived(entries.length > 0 && entries.every((entry) => entry.prepared || entry.problem));
 	const usable = $derived(entries.filter((entry) => entry.prepared));
 
@@ -135,6 +141,7 @@
 						{#if entry.problem}
 							<p class="notice">{entry.file.name}: {entry.problem}</p>
 						{:else}
+							{#if entry.prepared?.thumb}<img class="preview" src={picture(entry)} alt="" />{/if}
 							<div class="field"><label for="t{entry.key}">Title</label><input id="t{entry.key}" type="text" bind:value={entry.title} /></div>
 							<div class="field"><label for="d{entry.key}">Date</label><input id="d{entry.key}" type="text" bind:value={entry.date_text} placeholder="2019" /></div>
 							<p class="label">{entry.file.name} · {formatBytes(entry.file.size)} · {entry.stage}</p>
@@ -219,6 +226,12 @@
 	.big {
 		font-family: var(--serif);
 		font-size: 1.5rem;
+	}
+	.preview {
+		display: block;
+		max-width: 100%;
+		max-height: 9rem;
+		margin-bottom: 0.75rem;
 	}
 	.entry {
 		margin-top: 1rem;
