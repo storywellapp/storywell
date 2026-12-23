@@ -9,7 +9,7 @@ import { routeForDesk } from '#lib/server/routes.ts';
 import { limitStrict, text } from '#lib/server/guards.ts';
 import { approveFor, reopenFor, secondReviewOn, seenRevision, submitFor, unpublishFor } from '#lib/server/review.ts';
 import { storySlug } from '#lib/server/stories.ts';
-import { drawStreets, removeStreets, streetsDrawn, streetsFor } from '#lib/server/streets.ts';
+import { streetsDrawn, streetsFor } from '#lib/server/streets.ts';
 import { cleanStops, deskTour, stopsForDesk, stopStatements } from '#lib/server/tour-desk.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -93,19 +93,6 @@ export const actions: Actions = {
 		]);
 		await record(db, { actor: viewer, action: 'tour.edited', targetType: 'tour', targetId: tour.id, collectionId: tour.collection_id, detail: { stops: cleaned.stops.length } });
 		return { saved: true, movedToReview };
-	},
-
-	streets: async (event) => {
-		const { viewer, tour, db } = await deskTour(event);
-		await limitStrict(event, 'streets');
-		const result = await drawStreets(event.locals.env, db, viewer, { collectionId: tour.collection_id, tourId: tour.id });
-		return result.ok ? { drew: true } : fail(400, { problem: result.reason });
-	},
-
-	unstreets: async (event) => {
-		const { viewer, tour, db } = await deskTour(event);
-		await removeStreets(db, viewer, { collectionId: tour.collection_id, tourId: tour.id });
-		return { saved: true };
 	},
 
 	unmap: async (event) => {

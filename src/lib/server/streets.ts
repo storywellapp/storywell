@@ -1,14 +1,8 @@
 import { ANONYMOUS, canSeeEntity, type Viewer } from './access.ts';
-import { record } from './audit.ts';
-import { all, newId, run, stmt } from './db.ts';
+import { all, newId, one, stmt } from './db.ts';
 import { stopsFor, visiblePlaces, type PlaceRow } from './places.ts';
 import { shownPoint, type Point } from '../shared/geo.ts';
-import { boxAround, fromOverpass, overpassQuery, type Streets } from '../shared/streets.ts';
-
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
-/** The most of an answer that will be read, and the longest wait for it. The service puts people in line, and a minute is not unusual. */
-const LARGEST_ANSWER = 12 * 1024 * 1024;
-const LONGEST_WAIT = 100_000;
+import { readStreets, type Box, type Streets } from '../shared/streets.ts';
 
 /** Which map: one tour's, or with no tour, the collection's. */
 export interface MapOf {
@@ -63,82 +57,17 @@ export async function streetsFor(db: D1Database, collectionId: string, tourId: s
 	return null;
 }
 
-/** When the streets were last drawn, for the Desk. */
-export async function streetsDrawn(db: D1Database, { collectionId, tourId }: MapOf): Promise<number | null> {
-	const [row] = await all<{ drawn_at: number }>(db, 'SELECT drawn_at FROM street_map WHERE collection_id = ? AND tour_id IS ?', [collectionId, tourId]);
-	return row?.drawn_at ?? null;
-}
+/** Whether a map has a plain drawing, for the Desk. */
+export const streetsDrawn = async (db: D1Database, { collectionId, tourId }: MapOf): Promise<boolean> =>
+	Boolean(await one(db, 'SELECT 1 FROM street_map WHERE collection_id = ? AND tour_id IS ?', [collectionId, tourId]));
 
-async function readAnswer(response: Response): Promise<unknown> {
-	const reader = response.body!.getReader();
-	const decoder = new TextDecoder();
-	let text = '';
-	let size = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		size += value.byteLength;
-		if (size > LARGEST_ANSWER) {
-			await reader.cancel();
-			throw new RangeError('too much');
-		}
-		text += decoder.decode(value, { stream: true });
-	}
-	return JSON.parse(text + decoder.decode());
-}
-
-/** The one place that asks OpenStreetMap anything. The question is a box, and nothing else about the archive. */
-export async function askOverpass(env: Env, question: string): Promise<{ answer: unknown } | { reason: string }> {
-	try {
-		const response = await fetch(env.OVERPASS_URL ?? globalThis.process?.env?.OVERPASS_URL ?? OVERPASS, {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Storywell', Accept: 'application/json' },
-			body: new URLSearchParams({ data: question }).toString(),
-			signal: AbortSignal.timeout(LONGEST_WAIT)
-		});
-		if (!response.ok || !response.body) {
-			await response.body?.cancel();
-			return { reason: 'OpenStreetMap’s free service is busy or not answering. Nothing was changed. Try again in a few minutes.' };
-		}
-		return { answer: await readAnswer(response) };
-	} catch (problem) {
-		if (problem instanceof RangeError) return { reason: 'There is too much on the map around these places to keep. Nothing was changed.' };
-		return { reason: 'OpenStreetMap’s free service could not be reached. Nothing was changed. Try again in a few minutes.' };
-	}
-}
-
-/** Asks OpenStreetMap once and keeps what comes back. What was there before stays if anything goes wrong. */
-export async function drawStreets(env: Env, db: D1Database, viewer: Viewer, map: MapOf): Promise<{ ok: true } | { ok: false; reason: string }> {
-	const points = await publicPoints(db, map);
-	if (!points.length) return { ok: false, reason: 'There is no place here that visitors can see on the map yet. Publish a place with its location shown first.' };
-	const box = boxAround(points);
-	if (!box) return { ok: false, reason: 'These places are too far apart for one map of streets. It works for places within about five miles of each other.' };
-
-	const asked = await askOverpass(env, overpassQuery(box));
-	if ('reason' in asked) return { ok: false, reason: asked.reason };
-	const streets = fromOverpass(asked.answer, box);
-	if (!streets) return { ok: false, reason: 'OpenStreetMap has no streets around these places, or too many to keep. Nothing was changed.' };
-
+/** Keeps the plain drawing that a steward's browser made from a kept map, with the points that map was made around. */
+export async function keepStreets(db: D1Database, viewer: Viewer, map: { collection_id: string; tour_id: string | null; points: string; box: string }, sent: unknown): Promise<boolean> {
+	const streets = readStreets(sent, JSON.parse(map.box) as Box);
+	if (!streets) return false;
 	await db.batch([
-		stmt(db, 'DELETE FROM street_map WHERE collection_id = ? AND tour_id IS ?', [map.collectionId, map.tourId]),
-		stmt(db, 'INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_by, drawn_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
-			newId(),
-			map.collectionId,
-			map.tourId,
-			JSON.stringify(points),
-			JSON.stringify(streets),
-			viewer.memberId,
-			Date.now()
-		])
+		stmt(db, 'DELETE FROM street_map WHERE collection_id = ? AND tour_id IS ?', [map.collection_id, map.tour_id]),
+		stmt(db, 'INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_by, drawn_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [newId(), map.collection_id, map.tour_id, map.points, JSON.stringify(streets), viewer.memberId, Date.now()])
 	]);
-	await note(db, viewer, map, 'streets.drawn');
-	return { ok: true };
+	return true;
 }
-
-export async function removeStreets(db: D1Database, viewer: Viewer, map: MapOf) {
-	await run(db, 'DELETE FROM street_map WHERE collection_id = ? AND tour_id IS ?', [map.collectionId, map.tourId]);
-	await note(db, viewer, map, 'streets.removed');
-}
-
-const note = (db: D1Database, viewer: Viewer, { collectionId, tourId }: MapOf, action: string) =>
-	record(db, { actor: viewer, action, targetType: tourId ? 'tour' : 'collection', targetId: tourId ?? collectionId, collectionId });

@@ -66,7 +66,7 @@ sql(`INSERT INTO item_link (id, item_id, other_id, kind, created_at) VALUES ('co
 	INSERT INTO tour_picture (stop_id, sort, role, item_id, caption, zoom) VALUES ('copystop1', 0, 'then', '${OPEN}', 'The gate in 1893', 1.25), ('copystop1', 1, 'picture', '${HIDDEN}', 'SENTINEL caption', 1);
 	INSERT INTO file_view (file_id, kind, degrees_h, degrees_v) VALUES ('${picture.id}', 'around', 240, 58);
 	INSERT INTO street_map (id, collection_id, tour_id, points, body, drawn_at) VALUES ('copystreet1', '${HARBOR}', 'copytour1', '[{"id":"nowhere","lat":1,"lng":2}]', '{"names":["SENTINEL street"]}', 1);
-	INSERT INTO tour_route (tour_id, points, legs, ways, drawn_at) VALUES ('copytour1', '[{"id":"nowhere","lat":12.3456,"lng":45.6789}]', '[]', '{"lines":"SENTINEL ways"}', 1);
+	INSERT INTO tour_route (tour_id, points, legs, drawn_at) VALUES ('copytour1', '[{"id":"nowhere","lat":12.3456,"lng":45.6789}]', '[]', 1);
 	INSERT INTO old_map (id, collection_id, tour_id, item_id, corners, created_at, updated_at) SELECT 'copyold' || row_number() OVER (ORDER BY accession), '${HARBOR}', 'copytour1', id, '[[-84.39,33.76],[-84.38,33.76],[-84.38,33.75],[-84.39,33.75]]', 1, 1 FROM item WHERE accession IN ('HS-0002', 'HS-0090') AND collection_id = '${HARBOR}'`);
 after(() =>
 	sql(`DELETE FROM item_link WHERE id LIKE 'copylink%'; DELETE FROM finding_aid WHERE id = 'copyguide1'; DELETE FROM series_note WHERE slug = 'copy-hidden';

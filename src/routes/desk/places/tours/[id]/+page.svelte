@@ -15,7 +15,6 @@
 	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
 	import RouteCard from '#lib/components/tour-desk/RouteCard.svelte';
 	import { layRoute } from '#lib/shared/route.ts';
-	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import type { DeskPicture } from '#lib/server/tour-desk.ts';
 
 	let { data, form }: PageProps = $props();
@@ -104,7 +103,7 @@
 </div>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.drew}<p class="notice good" role="status">The streets are on the map.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
+{#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 <h1 class="visually-hidden">Tour: {tour.title}</h1>
 <form method="POST" action="?/save" use:enhance={keep} class="editor">
@@ -162,11 +161,7 @@
 <section class="ledger">
 	<div class="margin label">The map</div>
 	<div class="body">
-		<MapCard kept={data.kept} collection={tour.collection_id} tour={tour.id} about="this tour’s" />
-		<details class="plain-map">
-			<summary>The plain map, for paper and old browsers</summary>
-			<StreetsCard drawn={data.drawn} about="this tour’s" />
-		</details>
+		<MapCard kept={data.kept} drawn={data.drawn} collection={tour.collection_id} tour={tour.id} about="this tour’s" />
 	</div>
 </section>
 

@@ -1,11 +1,12 @@
 // Today's streets, from the button in the Desk to the squares a visitor's browser reads.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { PMTiles, zxyToTileId } from 'pmtiles';
-import { network, streetLeg } from '../../src/lib/shared/route.ts';
+import { thingsOn } from '../../src/lib/map/squares.ts';
+import { network, streetLeg, waysFrom } from '../../src/lib/shared/route.ts';
+import { boxAround, drawStreets } from '../../src/lib/shared/streets.ts';
 import { tileAt } from '../../src/lib/shared/tiles.ts';
 import { anonymous, fetch, ORIGIN } from '../support/client.mjs';
 import { HARBOR, member, sql } from '../support/helpers.mjs';
@@ -25,18 +26,7 @@ let tourId;
 const asked = [];
 let file;
 let down = false;
-const streets = [];
 const maps = createServer((request, response) => {
-	// The same stand-in answers for the streets with their crossings.
-	if (request.method === 'POST') {
-		let body = '';
-		request.on('data', (chunk) => (body += chunk));
-		request.on('end', () => {
-			streets.push(new URLSearchParams(body).get('data'));
-			response.writeHead(200, { 'content-type': 'application/json' }).end(readFileSync(new URL('../fixtures/streets/downtown-atlanta.json', import.meta.url)));
-		});
-		return;
-	}
 	asked.push({ url: request.url, range: request.headers.range, agent: request.headers['user-agent'] });
 	const [status, headers, bytes] = down ? [503, {}, Buffer.from('busy')] : partOf(file, request.headers.range);
 	response.writeHead(status, { 'content-type': 'application/octet-stream', ...headers }).end(bytes);
@@ -117,6 +107,30 @@ test('map: a draft’s map is for stewards, and a published one is for everybody
 	assert.equal((await visitor.get('/map/..%2Fblobs')).status, 404);
 });
 
+test('the plain map: made from the kept one, shown on every page without a map to move in, and gone when a place is hidden', async () => {
+	const url = await sourceOn(ada, MINE);
+	const [{ box }] = sql('SELECT box FROM base_map').map((row) => ({ box: JSON.parse(row.box) }));
+	const drawing = drawStreets(await thingsOn(new PMTiles(ORIGIN + url), box), box);
+	const address = `/desk/api${url}/plain`;
+	assert.equal((await visitor.json(address, drawing)).data?.ok === true, false);
+	assert.equal((await ada.json('/desk/api/map/nothing/plain', drawing)).status, 404);
+	assert.equal((await ada.json(address, { ...drawing, box: [0, 0, 1, 1] })).status, 400);
+	assert.doesNotMatch((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
+	const before = asked.length;
+	assert.deepEqual((await ada.json(address, drawing)).data, { ok: true });
+	for (const path of [MINE, `${MINE}/1`, `${MINE}/paper`]) {
+		const { body } = await visitor.text(path);
+		assert.match(body, /openstreetmap\.org\/copyright[^>]*>Streets © OpenStreetMap contributors/, path);
+		assert.match(body, /Test Street 15/, path);
+		assert.doesNotMatch(body, /33\.7888|84\.3444/, path);
+	}
+	assert.equal(asked.length, before, 'looking at the map asks nobody');
+	sql(`UPDATE place SET precision = 'hidden' WHERE id = '${PLACES.hall[0]}'`);
+	assert.doesNotMatch((await visitor.text(MINE)).body, /OpenStreetMap contributors|Test Street/);
+	sql(`UPDATE place SET precision = 'exact' WHERE id = '${PLACES.hall[0]}'`);
+	assert.match((await visitor.text(MINE)).body, /OpenStreetMap contributors/);
+});
+
 test('map: a service that is down changes nothing, and hiding a place takes the map away', async () => {
 	const url = await sourceOn(visitor, MINE);
 	down = true;
@@ -146,14 +160,10 @@ test('map: the whole collection can have one, and it can be taken away', async (
 
 test('the way: found along the streets, kept, and read by a second steward before visitors get it', async () => {
 	const address = `/desk/api/route/${tourId}`;
-	assert.notEqual((await visitor.json(address, {})).status, 200);
-	assert.equal(streets.length, 0);
-	const { status, data } = await ada.json(address, {});
-	assert.equal(status, 200, JSON.stringify(data).slice(0, 200));
-	assert.equal(streets.length, 1);
-	assert.doesNotMatch(streets[0], /33\.7888|84\.3444|Map/, 'a box, and nothing else');
 	const ends = [PLACES.church, PLACES.hall].map((place) => ({ id: place[0], ...point(place) }));
-	const leg = streetLeg(network(data.ways), ...ends);
+	// What the button does in the steward's browser.
+	const box = boxAround(ends);
+	const leg = streetLeg(network(waysFrom(await thingsOn(new PMTiles(ORIGIN + (await sourceOn(visitor, MINE))), box), box)), ...ends);
 	assert.ok(leg.line.length > 2 && !leg.straight, JSON.stringify(leg));
 	assert.equal((await visitor.json(address, { legs: [leg] })).status === 200, false);
 	assert.equal((await ada.json(address, { legs: [] })).status, 400);
@@ -165,9 +175,7 @@ test('the way: found along the streets, kept, and read by a second steward befor
 	const page = (await visitor.text(`${MINE}/walk/__data.json`)).body;
 	const [lng, lat] = leg.line[1];
 	assert.ok(page.includes(String(lng)) && page.includes(String(lat)), 'the way is on the page');
-	assert.doesNotMatch(page, /33\.788|84\.344|"ways"/);
-	await ada.json(address, {});
-	assert.equal(streets.length, 1, 'the streets are kept');
+	assert.doesNotMatch(page, /33\.788|84\.344/);
 });
 
 test('old maps: laid by a steward, seen by those who may see the item, and gone with it', async () => {

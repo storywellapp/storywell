@@ -1,4 +1,4 @@
-import { smooth, type Box, type XY } from './streets.ts';
+import { smooth, type Box, type Thing, type XY } from './streets.ts';
 
 /** A line on the ground: longitude, latitude. */
 export type Spot = [lng: number, lat: number];
@@ -41,9 +41,9 @@ export function headingAt(line: Spot[], steps: number[], meters: number, reach =
 export const turn = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 
 /*
- * The way from stop to stop along real streets. OpenStreetMap's streets are kept
- * with their crossings: two streets that share a corner share a point, and a road
- * that goes over another does not. Finding the way is a search from corner to corner.
+ * The way from stop to stop along real streets. Two streets that meet at a corner
+ * share a point, and a road that goes over another does not. Finding the way is a
+ * search from corner to corner.
  */
 
 /** Meters a minute at 4.5 kilometers an hour, an easy walk. */
@@ -52,15 +52,15 @@ export const walkMinutes = (meters: number): number => Math.max(1, Math.round(me
 
 const UNIT = 1e6;
 /** What a meter counts for. The middle of a quiet street is better than a sidewalk drawn beside it, because the line is then one with the street on the map. */
-const COST = { street: 1, road: 1.06, path: 1.1, lane: 1.2, steps: 1.3, sidewalk: 1.6 } as const;
-type WayKind = keyof typeof COST;
+const COST = { street: 1, road: 1.06, path: 1.1, lane: 1.2, steps: 1.3, sidewalk: 1.6 } satisfies Record<WayKind, number>;
+type WayKind = NonNullable<Thing['walked']>;
 const WAY_KINDS = Object.keys(COST) as WayKind[];
 /** A stop belongs to its street, even when a path or a sidewalk is nearer: this many meters nearer still does not count. */
 const ASIDE = 35;
-/** What goes first when there is too much to keep. */
-const SPARE: WayKind[] = ['sidewalk', 'lane'];
 /** A stop further than this from any street, in meters, gets a line of its own to the street. */
 const FAR_FROM_STREET = 60;
+/** Further than this, the street is not the stop's own. The map may not reach that far. */
+const TOO_FAR = 500;
 
 /** Streets a person can walk. Each line is its kind and its points, in millionths of a degree, each a step from the one before, starting from the box's corner. */
 export interface Ways {
@@ -68,62 +68,29 @@ export interface Ways {
 	lines: [number, number[]][];
 }
 
-export function waysQuery(box: Box): string {
-	return `[out:json][timeout:25][maxsize:67108864][bbox:${box.join(',')}];
-way["highway"~"^(trunk|primary|secondary|tertiary|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|pedestrian|service|footway|path|cycleway|steps|track|bridleway)$"]["service"!~"parking_aisle|driveway|drive-through"]["area"!="yes"];
-out tags geom qt;`;
-}
-
-function wayKind(tags: Record<string, unknown>): WayKind | null {
-	const highway = String(tags.highway ?? '');
-	const foot = String(tags.foot ?? '');
-	const welcome = /^(yes|designated|permissive)$/.test(foot);
-	if (foot === 'no' || tags.motorroad === 'yes' || tags.area === 'yes') return null;
-	if (!welcome && /^(no|private)$/.test(String(tags.access ?? ''))) return null;
-	if (/^(trunk|primary|secondary|tertiary)(_link)?$/.test(highway)) return 'road';
-	if (/^(unclassified|residential|living_street|pedestrian)$/.test(highway)) return 'street';
-	if (highway === 'service') return 'lane';
-	if (highway === 'steps') return 'steps';
-	if (/^(sidewalk|crossing)$/.test(String(tags.footway ?? ''))) return 'sidewalk';
-	return /^(footway|path|cycleway|track|bridleway)$/.test(highway) ? 'path' : null;
-}
-
-/** Turns OpenStreetMap's answer into streets with their crossings, in at most so many characters. */
-export function waysFrom(answer: unknown, box: Box, most = 900_000): Ways | null {
-	const elements = (answer as { elements?: unknown } | null)?.elements;
-	if (!Array.isArray(elements)) return null;
+/** The streets a person can walk, with their crossings, or null if there are none. */
+export function waysFrom(things: Thing[], box: Box): Ways | null {
 	const [south, west, north] = box;
 	const k = Math.cos((((south + north) / 2) * Math.PI) / 180);
 	const found: { kind: WayKind; points: XY[] }[] = [];
 	const uses = new Map<string, number>();
-	for (const element of elements as { tags?: Record<string, unknown>; geometry?: ({ lat?: unknown; lon?: unknown } | null)[] }[]) {
-		const kind = element?.tags && wayKind(element.tags);
-		if (!kind || !Array.isArray(element.geometry)) continue;
-		const points = element.geometry.flatMap((p) => (typeof p?.lat === 'number' && typeof p.lon === 'number' ? [[Math.round((p.lon - west) * UNIT), Math.round((p.lat - south) * UNIT)] as XY] : []));
-		if (points.length < 2) continue;
+	for (const { walked: kind, points: spots } of things) {
+		if (!kind) continue;
+		const points = spots.map(({ lat, lng }): XY => [Math.round((lng - west) * UNIT), Math.round((lat - south) * UNIT)]);
 		found.push({ kind, points });
 		for (const point of points) uses.set(point.join(), (uses.get(point.join()) ?? 0) + 1);
 	}
-	const pack = (kept: typeof found): Ways => ({
-		box,
-		lines: kept.map(({ kind, points }) => {
-			// Small bends go. A point where two streets meet stays, always.
-			const out: XY[] = [points[0]];
-			for (let from = 0, i = 1; i < points.length; i++) {
-				if (i < points.length - 1 && uses.get(points[i].join())! < 2) continue;
-				out.push(...smooth(points.slice(from, i + 1), k, (1.2 / M_PER_DEG) * UNIT).slice(1));
-				from = i;
-			}
-			return [WAY_KINDS.indexOf(kind), out.flatMap(([x, y], i) => (i ? [x - out[i - 1][0], y - out[i - 1][1]] : [x, y]))];
-		})
+	const lines = found.map(({ kind, points }): Ways['lines'][number] => {
+		// Small bends go. A point where two streets meet stays, always.
+		const out: XY[] = [points[0]];
+		for (let from = 0, i = 1; i < points.length; i++) {
+			if (i < points.length - 1 && uses.get(points[i].join())! < 2) continue;
+			out.push(...smooth(points.slice(from, i + 1), k, (1.2 / M_PER_DEG) * UNIT).slice(1));
+			from = i;
+		}
+		return [WAY_KINDS.indexOf(kind), out.flatMap(([x, y], i) => (i ? [x - out[i - 1][0], y - out[i - 1][1]] : [x, y]))];
 	});
-	let kept = found;
-	for (const drop of [null, ...SPARE]) {
-		if (drop) kept = kept.filter(({ kind }) => kind !== drop);
-		const ways = pack(kept);
-		if (ways.lines.length && JSON.stringify(ways).length <= most) return ways;
-	}
-	return null;
+	return lines.length ? { box, lines } : null;
 }
 
 /** The streets as corners and the steps between them. */
@@ -282,7 +249,7 @@ const tidy = (line: Spot[]): Spot[] => line.map(round).filter((spot, i, all) => 
 /** The way from one place to the next along the streets, past every spot in `via`. Null when no street joins them. */
 export function findWay(net: Network, from: Spot, to: Spot, via: Spot[] = []): Spot[] | null {
 	const snaps = [from, ...via, to].map((spot) => toStreet(net, spot));
-	if (snaps.some((snap) => !snap)) return null;
+	if (snaps.some((snap) => !snap || snap.off > TOO_FAR)) return null;
 	const line: Spot[] = snaps[0]!.off > FAR_FROM_STREET ? [from] : [];
 	for (let i = 1; i < snaps.length; i++) {
 		const stretch = between(net, snaps[i - 1]!, snaps[i]!);

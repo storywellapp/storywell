@@ -1,15 +1,14 @@
 // The way from stop to stop, and old maps laid over today's streets.
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { afterEach, test } from 'node:test';
+import { test } from 'node:test';
 import { ANONYMOUS } from '../src/lib/server/access.ts';
 import { deskOldMaps, oldMapsFor, saveOldMap } from '../src/lib/server/old-maps.ts';
 import type { TourRow } from '../src/lib/server/places.ts';
-import { routeFor, routeForDesk, saveRoute, waysFor } from '../src/lib/server/routes.ts';
+import { routeFor, routeForDesk, saveRoute } from '../src/lib/server/routes.ts';
 import { cornersAround, cornersFrom, readCorners, readPairs, shift } from '../src/lib/shared/lay.ts';
-import { apart, findWay, headingAt, layRoute, measure, network, readLegs, spotAt, straightLeg, streetLeg, toStreet, turn, walkMinutes, waysFrom, waysQuery, type Spot } from '../src/lib/shared/route.ts';
-import { boxAround, type Box } from '../src/lib/shared/streets.ts';
+import { apart, findWay, headingAt, layRoute, measure, network, readLegs, spotAt, straightLeg, streetLeg, toStreet, turn, walkMinutes, waysFrom, type Spot } from '../src/lib/shared/route.ts';
+import { boxAround, type Box, type Thing } from '../src/lib/shared/streets.ts';
 // @ts-expect-error plain JavaScript
 import { database } from './support/d1.mjs';
 
@@ -19,15 +18,14 @@ import { database } from './support/d1.mjs';
 //   |   |        G---H is a yard joined to no street.
 //   A---B---K
 const at = (x: number, y: number): Spot => [x / 1000, y / 1000];
-const street = (tags: object, ...points: [number, number][]) => ({ type: 'way', tags, geometry: points.map(([x, y]) => ({ lat: y / 1000, lon: x / 1000 })) });
-const home = { highway: 'residential' };
-const TOWN = { elements: [
-	street(home, [0, 0], [1, 0], [2, 0]),
-	street(home, [1, 0], [1, 1]),
-	street(home, [0, 0], [0, 1], [1, 1]),
-	street({ highway: 'primary' }, [0.5, -0.5], [0.5, 0.5]),
-	street(home, [0.4, 0.4], [0.6, 0.4])
-] };
+const street = (walked: Thing['walked'], ...points: [number, number][]): Thing => ({ drawn: null, walked, name: '', points: points.map(([x, y]) => ({ lat: y / 1000, lng: x / 1000 })) });
+const TOWN = [
+	street('street', [0, 0], [1, 0], [2, 0]),
+	street('street', [1, 0], [1, 1]),
+	street('street', [0, 0], [0, 1], [1, 1]),
+	street('road', [0.5, -0.5], [0.5, 0.5]),
+	street('street', [0.4, 0.4], [0.6, 0.4])
+];
 const BOX: Box = [-0.01, -0.01, 0.01, 0.01];
 const town = () => network(waysFrom(TOWN, BOX)!);
 
@@ -51,15 +49,16 @@ test('route: a stop beside a street is brought to it, and one far away gets its 
 	const net = town();
 	assert.deepEqual(findWay(net, at(1.2, 0.2), at(1.8, 0.2)), [at(1, 0.2), at(1, 0), at(1.8, 0)]);
 	assert.deepEqual(findWay(net, at(3, 0), at(1.5, 0)), [at(3, 0), at(2, 0), at(1.5, 0)]);
+	assert.equal(findWay(net, at(8, 0), at(1.5, 0)), null, 'half a mile off, the map does not reach the stop');
 });
 
 test('route: the way stays on the street when sidewalks and paths run beside it', () => {
-	const beside = [0.1, -0.1].map((y) => street({ highway: 'footway', footway: 'sidewalk' }, [0, y], [2, y]));
-	const across = [0, 1, 2].map((x) => street({ highway: 'footway', footway: 'crossing' }, [x, -0.1], [x, 0], [x, 0.1]));
-	const net = network(waysFrom({ elements: [...TOWN.elements, ...beside, ...across] }, BOX)!);
+	const beside = [0.1, -0.1].map((y) => street('sidewalk', [0, y], [2, y]));
+	const across = [0, 1, 2].map((x) => street('sidewalk', [x, -0.1], [x, 0], [x, 0.1]));
+	const net = network(waysFrom([...TOWN, ...beside, ...across], BOX)!);
 	assert.deepEqual(findWay(net, at(0.4, 0.2), at(1.7, -0.2)), [at(0.4, 0), at(1, 0), at(1.7, 0)]);
 	// A path in a park, with no street near it, is used.
-	const park = network(waysFrom({ elements: [...TOWN.elements, street({ highway: 'path' }, [2, 0], [2, 2])] }, BOX)!);
+	const park = network(waysFrom([...TOWN, street('path', [2, 0], [2, 2])], BOX)!);
 	assert.deepEqual(findWay(park, at(2.1, 1.5), at(1.5, 0)), [at(2, 1.5), at(2, 0), at(1.5, 0)]);
 });
 
@@ -73,15 +72,11 @@ test('route: a leg can be pulled another way, and let go again', () => {
 	assert.deepEqual(streetLeg(net, a, b, []), plain);
 });
 
-test('route: ways on foot only, crossings kept, and sidewalks go first when there is too much', () => {
-	const many = { elements: [...TOWN.elements, street({ highway: 'motorway' }, [0, 0], [1, 1]), street({ ...home, access: 'private' }, [0, 0], [1, 1]), street({ ...home, foot: 'no' }, [0, 0], [1, 1]), street({ highway: 'footway', footway: 'sidewalk' }, [0, 0], [1, 1])] };
-	assert.equal(waysFrom(many, BOX)!.lines.length, TOWN.elements.length + 1);
-	assert.equal(waysFrom(many, BOX, JSON.stringify(waysFrom(many, BOX)).length - 1)!.lines.length, TOWN.elements.length);
-	assert.equal(waysFrom(many, BOX, 40), null);
+test('route: only what can be walked is used, and crossings are kept', () => {
+	assert.equal(waysFrom([...TOWN, street(null, [0, 0], [1, 1])], BOX)!.lines.length, TOWN.length);
 	// The middle of A-B-K is no bend, but a street begins there.
 	assert.equal(waysFrom(TOWN, BOX)!.lines[0][1].length, 6);
-	for (const odd of [null, {}, { elements: 'x' }, { elements: [null, { tags: home }, { tags: home, geometry: [null, { lat: 'x' }] }] }]) assert.equal(waysFrom(odd, BOX), null);
-	assert.match(waysQuery(BOX), /bbox:-0\.01,-0\.01,0\.01,0\.01/);
+	assert.equal(waysFrom([street(null, [0, 0], [1, 1])], BOX), null);
 });
 
 test('route: lengths and times are of the way that is walked', () => {
@@ -108,24 +103,9 @@ test('route: a way that does not fit the stops is refused', () => {
 	for (const bad of [null, [], [good, good], [{ ...good, to: 'c' }], [{ ...good, line: [[0, 0]] }], [{ ...good, line: [[0, 0], ['0', 0]] }], [{ ...good, line: [[0, 0], [0.5, 0]] }], [{ ...good, via: Array(13).fill([0, 0]) }], [{ ...good, line: [[0, 0], [999, 0], [0.001, 0]] }]]) assert.equal(readLegs(bad, points), null, JSON.stringify(bad));
 });
 
-const downtown = JSON.parse(readFileSync(new URL('fixtures/streets/downtown-atlanta.json', import.meta.url), 'utf8'));
 const GATE = { id: 'gate', lat: 33.7541, lng: -84.3916 };
 const MARKET = { id: 'market', lat: 33.7535, lng: -84.38 };
 
-test('route: through the real streets of downtown Atlanta, joined up and not much longer than the crow flies', () => {
-	const net = network(waysFrom(downtown, boxAround([GATE, MARKET])!)!);
-	const { line, straight } = streetLeg(net, GATE, MARKET);
-	const long = measure(line).at(-1)!;
-	const crow = apart([GATE.lng, GATE.lat], [MARKET.lng, MARKET.lat]);
-	assert.ok(!straight && line.length > 8 && long > crow && long < crow * 1.6, `${Math.round(long)} against ${Math.round(crow)} meters`);
-	const corners = new Set(net.spots.map((spot) => spot.map((n) => n.toFixed(6)).join()));
-	for (const spot of line.slice(1, -1)) assert.ok(corners.has(spot.map((n) => n.toFixed(6)).join()), 'every bend is a corner of a street');
-});
-
-const real = globalThis.fetch;
-afterEach(() => {
-	globalThis.fetch = real;
-});
 const steward = { ...ANONYMOUS, memberId: 'm', steward: ['c'] };
 function archive() {
 	const { db, add, sqlite } = database();
@@ -139,26 +119,20 @@ function archive() {
 	add('tour', { id: 't', collection_id: 'c', slug: 'walk', title: 'Walk', status: 'published', access: 'public' });
 	['gate', 'grave', 'house', 'market'].forEach((id, sort) => add('tour_stop', { id: `s${sort}`, tour_id: 't', sort, place_id: id }));
 	const tour = sqlite.prepare("SELECT * FROM tour WHERE id = 't'").get() as unknown as TourRow;
-	return { db: db as D1Database, sqlite, add, tour, env: { DB: db, OVERPASS_URL: 'http://streets.test/' } as unknown as Env };
+	return { db: db as D1Database, sqlite, add, tour };
 }
 
 test('route: hidden and approximate stops have no part in it, and what is kept is only used while it is true', async () => {
-	const { db, sqlite, tour, env } = archive();
-	const asked: string[] = [];
-	globalThis.fetch = (async (_: string, options: RequestInit) => (asked.push(String(options.body)), Response.json(downtown))) as typeof fetch;
+	const { db, sqlite, tour } = archive();
 	assert.deepEqual((await routeFor(db, 't')).legs.map(({ from, to, straight }) => [from, to, straight]), [['gate', 'market', true]], 'straight, until it is drawn');
-	const found = await waysFor(env, db, steward, tour);
-	assert.ok('ways' in found);
-	assert.deepEqual(found.ways.box, boxAround([GATE, MARKET]), 'the box is around the public stops and nothing else');
-	assert.equal(asked.length, 1);
-	assert.ok('ways' in (await waysFor(env, db, steward, tour)));
-	assert.equal(asked.length, 1, 'asked once, then kept');
-	const net = network(found.ways);
-	assert.deepEqual(await saveRoute(db, steward, tour, [streetLeg(net, GATE, MARKET)]), { ok: true, movedToReview: false });
+	const { points, drawnAt } = await routeForDesk(db, 't');
+	assert.deepEqual([points, drawnAt], [[GATE, MARKET], null], 'the way is found between the public stops and nothing else');
+	const drawn = { ...straightLeg(GATE, MARKET), straight: false, line: [[GATE.lng, GATE.lat], [-84.386, 33.7545], [MARKET.lng, MARKET.lat]] };
+	assert.deepEqual(await saveRoute(db, steward, tour, [drawn]), { ok: true, movedToReview: false });
 	const shown = await routeFor(db, 't');
-	assert.ok(shown.route!.length > 8 && !shown.legs[0].straight);
+	assert.ok(shown.route!.length === 3 && !shown.legs[0].straight);
 	const before = shown.route;
-	assert.doesNotMatch(JSON.stringify(shown), /grave|house|ways/);
+	assert.doesNotMatch(JSON.stringify(shown), /grave|house/);
 	sqlite.exec("UPDATE place SET lat = 33.7605 WHERE id = 'grave'");
 	assert.deepEqual((await routeFor(db, 't')).route, before, 'moving a hidden place changes nothing');
 	for (const [change, back] of [["precision = 'hidden'", "precision = 'exact'"], ["precision = 'approximate'", "precision = 'exact'"], ["access = 'stewards'", "access = 'public'"], ["status = 'draft'", "status = 'published'"]]) {

@@ -6,7 +6,7 @@ import { all, newId, one, run } from '#lib/server/db.ts';
 import { limitStrict, requireSteward, text } from '#lib/server/guards.ts';
 import { deskOldMaps } from '#lib/server/old-maps.ts';
 import { markerCode, markerTarget, TARGETS, type Target } from '#lib/server/places.ts';
-import { drawStreets, removeStreets, streetsDrawn } from '#lib/server/streets.ts';
+import { streetsDrawn } from '#lib/server/streets.ts';
 import { storySlug } from '#lib/server/stories.ts';
 import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -63,7 +63,7 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 		}))
 	);
 	const tab = (['places', 'tours', 'markers'] as const).find((t) => t === url.searchParams.get('tab')) ?? 'places';
-	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : null;
+	const drawn = tab === 'places' ? await streetsDrawn(db, { collectionId: active.id, tourId: null }) : false;
 	const kept = tab === 'places' ? await mapKept(db, locals.viewer, { collectionId: active.id, tourId: null }) : null;
 	const source = tab === 'places' ? await mapFor(db, locals.viewer, active.id) : null;
 	const overlays = tab === 'places' ? await deskOldMaps(db, locals.viewer, { collectionId: active.id, tourId: null }) : [];
@@ -71,23 +71,6 @@ export const load: PageServerLoad = async ({ parent, locals, url }) => {
 };
 
 export const actions: Actions = {
-	streets: async (event) => {
-		const collectionId = text(await event.request.formData(), 'collection', 40);
-		const viewer = requireSteward(event, collectionId);
-		await requireFeature(event.locals.db, collectionId, 'places');
-		await limitStrict(event, 'streets');
-		const result = await drawStreets(event.locals.env, event.locals.db, viewer, { collectionId, tourId: null });
-		return result.ok ? { drew: true } : fail(400, { problem: result.reason });
-	},
-
-	unstreets: async (event) => {
-		const collectionId = text(await event.request.formData(), 'collection', 40);
-		const viewer = requireSteward(event, collectionId);
-		await requireFeature(event.locals.db, collectionId, 'places');
-		await removeStreets(event.locals.db, viewer, { collectionId, tourId: null });
-		return { saved: true };
-	},
-
 	unmap: async (event) => {
 		const collectionId = text(await event.request.formData(), 'collection', 40);
 		const viewer = requireSteward(event, collectionId);

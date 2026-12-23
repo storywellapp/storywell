@@ -3,15 +3,16 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { formatDay } from '#lib/shared/dates.ts';
+	import { drawStreets, type Box } from '#lib/shared/streets.ts';
 	import { megabytes } from '#lib/shared/walk.ts';
 
-	let { kept, collection, tour = null, about }: { kept: { at: number; bytes: number; shown: boolean } | null; collection: string; tour?: string | null; about: string } = $props();
+	let { kept, drawn, collection, tour = null, about }: { kept: { at: number; bytes: number; shown: boolean } | null; drawn: boolean; collection: string; tour?: string | null; about: string } = $props();
 	let going = $state(false);
 	let progress = $state<{ done: number; of: number } | null>(null);
 	let problem = $state('');
 	let came = $state(false);
 
-	type Line = { done?: number; of?: number; ok?: boolean; reason?: string; more?: string };
+	type Line = { done?: number; of?: number; ok?: boolean; reason?: string; more?: string; map?: { url: string; box: Box } };
 
 	/** Reads one answer as it arrives, and gives back its last line. */
 	async function go(more: string | null): Promise<Line> {
@@ -33,6 +34,15 @@
 		}
 	}
 
+	/** Makes the plain map out of the one that has just come. */
+	async function draw({ url, box }: { url: string; box: Box }): Promise<boolean> {
+		const [{ holdMap }, { thingsOn }] = await Promise.all([import('#lib/map/held.ts'), import('#lib/map/squares.ts')]);
+		const streets = drawStreets(await thingsOn(holdMap(url), box), box);
+		if (!streets) return false;
+		const response = await fetch(`/desk/api${url}/plain`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(streets) });
+		return response.ok;
+	}
+
 	async function get() {
 		going = true;
 		came = false;
@@ -42,8 +52,10 @@
 			let result = await go(null);
 			while (result.ok && result.more) result = await go(result.more);
 			if (result.ok) {
+				const plain = await draw(result.map!).catch(() => false);
 				await invalidateAll();
 				came = true;
+				if (!plain) problem = 'The map is here, but the plain map for paper and old browsers could not be made from it. Get the map again to have another try.';
 			} else problem = result.reason ?? 'The connection was lost. Nothing was changed. Please try again.';
 		} catch {
 			problem = 'The connection was lost. Nothing was changed. Please try again.';
@@ -60,7 +72,7 @@
 	{#if kept && !kept.shown && !going}<p class="notice">A place was hidden or moved after this map was made, so visitors do not get it. Get it again to bring it back.</p>{/if}
 	<div class="row">
 		<button type="button" class="btn" class:quiet={kept?.shown} disabled={going} onclick={get}>{going ? 'Getting the map…' : kept ? 'Get the map again' : 'Get the map for these places'}</button>
-		{#if kept && !going}
+		{#if (kept || drawn) && !going}
 			<form method="POST" action="?/unmap" use:enhance={({ cancel }) => { if (!confirm('Take the map away? You can get it again at any time.')) cancel(); came = false; }}>
 				<input type="hidden" name="collection" value={collection} />
 				<button class="link-btn">Take the map away</button>
@@ -74,7 +86,7 @@
 		</div>
 	{/if}
 	<p class="hint">
-		{kept ? `Here since ${formatDay(kept.at)}, ${megabytes(kept.bytes)}. ` : ''}Visitors can move around in it, come closer and tilt it. Your archive copies the part around {about} public places from Protomaps, a free map of the world made from OpenStreetMap, and keeps it. After that, nobody else is asked, so no map company learns who looked at what. Hidden places, and the real spot of approximate ones, are not used.
+		{kept ? `Here since ${formatDay(kept.at)}, ${megabytes(kept.bytes)}. ` : drawn ? 'You have the plain map. ' : ''}Visitors can move around in it, come closer and tilt it. Your archive copies the part around {about} public places from Protomaps, a free map of the world made from OpenStreetMap, and keeps it. After that, nobody else is asked, so no map company learns who looked at what. A plain map is made from it for paper, old browsers and other websites. Hidden places, and the real spot of approximate ones, are not used.
 	</p>
 </div>
 

@@ -1,6 +1,6 @@
 // A small invented map of the world, in the layout the real one has, so that no
-// test asks the real service. Every square holds a bit of land and one street
-// named after the square it is in.
+// test asks the real service. Every square holds a bit of land, a street named
+// after the square it is in, and a street without a name that crosses it.
 
 import { gzipSync } from 'node:zlib';
 import { tileIdToZxy } from 'pmtiles';
@@ -16,20 +16,23 @@ const plain = (id, value) => [...number(id * 8), ...number(value)];
 const words = (text) => [...Buffer.from(text)];
 const zigzag = (value) => (value < 0 ? -value * 2 - 1 : value * 2);
 
-/** One layer with one shape. `steps` are moves from the top left corner. */
-function layer(name, type, steps, tags) {
-	const keys = Object.keys(tags);
-	const geometry = [9, ...steps[0].map(zigzag), ((steps.length - 1) << 3) | 2, ...steps.slice(1).flat().map(zigzag), ...(type === 3 ? [15] : [])];
-	const feature = [...field(2, keys.flatMap((_, i) => [i, i])), ...plain(3, type), ...field(4, geometry.flatMap(number))];
-	return field(3, [...plain(15, 2), ...field(1, words(name)), ...field(2, feature), ...keys.flatMap((key) => field(3, words(key))), ...keys.flatMap((key) => field(4, field(1, words(String(tags[key]))))), ...plain(5, 4096)]);
+/** One layer of shapes. Each is its moves, from the top left corner, and its tags. */
+function layer(name, type, ...shapes) {
+	const tags = shapes.flatMap(([, tags]) => Object.entries(tags));
+	let at = 0;
+	const features = shapes.flatMap(([steps, own]) => {
+		const geometry = [9, ...steps[0].map(zigzag), ((steps.length - 1) << 3) | 2, ...steps.slice(1).flat().map(zigzag), ...(type === 3 ? [15] : [])];
+		return field(2, [...field(2, Object.keys(own).flatMap(() => [at, at++])), ...plain(3, type), ...field(4, geometry.flatMap(number))]);
+	});
+	return field(3, [...plain(15, 2), ...field(1, words(name)), ...features, ...tags.flatMap(([key]) => field(3, words(key))), ...tags.flatMap(([, value]) => field(4, field(1, words(String(value))))), ...plain(5, 4096)]);
 }
 
 /** What one square holds, unpacked. */
 export function square(id) {
 	const [z, x, y] = tileIdToZxy(id);
 	return Buffer.from([
-		...layer('earth', 3, [[0, 0], [4096, 0], [0, 4096], [-4096, 0]], { kind: 'earth' }),
-		...layer('roads', 2, [[0, 2048], [2048, 100], [2048, -100]], { kind: 'major_road', kind_detail: 'primary', name: `Test Street ${z}/${x}/${y}` })
+		...layer('earth', 3, [[[0, 0], [4096, 0], [0, 4096], [-4096, 0]], { kind: 'earth' }]),
+		...layer('roads', 2, [[[0, 2048], [2048, 100], [2048, -100]], { kind: 'major_road', kind_detail: 'primary', name: `Test Street ${z}/${x}/${y}` }], [[[1000, 0], [0, 4096]], { kind: 'minor_road', kind_detail: 'residential' }])
 	]);
 }
 

@@ -51,7 +51,7 @@
 			{#if stop.landmark}<p class="find"><strong>{t('Look for:')}</strong> <span lang={t.own()}>{stop.landmark}</span></p>{/if}
 			{#if stop.body}<Markdown blocks={renderMarkdown(stop.body)} />{/if}
 			{#if stop.voice?.lines.length}
-				<blockquote>{#each stop.voice.lines as line (line.at)}<p lang={t.own()}>{#if line.speaker}<strong>{line.speaker}:</strong>{/if} {line.text}</p>{/each}</blockquote>
+				<blockquote>{#each stop.voice.lines as line, i (line.at)}<p lang={t.own()}>{#if line.speaker && line.speaker !== stop.voice.lines[i - 1]?.speaker}<strong>{line.speaker}:</strong>{/if} {line.text}</p>{/each}</blockquote>
 			{/if}
 			<div class="pictures">{#each [...(stop.pair ? [stop.pair.then, stop.pair.now] : []), ...stop.pictures, ...(stop.around ? [stop.around] : [])] as picture (picture.accession)}<Shown {picture} small />{/each}</div>
 			{#if stop.sources.length}<div class="sources">{#each stop.sources as line, i (i)}<Markdown blocks={renderMarkdown(line)} />{/each}</div>{/if}

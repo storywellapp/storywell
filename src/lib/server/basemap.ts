@@ -1,7 +1,7 @@
 import { findTile, type Entry, type Header } from 'pmtiles';
 import { canSeeEntity, type Viewer } from './access.ts';
 import { record } from './audit.ts';
-import { all, newId, one, run, stmt } from './db.ts';
+import { all, newId, one, stmt } from './db.ts';
 import { featureOn } from './features.ts';
 import type { TourRow } from './places.ts';
 import { publicPoints, stillPublic, type MapOf, type PublicPoint } from './streets.ts';
@@ -57,7 +57,7 @@ interface MapRow {
 
 export type Progress = { done: number; of: number };
 export type Fetched =
-	| { ok: true; bytes: number }
+	| { ok: true; bytes: number; map: Pick<MapSource, 'url' | 'box'> }
 	/** Not finished. Ask again with this, from the same person. */
 	| { ok: true; more: string }
 	| { ok: false; reason: string };
@@ -345,12 +345,13 @@ export async function fetchMap(
 	const done = [...before, ...(plan.parts ? [`maps/${id}.plan`, ...Array.from({ length: plan.parts }, (_, n) => part(n))] : [])];
 	if (done.length) await env.FILES.delete(done);
 	await note(db, viewer, map, 'map.fetched');
-	return { ok: true, bytes: file.length };
+	return { ok: true, bytes: file.length, map: { url: `/map/${id}`, box: plan.box } };
 }
 
+/** Takes away a map and the plain drawing of it. */
 export async function removeMap(env: Env, viewer: Viewer, map: MapOf) {
 	const keys = await oldKeys(env.DB, map);
-	await run(env.DB, 'DELETE FROM base_map WHERE collection_id = ? AND tour_id IS ?', [map.collectionId, map.tourId]);
+	await env.DB.batch(['base_map', 'street_map'].map((table) => stmt(env.DB, `DELETE FROM ${table} WHERE collection_id = ? AND tour_id IS ?`, [map.collectionId, map.tourId])));
 	if (keys.length) await env.FILES.delete(keys);
 	await note(env.DB, viewer, map, 'map.removed');
 }

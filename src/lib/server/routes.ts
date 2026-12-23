@@ -3,10 +3,8 @@ import { record } from './audit.ts';
 import { all, one, run } from './db.ts';
 import { stopsFor, type PlaceRow, type TourRow } from './places.ts';
 import { reopenFor } from './review.ts';
-import { askOverpass } from './streets.ts';
 import { shownPoint } from '../shared/geo.ts';
-import { layRoute, near, readLegs, straightLeg, waysFrom, waysQuery, type Leg, type RouteLeg, type RoutePoint, type Spot, type Ways } from '../shared/route.ts';
-import { boxAround } from '../shared/streets.ts';
+import { layRoute, near, readLegs, straightLeg, type Leg, type RouteLeg, type RoutePoint, type Spot } from '../shared/route.ts';
 
 /** A bend this close to a place that is hidden would point at it. In meters. */
 const TOO_CLOSE = 200;
@@ -24,7 +22,6 @@ async function routePoints(db: D1Database, tourId: string): Promise<RoutePoint[]
 interface RouteRow {
 	points: string;
 	legs: string;
-	ways: string | null;
 	drawn_at: number;
 }
 function read<T>(text: string | null | undefined, otherwise: T): T {
@@ -60,34 +57,12 @@ export async function routeFor(db: D1Database, tourId: string): Promise<{ route:
 export async function routeForDesk(db: D1Database, tourId: string) {
 	const [points, row] = await Promise.all([
 		routePoints(db, tourId),
-		one<RouteRow & { streets: number }>(db, 'SELECT points, legs, drawn_at, ways IS NOT NULL AS streets FROM tour_route WHERE tour_id = ?', [tourId])
+		one<RouteRow>(db, 'SELECT points, legs, drawn_at FROM tour_route WHERE tour_id = ?', [tourId])
 	]);
 	const { legs, missing } = fresh(points, row);
-	return { points, legs, missing, drawnAt: row && row.legs !== '[]' ? row.drawn_at : null };
+	return { points, legs, missing, drawnAt: row?.drawn_at ?? null };
 }
 export type DeskRoute = Awaited<ReturnType<typeof routeForDesk>>;
-
-/** The streets around the stops with their crossings: those kept from last time if they still cover every stop, or else asked for once. */
-export async function waysFor(env: Env, db: D1Database, viewer: Viewer, tour: TourRow, again = false): Promise<{ ways: Ways } | { reason: string }> {
-	const points = await routePoints(db, tour.id);
-	if (points.length < 2) return { reason: 'The way can be drawn once two stops are published with their exact spot shown.' };
-	const row = await one<{ ways: string | null }>(db, 'SELECT ways FROM tour_route WHERE tour_id = ?', [tour.id]);
-	const kept = read<Ways | null>(row?.ways, null);
-	if (kept && !again && points.every(({ lat, lng }) => lat > kept.box[0] && lng > kept.box[1] && lat < kept.box[2] && lng < kept.box[3])) return { ways: kept };
-	const box = boxAround(points);
-	if (!box) return { reason: 'These stops are too far apart to find a way on foot. It works for stops within about five miles of each other.' };
-	const asked = await askOverpass(env, waysQuery(box));
-	if ('reason' in asked) return asked;
-	const ways = waysFrom(asked.answer, box);
-	if (!ways) return { reason: 'OpenStreetMap has no streets around these stops, or too many to keep. Nothing was changed.' };
-	await run(
-		db,
-		`INSERT INTO tour_route (tour_id, points, legs, ways, drawn_by, drawn_at) VALUES (?, '[]', '[]', ?, ?, ?)
-		 ON CONFLICT (tour_id) DO UPDATE SET ways = excluded.ways`,
-		[tour.id, JSON.stringify(ways), viewer.memberId, Date.now()]
-	);
-	return { ways };
-}
 
 export async function saveRoute(db: D1Database, viewer: Viewer, tour: TourRow, sent: unknown): Promise<{ ok: true; movedToReview: boolean } | { ok: false; reason: string }> {
 	const points = await routePoints(db, tour.id);

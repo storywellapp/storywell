@@ -5,7 +5,6 @@
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
 	import OldMapCard from '#lib/components/tour-desk/OldMapCard.svelte';
-	import StreetsCard from '#lib/components/tour-desk/StreetsCard.svelte';
 	import Shelf from '#lib/components/Shelf.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -31,7 +30,6 @@
 </nav>
 
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
-{#if form?.drew}<p class="notice good" role="status">The streets are on the map.</p>{/if}
 
 {#if data.tab === 'places'}
 	<p class="lede">Sites that matter to the collection. New places are hidden from maps until you choose otherwise.</p>
@@ -57,12 +55,8 @@
 	</Shelf>
 	{#if data.places.length}
 		<h2 class="streets-title">The map visitors see</h2>
-		<MapCard kept={data.kept} collection={page.data.active?.id ?? ''} about="this collection’s" />
+		<MapCard kept={data.kept} drawn={data.drawn} collection={page.data.active?.id ?? ''} about="this collection’s" />
 		<OldMapCard overlays={data.overlays} source={data.source} collection={page.data.active?.id ?? ''} points={data.places.flatMap(({ id, name, lat, lng, precision }) => (lat !== null && lng !== null && precision === 'exact' ? [{ id, name, lat, lng, approximate: false }] : []))} />
-		<details class="plain-map">
-			<summary>The plain map, for paper and old browsers</summary>
-			<StreetsCard drawn={data.drawn} about="this collection’s" collection={page.data.active?.id} />
-		</details>
 	{/if}
 {:else if data.tab === 'tours'}
 	<p class="lede">Routes through places, in order, with something to read or hear at each stop.</p>

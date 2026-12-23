@@ -8,7 +8,8 @@
 	import type { MapSource } from '#lib/server/basemap.ts';
 	import type { DeskRoute } from '#lib/server/routes.ts';
 	import { describeDistance } from '#lib/shared/geo.ts';
-	import { apart, layRoute, measure, network, spotAt, straightLeg, streetLeg, type Leg, type Network, type Spot, type Ways } from '#lib/shared/route.ts';
+	import { apart, layRoute, measure, network, spotAt, straightLeg, streetLeg, waysFrom, type Leg, type Network, type Spot } from '#lib/shared/route.ts';
+	import { boxAround } from '#lib/shared/streets.ts';
 
 	let { tour, way, source, names, dirty }: { tour: string; way: DeskRoute; source: MapSource | null; names: Map<string, string>; dirty: boolean } = $props();
 
@@ -91,23 +92,23 @@
 		put(i, streetLeg(net, way.points[i], way.points[i + 1], legs[i].via.filter((_, j) => j !== Number(at))));
 	}
 
-	async function ask(body: unknown): Promise<Record<string, unknown>> {
-		const response = await fetch(`/desk/api/route/${tour}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-		if (response.status === 429) return { reason: 'Too many tries. Wait a minute and try again.' };
-		return (await response.json().catch(() => ({ reason: 'That did not work. Nothing was changed. Please try again.' }))) as Record<string, unknown>;
+	/** Reads the streets off the kept map. */
+	async function streets(from: MapSource): Promise<Network | string> {
+		const box = boxAround(way.points);
+		if (!box) return 'These stops are too far apart to find a way on foot. It works for stops within about five miles of each other.';
+		const [{ holdMap }, { thingsOn }] = await Promise.all([import('#lib/map/held.ts'), import('#lib/map/squares.ts')]);
+		const ways = waysFrom(await thingsOn(holdMap(from.url), box), box);
+		return ways ? network(ways) : 'The map shows no streets around these stops.';
 	}
-	/** Gets the streets. Parts that were never drawn, or with `all` every part, then follow them. */
+	/** Parts that were never drawn, or with `all` every part, follow the streets. */
 	async function find(all: boolean) {
 		busy = 'find';
 		problem = good = '';
 		try {
-			if (!net) {
-				const answer = await ask({});
-				if (!answer.ways) return void (problem = String(answer.reason ?? 'That did not work. Please try again.'));
-				net = network(answer.ways as Ways);
-			}
+			const ready = net ?? (await streets(source!));
+			if (typeof ready === 'string') return void (problem = ready);
+			net = ready;
 			const kept = way.drawnAt !== null;
-			const ready = net;
 			let made = 0;
 			legs = legs.map((leg, i) => {
 				const never = leg.straight && (!kept || way.missing > 0);
@@ -116,6 +117,7 @@
 				return streetLeg(ready, way.points[i], way.points[i + 1]);
 			});
 			if (made) changed = true;
+			if (made && legs.some((leg) => leg.straight)) problem = 'No street on this map joins some of the stops, so those parts are straight lines. If a stop is new, get the map again first.';
 		} catch {
 			problem = 'The connection was lost. Nothing was changed. Please try again.';
 		} finally {
@@ -126,8 +128,9 @@
 		busy = 'save';
 		problem = good = '';
 		try {
-			const answer = await ask({ legs });
-			if (!answer.ok) problem = String(answer.reason ?? 'That did not work. Please try again.');
+			const response = await fetch(`/desk/api/route/${tour}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ legs }) });
+			const answer = (await response.json().catch(() => ({}))) as { ok?: boolean; reason?: string; movedToReview?: boolean };
+			if (!answer.ok) problem = answer.reason ?? 'That did not work. Nothing was saved. Please try again.';
 			else {
 				await invalidateAll();
 				good = answer.movedToReview ? 'The way is saved. The tour is waiting for review again, because visitors would see the change.' : 'The way is saved.';
@@ -156,8 +159,6 @@
 				{#if map}<Grips {map} {grips} onmove={pull} onremove={straighten} />{/if}
 			</div>
 			<p class="hint">Drag a small circle to pull the way along another street. Press a circle twice to let go of a bend.</p>
-		{:else if net}
-			<p class="hint">Get the map above to see the way and change it by hand.</p>
 		{/if}
 		<ol class="parts">
 			{#each laid.legs as leg, i (i)}
@@ -177,13 +178,14 @@
 				<button type="button" class="btn" disabled={Boolean(busy) || dirty} onclick={save}>{busy === 'save' ? 'Saving…' : 'Save the way'}</button>
 				<button type="button" class="link-btn" onclick={() => { legs = way.legs; trial = null; changed = false; }}>Undo the changes</button>
 			{:else if !net}
-				<button type="button" class="btn" class:quiet={way.drawnAt !== null && !way.missing} disabled={Boolean(busy) || dirty} onclick={() => find(false)}>{busy ? 'Looking at the streets…' : way.drawnAt === null || way.missing ? 'Find the way along the streets' : 'Change the way'}</button>
+				<button type="button" class="btn" class:quiet={way.drawnAt !== null && !way.missing} disabled={Boolean(busy) || dirty || !source} onclick={() => find(false)}>{busy ? 'Looking at the streets…' : way.drawnAt === null || way.missing ? 'Find the way along the streets' : 'Change the way'}</button>
 			{/if}
 			{#if net}<button type="button" class="link-btn" disabled={Boolean(busy)} onclick={() => find(true)}>Start again from the streets</button>{/if}
-			{#if dirty}<span class="muted small">Save the tour first.</span>{/if}
+			{#if !source}<span class="muted small">Get the map above first. The way is found on it.</span>
+			{:else if dirty}<span class="muted small">Save the tour first.</span>{/if}
 		</div>
 	{/if}
-	<p class="hint">Your archive asks OpenStreetMap once for the streets around the stops, and keeps them. Only stops that visitors can see at their exact spot are joined. Look at the way before you publish it: a map does not know about a locked gate or a road without a sidewalk.</p>
+	<p class="hint">The way is found on the map your archive keeps, so nobody else is asked. Only stops that visitors can see at their exact spot are joined. Look at the way before you publish it: a map does not know about a locked gate or a road without a sidewalk.</p>
 </div>
 
 <style>
