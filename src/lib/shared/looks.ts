@@ -204,7 +204,12 @@ export function wholeLook(chosen: ChosenLook) {
 }
 
 /** The variables for one page, as the value of a style attribute. Every part of it comes from this file or has been checked to be a plain color. */
-export function lookStyle(chosen: ChosenLook): string {
+/** These have no Vietnamese letters. A page in Vietnamese is set in the closest one that has, so that no word is made of two typefaces. */
+const VIETNAMESE: Partial<Record<FontKey, FontKey>> = { instrument: 'hanken', atkinson: 'hanken', parkinsans: 'familjen', caprasimo: 'familjen', baskerville: 'newsreader' };
+const inLanguage = (font: FontKey, lang: string): FontKey => (lang === 'vi' && VIETNAMESE[font]) || font;
+
+/** `lang` is the language of the page. A letter with marks above and below it needs more room between lines, and letters that are not Latin need no squeezing. */
+export function lookStyle(chosen: ChosenLook, lang = 'en'): string {
 	const look = wholeLook(chosen);
 	const out: string[] = [];
 	const put = (name: string, value: string | number) => out.push(`--${name}:${value}`);
@@ -232,24 +237,29 @@ export function lookStyle(chosen: ChosenLook): string {
 		// Behind an item that has no picture of its own.
 		look.colors.forEach((color, at) => put(`${letter}-tile-${at + 1}`, mix(color, shades.ground, letter === 'l' ? 0.26 : 0.34)));
 	}
-	const title = FONTS[look.title];
+	const others = ['am', 'ko', 'zh-Hans'].includes(lang);
+	const title = FONTS[inLanguage(look.title, lang)];
 	put('title', title.stack);
-	put('title-weight', title.weight);
-	put('title-track', title.track);
-	put('title-lead', title.lead);
-	put('title-size', title.size);
+	put('title-weight', others ? 700 : title.weight);
+	put('title-track', others ? '0em' : title.track);
+	put('title-lead', others ? 1.24 : lang === 'vi' ? Math.max(title.lead, 1.16) : title.lead);
+	put('title-size', others ? 0.92 : title.size);
 	put('title-width', look.title === 'archivo' ? '118%' : '100%');
-	put('read', FONTS[look.text].stack);
-	put('sans', FONTS[look.text === 'newsreader' || look.text === 'baskerville' ? 'instrument' : look.text].stack);
+	const text = inLanguage(look.text, lang);
+	put('read', FONTS[text].stack);
+	put('sans', FONTS[inLanguage(text === 'newsreader' || text === 'baskerville' ? 'instrument' : text, lang)].stack);
 	CORNERS[look.corner].forEach((size, at) => put(['r', 'r-2', 'r-3'][at], size));
 	return `${out.join(';')};`.replaceAll('"', "'");
 }
 
 /** What goes on the opening tag of every page. */
-export function lookAttributes(chosen: ChosenLook): string {
+export function lookAttributes(chosen: ChosenLook, lang = 'en'): string {
 	const { key, tone, corner, pictures } = wholeLook(chosen);
-	return `data-look="${key}" data-tone="${tone}" data-corner="${corner}" data-pictures="${pictures}" style="${lookStyle(chosen)}"`;
+	return `data-look="${key}" data-tone="${tone}" data-corner="${corner}" data-pictures="${pictures}" style="${lookStyle(chosen, lang)}"`;
 }
 
 /** The typeface files worth asking for before the page is read. */
-export const lookFonts = (chosen: ChosenLook) => [...new Set([FONTS[wholeLook(chosen).title].file, FONTS[wholeLook(chosen).text].file])];
+export const lookFonts = (chosen: ChosenLook, lang = 'en') => {
+	const { title, text } = wholeLook(chosen);
+	return [...new Set([title, text].map((font) => FONTS[inLanguage(font, lang)].file))];
+};

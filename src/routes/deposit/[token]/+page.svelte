@@ -9,6 +9,7 @@
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import T from '#lib/i18n/T.svelte';
 	import { translator } from '#lib/i18n/context.ts';
+	import { languageName } from '#lib/i18n/languages.ts';
 	import { phrase } from '#lib/i18n/say.ts';
 
 	const t = translator();
@@ -182,7 +183,7 @@
 			</Part>
 
 			<Part n={4} title={t('The agreement')}>
-				{#if t.own()}<p class="muted">{t('The archive wrote this agreement, and it is in {language}. If you would like to, read it with somebody you trust before you agree.', { language: new Intl.DisplayNames([t.lang], { type: 'language' }).of(data.speech.archive) })}</p>{/if}
+				{#if t.own()}<p class="muted">{t('The archive wrote this agreement, and it is in {language}. If you would like to, read it with somebody you trust before you agree.', { language: languageName(data.speech.archive, t.lang) })}</p>{/if}
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div class="agreement" lang={t.own()} tabindex="0" role="region" aria-label={t('The agreement')}>{data.agreement?.body}</div>
 				<label class="option"><input type="checkbox" bind:checked={agreed} required /> <span><T of={DEPOSIT_AGREED} both /></span></label>

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { askedFor, chooseLanguage, LANGUAGE_IN_ENGLISH, LANGUAGE_NAMES, ownLang, readLanguages, WRITTEN } from '../src/lib/i18n/languages.ts';
+import { askedFor, chooseLanguage, LANGUAGE_IN_ENGLISH, LANGUAGE_NAMES, languageName, ownLang, readLanguages, WRITTEN } from '../src/lib/i18n/languages.ts';
 import { cut, english, holes, makeTranslator } from '../src/lib/i18n/say.ts';
 import { answered } from '../src/lib/shared/choices.ts';
 import { invited } from '../src/lib/shared/invited.ts';
@@ -98,6 +98,10 @@ test('the archive’s own words are marked when the page is in another language'
 test('dates are written in the language of the page', () => {
 	const day = Date.UTC(2026, 9, 5, 12);
 	assert.match(formatDay(day, 'es'), /oct/i);
+	assert.match(formatDay(day, 'ht'), /^\d+(ye)? oktòb \d{4}$/, 'browsers have no months in Haitian Creole');
+	assert.equal(languageName('en', 'ht'), 'anglè');
+	assert.equal(languageName('en', 'es'), 'inglés');
+	assert.equal(makeTranslator('zh-Hans').list(['a', 'b']), 'a、b');
 	assert.notEqual(formatDay(day, 'es'), formatDay(day));
 	assert.equal(decadeWords(1950, english), '1950s');
 });

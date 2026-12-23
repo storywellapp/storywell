@@ -105,6 +105,11 @@ html {
 	background: var(--ground);
 }
 
+/* Korean puts spaces between words, so a line ends at one. */
+:lang(ko) {
+	word-break: keep-all;
+	overflow-wrap: break-word;
+}
 body {
 	margin: 0;
 	background: var(--ground);

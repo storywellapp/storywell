@@ -11,7 +11,7 @@ The English sentence is the key. The code stays readable, and a sentence that ha
 | `languages.ts` | The names of the languages, which ones have a file (`WRITTEN`), and which one a visitor gets |
 | `context.ts` | Gives every component the language of the page |
 | `load.ts` | Fetches one language's file, and no other |
-| `words/es.json` | Spanish |
+| `words/` | One file for each language: Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Simplified Chinese and Amharic |
 
 ## In the code
 
@@ -42,7 +42,7 @@ Later, when sentences in the code have changed, the same `new fr` adds the new o
 
 Write for a retired schoolteacher on a phone. Short and plain, the polite form of address, no exclamation marks, no words from computing where an everyday one will do. Nothing "says" or "knows" anything unless it is a person.
 
-These words need a decision in every language. This is what Spanish does, and why.
+These words need a decision in every language. This is what Spanish does, and why. The other languages have their tables in [choices.md](choices.md), with the sentences somebody should check.
 
 | English | Spanish | Why |
 |---|---|---|

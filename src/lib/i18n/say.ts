@@ -66,6 +66,9 @@ export function cut(sentence: string): Piece[] {
 	return pieces;
 }
 
+/** Browsers put nothing at all between short things in these two languages. */
+const BETWEEN: Record<string, string> = { ko: ', ', 'zh-Hans': '、' };
+
 /** `words` is the language's file, and `own` holds what this archive has put in its place. */
 export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, read = true, archive = 'en'): Translate {
 	const locale = localeOf(lang);
@@ -82,7 +85,7 @@ export function makeTranslator(lang = 'en', words: Words = {}, own: Words = {}, 
 		return fill(form || (count === 1 ? one : many), { n: number(count), ...values });
 	};
 	t.pieces = (english, values) => cut(sentence(english)).map((piece) => ({ ...piece, text: fill(piece.text, values) }));
-	t.list = (things) => new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(things);
+	t.list = (things) => (BETWEEN[lang] ? things.join(BETWEEN[lang]) : new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(things));
 	t.number = number;
 	t.own = (language) => ownLang(language || archive, lang);
 	t.lang = lang;

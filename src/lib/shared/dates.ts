@@ -67,7 +67,15 @@ export function useTimeZone(name: string) {
 	zone = knownTimeZone(name) || 'UTC';
 }
 
-const day = (ms: number, timeZone: string, lang: string) => new Date(ms).toLocaleDateString(localeOf(lang), { year: 'numeric', month: 'long', day: 'numeric', timeZone });
+/** No browser has the names of the months in Haitian Creole. */
+const CREOLE_MONTHS = ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'];
+
+function day(ms: number, timeZone: string, lang: string): string {
+	const date = new Date(ms);
+	if (lang !== 'ht') return date.toLocaleDateString(localeOf(lang), { year: 'numeric', month: 'long', day: 'numeric', timeZone });
+	const [m, d, y] = date.toLocaleDateString('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone }).split('/').map(Number);
+	return `${d === 1 ? '1ye' : d} ${CREOLE_MONTHS[m - 1]} ${y}`;
+}
 
 /** The day something happened, where the archive is. */
 export function formatDay(ms: number, lang = 'en'): string {

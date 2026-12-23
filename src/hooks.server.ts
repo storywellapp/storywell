@@ -42,8 +42,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 	if (signedIn) headers.set('Cache-Control', 'private, no-store');
 }
 
-const fontLinks = (look: ChosenLook) =>
-	lookFonts(look)
+const fontLinks = (look: ChosenLook, lang: string) =>
+	lookFonts(look, lang)
 		.map((file) => `<link rel="preload" href="/fonts/${file}" as="font" type="font/woff2" crossorigin />`)
 		.join('');
 
@@ -104,8 +104,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: ({ html }) =>
 			html
 				.replace('%sw.lang%', () => event.locals.speech.lang)
-				.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look))
-				.replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
+				.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look, event.locals.t.lang))
+				.replace('%sw.fonts%', () => fontLinks(event.locals.site.look, event.locals.t.lang))
 	});
 
 	// Whatever was just saved can be found by its meaning a moment later. The Desk page for it does its own reading.

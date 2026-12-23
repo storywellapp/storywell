@@ -25,11 +25,24 @@ export const LANGUAGE_IN_ENGLISH: Record<string, string> = {
 };
 
 /** Dates and numbers are written the way the language's readers in the United States meet them. */
-const LOCALES: Record<string, string> = { en: 'en-US', es: 'es-US', pt: 'pt-BR' };
+const LOCALES: Record<string, string> = { en: 'en-US', es: 'es-US', pt: 'pt-BR', ht: 'en-US' };
 export const localeOf = (lang: string): string => LOCALES[lang] ?? lang;
 
+/** No browser has the names of languages in Haitian Creole. */
+const IN_CREOLE: Record<string, string> = { en: 'anglè', es: 'panyòl', fr: 'franse', ht: 'kreyòl ayisyen', pt: 'pòtigè', vi: 'vyetnamyen', ko: 'koreyen', zh: 'chinwa', am: 'amarik' };
+
+/** What a language is called in another one, such as "inglés" for English on a Spanish page. */
+export function languageName(code: string, lang = 'en'): string {
+	if (lang === 'ht' && IN_CREOLE[base(code)]) return IN_CREOLE[base(code)];
+	try {
+		return new Intl.DisplayNames([lang === 'ht' ? 'fr' : localeOf(lang)], { type: 'language' }).of(code) ?? code;
+	} catch {
+		return code;
+	}
+}
+
 /** The languages that have a file in words/. A test fails when this list and the folder differ. */
-export const WRITTEN = ['es'];
+export const WRITTEN = ['es', 'fr', 'ht', 'pt', 'vi', 'ko', 'zh-Hans', 'am'];
 
 export interface Offered {
 	code: string;
