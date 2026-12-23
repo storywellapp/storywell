@@ -33,7 +33,7 @@
 			{/each}
 		</ol>
 		{#if drawn}
-			<svg class="sw-map" role="img" aria-label="A drawn map of {drawn.spots.length === 1 ? 'one place' : `${drawn.spots.length} places`}, which are listed beside it">
+			<svg class="sw-map" role="group" aria-label="A drawn map of {drawn.spots.length === 1 ? 'one place' : `${drawn.spots.length} places`}, which are listed beside it">
 				<defs>
 					<pattern id="{uid}-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 						<line x1="0" y1="0" x2="0" y2="6" class="sw-map-hatch" />

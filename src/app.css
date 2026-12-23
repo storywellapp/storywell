@@ -180,7 +180,7 @@ canvas {
 
 mark {
 	background: color-mix(in oklab, var(--c3) 45%, transparent);
-	color: inherit;
+	color: var(--ink);
 	padding: 0 0.1em;
 	border-radius: 0.2em;
 }

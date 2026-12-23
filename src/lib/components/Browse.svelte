@@ -38,7 +38,7 @@
 
 <div class="tools">
 	{#if choices.kinds.length > 1}
-		<ul class="chips kinds" aria-label="Kinds of item">
+		<ul class="chips kinds">
 			<li><a class="chip" class:on={!filters.kind} href={to({ kind: '' })} aria-current={filters.kind ? undefined : 'true'} data-sveltekit-noscroll>Everything</a></li>
 			{#each choices.kinds as choice (choice.kind)}
 				<li><a class="chip" href={to({ kind: filters.kind === choice.kind ? '' : choice.kind })} aria-current={filters.kind === choice.kind ? 'true' : undefined} data-sveltekit-noscroll>{kindLabel(choice.kind)} <small>{choice.n}</small></a></li>
@@ -118,6 +118,8 @@
 <style>
 	.tools {
 		display: grid;
+		/* A long row of kinds scrolls by itself and never makes the page wider than the screen. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1rem;
 		margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 	}

@@ -269,19 +269,18 @@
 
 <style>
 	.stepper {
-		display: flex;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 0.5rem;
 		margin: 1.75rem 0 1.25rem;
 		padding: 0;
 		list-style: none;
-		overflow-x: auto;
 	}
 	.stepper li {
 		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex: 1 1 0;
-		min-width: max-content;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.5rem;
 		padding: 0.55rem 0.75rem 0.55rem 0;
 		border-top: 2px solid var(--rule);
 		color: var(--ink-3);

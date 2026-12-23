@@ -68,7 +68,7 @@
 		font-size: 0.95rem;
 	}
 	.list.quiet {
-		opacity: 0.6;
+		opacity: 1;
 	}
 	.list.quiet:focus-within {
 		opacity: 1;

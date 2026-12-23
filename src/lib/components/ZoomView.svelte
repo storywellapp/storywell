@@ -386,7 +386,7 @@
 	{#if ready && !failed && (drawn || web)}
 		<div class="tools" role="group" aria-label="Size">
 			<button type="button" aria-label="Zoom out" title="Zoom out" onclick={() => zoomTo(zoom / 1.6)} disabled={!zoomed}><Icon name="minus" /></button>
-			<button type="button" class="size" onclick={() => (zoomed ? fit() : zoomTo(actual()))} aria-label={zoomed ? 'Fit the picture to the page' : 'Actual size, 100%'} title={zoomed ? 'Fit' : 'Actual size'}>{percent || 100}%</button>
+			<button type="button" class="size" onclick={() => (zoomed ? fit() : zoomTo(actual()))} aria-label={`${percent || 100}%. ${zoomed ? 'Fit the picture to the page' : 'Show it at actual size'}`} title={zoomed ? 'Fit' : 'Actual size'}>{percent || 100}%</button>
 			<button type="button" aria-label="Zoom in" title="Zoom in" onclick={() => zoomTo(zoom * 1.6)}><Icon name="plus" /></button>
 			<span class="split" aria-hidden="true"></span>
 			<button type="button" aria-label="Turn" title="Turn" onclick={rotate}><Icon name="turn" /></button>
