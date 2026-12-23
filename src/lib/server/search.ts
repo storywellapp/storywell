@@ -44,7 +44,8 @@ export interface SearchHit {
 	collection_slug: string;
 	collection_title: string;
 	page: number | null;
-	scope: 'record' | 'file' | 'cue';
+	/** 'picture' only from search by meaning: the photograph itself was close. */
+	scope: 'record' | 'file' | 'cue' | 'picture';
 	segments: Segment[];
 	thumb: string | null;
 	/** 1 when there is a note to read before looking, so lists leave the picture out. */

@@ -47,7 +47,7 @@
 		<a href="/desk/finding-aid">Guide to this collection</a>
 		<a href="#agreement">Deposit agreement</a>
 		<a href="/desk/settings/helpers">Help from software</a>
-		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a>{/if}
+		{#if data.isOwner}<a href="#look">How the archive looks</a><a href="#archive">The whole archive</a><a href="/desk/settings/meaning">Search by meaning</a>{/if}
 	</nav>
 
 	<section class="ledger first" id="keeping">
@@ -186,6 +186,14 @@
 				<label class="check"><input type="checkbox" name="ai_crawlers" checked={data.site.aiCrawlers} /> <span>Let AI companies’ crawlers read public pages. Off by default. Respectful crawlers honor this; others can ignore it.</span></label>
 				<p><button class="btn quiet">Save</button></p>
 			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="meaning">
+		<div class="margin label">Search by meaning</div>
+		<div class="body">
+			<p class="muted">Lets people find a record when they do not have the words that are in it. It is {data.site.meaning ? 'on' : 'off'}.</p>
+			<p><a class="btn quiet" href="/desk/settings/meaning">{data.site.meaning ? 'See how far it is' : 'Read about it, and choose'}</a></p>
 		</div>
 	</section>
 

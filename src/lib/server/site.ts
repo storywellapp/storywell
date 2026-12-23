@@ -19,6 +19,8 @@ export interface Site {
 	front: string;
 	/** Where the archive keeps its time, such as America/New_York. Empty means UTC. */
 	timeZone: string;
+	/** Whether visitors can search by meaning. See meaning.ts. */
+	meaning: boolean;
 }
 
 export interface Logo {
@@ -52,7 +54,8 @@ const DEFAULTS: Site = {
 	logo: null,
 	homeUrl: '',
 	front: 'wall',
-	timeZone: ''
+	timeZone: '',
+	meaning: false
 };
 
 export async function loadSite(db: D1Database): Promise<Site> {
@@ -74,7 +77,8 @@ export async function loadSite(db: D1Database): Promise<Site> {
 		logo: readLogo(map.get('logo')),
 		homeUrl: map.get('home_url') ?? DEFAULTS.homeUrl,
 		front: map.get('front') ?? DEFAULTS.front,
-		timeZone: map.get('time_zone') ?? DEFAULTS.timeZone
+		timeZone: map.get('time_zone') ?? DEFAULTS.timeZone,
+		meaning: map.has('meaning')
 	};
 }
 

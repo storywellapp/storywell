@@ -1,8 +1,9 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
-import { env as bindings } from 'cloudflare:workers';
+import { env as bindings, waitUntil } from 'cloudflare:workers';
 import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
 import { readSession, sessionCookieName } from '#lib/server/auth.ts';
+import { readSome } from '#lib/server/meaning.ts';
 import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
 import { readFront } from '#lib/shared/front.ts';
@@ -89,6 +90,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: ({ html }) =>
 			html.replace('data-look="%sw.look%"', () => lookAttributes(event.locals.site.look)).replace('%sw.fonts%', () => fontLinks(event.locals.site.look))
 	});
+
+	// Whatever was just saved can be found by its meaning a moment later. The Desk page for it does its own reading.
+	if (unsafe && event.locals.site.meaning && url.pathname !== '/desk/api/meaning') waitUntil(readSome(env, { steps: 2, changes: true }).catch((problem) => console.error(problem)));
 
 	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null, event.locals.viewer.isOwner);
 	if (env.DEMO_MODE === '1') response.headers.set('X-Robots-Tag', 'noindex, nofollow');

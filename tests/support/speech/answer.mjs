@@ -1,3 +1,4 @@
+import { embed } from './meaning.mjs';
 import { chat } from './reader.mjs';
 
 /**
@@ -8,6 +9,7 @@ import { chat } from './reader.mjs';
 export async function run(model, input) {
 	if (model === '@cf/thinkingmachines/inkling-2-small') return chat('first', input);
 	if (model === '@cf/deepseek-ai/deepseek-v4.1-flash-1214') return chat('second', input);
+	if (model === '@cf/google/embeddinggemma-2') return embed(input);
 	if (model !== '@cf/openai/whisper-large-v3-turbo') throw new Error(`No such model: ${model}`);
 	if (typeof input.audio !== 'string') throw new Error('audio must be base64');
 	const bytes = Uint8Array.from(atob(input.audio), (c) => c.charCodeAt(0));

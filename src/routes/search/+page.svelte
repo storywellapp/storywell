@@ -15,8 +15,26 @@
 	/** A record is kept for searching one fact to a line. Shown in one row, the facts need something between them. */
 	const plain = (text: string, scope: string) => (scope === 'record' ? text.replace(/\s*\n\s*/g, ' · ') : text);
 	const where = (page: number | null, scope: string) =>
-		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : page ? `page ${page}` : '';
+		scope === 'cue' ? `at ${formatTime((page ?? 0) * 1000)}` : scope === 'picture' ? 'from the picture itself' : page ? `page ${page}` : '';
 </script>
+
+{#snippet rows(list: typeof data.hits)}
+	<ol class="plain hits">
+		{#each list as hit, index (hit.accession + hit.page + index)}
+			<li>
+				<a href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
+					<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
+					<span class="words">
+						<strong>{hit.title}</strong>
+						<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
+						<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
+					</span>
+					{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> Hear it</span>{/if}
+				</a>
+			</li>
+		{/each}
+	</ol>
+{/snippet}
 
 <svelte:head>
 	<title>{data.query ? `${data.query} · Search` : 'Search'} · {data.site.name}</title>
@@ -55,25 +73,13 @@
 
 	{#if data.query}
 		<section>
-			<h2>{data.hits.length === 0 ? 'No records' : 'Records'}</h2>
-			{#if data.hits.length === 0}
+			<h2>{data.hits.length ? 'Records' : data.close.length ? 'No record has these words' : 'No records'}</h2>
+			{#if data.hits.length === 0 && data.close.length}
+				<p class="muted">Nothing here has the words “{data.query}”. The records below may be about it.</p>
+			{:else if data.hits.length === 0}
 				<p class="muted">Nothing here matches “{data.query}”. Old records often spell names in different ways, so try another spelling or fewer words.</p>
 			{:else}
-				<ol class="plain hits">
-					{#each data.hits as hit, index (hit.accession + hit.page + index)}
-						<li>
-							<a href={itemHref(hit.accession, hit.page, hit.scope)} data-item={hit.accession}>
-								<span class="small"><ItemThumb thumb={hit.thumb} title={hit.title} kind={hit.kind} noted={Boolean(hit.noted)} shape={1} /></span>
-								<span class="words">
-									<strong>{hit.title}</strong>
-									<span class="snippet">{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}</span>
-									<span class="label">{[where(hit.page, hit.scope), kindLabel(hit.kind), hit.date_text, hit.collection_title].filter(Boolean).join(' · ')}</span>
-								</span>
-								{#if hit.scope === 'cue'}<span class="hear"><Icon name="play" size={18} /> Hear it</span>{/if}
-							</a>
-						</li>
-					{/each}
-				</ol>
+				{@render rows(data.hits)}
 			{/if}
 			{#if data.page > 1 || data.hasMore}
 				<nav class="pager row" aria-label="Pages">
@@ -82,6 +88,13 @@
 				</nav>
 			{/if}
 		</section>
+		{#if data.close.length}
+			<section class="close">
+				<h2>Close in meaning</h2>
+				<p class="muted">Software chose these because they seem to be about the same thing. Your words may not be in them, and nobody has checked the choice.</p>
+				{@render rows(data.close)}
+			</section>
+		{/if}
 	{/if}
 </div>
 

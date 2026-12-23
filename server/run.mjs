@@ -23,6 +23,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openDatabase } from './database.mjs';
 import { env } from './env.mjs';
+import { openMeaning } from './meaning.mjs';
 import { openStorage } from './storage.mjs';
 
 const args = process.argv.slice(2);
@@ -168,6 +169,8 @@ Object.assign(env, {
 	...(process.env.RATE_LIMITS === 'off' ? {} : { RL_STRICT: limiter(10), RL_GENERAL: limiter(120) }),
 	// Speech recognition, as a module with a run() of its own. Without it, the archive says it has none.
 	...(process.env.STORYWELL_AI ? { AI: await import(pathToFileURL(resolve(process.env.STORYWELL_AI)).href) } : {}),
+	// Search by meaning. Nothing is fetched or started until an owner turns it on. Tests put a stand-in here.
+	MEANING: process.env.STORYWELL_MEANING ? await import(pathToFileURL(resolve(process.env.STORYWELL_MEANING)).href) : openMeaning(join(data, 'models', 'meaning')),
 	SELF_HOSTED: '1'
 });
 
