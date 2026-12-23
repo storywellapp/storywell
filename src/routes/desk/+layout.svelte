@@ -57,7 +57,10 @@
 	});
 
 	function switchTo(event: Event) {
-		goto(`${page.url.pathname}?c=${(event.currentTarget as HTMLSelectElement).value}`, { invalidateAll: true });
+		// A page about one item has no counterpart in another collection, so its list opens there.
+		const section = page.url.pathname.split('/')[2];
+		const path = !page.params.id ? page.url.pathname : section === 'requests' ? '/desk' : `/desk/${section}`;
+		goto(`${path}?c=${(event.currentTarget as HTMLSelectElement).value}`, { invalidateAll: true });
 	}
 </script>
 

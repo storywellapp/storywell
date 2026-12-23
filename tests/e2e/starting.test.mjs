@@ -429,3 +429,15 @@ test('look: the home page opens with the wall, the list, or an exhibit anyone ma
 	await look(owner, { front: 'wall' });
 	sql("DELETE FROM exhibit WHERE id = 'startexhibit00000001'");
 });
+
+test('desk: a page about one item belongs to that item’s collection, wherever it is opened from', async () => {
+	sql("INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('secondcollection0001', 'aaa-second', 'ZZ', 'AAA second', 1)");
+	const both = await member('Bo Both', { roles: ['secondcollection0001', HARBOR].map((collectionId) => ({ collectionId, role: 'steward' })) });
+	const chosen = async (path) => /<option value="(\w+)"[^>]* selected/.exec(await (await both.get(path)).text())?.[1];
+	assert.equal(await chosen('/desk?c=secondcollection0001'), 'secondcollection0001');
+	const [item] = sql(`SELECT id FROM item WHERE accession = 'HS-0003'`);
+	assert.equal(await chosen(`/desk/items/${item.id}`), HARBOR);
+	assert.equal(await chosen(`/desk/items/${item.id}/words?c=secondcollection0001`), HARBOR);
+	assert.equal(await chosen('/desk/items'), HARBOR, 'and the next page stays there');
+	sql("DELETE FROM collection_role WHERE collection_id = 'secondcollection0001'; DELETE FROM collection WHERE id = 'secondcollection0001'");
+});

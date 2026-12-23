@@ -1,12 +1,18 @@
 import { redirect } from '@sveltejs/kit';
 import { canContribute, isSteward } from '#lib/server/access.ts';
-import { all, placeholders } from '#lib/server/db.ts';
+import { all, one, placeholders } from '#lib/server/db.ts';
 import { requireMember } from '#lib/server/guards.ts';
 import { readFeatures } from '#lib/server/collections.ts';
 import { waitingFor } from '#lib/server/safe-key.ts';
 import type { LayoutServerLoad } from './$types';
 
 const COOKIE = 'sw_desk_collection';
+
+/** The pages about one thing. Such a page belongs to that thing's collection, wherever it was opened from. */
+const ABOUT_ONE: Record<string, string> = {
+	items: 'item', stories: 'story', exhibits: 'exhibit', findings: 'finding', names: 'person', places: 'place',
+	'places/tours': 'tour', import: 'import_batch', requests: 'request', deposits: 'deposit'
+};
 
 export const load: LayoutServerLoad = async (event) => {
 	const viewer = requireMember(event);
@@ -19,7 +25,9 @@ export const load: LayoutServerLoad = async (event) => {
 		ids
 	);
 
-	const wanted = event.url.searchParams.get('c') ?? event.cookies.get(COOKIE);
+	const table = ABOUT_ONE[/^\/desk\/(.+?)\/\[id\]/.exec(event.route.id ?? '')?.[1] ?? ''];
+	const home = table && (await one<{ collection_id: string }>(event.locals.db, `SELECT collection_id FROM ${table} WHERE id = ?`, [(event.params as { id?: string }).id!]));
+	const wanted = (home && home.collection_id) || (event.url.searchParams.get('c') ?? event.cookies.get(COOKIE));
 	const active = mine.find((c) => c.id === wanted) ?? mine[0] ?? null;
 	if (active && active.id !== event.cookies.get(COOKIE)) {
 		event.cookies.set(COOKIE, active.id, {
