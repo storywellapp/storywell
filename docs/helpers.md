@@ -65,10 +65,10 @@ This is a separate switch, for the whole archive, and only its owner can turn it
 
 **What we measured**, in December 2026, with the same 30 invented English sentences and 26 questions in both places:
 
-| Where | Right one first | In the first three | Time for a question |
+| Where | Right one first | In the first three | Time |
 |---|---|---|---|
-| Cloudflare | 19 of 26 | 22 of 26 | under half a second |
-| An Apple M4 | 18 of 26 | 21 of 26 | about a tenth of a second |
+| Cloudflare | 19 of 26 | 22 of 26 | 0.4 seconds for all 56 texts in one go |
+| An Apple M4 | 18 of 26 | 21 of 26 | about a seventh of a second for a question |
 
 All ten English questions had the right sentence first in the earlier round. The questions in Amharic, Swahili and Yoruba, one each, failed. Of 16 searches for pictures without a description, at Cloudflare, 13 had the right picture first and all 16 had it in the first three. Pictures are not read on a computer of your own.
 

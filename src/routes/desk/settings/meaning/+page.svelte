@@ -104,7 +104,7 @@
 			<p>Up to 10,000 records, pages and minutes of talk are read in a day, so a large archive takes a few days.</p>
 		{:else}
 			<p>No money. It needs about 1 GB of memory while it works, and gives it back when nobody has searched for ten minutes. The first search after that takes a second or two longer.</p>
-			<p>The first reading keeps the computer busy. A record takes about a tenth of a second on a new Mac, a full page of text about two seconds, and both take longer on an older computer.</p>
+			<p>The first reading keeps the computer busy. On an Apple M4, our 64 sample records with their pages took 26 seconds, and a full page of text takes two or three. An older computer takes longer.</p>
 		{/if}
 	</div>
 </section>
@@ -113,7 +113,7 @@
 	<div class="margin"><h2 class="label">Languages</h2></div>
 	<div class="body">
 		<p>It works best in English. We asked it 13 questions in Spanish, French, Portuguese, Haitian Creole, Vietnamese, Korean and Chinese about sentences in English, and it put the right one in the first three for 12 of them.</p>
-		<p><strong>It failed in Amharic, Swahili and Yoruba.</strong> We asked one question in each, and the right sentence was near the bottom every time. If people ask in those languages, do not count on this. In any other language, try a few questions of your own first.</p>
+		<p><strong>It failed in Amharic, Swahili and Yoruba.</strong> We asked one question in each. Out of 30 sentences, the right one came 26th, 28th and 16th. If people ask in those languages, do not count on this. In any other language, try a few questions of your own first.</p>
 	</div>
 </section>
 
