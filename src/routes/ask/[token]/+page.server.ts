@@ -1,8 +1,8 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { phrase } from '#lib/i18n/say.ts';
-import { permitOpens } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
-import { all, one, run, sha256Hex } from '#lib/server/db.ts';
+import { one, run, sha256Hex } from '#lib/server/db.ts';
+import { filesToGive } from '#lib/server/files.ts';
 import { limitStrict } from '#lib/server/guards.ts';
 import type { PermitRow } from '#lib/server/rights.ts';
 import { readDetails } from '#lib/shared/basis.ts';
@@ -34,7 +34,7 @@ export const load: PageServerLoad = async (event) => {
 		asked.item_id ? one<{ id: string; accession: string; title: string; status: string }>(db, 'SELECT id, accession, title, status FROM item WHERE id = ?', [asked.item_id]) : null,
 		one<PermitRow>(db, 'SELECT * FROM permit WHERE request_id = ?', [asked.id])
 	]);
-	const files = permit && item && permitOpens(permit, item) ? await all<{ id: string; name: string; size: number }>(db, "SELECT file.id, file.name, blob.size FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort", [item.id]) : [];
+	const files = permit && item ? [...(await filesToGive(db, item.id, permit))].map(([id, { name, size }]) => ({ id, name, size })) : [];
 	return {
 		asked: { name: asked.name, body: asked.body, status: asked.status, created_at: asked.created_at, details: readDetails(asked.details) },
 		collection,

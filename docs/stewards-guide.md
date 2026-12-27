@@ -477,7 +477,7 @@ If you have no permission, you can still list the thing and link to it. Open **A
 
 Requests to print, film or publish something arrive in the **Queue**. The page shows what they want, where it will appear, and whether it will be sold. If the item is not yours to give, it tells you that first.
 
-Answer **Yes** or **No** in your own words. With a yes you can set the credit, a last day, and whether they can download the original files. The answer appears on a private page that only they have the address of. You can take a yes back on the **Rights** page. That closes the files. It does not undo a book that is printed already.
+Answer **Yes** or **No** in your own words. With a yes you can set the credit, a last day, and whether they can download the original files. They never get past what you promised somebody else: covered faces stay covered, private parts of a recording stay out, and what was sent for a group only cannot be given away. The answer appears on a private page that only they have the address of. You can take a yes back on the **Rights** page. That closes the files. It does not undo a book that is printed already.
 
 What people may do without asking is on the public page **Using what is here**. Add your own words to it in **Settings**, under **When people want to use things**.
 

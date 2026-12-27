@@ -7,7 +7,7 @@ import { all, newId, one, run, sha256Hex, stmt } from './db.ts';
 import { exhibitItems } from './exhibits.ts';
 import { featureOn, requireFeature } from './features.ts';
 import { requireMember } from './guards.ts';
-import { deleteItemForGood, submitItem, withdrawItem, type ChecklistAnswers, type ItemRow } from './items.ts';
+import { deleteItemForGood, submitItem, type ChecklistAnswers, type ItemRow } from './items.ts';
 import { waitReason } from './limits.ts';
 import { secondReviewOn } from './review.ts';
 import type { ExhibitItem } from '../exhibit/types.ts';
@@ -133,7 +133,7 @@ export async function listGatherings(db: D1Database, viewer: Viewer, collections
 
 const SHOWN = `gathering_note.id, gathering_note.kind, gathering_note.body, gathering_note.topic, gathering_note.said_by, gathering_note.settled_at, gathering_note.outcome`;
 /** Who does something and by when stay inside the group. */
-const inner = (viewer: Viewer) => ({
+export const inner = (viewer: Viewer) => ({
 	sql: `(gathering.collection_id IN (SELECT value FROM json_each(?)) OR gathering.circle_id IN (SELECT value FROM json_each(?)))`,
 	params: [JSON.stringify(viewer.steward), JSON.stringify(viewer.circles)]
 });
@@ -282,6 +282,9 @@ export async function loadContribution(db: D1Database, token: string): Promise<(
 const itemsSent = (db: D1Database, contributionId: string) =>
 	all<ItemRow>(db, 'SELECT item.* FROM item JOIN gathering_item ON gathering_item.item_id = item.id WHERE gathering_item.contribution_id = ? ORDER BY gathering_item.sort', [contributionId]);
 
+/** The history cannot be changed later, so it never holds the name somebody gave with what they sent. */
+export const SENDER = { memberId: null, name: 'Someone who was there' };
+
 const AUDIENCE: Record<Widest, { record: Access; note: NoteAudience }> = {
 	stewards: { record: 'stewards', note: 'stewards' },
 	group: { record: 'circle', note: 'group' },
@@ -322,6 +325,7 @@ export async function keepContribution(
 			...(audience === 'group' ? [stmt(db, "INSERT INTO item_circle (item_id, circle_id, scope) SELECT ?, ?, value FROM json_each('[\"record\", \"file\"]')", [item.id, gathering.circle_id])] : [])
 		])
 	]);
+	if (audience !== 'stewards') await changedBy(db, viewer, gathering);
 	let waiting = noteStatus === 'review' ? 1 : 0;
 	await record(db, {
 		actor: viewer,
@@ -342,33 +346,45 @@ export async function keepContribution(
 
 /**
  * Whoever sent something can take all of it back. What was never shown is
- * deleted. What was shown is hidden at once, and the stewards are asked to
- * delete it, because an exhibit or a story may have to be mended first.
+ * deleted. What was shown is hidden, and the stewards are asked to delete it,
+ * because an exhibit or a story may have to be mended first. Hiding happens in one
+ * step, all or nothing. If deleting stops halfway, the page offers the button again.
  */
 export async function takeBackContribution(env: Env, contribution: ContributionRow & { collection_id: string; title: string }) {
 	const db = env.DB;
-	if (contribution.taken_back_at !== null) return;
-	const who = { memberId: null, name: contribution.name || 'Someone who was there' };
 	const items = await itemsSent(db, contribution.id);
-	const now = Date.now();
-	await run(db, 'UPDATE contribution SET taken_back_at = ? WHERE id = ?', [now, contribution.id]);
-	await run(db, 'DELETE FROM gathering_note WHERE contribution_id = ?', [contribution.id]);
-	const viewer: Viewer = { ...who, isOwner: false, steward: [], contributor: [], circles: [] };
-	for (const item of items) {
-		if (item.published_at === null) {
-			await deleteItemForGood(env, viewer, item);
-			continue;
-		}
-		if (item.status !== 'withdrawn') await withdrawItem(db, viewer, item, 'Taken back by the person who sent it.');
-		await run(db, "INSERT INTO request (id, collection_id, item_id, kind, body, about_me, created_at) VALUES (?, ?, ?, 'removal', ?, 1, ?)", [
-			newId(),
-			contribution.collection_id,
-			item.id,
-			'The person who sent this has taken it back. It is hidden already. Please delete it for good.',
-			now
-		]);
+	const viewer: Viewer = { ...SENDER, isOwner: false, steward: [], contributor: [], circles: [] };
+	if (contribution.taken_back_at === null) {
+		const now = Date.now();
+		const shown = items.filter((item) => item.published_at !== null);
+		const hiding = shown.filter((item) => item.status !== 'withdrawn');
+		const list = JSON.stringify(hiding.map((item) => item.id));
+		const changes = [
+			stmt(db, "UPDATE contribution SET taken_back_at = ?, name = '' WHERE id = ?", [now, contribution.id]),
+			stmt(db, 'DELETE FROM gathering_note WHERE contribution_id = ?', [contribution.id]),
+			stmt(db, "UPDATE item SET status = 'withdrawn', withdrawn_at = ?, withdrawn_by = NULL, tombstone = 'Taken back by the person who sent it.', updated_at = ? WHERE id IN (SELECT value FROM json_each(?))", [now, now, list]),
+			stmt(db, "UPDATE item SET creator = '' WHERE creator = ? AND creator <> '' AND id IN (SELECT item_id FROM gathering_item WHERE contribution_id = ?)", [contribution.name, contribution.id]),
+			stmt(db, 'DELETE FROM search WHERE item_id IN (SELECT value FROM json_each(?))', [list]),
+			...shown.map((item) =>
+				stmt(db, "INSERT INTO request (id, collection_id, item_id, kind, body, about_me, created_at) VALUES (?, ?, ?, 'removal', ?, 1, ?)", [
+					newId(),
+					contribution.collection_id,
+					item.id,
+					'The person who sent this has taken it back. It is hidden already. Please delete it for good.',
+					now
+				])
+			)
+		];
+		await recordMany(
+			db,
+			[
+				...hiding.map((item) => ({ actor: viewer, action: 'item.withdrawn', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession } })),
+				{ actor: viewer, action: 'gathering.taken_back', targetType: 'gathering', targetId: contribution.gathering_id, collectionId: contribution.collection_id, detail: { contribution: contribution.id, items: items.length } }
+			],
+			changes
+		);
 	}
-	await record(db, { actor: who, action: 'gathering.taken_back', targetType: 'gathering', targetId: contribution.gathering_id, collectionId: contribution.collection_id, detail: { contribution: contribution.id, items: items.length } });
+	for (const item of items) if (item.published_at === null) await deleteItemForGood(env, viewer, item);
 }
 
 // ---------------------------------------------------------------------------
@@ -483,7 +499,7 @@ export async function declineContribution(env: Env, viewer: Viewer, gathering: G
 	if (items.some((item) => item.published_at !== null)) return 'Something from this person has been published already. Look at each item instead.';
 	await run(db, "DELETE FROM gathering_note WHERE contribution_id = ? AND status = 'waiting'", [contribution.id]);
 	for (const item of items) await deleteItemForGood(env, viewer, item);
-	await run(db, 'UPDATE contribution SET read_at = ? WHERE id = ?', [Date.now(), contribution.id]);
+	await run(db, "UPDATE contribution SET read_at = ?, name = '' WHERE id = ?", [Date.now(), contribution.id]);
 	await record(db, { actor: viewer, action: 'gathering.declined', targetType: 'gathering', targetId: gathering.id, collectionId: gathering.collection_id, detail: { contribution: contribution.id, items: items.length } });
 	return null;
 }

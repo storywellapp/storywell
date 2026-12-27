@@ -223,9 +223,20 @@ export function noteClause(viewer: Viewer, note = 'gathering_note', gathering = 
 	};
 }
 
-/** The original files, for somebody the stewards said yes to. Nothing else about the item opens with it. */
-export const permitOpens = (permit: { answer: string; original: number; ends_at: number | null; taken_back_at: number | null }, item: { status: string }): boolean =>
-	permit.answer === 'yes' && permit.original === 1 && permit.taken_back_at === null && (permit.ends_at === null || permit.ends_at > Date.now()) && item.status === 'published';
+/**
+ * The original files, for somebody the stewards said yes to. Nothing else about
+ * the item opens with it, and it holds only while the item itself may be shown:
+ * its owner's permission stands, it is not sealed, and it is not for stewards only.
+ */
+export const permitOpens = (
+	permit: { answer: string; original: number; ends_at: number | null; taken_back_at: number | null },
+	item: Pick<ItemAccess, 'status' | 'record_access' | 'sealed_until' | 'open_until'>,
+	now = Date.now()
+): boolean => permit.answer === 'yes' && permit.original === 1 && permit.taken_back_at === null && (permit.ends_at === null || permit.ends_at > now) && mayLeave(item, now);
+
+/** Whether an original may be given to somebody outside at all. */
+export const mayLeave = (item: Pick<ItemAccess, 'status' | 'record_access' | 'sealed_until' | 'open_until'>, now = Date.now()): boolean =>
+	item.status === 'published' && item.record_access !== 'stewards' && !(item.sealed_until && item.sealed_until > now) && !(typeof item.open_until === 'number' && item.open_until <= now);
 
 export interface LoadedRecord extends ItemAccess {
 	id: string;

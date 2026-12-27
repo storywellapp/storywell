@@ -165,6 +165,55 @@ test('report: a reader outside gets what is public, and nothing more', async () 
 	assert.notEqual((await visitor.text(`/desk/gatherings/report/file?collection=${HARBOR}`)).status, 200);
 });
 
+test('report: who does what stays inside the group it belongs to', async () => {
+	// Somebody opened a next step to everyone. Another circle may read the step, and not who does it.
+	sql(`UPDATE gathering_note SET access = 'open' WHERE body LIKE 'GROUP-STEP%'`);
+	const other = ok(await ada.form('/desk/people?/addCircle', { collection: HARBOR, name: 'Another circle' })) && sql(`SELECT id FROM circle WHERE name = 'Another circle'`)[0].id;
+	const theirs = (await ada.text(`/desk/gatherings/report/file?collection=${HARBOR}&for=${other}`)).body + (await ada.text(`/desk/gatherings/report?for=${other}`)).body;
+	assert.match(theirs, /GROUP-STEP/);
+	assert.doesNotMatch(theirs, /GROUP-WHO|by March/);
+	assert.match((await ada.text(`/desk/gatherings/report/file?collection=${HARBOR}&for=${FAMILIES}`)).body, /GROUP-WHO/);
+	sql(`UPDATE gathering_note SET access = 'group' WHERE body LIKE 'GROUP-STEP%'`);
+});
+
+test('gatherings: a steward who keeps something on a page in review cannot also approve that page', async () => {
+	const made = await ada.form('/desk/gatherings?/create', { collection: HARBOR, title: 'Two pairs of eyes', kind: 'meeting', date_text: '2026-10-02' });
+	const page = made.result.location.split('?')[0];
+	ok(await ada.form(`${page}?/save`, details({ title: 'Two pairs of eyes', kind: 'meeting' })));
+	const address = ok(await ada.form(`${page}?/link`, { days: '7' })).link.address.replace(ORIGIN, '');
+	ok(await ada.form(`${page}?/submit`, YES));
+	assert.equal((await visitor.json(`${address}/submit`, { name: 'Named Neighbor', widest: 'open', notes: [{ kind: 'learned', body: 'TWO-EYES The door was never locked.' }] })).status, 200);
+	const [sent] = sql(`SELECT contribution.id FROM contribution JOIN gathering ON gathering.id = contribution.gathering_id WHERE gathering.title = 'Two pairs of eyes'`);
+	ok(await bo.form(`${page}?/keep`, { contribution: sent.id, audience: 'open', ...YES }));
+	assert.equal((await bo.approve(page)).type, 'failure');
+	assert.doesNotMatch((await visitor.text('/c/harbor-street-mill/learning')).body, /TWO-EYES/);
+	assert.deepEqual(sql(`SELECT seq FROM event WHERE actor_name LIKE '%Named Neighbor%' OR detail LIKE '%Named Neighbor%'`), [], 'the history cannot be changed, so no name goes into it');
+	assert.equal((await ada.approve(page)).type, 'success');
+	assert.match((await visitor.text('/c/harbor-street-mill/learning')).body, /TWO-EYES/);
+});
+
+test('gatherings: taking back hides everything in one step, and can be finished when deleting stopped halfway', async () => {
+	const [sent] = sql(`SELECT contribution.id FROM contribution WHERE name = 'Neighbor N'`);
+	const [shown] = sql(`SELECT item.id, item.accession FROM item WHERE title = 'The long table'`);
+	sql(`UPDATE item SET status = 'published', published_at = 1 WHERE id = '${shown.id}'`);
+	// A second picture that nobody has seen, which the storage failed to delete the first time.
+	sql(`INSERT INTO item (id, collection_id, accession, title, kind, created_at, updated_at) VALUES ('leftbehind', '${HARBOR}', 'HS-LEFT', 'Left behind', 'photograph', 1, 1)`);
+	sql(`INSERT INTO gathering_item (gathering_id, item_id, sort, contribution_id) VALUES ('${id}', 'leftbehind', 99, '${sent.id}')`);
+	sql(`CREATE TRIGGER stuck BEFORE DELETE ON item WHEN OLD.id = 'leftbehind' BEGIN SELECT RAISE(ABORT, 'stuck'); END`);
+	await visitor.form(`${link.mine}?/takeBack`).catch(() => {});
+	const [state] = sql(`SELECT status, creator FROM item WHERE id = '${shown.id}'`);
+	assert.deepEqual([state.status, state.creator], ['withdrawn', '']);
+	assert.equal(sql(`SELECT id FROM request WHERE item_id = '${shown.id}' AND kind = 'removal'`).length, 1, 'the stewards are asked');
+	assert.equal(sql(`SELECT name FROM contribution WHERE id = '${sent.id}'`)[0].name, '');
+	assert.match((await visitor.text(link.mine)).body, /takeBack/, 'the button is still there');
+	sql('DROP TRIGGER stuck');
+	ok(await visitor.form(`${link.mine}?/takeBack`));
+	assert.deepEqual(sql(`SELECT id FROM item WHERE id = 'leftbehind'`), []);
+	assert.equal(sql(`SELECT id FROM request WHERE item_id = '${shown.id}' AND kind = 'removal'`).length, 1, 'and asked once');
+	assert.doesNotMatch((await visitor.text(link.mine)).body, /takeBack/);
+	for (const person of [ada, bo]) assert.doesNotMatch((await person.text(desk)).body, /Neighbor N/);
+});
+
 test('gatherings: whoever sent something takes it back, and it is gone', async () => {
 	ok(await visitor.form(`${link.mine}?/takeBack`));
 	assert.deepEqual(sql(`SELECT id FROM gathering_note WHERE body LIKE 'SENT-HOPE%'`), []);

@@ -45,7 +45,7 @@
 		</Part>
 	{/if}
 
-	{#if !mine.taken_back_at}
+	{#if !mine.taken_back_at || data.unfinished}
 		<Part title={t('Changed your mind?')}>
 			<p class="muted"><T of="You can take back everything you sent, at any time and without a reason. Copies that other people made while it was public cannot be called back." both /></p>
 			<form method="POST" action="?/takeBack"><button class="btn danger"><T of="Take back what I sent" both /></button></form>
