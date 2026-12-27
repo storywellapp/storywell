@@ -92,7 +92,8 @@
 						<div class="field"><label for="credit">The credit they should print</label><input id="credit" name="credit" type="text" value={data.credit} /></div>
 						<div class="field"><label for="words">Anything you ask of them <span class="muted">(optional)</span></label><textarea id="words" name="words" rows="3" placeholder="Please send us a copy of the book. Please do not crop it."></textarea></div>
 						<div class="field"><label for="ends_at">Until <span class="muted">(optional)</span></label><input id="ends_at" name="ends_at" type="date" /></div>
-						{#if data.item}<label class="check"><input type="checkbox" name="original" /> <span>Let them download the original files from that page. An original can hold the place where a picture was taken.</span></label>{/if}
+						{#if data.canGive}<label class="check"><input type="checkbox" name="original" /> <span>Let them download the files from that page. An original can hold the place where a picture was taken. Faces you covered stay covered, and private parts of a recording stay out.</span></label>
+						{:else if data.item}<p class="muted">You cannot give them the files of this item. Somebody was promised that they stay here, or a permission is missing.</p>{/if}
 					{:else if answer === 'no'}
 						<div class="field"><label for="words">What you would like to tell them</label><textarea id="words" name="words" rows="4" required placeholder="This belongs to somebody else, so we cannot give permission for it. You could ask…"></textarea></div>
 					{/if}

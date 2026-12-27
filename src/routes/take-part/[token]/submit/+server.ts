@@ -3,7 +3,7 @@ import { phrase } from '#lib/i18n/say.ts';
 import { record } from '#lib/server/audit.ts';
 import { newId, one, randomToken, run, sha256Hex, stmt } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
-import { limitCrowd, MOST_FILES, requireGatheringLink } from '#lib/server/gatherings.ts';
+import { limitCrowd, MOST_FILES, requireGatheringLink, SENDER } from '#lib/server/gatherings.ts';
 import { attachFiles, createItem, incomingHashes, type IncomingFile } from '#lib/server/items.ts';
 import { locationOf, requireCleanWebCopy } from '#lib/server/scans.ts';
 import { answered } from '#lib/shared/choices.ts';
@@ -84,7 +84,7 @@ export const POST: RequestHandler = async (event) => {
 		await attachFiles(db, itemId, [{ ...item.file, passages: [], textState: 'none' }]);
 	}
 	await record(db, {
-		actor: { memberId: null, name: name || 'Someone who was there' },
+		actor: SENDER,
 		action: 'gathering.received',
 		targetType: 'gathering',
 		targetId: gathering.id,

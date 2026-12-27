@@ -163,6 +163,48 @@ test('use: somebody asks, gets an answer on a private page, and the files only w
 	assert.equal(await code(`${mine}/file/${item.file}`), 404);
 });
 
+test('use: a yes never goes past a promise made to somebody else', async () => {
+	const sent = await visitor.form('/ask', { kind: 'use', item: item.accession, purpose: 'book', body: 'And this?', name: 'Second Writer' });
+	const mine = sent.result.location;
+	const [request] = sql("SELECT id FROM request WHERE name = 'Second Writer'");
+	ok(await ada.form(`/desk/requests/${request.id}?/answer`, { answer: 'yes', words: 'Yes.', original: 'on' }));
+	const file = `${mine}/file/${item.file}`;
+	const given = async () => { const answer = await visitor.get(file); return answer.status === 200 ? sha256(Buffer.from(await answer.arrayBuffer())) : answer.status; };
+	const [{ sha256: whole }] = sql(`SELECT sha256 FROM file WHERE id = '${item.file}'`);
+	assert.equal(await given(), whole);
+	const [before] = sql(`SELECT record_access, sealed_until, open_until FROM item WHERE id = '${item.id}'`);
+	const value = (one) => (one === null ? 'NULL' : typeof one === 'number' ? one : `'${one}'`);
+	for (const [column, closed] of [['open_until', 1], ['sealed_until', Date.now() + 5 * DAY], ['record_access', 'stewards'], ['status', 'withdrawn']]) {
+		sql(`UPDATE item SET ${column} = ${value(closed)} WHERE id = '${item.id}'`);
+		assert.equal(await given(), 404, column);
+		assert.doesNotMatch((await visitor.text(mine)).body, new RegExp(item.file), `${column}: not listed either`);
+		sql(`UPDATE item SET ${column} = ${value(column === 'status' ? 'published' : before[column])} WHERE id = '${item.id}'`);
+	}
+	assert.equal(await given(), whole);
+	// Private lines in a recording, and a covered picture: the copy without them, or nothing.
+	sql(`INSERT INTO cue (id, item_id, file_id, start_ms, end_ms, speaker, body, restricted) VALUES ('privateline', '${item.id}', '${item.file}', 0, 9, '', 'x', 1)`);
+	assert.equal(await given(), 404, 'private lines');
+	const [copy] = sql(`SELECT sha256 FROM blob WHERE sha256 != '${whole}' LIMIT 1`);
+	sql(`INSERT INTO access_copy (file_id, sha256, name, created_at) VALUES ('${item.file}', '${copy.sha256}', 'covered.jpg', 1)`);
+	assert.equal(await given(), copy.sha256, 'the copy with covers');
+	sql(`DELETE FROM access_copy WHERE file_id = '${item.file}'`);
+	sql("DELETE FROM cue WHERE id = 'privateline'");
+	// Something sent for the group only.
+	const [gathering] = sql(`SELECT id FROM gathering WHERE collection_id = '${HARBOR}' LIMIT 1`);
+	sql(`INSERT INTO contribution (id, gathering_id, receipt_hash, widest, created_at) VALUES ('grouponly', '${gathering.id}', 'grouponly', 'group', 1)`);
+	sql(`INSERT INTO gathering_item (gathering_id, item_id, sort, contribution_id) VALUES ('${gathering.id}', '${item.id}', 98, 'grouponly')`);
+	assert.equal(await given(), 404, 'sent for the group');
+	const third = await visitor.form('/ask', { kind: 'use', item: item.accession, purpose: 'book', body: 'Once more?', name: 'Third Writer' });
+	assert.equal(third.type, 'redirect');
+	const [again] = sql("SELECT id FROM request WHERE name = 'Third Writer'");
+	assert.doesNotMatch((await ada.text(`/desk/requests/${again.id}`)).body, /name="original"/);
+	assert.equal((await ada.form(`/desk/requests/${again.id}?/answer`, { answer: 'yes', words: 'Yes.', original: 'on' })).type, 'failure');
+	ok(await ada.form(`/desk/requests/${again.id}?/answer`, { answer: 'yes', words: 'Yes.' }));
+	sql("DELETE FROM gathering_item WHERE contribution_id = 'grouponly'");
+	sql("DELETE FROM contribution WHERE id = 'grouponly'");
+	assert.equal(await given(), whole);
+});
+
 test('rights: an owner writes, and the files close until they agree', async () => {
 	const sent = await visitor.form('/ask', { kind: 'rights', item: item.accession, name: 'Heir Alder', contact: 'heir@example.org', wish: 'talk', body: 'This is my grandmother’s.' });
 	ok(sent);

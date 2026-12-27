@@ -2,6 +2,7 @@ import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { createInvite } from '#lib/server/auth.ts';
+import { filesToGive } from '#lib/server/files.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
 import { createPermission, type PermitRow } from '#lib/server/rights.ts';
 import { withdrawItem, type ItemRow } from '#lib/server/items.ts';
@@ -62,6 +63,7 @@ export const load: PageServerLoad = async (event) => {
 		item: item && { id: item.id, accession: item.accession, title: item.title, status: item.status, basis: item.basis },
 		circles,
 		permit,
+		canGive: item && request.kind === 'use' ? (await filesToGive(event.locals.db, item.id)).size > 0 : false,
 		advice: item && request.kind === 'use' ? useAdvice(item, item.owner ?? '') : null,
 		credit: item ? creditOf(item, collection?.title ?? '', event.locals.site.name) : ''
 	};
@@ -96,6 +98,8 @@ export const actions: Actions = {
 		const endsAt = answer === 'yes' ? throughDay(day) : null;
 		if (endsAt !== null && endsAt < Date.now()) return fail(400, { problem: 'That day has passed.' });
 		if (answer === 'no' && !words) return fail(400, { problem: 'Write a sentence to them, so that they are not left guessing.' });
+		const giving = answer === 'yes' && request.item_id !== null && form.get('original') === 'on';
+		if (giving && !(await filesToGive(db, request.item_id!)).size) return fail(400, { problem: 'The files of this item cannot be given away. Somebody was promised that they stay here, or a permission is missing. You can still say yes without them.' });
 		const made = await one(
 			db,
 			`INSERT INTO permit (id, collection_id, item_id, request_id, answer, who, purpose, words, credit_line, original, ends_at, given_by, given_at)
@@ -110,7 +114,7 @@ export const actions: Actions = {
 				readDetails(request.details).purpose ?? '',
 				words,
 				answer === 'yes' ? text(form, 'credit', 500) : '',
-				answer === 'yes' && request.item_id && form.get('original') === 'on' ? 1 : 0,
+				giving ? 1 : 0,
 				endsAt,
 				viewer.memberId,
 				Date.now()

@@ -1,7 +1,7 @@
 import { ANONYMOUS, entityClause, noteClause, recordClause, type Viewer } from './access.ts';
 import { all } from './db.ts';
 import { csvCell } from './catalog.ts';
-import type { GatheringRow } from './gatherings.ts';
+import { inner, type GatheringRow } from './gatherings.ts';
 import { gatheringLabel, NOTE_KINDS, noteWords, tally } from '../shared/gatherings.ts';
 
 export interface Asked {
@@ -44,13 +44,15 @@ export async function gatheringReport(db: D1Database, viewer: Viewer, collection
 		[...shown.params, collectionId, ...seen.params, ...params]
 	);
 	const allowed = noteClause(as);
+	// Who does what, and by when, is for that gathering's own group.
+	const group = inner(as);
 	const notes = await all<ReportGathering['notes'][number] & { gathering_id: string }>(
 		db,
 		`SELECT gathering_note.gathering_id, gathering_note.kind, gathering_note.body, gathering_note.topic, gathering_note.said_by, gathering_note.settled_at, gathering_note.outcome,
-			${reader === 'open' ? "'' AS who, '' AS due_on" : 'gathering_note.who, gathering_note.due_on'}
+			CASE WHEN ${group.sql} THEN gathering_note.who ELSE '' END AS who, CASE WHEN ${group.sql} THEN gathering_note.due_on ELSE '' END AS due_on
 		 FROM gathering_note JOIN gathering ON gathering.id = gathering_note.gathering_id
 		 WHERE gathering_note.gathering_id IN (SELECT value FROM json_each(?)) AND gathering_note.status = 'kept' AND ${allowed.sql} ORDER BY gathering_note.sort, gathering_note.created_at LIMIT 10000`,
-		[JSON.stringify(rows.map((row) => row.id)), ...allowed.params]
+		[...group.params, ...group.params, JSON.stringify(rows.map((row) => row.id)), ...allowed.params]
 	);
 	const gatherings: ReportGathering[] = rows.map((row) => ({ ...row, notes: notes.filter((note) => note.gathering_id === row.id).map(({ gathering_id: _id, ...note }) => note) }));
 	const counted = gatherings.filter((row) => row.people_count !== null);
