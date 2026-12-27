@@ -94,12 +94,14 @@ export async function sharedWith(db: D1Database, viewer: Viewer) {
 		[JSON.stringify(viewer.circles)]
 	);
 	if (!circles.length) return { circles, things: [] as SharedThing[], items: [] as ListedItem[] };
+	// A page that anyone may open can still hold notes for the group alone.
+	const forThem = "(gathering.access = 'circle' OR EXISTS (SELECT 1 FROM gathering_note WHERE gathering_note.gathering_id = gathering.id AND gathering_note.access = 'group' AND gathering_note.status = 'kept'))";
 	const list = (kind: 'gathering' | 'exhibit' | 'story', date: string, feature: 'gatherings' | 'exhibits' | 'stories') => {
 		const seen = entityClause(viewer, kind);
 		return all<{ slug: string; title: string; summary: string; date: string; collection_id: string }>(
 			db,
 			`SELECT ${kind}.slug, ${kind}.title, ${kind}.summary, ${date} AS date, ${kind}.collection_id FROM ${kind}
-			 WHERE ${kind}.status = 'published' AND ${kind}.access = 'circle' AND ${kind}.circle_id IN (SELECT value FROM json_each(?)) AND ${featureOn(kind, feature)} AND ${seen.sql}
+			 WHERE ${kind}.status = 'published' AND ${kind === 'gathering' ? forThem : `${kind}.access = 'circle'`} AND ${kind}.circle_id IN (SELECT value FROM json_each(?)) AND ${featureOn(kind, feature)} AND ${seen.sql}
 			 ORDER BY ${kind === 'gathering' ? 'gathering.date_sort IS NULL, gathering.date_sort DESC' : `${kind}.title`} LIMIT 300`,
 			[JSON.stringify(viewer.circles), ...seen.params]
 		);

@@ -45,7 +45,7 @@
 					{@const notes = row.notes.filter((note) => note.kind === kind.key)}
 					{#if notes.length}
 						<h4>{kind.title}</h4>
-						<ul>{#each notes as note, index (index)}<li>{note.body}{#if note.said_by} <span class="muted">({note.said_by})</span>{/if}{#if note.who || note.due_on} <span class="muted">{[note.who, note.due_on].filter(Boolean).join(', ')}</span>{/if}{#if note.settled_at !== null} <strong>{note.kind === 'question' ? 'Answered.' : 'Done.'}</strong>{/if}{#if note.outcome} {note.outcome}{/if}</li>{/each}</ul>
+						<ul>{#each notes as note, index (index)}<li>{note.body}{#if note.said_by}{' '}<span class="muted">({note.said_by})</span>{/if}{#if note.who || note.due_on}{' '}<span class="muted">{[note.who, note.due_on].filter(Boolean).join(', ')}</span>{/if}{#if note.settled_at !== null}{' '}<strong>{note.kind === 'question' ? 'Answered.' : 'Done.'}</strong>{/if}{#if note.outcome}{' '}{note.outcome}{/if}</li>{/each}</ul>
 					{/if}
 				{/each}
 			</article>
@@ -79,7 +79,7 @@
 	}
 	dl {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
 		gap: 1rem;
 		margin: 1.5rem 0 1rem;
 	}
