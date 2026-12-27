@@ -275,7 +275,7 @@ const ASKED = [
 	['Can it read our papers, and handwriting?', `Yes, with a person checking. Storywell reads printed and typed pages in your scans, so that people can search the words. It can also draft a reading of handwritten letters. On clear handwriting it gets most words right. On faint or cramped pages it gets about one word in four wrong, and it does not always know which. So every reading is marked as a draft until someone on your team has compared it with the page. ${a('/guides/helpers', 'How it reads, and what it costs')}`],
 	['We have cassettes and home movies.', 'They need to be turned into digital files first. A local library or a transfer shop can often do that. After that, add them like anything else.'],
 	['Can people read it in other languages?', 'Yes. Besides English, the menus and buttons come in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Chinese and Amharic, and you choose which of them to offer. Software made these translations and nobody who speaks the languages has checked them yet, so each page says so. If you speak one of them, we would be glad of your help. Storywell can also draft translations of your own titles, descriptions, exhibits and tours, for a person to check.'],
-	['What does it use AI for?', `You can run a whole archive without any AI. One program comes with Storywell: it reads the words on printed pages. It runs in your own browser and sends nothing to anyone.</p><p>Everything else is off until you turn it on. Storywell can draft a reading of handwriting, a transcript, a description of a picture or a translation, and it can search by meaning. These run on a computer of your own, or in the Cloudflare account that already holds your archive. A person on your team checks every draft before visitors see it.</p><p>If you already pay OpenAI, Anthropic or Google, you can use your own account with them instead. Storywell has no account with them, sends them nothing by itself, and works without them. When somebody gives you material, the form asks whether an AI service may work on it. ${a('/guides/helpers', 'Which programs these are, and what they cost')}`],
+	['What does it use AI for?', `You can run a whole archive without any AI. One program comes with Storywell: it reads the words on printed pages. It runs in your own browser and sends nothing to anyone.</p><p>Everything else is off until you turn it on. Storywell can draft a reading of handwriting, a transcript, a description of a picture or a translation, and it can search by meaning. These run in your browser, on a computer of your own, or in the Cloudflare account that already holds your archive. A person on your team checks every draft before visitors see it.</p><p>If you already pay OpenAI, Anthropic or Google, you can use your own account with them instead. Storywell has no account with them, sends them nothing by itself, and works without them. When somebody gives you material, the form asks whether an AI service may work on it. ${a('/guides/helpers', 'Which programs these are, and what they cost')}`],
 	['Can we show things that belong to someone else?', `Often, yes, if you know why. The owner may have said yes, or the thing may be old enough to be free, or you can point to the archive that has it. ${a('#theirs', 'See five cases')}, or ${a('/guides/material-you-do-not-own', 'read the guide')}. Storywell can’t give legal advice.`],
 	['Would a professional archivist be happy with it?', `We built it for that. You can describe things in the fields archives and museums use, such as creator, extent, materials and provenance, organize them into series, and publish a guide to a collection. Records can be handed to other systems in Dublin Core, EAD, IIIF and OAI-PMH, and copies follow BagIt. ${a('/guides/standards', 'The standards, one by one')}`],
 	['What if the person who set it up has left?', `Someone else on the team can carry on as before. If nobody can sign in, you can get back in with the printed safe key, or through the hosting account. If those are gone too, you can restore the archive from a copy. ${a('/guides/never-lose-it#if-the-person-who-set-it-up-has-gone', 'What to do, case by case')}`],
@@ -492,4 +492,17 @@ ${OPEN ? '' : '  X-Robots-Tag: noindex, nofollow\n'}
 `
 );
 writeFileSync(join(OUT, 'robots.txt'), OPEN ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n');
+
+// A link to a page or a part of a page that is not there stops the build.
+const written = new Map(Object.keys(pages).map((name) => [name === 'index' ? '/' : `/${name}`, readFileSync(join(OUT, `${name}.html`), 'utf8')]));
+const lost = [];
+for (const [from, html] of written)
+	for (const [, href] of html.matchAll(/<a [^>]*?href="([^"]+)"/g)) {
+		if (/^(https?:|mailto:)/.test(href)) continue;
+		const [path, part] = href.split('#');
+		const to = path ? written.get(path) : html;
+		if (path && !to && existsSync(join(OUT, path))) continue;
+		if (!to || (part && !to.includes(`id="${part}"`))) lost.push(`${from} links to ${href}`);
+	}
+if (lost.length) throw new Error(`Links that lead nowhere:\n${lost.join('\n')}`);
 console.log(`Built ${Object.keys(pages).length} pages into website/dist${OPEN ? ', open to everyone' : ', kept out of search engines'}.`);
