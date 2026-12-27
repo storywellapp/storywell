@@ -248,6 +248,44 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 	return { movedToReview };
 }
 
+/**
+ * A copy with solid boxes over faces, for a picture whose original stays with the
+ * stewards. The copy visitors had before showed the faces, so it goes, and so does
+ * the small one.
+ */
+export async function saveCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow, input: { sha256?: unknown; thumbSha256?: unknown }) {
+	const db = env.DB;
+	const [sha, small] = [String(input.sha256 ?? ''), String(input.thumbSha256 ?? '')];
+	for (const one of [sha, small]) if (!isSha256(one) || !(await hasProof(db, one, `member:${viewer.memberId}`))) error(400, 'That picture has not arrived yet.');
+	if (sha === file.sha256) error(400, 'That is the original picture.');
+	await requireCleanWebCopy(env, sha);
+	const movedToReview = await sendBackForReview(db, item, viewer);
+	const now = Date.now();
+	const thumbId = newId();
+	await db.batch([
+		stmt(
+			db,
+			`INSERT INTO access_copy (file_id, sha256, name, created_by, created_at) VALUES (?, ?, 'covered.jpg', ?, ?)
+			 ON CONFLICT(file_id) DO UPDATE SET sha256 = excluded.sha256, name = excluded.name, created_by = excluded.created_by, created_at = excluded.created_at`,
+			[file.id, sha, viewer.memberId, now]
+		),
+		stmt(db, 'DELETE FROM rendition WHERE file_id = ?', [file.id]),
+		stmt(db, 'UPDATE item SET thumb_file_id = NULL WHERE id = ?', [item.id]),
+		stmt(db, "DELETE FROM file WHERE item_id = ? AND role = 'thumb'", [item.id]),
+		stmt(db, "INSERT INTO file (id, item_id, sha256, name, role, sort, created_at) VALUES (?, ?, ?, 'thumbnail.webp', 'thumb', 999, ?)", [thumbId, item.id, small, now]),
+		stmt(db, 'UPDATE item SET thumb_file_id = ?, updated_at = ? WHERE id = ?', [thumbId, now, item.id])
+	]);
+	await record(db, { actor: viewer, action: 'item.covered', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256, sha256: sha } });
+	return { movedToReview };
+}
+
+export async function removeCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow) {
+	const movedToReview = await sendBackForReview(env.DB, item, viewer);
+	await run(env.DB, 'DELETE FROM access_copy WHERE file_id = ?', [file.id]);
+	await record(env.DB, { actor: viewer, action: 'item.uncovered', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256 } });
+	return { movedToReview };
+}
+
 /** The still picture of a scanned object, and which side of it is the front. Both change what visitors see, so both follow the item's review. */
 export async function saveStill(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow, input: { facing?: unknown; sha256?: unknown }) {
 	const db = env.DB;

@@ -361,17 +361,19 @@ export async function loadFront(db: D1Database, viewer: Viewer, front: FrontPage
 /** What the menu at the top may offer. Only parts with something in them for this reader. */
 export async function menu(db: D1Database, viewer: Viewer, collections: Listed[]) {
 	const ids = collections.map((collection) => collection.id);
-	const none = { exhibits: false, map: false, voices: false, stories: false };
+	const none = { exhibits: false, map: false, voices: false, stories: false, gatherings: false };
 	if (!ids.length) return none;
 	const [exhibit, place, story, record] = [entityClause(viewer, 'exhibit'), entityClause(viewer, 'place'), entityClause(viewer, 'story'), recordClause(viewer, 'item')];
 	const using = (feature: keyof Features) => JSON.stringify(collections.filter((collection) => collection.features[feature]).map((collection) => collection.id));
+	const together = entityClause(viewer, 'gathering');
 	const row = await one<Record<keyof typeof none, number>>(
 		db,
 		`SELECT EXISTS (SELECT 1 FROM exhibit WHERE collection_id IN (SELECT value FROM json_each(?)) AND status = 'published' AND ${exhibit.sql}) AS exhibits,
 			EXISTS (SELECT 1 FROM place WHERE collection_id IN (SELECT value FROM json_each(?)) AND status = 'published' AND ${place.sql}) AS map,
 			EXISTS (SELECT 1 FROM item JOIN interview ON interview.item_id = item.id WHERE item.collection_id IN (SELECT value FROM json_each(?)) AND item.status = 'published' AND ${record.sql}) AS voices,
-			EXISTS (SELECT 1 FROM story WHERE collection_id IN (SELECT value FROM json_each(?)) AND status = 'published' AND ${story.sql}) AS stories`,
-		[using('exhibits'), ...exhibit.params, using('places'), ...place.params, JSON.stringify(ids), ...record.params, using('stories'), ...story.params]
+			EXISTS (SELECT 1 FROM story WHERE collection_id IN (SELECT value FROM json_each(?)) AND status = 'published' AND ${story.sql}) AS stories,
+			EXISTS (SELECT 1 FROM gathering WHERE collection_id IN (SELECT value FROM json_each(?)) AND status = 'published' AND ${together.sql}) AS gatherings`,
+		[using('exhibits'), ...exhibit.params, using('places'), ...place.params, JSON.stringify(ids), ...record.params, using('stories'), ...story.params, using('gatherings'), ...together.params]
 	);
-	return { exhibits: Boolean(row?.exhibits), map: Boolean(row?.map), voices: Boolean(row?.voices), stories: Boolean(row?.stories) };
+	return { exhibits: Boolean(row?.exhibits), map: Boolean(row?.map), voices: Boolean(row?.voices), stories: Boolean(row?.stories), gatherings: Boolean(row?.gatherings) };
 }
