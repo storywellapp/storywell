@@ -28,6 +28,7 @@
 			</div>
 			{#if form && 'lookProblem' in form}<p class="notice" role="alert">{form.lookProblem}</p>{/if}
 			<button class="btn quiet" disabled={looking}>{looking ? 'Asking them' : 'Read the record'}</button>
+			{#if looking}<p class="muted" role="status">This can take half a minute.</p>{/if}
 		</form>
 	</div>
 </section>
@@ -38,7 +39,7 @@
 		<section class="ledger">
 			<div class="margin label">What you will keep</div>
 			<div class="body fields">
-				{#if form && 'from' in form}<p class="notice good" role="status">This is what the {form.from} has written. Check it, and put the title in your own words if theirs does harm.</p>{/if}
+				{#if form && 'from' in form}<p class="notice good" role="status">This is what {form.from === 'Wikimedia Commons' ? '' : 'the '}{form.from} has written. Check it, and put the title in your own words if theirs does harm.</p>{/if}
 				{#if form && 'problem' in form}<p class="notice" role="alert">{form.problem}</p>{/if}
 				<div class="field"><label for="title">What it is</label><input id="title" name="title" type="text" required maxlength="300" value={found?.title ?? ''} /></div>
 				<div class="pair">

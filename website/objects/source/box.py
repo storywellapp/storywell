@@ -29,7 +29,7 @@ def fill():
 def hide(o): o.visible_camera=False
 if __name__=='__main__':
     which=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['open']; HI=int(os.environ.get('SAMP','96'))>40
-    SH={'mama':('#ff5426','tape.png','card.png'),'museum':('#20264f','tape-museum.png','card-museum.png'),'talks':('#ffc64a','tape-talks.png','card-talks.png'),'artist':('#fbf6ea','tape-artist.png','card-artist.png')}
+    SH={'mama':('#ff5426','tape.png','card.png'),'museum':('#20264f','tape-museum.png','card-museum.png'),'talks':('#ffc64a','tape-talks.png','card-talks.png'),'now':('#8db8ff','tape-now.png','card-now.png'),'artist':('#fbf6ea','tape-artist.png','card-artist.png')}
     for w in which:
         s=reset(); grad()
         if w in SH:

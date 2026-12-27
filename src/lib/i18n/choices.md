@@ -30,6 +30,29 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | circle | cercle | Direct. |
 | Desk | Bureau | Direct. |
 
+### Gatherings, guests, permission and use
+
+| English | Word used | Why |
+|---|---|---|
+| gathering | rencontre | "Réunion" is kept for "Meeting", "rassemblement" for "rally". |
+| guest | sur invitation | The guest is an organization, and "invité" is masculine. |
+| note | note | |
+| cover | cache; the button is "Cacher des visages" | The word for a card that masks part of a picture. |
+| program | programme | Also the glossary's word for software. The sentences around it make it clear. |
+| outreach | présence sur le terrain | "Sensibilisation" is only about informing. |
+| work day | journée de travail collectif | "Journée de travail" alone is a day at one's job. |
+| group | groupe | |
+| take back | retirer | Same word as "withdraw". "Effacer" stays for delete. |
+| question, on the "Use" pages | demande | It is a request for permission. |
+
+To check:
+
+1. "Les copies que d’autres personnes ont faites pendant que c’était public ne peuvent pas être retirées." (cannot be called back) It must be clear that those copies stay out there.
+2. "Vous avez choisi qui peut le voir :" (You said it may be seen by:) Turned around so that each of the three answers can follow it.
+3. "en vertu d’une exception au droit d’auteur, comme l’usage équitable (« fair use »)" "Usage équitable" is the term in Canada. In France the exceptions have other names.
+4. "Citer la source" (Give credit) and "mention de crédit" (the credit itself). Do the two clearly belong together?
+5. "Présence sur le terrain" (Outreach) Is it understood as going out to meet people?
+
 ### To check in French and Portuguese
 
 - "Safe key" (code de relève / código de sucessão) is the least settled choice.
@@ -67,6 +90,29 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | circle | círculo | Direct. |
 | Desk | Mesa | Direct. |
 
+### Gatherings, guests, permission and use
+
+| English | Word used | Why |
+|---|---|---|
+| gathering | encontro | "Reunião" is kept for "Meeting". |
+| guest | por convite | The guest is an organization, and "convidado" is masculine. |
+| note | nota | |
+| cover | tarja; the button is "Cobrir rostos" | The word in Brazil for the bar over a face in a newspaper. |
+| program | programa | Also the glossary's word for software. The sentences around it make it clear. |
+| outreach | contato com a comunidade | |
+| work day | mutirão | The Brazilian word for people working together for a day. |
+| group | grupo | |
+| take back | retirar | Same word as "withdraw". "Apagar" stays for delete. |
+| question, on the "Use" pages | pedido | It is a request for permission. |
+
+To check:
+
+1. "As cópias que outras pessoas fizeram enquanto era público não podem ser recolhidas." (cannot be called back) It must be clear that those copies stay out there.
+2. "Você escolheu quem pode ver:" (You said it may be seen by:) Turned around so that each of the three answers can follow it.
+3. "com base em uma exceção da lei de direitos autorais, como o uso justo (“fair use”)" Legal wording. The English term is kept beside it.
+4. "Mutirão" (Work day) and "tarja" (cover) are Brazilian. Readers from Portugal or Cape Verde may not use them.
+5. "Conte para nós o que ficou com você" (Tell us what stayed with you) Is it heard as a memory, or as an object somebody kept?
+
 ## Haitian Creole
 
 | English | Haitian Creole | Why |
@@ -93,6 +139,29 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | circle | sèk | Direct. |
 | Desk | Biwo | Direct. |
 | draft | bouyon | The school word for a first draft. |
+
+### Gatherings, guests, permission and use
+
+| English | Chosen | Why |
+|---|---|---|
+| gathering | rankont | Fits a meeting, a class and an outing. "Rasanbleman" is kept for a rally, "reyinyon" for a meeting. |
+| guest | envite | Everyday word. "Vizitè" is already the visitor. |
+| note | nòt | Direct. |
+| cover | yon kare; to cover: kouvri | Names the box on the screen. "Kouvèti" is a blanket or a lid. |
+| program | pwogram | A computer program is "pwogram òdinatè", so they stay apart. |
+| outreach | al jwenn moun nan kominote a | Says what people do. "Sansibilizasyon" is the word of aid organizations. |
+| group | gwoup | |
+| take back | retire | The word the existing pages use for "withdraw". Same act for the reader. |
+
+Work day is "jounen konbit": konbit is shared, unpaid work.
+
+To check:
+
+1. "Copies that other people made while it was public cannot be called back.": "Kopi lòt moun te fè pandan li te piblik, pa gen mwayen pou fè yo tounen." Must be as final as the English.
+2. "Your words are deleted. ...": "Nou efase pawòl ou yo ... nou mande responsab yo efase l." "Nou" speaks for the archive where the English is passive. The stewards were asked to delete, which does not mean they have.
+3. "Leave it, and credit me": "Kite l, epi ban m kredi." "Kredi" can also mean buying on credit.
+4. "Outreach": is "Al jwenn moun nan kominote a" natural as a short label?
+5. "... an exception in copyright law such as fair use": "itilizasyon ki rezonab" explains the English term. It is not an established legal phrase.
 
 ## Simplified Chinese
 
@@ -121,6 +190,31 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | circle | 圈子 | Direct. |
 | Desk | 工作台 | Direct. |
 | approve | 批准 (steward), 认可 (person interviewed) | A steward gives permission, the person interviewed accepts their own words. |
+
+### Gatherings, guests, permission and use
+
+| English | Chinese | Why |
+|---|---|---|
+| gathering | 活动; as the kind "Gathering": 聚会 | 活动 covers meetings, study and work days. 聚会 alone sounds like a party. "Event" is also 活动. |
+| guest | 来宾 | 访客 is already "visitor". |
+| note | 笔记 | 说明 is already the stewards' note. |
+| cover | 遮盖块; to cover: 遮住 | 封面 would be the cover of a book. 遮住 is used for covered pictures already. |
+| program | 项目 | 程序 is a computer program. |
+| outreach | 社区宣传 | Everyday words. 外展 is used in American offices, but many mainland readers do not know it. |
+| group | 小组 | |
+| take back | 撤回 (what one sent), 收回 (a permission) | 撤回 is already "withdraw". |
+| work day | 劳动日 | 工作日 means a weekday. |
+
+To check:
+
+- **"Take back what I sent"** (撤回我发送的内容): the same word as "withdraw", but here words are deleted at once. The sentences around it say so.
+- **"Copies … cannot be called back"** (副本无法收回): should read as final.
+- **"They can show it to fewer people than you choose here, and never to more"** (只给比您在这里所选范围更少的人看，但绝不能给更多的人看): right, but heavy.
+- **"This answer covers what you asked about, once"** (只针对您询问的用途，并且只限一次): "only" is spelled out in Chinese.
+- **"in this context, under an exception in copyright law such as fair use"** (在这样的背景下……例外规定，例如合理使用): a lawyer should read it. 合理使用 is also a term in Chinese law, with other limits.
+- **"This link has ended" pages** (现在已经结束): "and it is over now" was added, because "was open" has no past tense in Chinese.
+- **"Work day" and "Outreach"** (劳动日, 社区宣传): 义工日 and 社区外展 are the other candidates.
+- **"campaign"** (倡议活动): 运动 can sound like a political movement or sport.
 
 ### To check in Haitian Creole and Chinese
 
@@ -165,6 +259,29 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | circle | 모임 | |
 | Desk | 데스크 | |
 
+### Gatherings, guests, permission and use
+
+| English | Chosen | Why |
+|---|---|---|
+| gathering | 활동 | 모임 is taken: it is the existing word for circle, and so for the group. |
+| guest | 손님 | 방문자 is already the visitor. |
+| note | 글 | 메모 sounds like a reminder to oneself, and 기록 is a record. |
+| cover | 가림막; to cover: 가리기 | A screen that hides. |
+| program | 프로그램 | A computer program is 컴퓨터 프로그램. |
+| outreach | 찾아가는 활동 | The common phrase for going out to people. |
+| group | 모임 | The existing word for circle, and the group is a circle. |
+| take back | 철회하다 | The existing word for "withdraw". Used for permissions too. |
+
+Placeholders are followed only by words that do not change with the last sound (만, 의, 에, 까지, 입니다) or by a noun.
+
+To check:
+
+1. "Gatherings": 활동 is wider than the English. Is it clear that these are pages about meetings and events?
+2. "This link is for {label}.": "{label}에 드리는 링크입니다." 에 suits an organization. If a steward writes a person’s name, 에게 would be right.
+3. "Copies that other people made ... cannot be called back.": "... 사본은 거두어들일 수 없습니다." Must be as final as the English.
+4. "The archive marks this {label}, so you do not need its permission.": says only that the archive’s permission is not needed. It must not read as if no permission at all is needed.
+5. "An archive can be made to hand over what it keeps, by a court for example.": "넘겨주도록 강제될 수 있습니다" is meant to be plain and serious without frightening anyone.
+
 ## Vietnamese
 
 | English | Vietnamese | Why |
@@ -190,6 +307,27 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | software | chương trình máy tính | |
 | circle | nhóm | |
 | Desk | Bàn làm việc | |
+
+### Gatherings, guests, permission and use
+
+| English | Chosen | Why |
+|---|---|---|
+| gathering | buổi sinh hoạt | What community groups call their activities. "Buổi họp mặt" is a social reunion. |
+| guest | khách mời | "Khách xem" is already the visitor. |
+| note | ghi chú | Same as in the existing file. |
+| cover | ô che; to cover: che | A box that hides. |
+| program | chương trình | A computer program is "chương trình máy tính". |
+| outreach | tiếp xúc với cộng đồng | Plainer than "tiếp cận cộng đồng". |
+| group | nhóm | Also the existing word for circle, and the group is a circle. |
+| take back | rút lại | The existing word for "withdraw". "Lấy lại" could sound like getting an object back. |
+
+To check:
+
+1. "Gatherings": "Các buổi sinh hoạt". In Vietnam "sinh hoạt" is also used for political meetings. Does it sound neutral to readers in the United States?
+2. "Action or rally": "Hành động chung hoặc mít tinh". "Mít tinh" may sound official. "Biểu tình" would mean a protest, which is narrower.
+3. "Copies that other people made ... cannot be called back.": "... thì không thể thu hồi." Must be as final as the English.
+4. "Not this time": "Lần này thì không". It has to be a clear no without being rude.
+5. "Your words are deleted. ...": "chúng tôi đã yêu cầu những người phụ trách xóa đi" must not sound as if the stewards have already deleted it.
 
 ### To check in Korean and Vietnamese
 
@@ -236,6 +374,31 @@ If you speak one of them, please read [the words](words/) and open an issue or a
 | Desk | የሥራ ጠረጴዛ | "Work table". |
 | copyright, license | የቅጂ መብት, የአጠቃቀም ፈቃድ | |
 | link, browser, account | ሊንክ, ብሮውዘር, አካውንት | Loanwords people really use. |
+
+### Gatherings, guests, permission and use
+
+| English | Amharic | Why |
+|---|---|---|
+| gathering | ዝግጅት, ዝግጅቶች; as the kind "Gathering": የጋራ ዝግጅት | ስብሰባ is only a meeting, and ስብስብ is already "collection". "Event" is also ዝግጅት. |
+| guest | እንግዳ | ጎብኚ is already "visitor". |
+| note | ማስታወሻ | Used already. |
+| cover | መሸፈኛ; to cover: መሸፈን | Used already for covered pictures. |
+| program | ፕሮግራም | Everyday loanword. A computer program is always የኮምፒውተር ፕሮግራም. |
+| outreach | ወደ ማኅበረሰቡ መውጣት | "Going out to the community". ተደራሽነት is office language. |
+| group | ቡድን | ክበብ stays for "circle". |
+| take back | መልሶ መውሰድ; a permission: ተሽሯል (revoked) | Plain "take again". ማንሳት stays for "withdraw". |
+| give credit | ምንጩን መጥቀስ | "Name the source". The older files have "name the owner of the work", which is wrong for things nobody owns. |
+
+To check:
+
+- **"Take back what I sent"** (የላክሁትን መልሼ እወስዳለሁ): does it read as removing it from the archive, or as getting an object back?
+- **"Copies … cannot be called back"** (መልሶ መሰብሰብ አይቻልም): literally "it is not possible to gather them back". Is it final enough?
+- **"Your words are deleted …"** (ተሰርዘዋል, ተሰርዟል, ተደብቋል): three different outcomes in one text. Are deleted and hidden clearly apart?
+- **"They can show it to fewer people …, and never to more"** (ላነሱ ሰዎች, ለበለጡ ሰዎች): fewer and more people, not lesser and better people.
+- **"in this context, under an exception in copyright law such as fair use"** (በዚህ ዐውድ ውስጥ, ልዩ ሁኔታ, ፍትሐዊ አጠቃቀም): legal words. "fair use" stays in brackets.
+- **"This permission was taken back"** (ተሽሯል): a formal word. It must not sound like a punishment.
+- **"Gatherings"** (ዝግጅቶች): the word also means "preparations".
+- **"Action or rally" and "Outreach"** (ንቅናቄ ወይም ሰልፍ, ወደ ማኅበረሰቡ መውጣት): ሰልፍ is also a protest march, and a queue.
 
 ### To check in Amharic
 

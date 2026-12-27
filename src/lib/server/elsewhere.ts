@@ -23,7 +23,8 @@ export interface Found {
 	rights_note: string;
 }
 
-const PATIENCE = 9000;
+/** The Library of Congress can need more than ten seconds on a busy day. */
+const PATIENCE = 25000;
 const LARGEST = 3_000_000;
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -72,7 +73,7 @@ interface Place {
 const PLACES: Record<string, Place> = {
 	'www.loc.gov': {
 		name: 'Library of Congress',
-		record: (url) => (/^\/(item|resource)\/[\w.-]+/.test(url.pathname) ? `https://www.loc.gov/${url.pathname.split('/').slice(1, 3).join('/')}/?fo=json` : null),
+		record: (url) => (/^\/(item|resource)\/[\w.-]+/.test(url.pathname) ? `https://www.loc.gov/${url.pathname.split('/').slice(1, 3).join('/')}/?fo=json&at=item` : null),
 		read: (json) => {
 			const item = object(json.item);
 			const rights = plain(item.rights_advisory || item.rights_information || first(item.rights), 1000);
@@ -163,7 +164,8 @@ const PLACES: Record<string, Place> = {
 				title: plain(facts.title, 300) || fact(['dcterms_title'], 300),
 				creator: fact(['dcterms_creator'], 300),
 				date_text: fact(['dc_date'], 120),
-				place: fact(['dcterms_spatial'], 300),
+				// Theirs ends with the point on the map.
+				place: fact(['dcterms_spatial'], 300).replace(/(, -?\d+(\.\d+)?){2}$/, ''),
 				summary: fact(['dcterms_description'], 500),
 				publisher: fact(['dcterms_publisher'], 300),
 				kind: kindFrom(`${fact(['dcterms_type'], 200)} ${fact(['dcterms_medium'], 300)}`),
@@ -190,16 +192,23 @@ export async function lookElsewhere(address: string, ask: typeof fetch = fetch):
 	const place = url.protocol === 'https:' || url.protocol === 'http:' ? PLACES[host] : undefined;
 	if (!place || url.port) return { problem: 'Storywell cannot read records from there. Fill in the form yourself, and keep the address.' };
 	const record = place.record(url);
-	if (!record) return { problem: `Open the page of the one thing you mean at the ${place.name}, and copy that address.` };
-	const silent = { problem: `The ${place.name} did not answer. Try again in a few minutes, or fill in the form yourself.` };
+	const they = place.name === 'Wikimedia Commons' ? place.name : `the ${place.name}`;
+	if (!record) return { problem: `Open the page of the one thing you mean at ${they}, and copy that address.` };
+	const They = they[0].toUpperCase() + they.slice(1);
+	const silent = { problem: `${They} did not answer. Try again in a few minutes, or fill in the form yourself.` };
+	const none = { problem: `${They} has no record at that address.` };
 	try {
 		// Never follows them to another address.
-		const answer = await ask(record, { headers: { Accept: 'application/json', 'User-Agent': 'Storywell' }, signal: AbortSignal.timeout(PATIENCE), redirect: 'manual' });
+		const how: RequestInit = { headers: { Accept: 'application/json', 'User-Agent': 'Storywell' }, signal: AbortSignal.timeout(PATIENCE), redirect: 'manual' };
+		let answer = await ask(record, how);
+		if (answer.status === 503) answer = await ask(record, how);
+		// Georgia sends an address it does not have to its page for that.
+		if (answer.status === 404 || answer.status === 410 || /\/404$/.test(answer.headers.get('location') ?? '')) return none;
 		if (!answer.ok || !/json/.test(answer.headers.get('content-type') ?? '') || Number(answer.headers.get('content-length') ?? 0) > LARGEST) return silent;
 		const words = await answer.text();
 		if (words.length > LARGEST) return silent;
 		const found = place.read(object(JSON.parse(words)), url);
-		if (!found?.title) return { problem: `The ${place.name} has no record at that address.` };
+		if (!found?.title) return none;
 		return { from: place.name, found: { ...found, source_url: `https://${host}${url.pathname}` } };
 	} catch {
 		return silent;

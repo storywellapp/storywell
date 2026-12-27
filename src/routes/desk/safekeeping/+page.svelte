@@ -84,7 +84,7 @@
 						<form method="POST" action="?/dropCopy" use:enhance>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="id" value={copy.id} />
-							<button class="link-btn" aria-label="Take {copy.location} off this list">Gone</button>
+							<button class="link-btn" aria-label="Gone: take {copy.location} off this list">Gone</button>
 						</form>
 					</span>
 				</li>

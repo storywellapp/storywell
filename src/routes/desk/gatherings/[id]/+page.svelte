@@ -92,6 +92,7 @@
 								<legend class="field-label">Unless it is for stewards only, check these</legend>
 								{#each CHECKLIST as question (question.key)}<label class="check"><input type="checkbox" name={question.key} /> <span><strong>{question.title}.</strong> {question.text}</span></label>{/each}
 							</fieldset>
+							{#if at(one.id) && problem}<p class="notice" role="alert">{problem}</p>{/if}
 							<button class="btn">Keep it</button>
 						</form>
 						<details>
@@ -203,7 +204,7 @@
 							<div class="what"><a href="/desk/items/{item.id}">{item.title}</a><span class="label">{item.accession} · {kindLabel(item.kind)} · {STATUS[item.status] ?? 'Taken down'} · {ITEM_FOR[item.record_access]}{item.contribution_id ? ' · sent by someone who was there' : ''}</span></div>
 							<div class="row">
 								<form method="POST" action="?/moveItem" use:enhance><input type="hidden" name="item" value={item.id} /><button class="btn quiet small" name="step" value="-1" disabled={index === 0} aria-label="Move {item.title} earlier">↑</button><button class="btn quiet small" name="step" value="1" disabled={index === data.items.length - 1} aria-label="Move {item.title} later">↓</button></form>
-								{#if !item.contribution_id}<form method="POST" action="?/removeItem" use:enhance><input type="hidden" name="item" value={item.id} /><button class="btn quiet small" aria-label="Take {item.title} off this page">Take off</button></form>{/if}
+								{#if !item.contribution_id}<form method="POST" action="?/removeItem" use:enhance><input type="hidden" name="item" value={item.id} /><button class="btn quiet small">Take off<span class="visually-hidden"> {item.title}</span></button></form>{/if}
 							</div>
 						</li>
 					{/each}
@@ -383,7 +384,17 @@
 		background: var(--raised);
 	}
 	.four {
-		margin: 0.5rem 0 1rem;
+		display: grid;
+		gap: 0.6rem;
+		margin: 1.25rem 0;
+		padding: 0;
+		border: 0;
+	}
+	.sent .notice {
+		background: var(--raised);
+	}
+	.sent details {
+		margin-top: 1rem;
 	}
 	.notes li {
 		display: grid;

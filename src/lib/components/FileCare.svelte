@@ -156,8 +156,8 @@
 		<div class="row tools">
 			<form method="POST" action="?/move" use:enhance>
 				<input type="hidden" name="file" value={file.id} />
-				<button class="btn quiet" name="step" value="-1" disabled={number === 1} aria-label="Move {file.name} earlier">Move earlier</button>
-				<button class="btn quiet" name="step" value="1" disabled={number === count} aria-label="Move {file.name} later">Move later</button>
+				<button class="btn quiet" name="step" value="-1" disabled={number === 1} aria-label="Move earlier: {file.name}">Move earlier</button>
+				<button class="btn quiet" name="step" value="1" disabled={number === count} aria-label="Move later: {file.name}">Move later</button>
 			</form>
 		</div>
 	{/if}

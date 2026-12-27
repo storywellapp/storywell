@@ -19,6 +19,7 @@ import { GUIDES, guidePage, guidesIndex } from './guides.mjs';
 
 const DEMO_URL = 'https://demo.storywell.app';
 const EXHIBIT_URL = `${DEMO_URL}/c/atlanta-at-paris-1900/exhibits/made-by-themselves`;
+const NOW_URL = `${DEMO_URL}/c/harbor-street-mill/gatherings/door-to-door-on-mill-hill`;
 const TOUR_URL = `${DEMO_URL}/c/sweet-auburn/tours/sweet-auburn-walk`;
 const DEPLOY_URL = `https://deploy.workers.cloudflare.com/?url=${SOURCE_URL}`;
 const GUIDE_URL = '/guides/for-organizations';
@@ -231,7 +232,7 @@ const THEIRS = [
 		['In the United States this is called fair use. It depends on how much you show, and why.', 'Storywell keeps your reason beside the item, so that the next person on your team can find it.', 'Visitors see that it isn’t yours, and the owner can write to you from that page.']],
 	['nobody', 'Nobody knows whose it is',
 		[['Photograph', 'Women in front of a shop, about 1940'], ['We looked', 'On the back, in two newspapers and in the city directory'], ['We found', 'No name yet']],
-		['The page tells visitors that you looked, and asks them to write if they know.', 'If an owner does write, you can close the picture with one press while the two of you talk.', 'What you tried stays written down, in case anyone asks.']]
+		['Visitors can read on the page that you looked, and can write to you if they know.', 'If an owner does write, you can close the picture with one press while the two of you talk.', 'What you tried stays written down, in case anyone asks.']]
 ];
 
 const KEPT = [
@@ -365,7 +366,7 @@ function home() {
 		<div class="wallpaper"><p class="eg">Here is an example from our sample archive, where everyone is made up. Nine people knocked on sixty doors to ask who has old photographs. Afterwards they wrote these notes. Press a button to see who can read which ones.</p>
 			<div class="choose" data-choose="#evening">${READERS.map(([value, label, says], i) => `<button type="button" class="keycap" data-value="${value}" data-says="${esc(says)}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
 			<div id="evening" data-state="anyone"><p role="status">${READERS[0][2]}</p><ul>${NOTES.map(([kind, title, words, whom]) => `<li${kind ? ` class="${kind}"` : ''}><h3 class="tape">${title}</h3><p>${words}</p><small>${whom}</small></li>`).join('')}</ul></div></div></div>
-	<div class="notes"><p data-come><b>People add to it from their phones.</b> Hang a code by the door or send a link. Anyone who was there can send photographs, a voice message or a few words, without an account or a name. They choose who may see it, and can take it back later.</p><p data-come><b>You decide how far it goes.</b> Keep it in the group, let another organization read along until a day you choose, or publish it. A report for a funder has only public things in it.</p><p data-come><b>Think about safety first.</b> Phones write the place into every picture. Storywell takes that out before the picture is sent, and it can cover faces for good. It can’t protect you from a court order, so ${a('/guides/stewards-guide#keeping-people-safe', 'the guide helps you decide what not to keep')}.</p></div>
+	<div class="notes"><p data-come><b>People add to it from their phones.</b> Hang a code by the door or send a link. Anyone who was there can send photographs, a voice message or a few words, without an account or a name. They choose who may see it, and can take it back later.</p><p data-come><b>You decide how far it goes.</b> Keep it in the group, let another organization read along until a day you choose, or publish it. A report for a funder has only public things in it.</p><p data-come><b>Think about safety first.</b> Most phones save the place inside each picture they take. Storywell removes it before the picture is sent, and it can cover faces for good. It can’t protect you from a court order, so ${a('/guides/stewards-guide#keeping-people-safe', 'read in the guide what not to keep')}.</p></div>
 	<p class="go">${key(NOW_URL, 'See it in the sample archive', 'dark')}${a('/guides/stewards-guide#work-happening-now', 'How it works')}</p>
 </div></section>
 
@@ -384,7 +385,7 @@ function home() {
 	<div class="choose" data-choose="#cases">${THEIRS.map(([value, label], i) => `<button type="button" class="keycap" data-value="${value}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div></div>
 	<div id="cases" data-state="yes">${THEIRS.map(([value, label, card, does]) => `<div class="for-${value}" role="group" aria-label="${label}"><figure class="slip"><figcaption>What you write down</figcaption><dl>${card.map(([name, words]) => `<div><dt>${name}</dt><dd>${words}</dd></div>`).join('')}</dl></figure><div><h3>What happens then</h3><ul>${does.map((line) => `<li>${line}</li>`).join('')}</ul></div></div>`).join('')}</div>
 	<div class="back"><h3 class="big3">And when someone wants to use what’s yours</h3>
-		<ol class="how"><li><h3>They see what’s allowed</h3><p>Each thing in your archive has a “Use this” part on its page. It says in plain words whether people may copy it, print it or change it.</p></li><li><h3>They can ask you</h3><p>If they need your permission, they fill in a short form: who they are, what it’s for and where it will appear. You say yes or no, with your conditions. They get a page with your answer, to print or to show a publisher.</p></li><li><h3>They can credit you</h3><p>The page has the credit to print, and a citation for a footnote or for programs such as Zotero and EndNote. You can keep a list of the books, films and classes that used your things.</p></li></ol></div>
+		<ol class="how"><li><h3>They see what’s allowed</h3><p>Each thing in your archive has a “Use this” part on its page. There they can read, in plain words, whether they may copy it, print it or change it.</p></li><li><h3>They can ask you</h3><p>If they need your permission, they fill in a short form: who they are, what it’s for and where it will appear. You say yes or no, with your conditions. They get a page with your answer, to print or to show a publisher.</p></li><li><h3>They can credit you</h3><p>The page has the credit to print, and a citation for a footnote or for programs such as Zotero and EndNote. You can keep a list of the books, films and classes that used your things.</p></li></ol></div>
 	<div class="calm"><p><b>Storywell isn’t a lawyer.</b> It keeps your reasons and follows the conditions you wrote down. It can’t tell you whether a use is legal.</p><p>${a('/guides/material-you-do-not-own', 'Read the guide, with the law in short')}</p></div>
 </div></section>
 
