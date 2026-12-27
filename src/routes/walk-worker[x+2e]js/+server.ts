@@ -1,3 +1,4 @@
+// Answers at /walk-worker.js. The dot is written [x+2e] because Cloudflare's adapter stops the build when a folder's name ends in .js.
 import { walkScript } from '#lib/tour/walk-script.ts';
 import type { RequestHandler } from './$types';
 
