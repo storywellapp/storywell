@@ -10,8 +10,8 @@
 	const full = $derived(({ established: 3, likely: 2, uncertain: 1 } as Record<string, number>)[certainty] ?? 0);
 </script>
 
-<span class="sure" class:split={certainty === 'disputed'}>
-	<span class="bars" aria-hidden="true">{#each [1, 2, 3] as n (n)}<i class:on={n <= full}></i>{/each}</span>
+<span class={['sure', { split: certainty === 'disputed' }]}>
+	<span class="bars" aria-hidden="true">{#each [1, 2, 3] as n (n)}<i class={{ on: n <= full }}></i>{/each}</span>
 	<strong>{t(found?.[1] ?? '')}</strong>
 	{#if meaning}<span class="muted">{t(found?.[2] ?? '')}</span>{/if}
 </span>

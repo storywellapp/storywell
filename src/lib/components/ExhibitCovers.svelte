@@ -19,11 +19,11 @@
 	const STANDING: Record<string, string> = { draft: t('Draft, not public'), review: t('Waiting for review, not public') };
 </script>
 
-<ul class="plain covers" class:lead={lead && exhibits.length > 1} class:one={exhibits.length === 1}>
+<ul class={['plain covers', { lead: lead && exhibits.length > 1, one: exhibits.length === 1 }]}>
 	{#each exhibits as exhibit, index ((exhibit.collection ?? '') + exhibit.slug)}
-		{@const picture = exhibit.cover?.image && !exhibit.cover.content_note ? exhibit.cover.image : null}
+		{const picture = $derived(exhibit.cover?.image && !exhibit.cover.content_note ? exhibit.cover.image : null)}
 		<li class="come">
-			<a href="/c/{exhibit.collection ?? collection}/exhibits/{exhibit.slug}" class:bare={!picture} style="--tone: var(--c{(index % 3) + 2}); --on: var(--on-c{(index % 3) + 2})">
+			<a href="/c/{exhibit.collection ?? collection}/exhibits/{exhibit.slug}" class={{ bare: !picture }} style="--tone: var(--c{(index % 3) + 2}); --on: var(--on-c{(index % 3) + 2})">
 				{#if picture}<img src="/file/{picture.id}/cover?size=web" alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" />{/if}
 				<span class="words">
 					{#if STANDING[exhibit.status]}<span class="standing">{STANDING[exhibit.status]}</span>{/if}

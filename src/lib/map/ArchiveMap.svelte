@@ -585,7 +585,7 @@
 <svelte:window onkeydown={keys} />
 
 {#if link}
-	<div class="frame" class:live class:full class:paper style:--tall={tall} bind:this={frame} role={full ? 'dialog' : 'region'} aria-modal={full ? 'true' : undefined} aria-label={label}>
+	<div class={['frame', { live, full, paper }]} style:--tall={tall} bind:this={frame} role={full ? 'dialog' : 'region'} aria-modal={full ? 'true' : undefined} aria-label={label}>
 		<div class="drawn" style:padding-top="{plain ? pad.top : 0}px" style:padding-left="{plain && pad.left ? pad.left + 40 : 0}px">
 			<div class="sketch" bind:clientHeight={space}><PlaceMap points={points.map((point) => ({ ...point }))} route={Boolean(route)} {you} {current} {streets} height={space || (typeof height === 'number' ? height : 460)} full={plain} {label} /></div>
 			{#if plain}<p class="instead">{t('The street map cannot be shown here. This is a simple drawing instead.')}</p>{/if}
@@ -593,19 +593,15 @@
 		<div class="holder" bind:this={holder}></div>
 		<div class="pins" bind:this={pinLayer}>
 			{#each standing as group (group.key)}
-				{@const point = byId.get(group.ids[0])}
+				{const point = $derived(byId.get(group.ids[0]))}
 				{#if point}
-					<div class="at" data-lng={group.x} data-lat={group.y} class:top={group.ids.includes(current ?? '')}>
+					<div class={['at', { top: group.ids.includes(current ?? '') }]} data-lng={group.x} data-lat={group.y}>
 						<svelte:element
 							this={group.ids.length === 1 && point.href ? 'a' : 'button'}
 							href={group.ids.length === 1 ? point.href : undefined}
 							type={group.ids.length === 1 && point.href ? undefined : 'button'}
 							role={group.ids.length === 1 && point.href ? undefined : 'button'}
-							class="pin"
-							class:many={group.ids.length > 1}
-							class:area={group.ids.length === 1 && point.approximate}
-							class:pictured={group.ids.length === 1 && point.thumb && !point.approximate}
-							class:current={point.id === current}
+							class={['pin', { many: group.ids.length > 1, area: group.ids.length === 1 && point.approximate, pictured: group.ids.length === 1 && point.thumb && !point.approximate, current: point.id === current }]}
 							aria-label={say(group)}
 							aria-current={point.id === current ? 'true' : undefined}
 							onclick={(event: MouseEvent) => choose(group, event)}
@@ -615,9 +611,9 @@
 							{:else if group.ids.length === 1 && point.approximate}
 								<span class="face">{group.text || '≈'}</span>
 							{:else}
-								<span lang={t.own(group.text)} class="face" class:dot={!group.text}>{group.text}</span>
+								<span lang={t.own(group.text)} class={['face', { dot: !group.text }]}>{group.text}</span>
 							{/if}
-							{#if group.ids.length === 1}<span class="name {group.side ?? 'right'}" class:hush={!group.side} aria-hidden="true">{point.name}</span>{/if}
+							{#if group.ids.length === 1}<span class={[`name ${group.side ?? 'right'}`, { hush: !group.side }]} aria-hidden="true">{point.name}</span>{/if}
 						</svelte:element>
 					</div>
 				{/if}
@@ -633,7 +629,7 @@
 					<button type="button" onclick={() => closer(1)} aria-label={t('Closer')} title={t('Closer')}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" /></svg></button>
 					<button type="button" onclick={() => closer(-1)} aria-label={t('Further away')} title={t('Further away')}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11" /></svg></button>
 				</div>
-				<button type="button" onclick={() => fit()} aria-label={t('Show everything')} title={t('Show everything')} class:lit={turned}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l4 12-4-2.6-4 2.6z" /></svg></button>
+				<button type="button" onclick={() => fit()} aria-label={t('Show everything')} title={t('Show everything')} class={{ lit: turned }}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l4 12-4-2.6-4 2.6z" /></svg></button>
 			</div>
 		{/if}
 		{#if live && layer && !overlay}

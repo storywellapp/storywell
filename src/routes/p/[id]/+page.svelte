@@ -33,7 +33,7 @@
 </svelte:head>
 <EmbedDiscovery on={data.shareable} />
 
-<div class="top" class:alone={!data.point}>
+<div class={['top', { alone: !data.point }]}>
 	<header>
 		{#if place.status !== 'published'}<p class="notice">{t('Not public yet.')}{#if data.steward} <a href="/desk/places/{place.id}">{t('Edit')}</a>{/if}</p>{/if}
 		<p class="label"><a href="{base}/places">{t('Places')}</a> · <a lang={t.own(data.collection?.title)} href={base}>{data.collection?.title}</a></p>

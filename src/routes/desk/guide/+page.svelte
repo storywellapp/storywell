@@ -24,7 +24,7 @@
 		<p class="label">In this guide</p>
 		<ol>
 			{#each contents as entry (entry.id)}
-				<li class:sub={entry.level === 3}><a href="#{entry.id}">{entry.title}</a></li>
+				<li class={{ sub: entry.level === 3 }}><a href="#{entry.id}">{entry.title}</a></li>
 			{/each}
 		</ol>
 	</nav>

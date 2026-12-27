@@ -132,7 +132,7 @@
 						{#if numbered}<td class="number">{item.local_id}</td>{/if}
 						<td><a class="title" href="/desk/items/{item.id}">{item.title}</a></td>
 						<td class="muted">{item.date_text}</td>
-						<td><span class="tag" class:on={item.status === 'review'}>{statusLabel[item.status]}</span></td>
+						<td><span class={['tag', { on: item.status === 'review' }]}>{statusLabel[item.status]}</span></td>
 						<td class="muted">{ACCESS_LABEL[item.record_access]}{#if item.file_access !== item.record_access}; files: {ACCESS_LABEL[item.file_access].toLowerCase()}{/if}</td>
 					</tr>
 				{/each}

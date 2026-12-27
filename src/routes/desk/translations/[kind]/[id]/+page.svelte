@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { beforeNavigate, invalidateAll } from '$app/navigation';
 	import { worthAnotherLook } from '#lib/shared/translation.ts';
 
@@ -102,7 +102,7 @@
 					<!-- An ordinary form, so if the words changed the page comes back with the new ones. -->
 					<form method="POST" action="?/approve&in={data.lang}"><input type="hidden" name="lang" value={data.lang} /><input type="hidden" name="seen" value={data.revision} /><button class="btn">Approve and publish</button></form>
 				{/if}
-				{#if data.status !== 'draft'}<form method="POST" action="?/takeDown&in={data.lang}" use:enhance={keep}><input type="hidden" name="lang" value={data.lang} /><button class="btn quiet">{data.status === 'review' ? 'Back to draft' : 'Take it down'}</button></form>{/if}
+				{#if data.status !== 'draft'}<form method="POST" action="?/takeDown&in={data.lang}" {@attach enhance(keep)}><input type="hidden" name="lang" value={data.lang} /><button class="btn quiet">{data.status === 'review' ? 'Back to draft' : 'Take it down'}</button></form>{/if}
 			</div>
 		{/if}
 	</div>
@@ -111,12 +111,12 @@
 {#if !data.parts.length}
 	<p class="muted">There are no words to translate here yet.</p>
 {:else}
-	<form method="POST" action="?/save&in={data.lang}" use:enhance={keep}>
+	<form method="POST" action="?/save&in={data.lang}" {@attach enhance(keep)}>
 		<input type="hidden" name="lang" value={data.lang} />
 		<div class="heads" aria-hidden="true"><span class="label">{target.from}</span><span class="label">{name}</span></div>
 		<ol class="plain parts">
 			{#each data.parts as part, at (part.original)}
-				{@const look = worthAnotherLook(part.original, now(part))}
+				{const look = $derived(worthAnotherLook(part.original, now(part)))}
 				<li>
 					<div class="side">
 						<p class="label" id="l-{at}">{part.label}</p>
@@ -156,7 +156,7 @@
 {#if data.steward && data.status !== 'none'}
 	<details class="end">
 		<summary>Delete this translation</summary>
-		<form method="POST" action="?/remove&in={data.lang}" use:enhance={keep}>
+		<form method="POST" action="?/remove&in={data.lang}" {@attach enhance(keep)}>
 			<input type="hidden" name="lang" value={data.lang} />
 			<p>All of the {name} for “{target.title}” is deleted. The original stays.</p>
 			<button class="btn quiet">Delete the {name}</button>

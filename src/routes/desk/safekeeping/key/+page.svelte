@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -57,7 +57,7 @@
 				<p>Made on {formatDay(data.key.created_at)} by {data.key.made_by}{data.key.kept_where ? `. It is kept in “${data.key.kept_where}”` : ''}. {data.key.whole ? 'It also hands over the whole installation.' : ''}</p>
 				<p class="muted">The code itself is not stored, so it cannot be shown again. If the sheet is lost, make a new key. The old one stops working at once.</p>
 			{/if}
-			<form method="POST" action="?/make" use:enhance={confirmFirst((message) => (problem = message))}>
+			<form method="POST" action="?/make" {@attach enhance(confirmFirst((message) => (problem = message)))}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<div class="field">
 					<label for="where">Where the sheet will be kept</label>

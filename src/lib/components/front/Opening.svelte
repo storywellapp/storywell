@@ -48,7 +48,7 @@
 	<section class="page slides" aria-roledescription={t('carousel')} aria-label={name}>
 		<div class="frame">
 			{#each pictures as item, index (item.accession)}
-				<img class:on={index === at} class:drift={moving} src={index === 0 || index === at || index === (at + 1) % pictures.length ? src(item) : undefined} alt={index === at ? item.image!.alt || item.title : ''} aria-hidden={index !== at} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" style:object-position={from(item)} />
+				<img class={{ on: index === at, drift: moving }} src={index === 0 || index === at || index === (at + 1) % pictures.length ? src(item) : undefined} alt={index === at ? item.image!.alt || item.title : ''} aria-hidden={index !== at} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" style:object-position={from(item)} />
 			{/each}
 			<div class="shade"></div>
 			{@render words()}
@@ -65,7 +65,7 @@
 		</div>
 	</section>
 {:else if shape === 'wall'}
-	<section class="drifting" class:moving>
+	<section class={['drifting', { moving }]}>
 		<div class="rows" aria-hidden="true">
 			{#each rows as row, index}
 				<div class="strip" style="--way: {index % 2 ? 1 : -1}; --long: {46 + index * 9}s">

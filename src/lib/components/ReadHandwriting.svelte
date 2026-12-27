@@ -101,7 +101,7 @@
 	{#if !here && help.left === 0}<p class="muted small">This month’s pages are used up. A steward can change the number in <a href="/desk/settings/helpers">Settings</a>.</p>{/if}
 {/if}
 {#if finished}
-	<p class="notice" class:good={finished === 'done' && read > 0} role="status">
+	<p class={['notice', { good: finished === 'done' && read > 0 }]} role="status">
 		{finished === 'stopped' ? 'Stopped. ' : ''}{read ? `There is a draft for ${pages(read)}. Nobody else sees it until one of you has checked it.` : page ? '' : 'No drafts were made.'}
 		{#if blank}The software found nothing it could read on {pages(blank)}.{/if}
 	</p>

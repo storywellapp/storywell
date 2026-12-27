@@ -9,17 +9,17 @@
 	let { tours, heading = 'h3' }: { tours: Pick<FrontTour, 'collection' | 'slug' | 'title' | 'summary' | 'length_note' | 'stops' | 'picture' | 'points'>[]; heading?: 'h2' | 'h3' } = $props();
 </script>
 
-<ul class="plain tours" class:one={tours.length === 1}>
+<ul class={['plain tours', { one: tours.length === 1 }]}>
 	{#each tours as tour (tour.collection + tour.slug)}
-		{@const line = tour.points.length > 1 ? fitted(tour.points) : null}
+		{const line = $derived(tour.points.length > 1 ? fitted(tour.points) : null)}
 		<li class="come">
 			<a href="/c/{tour.collection}/tours/{tour.slug}">
-				<span class="art" class:bare={!tour.picture}>
+				<span class={['art', { bare: !tour.picture }]}>
 					{#if tour.picture}<img src="/file/{tour.picture.id}/cover?size=web" alt="" loading="lazy" decoding="async" />{/if}
 					{#if line}
 						<svg viewBox="0 0 100 100" aria-hidden="true">
 							<path d="M{line.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}" pathLength="1" />
-							{#each line as { x, y }, index (index)}<circle cx={x} cy={y} r={index === 0 ? 4.6 : 3.4} class:first={index === 0} />{/each}
+							{#each line as { x, y }, index (index)}<circle cx={x} cy={y} r={index === 0 ? 4.6 : 3.4} class={{ first: index === 0 }} />{/each}
 						</svg>
 					{/if}
 				</span>

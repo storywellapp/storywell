@@ -3,7 +3,7 @@
 	import CheckCopy from '#lib/components/copies/CheckCopy.svelte';
 	import MakeCopy from '#lib/components/copies/MakeCopy.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatBytes, formatDay } from '#lib/shared/dates.ts';
 
@@ -40,7 +40,7 @@
 	<div class="body">
 		<ul class="rows checks">
 			{#each data.checks as check (check.key)}
-				<li class:done={check.done}>
+				<li class={{ done: check.done }}>
 					<span class="mark" aria-hidden="true">{check.done ? '✓' : ''}</span>
 					<div>
 						<p class="title">{check.title}<span class="visually-hidden">{check.done ? ', done' : ', not yet'}</span></p>
@@ -81,7 +81,7 @@
 					<span>{copy.location} {#if copy.keeper}<span class="label">with {copy.keeper}</span>{/if}</span>
 					<span class="end">
 						<span class="label">{copy.items} items · {formatDay(copy.made_at)}</span>
-						<form method="POST" action="?/dropCopy" use:enhance>
+						<form method="POST" action="?/dropCopy" {@attach enhance()}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="id" value={copy.id} />
 							<button class="link-btn" aria-label="Gone: take {copy.location} off this list">Gone</button>
@@ -92,7 +92,7 @@
 		</ul>
 		<details>
 			<summary>Write down a copy somebody else made</summary>
-			<form method="POST" action="?/addCopy" use:enhance>
+			<form method="POST" action="?/addCopy" {@attach enhance()}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<div class="pair">
 					<div class="field"><label for="location">Where it is kept</label><input id="location" name="location" type="text" required placeholder="Drive in the church office safe" /></div>
@@ -115,7 +115,7 @@
 		{#if form?.result}
 			<p class="notice good" role="status">Read {form.result.checked} {form.result.checked === 1 ? 'file' : 'files'}. {form.result.failed === 0 ? 'All sound.' : `${form.result.failed} damaged.`}</p>
 		{/if}
-		<form method="POST" action="?/check" use:enhance>
+		<form method="POST" action="?/check" {@attach enhance()}>
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<button class="btn quiet">Read some of them now</button>
 		</form>
@@ -151,12 +151,12 @@
 				</li>
 			</ol>
 		{:else}
-			<form method="POST" action="?/token" use:enhance={confirmFirst((message) => (problem = message))}>
+			<form method="POST" action="?/token" {@attach enhance(confirmFirst((message) => (problem = message)))}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<button class="btn quiet">Get a key for the terminal</button>
 			</form>
 		{/if}
-		<form method="POST" action="?/cancelKeys" use:enhance class="cancel">
+		<form method="POST" action="?/cancelKeys" {@attach enhance()} class="cancel">
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<button class="link-btn">End all keys that are out</button>
 		</form>

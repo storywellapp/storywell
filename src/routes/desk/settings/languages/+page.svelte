@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { LANGUAGE_NAMES } from '#lib/i18n/languages.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -23,7 +23,7 @@
 <section class="ledger">
 	<div class="margin"><h2 class="label">What visitors may choose</h2></div>
 	<div class="body">
-		<form method="POST" action="?/offer" use:enhance={() => ({ update }) => update({ reset: false })}>
+		<form method="POST" action="?/offer" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 			<label class="check"><input type="checkbox" checked disabled /> <span>English</span></label>
 			{#each data.languages as one (one.code)}
 				<label class="check"><input type="checkbox" name="offered" value={one.code} checked={one.offered} /> <span><span lang={one.code}>{LANGUAGE_NAMES[one.code]}</span> ({one.name})</span></label>
@@ -48,7 +48,7 @@
 		<div class="body">
 			<p>Software made these translations. Until somebody who speaks the language has read one, its pages say so at the top, and every question about consent, rights and removal shows the English below it.</p>
 			{#each offered as one (one.code)}
-				<form method="POST" action="?/read" use:enhance class="reader">
+				<form method="POST" action="?/read" {@attach enhance()} class="reader">
 					<input type="hidden" name="lang" value={one.code} />
 					{#if one.read}
 						<p><strong>{one.name}.</strong> Read by {one.read.by} on {formatDay(one.read.at)}.</p>
@@ -86,11 +86,11 @@
 				{#each data.phrases as phrase (phrase.english)}
 					<li>
 						<p class="english">{#each phrase.english.split(' | ') as part, i (i)}{#if i}<br />{/if}{part}{/each}</p>
-						<form method="POST" action="?/correct&in={data.lang}&q={encodeURIComponent(data.query)}" use:enhance={() => ({ update }) => update({ reset: false })}>
+						<form method="POST" action="?/correct&in={data.lang}&q={encodeURIComponent(data.query)}" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 							<input type="hidden" name="lang" value={data.lang} />
 							<input type="hidden" name="english" value={phrase.english} />
 							{#each Object.entries(phrase.file) as [name, words] (name)}
-								{@const many = Object.keys(phrase.file).length > 1}
+								{const many = $derived(Object.keys(phrase.file).length > 1)}
 								{#if many}<span class="label">{FORM[name]}</span>{/if}
 								<textarea name="form_{name}" lang={data.lang} rows={Math.min(6, Math.ceil(words.length / 48))} aria-label="{chosen.name} for “{phrase.english}”{many ? `. ${FORM[name]}` : ''}">{phrase.own?.[name as 'other'] ?? words}</textarea>
 							{/each}

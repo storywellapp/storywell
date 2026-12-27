@@ -13,7 +13,7 @@
 </script>
 
 {#if item.image}
-	{@const image = item.image}
+	{const image = $derived(item.image)}
 	<Noted note={item.content_note} what="picture">
 		<a class="sw-picture" href={recordUrl(site, item)}>
 			<img

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { accountLines, ACCOUNT_FIELDS } from '#lib/shared/accounts.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -16,7 +16,7 @@
 	<p class="lede">Most lost archives are lost because one person knew where everything was. Write it down here, print it, and look at it once a year.</p>
 	<p class="muted">Every steward and the owner can read this sheet, and it is in every complete copy. <strong>Do not write passwords or card numbers here.</strong></p>
 	{#if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
-	<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+	<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 		{#each ACCOUNT_FIELDS as field (field.key)}
 			<div class="field">
 				<label for={field.key}>{field.label}</label>

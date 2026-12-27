@@ -494,7 +494,7 @@
 					{#if heard > 0 && !finished}<button type="button" class="link-btn" onclick={() => playFrom(Math.max(0, heard - 1000))}>Carry on from there</button>{/if}
 				{/if}
 			</p>
-			<p class="state" class:bad={offline || stopped !== ''} role="status">
+			<p class={['state', { bad: offline || stopped !== '' }]} role="status">
 				{#if stopped}{stopped}{:else if offline}Not saved yet. Your changes are kept on this page and will be sent again.{:else if saving || pending}Saving{:else if unlocked}Saved{/if}
 			</p>
 		</div>
@@ -508,7 +508,7 @@
 
 		<ol class="cues" bind:this={list}>
 			{#each lines as line, index (line.id)}
-				<li data-line={line.id} class:private={line.restricted} class:now={index === current && time > 0} class:heard={line.end_ms <= heard}>
+				<li data-line={line.id} class={{ private: line.restricted, now: index === current && time > 0, heard: line.end_ms <= heard }}>
 					<button type="button" class="time number" onclick={() => playFrom(line.start_ms)} aria-label="Play from {formatTime(line.start_ms)}">{formatTime(line.start_ms)}</button>
 					<div class="words">
 						<select class="who" aria-label="Who is speaking at {formatTime(line.start_ms)}" value={line.speaker} disabled={!unlocked} onfocus={() => (focused = line.id)} onchange={(event) => setSpeaker(index, event.currentTarget.value)}>
