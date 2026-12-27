@@ -46,7 +46,7 @@ export const POST: RequestHandler = async (event) => {
 		if (item.file.web) await requireCleanWebCopy(event.locals.env, item.file.web.sha256);
 		// The page takes the place out before it sends anything. A file that still has one did not come from the page.
 		const place = await locationOf(event.locals.env, item.file.sha256);
-		if (place === LOCATION.found || place === LOCATION.typed) error(422, phrase('One of the files still says where it was made, so it was not sent. Reload the page and try again.'));
+		if (place === LOCATION.found || place === LOCATION.typed) error(422, phrase('One of the files still says where it was made, so nothing was sent. Reload the page and try again.'));
 	}
 
 	const spent = await one(db, 'UPDATE gathering_link SET uses = uses + 1 WHERE id = ? AND uses < max_uses AND revoked_at IS NULL RETURNING id', [link.id]);
