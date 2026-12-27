@@ -2,12 +2,14 @@
 // STORYWELL_TEST_HOST is "node", as the server that runs without Cloudflare.
 
 import { spawn } from 'node:child_process';
-import { mkdirSync, openSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const selfHosted = process.env.STORYWELL_TEST_HOST === 'node';
 
 export async function startServer({ port, state, speech = false }) {
+	const program = selfHosted ? 'build/server/storywell-server.mjs' : '.svelte-kit/cloudflare-worker/worker.js';
+	if (!existsSync(program)) throw new Error(`There is nothing to test: ${program} is missing. Run npm run build${selfHosted ? ':server' : ''}, and see how it ends.`);
 	// Where the test copy gets its map, so that no test asks the real service. maps.test.mjs answers there, with an invented one.
 	const world = `http://127.0.0.1:${Number(port) + 1000}/world.pmtiles`;
 	const args = ['--config', 'tests/wrangler.test.jsonc', '--persist-to', state];
@@ -35,12 +37,14 @@ export async function startServer({ port, state, speech = false }) {
 	};
 	process.on('exit', stop);
 	const origin = `http://localhost:${port}`;
-	for (let attempt = 0; ; attempt++) {
+	// Wrangler takes requests before it has a program to answer them, and without one it never does. So no try may wait for ever.
+	const until = Date.now() + 180000;
+	for (;;) {
 		try {
-			await fetch(origin, { redirect: 'manual' });
+			await fetch(origin, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
 			return { origin, where: { ...where, STORYWELL_SERVER_PID: String(server.pid) }, args, stop };
 		} catch {
-			if (attempt > 360 || server.exitCode !== null) throw new Error('The test server did not start. Its log is in .wrangler.');
+			if (Date.now() > until || server.exitCode !== null) throw new Error('The test server did not start. Its log is in .wrangler.');
 			await new Promise((resolve) => setTimeout(resolve, 500));
 		}
 	}
