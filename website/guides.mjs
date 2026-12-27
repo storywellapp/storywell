@@ -21,6 +21,7 @@ const GROUPS = [
 	['Use it', [
 		['stewards-guide', 'Everything in the Desk, from the first photograph to a published exhibit.'],
 		['importing', 'From a spreadsheet, PastPerfect or another program, with the scans.'],
+		['material-you-do-not-own', 'Permission, copyright in short, and what to do when somebody asks to use yours.'],
 		['helpers', 'Reading handwriting and drafting descriptions, and how to check them.'],
 		['embedding', 'In WordPress, Squarespace, Wix and others.']
 	]],
