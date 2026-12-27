@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { CERTAINTY, SUPPORT_LABEL } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
@@ -17,17 +17,17 @@
 	<div class="margin label">Next step</div>
 	<div class="body row">
 		{#if data.finding.status === 'draft'}
-			<form method="POST" action="?/submit" use:enhance><button class="btn">Send for review</button></form>
+			<form method="POST" action="?/submit" {@attach enhance()}><button class="btn">Send for review</button></form>
 		{:else if data.finding.status === 'review'}
 			{#if data.isAuthor}
 				<p class="muted">Waiting for a second steward.</p>
 			{:else}
-				<form method="POST" action="?/approve" use:enhance><input type="hidden" name="seen" value={data.finding.revision} /><button class="btn">Approve and publish</button></form>
+				<form method="POST" action="?/approve" {@attach enhance()}><input type="hidden" name="seen" value={data.finding.revision} /><button class="btn">Approve and publish</button></form>
 			{/if}
-			<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Back to draft</button></form>
+			<form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Back to draft</button></form>
 		{:else}
 			<a class="btn quiet" href="/f/{data.finding.id}">See it as visitors do</a>
-			<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Take down</button></form>
+			<form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Take down</button></form>
 		{/if}
 	</div>
 </section>
@@ -35,7 +35,7 @@
 <section class="ledger">
 	<div class="margin label">The finding</div>
 	<div class="body fields">
-		<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+		<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 			<div class="field"><label for="statement">Statement</label><textarea id="statement" name="statement" rows="3" required>{data.finding.statement}</textarea></div>
 			<div class="field">
 				<label for="certainty">How sure are you?</label>
@@ -60,13 +60,13 @@
 						<span class="label">{source.accession}{#if source.page}&#32;· page {source.page}{/if} · {SUPPORT_LABEL[source.support]}</span>
 						{#if source.quote}<br /><span class="muted">“{source.quote}”</span>{/if}
 					</span>
-					<form method="POST" action="?/removeEvidence" use:enhance><input type="hidden" name="id" value={source.id} /><button class="link-btn">Remove</button></form>
+					<form method="POST" action="?/removeEvidence" {@attach enhance()}><input type="hidden" name="id" value={source.id} /><button class="link-btn">Remove</button></form>
 				</li>
 			{:else}
 				<li class="muted">No sources yet. A finding needs at least one.</li>
 			{/each}
 		</ul>
-		<form method="POST" action="?/addEvidence" use:enhance class="add">
+		<form method="POST" action="?/addEvidence" {@attach enhance()} class="add">
 			<div class="pair">
 				<div class="field"><label for="accession">Item number</label><input id="accession" name="accession" type="text" required placeholder="HS-0012" /></div>
 				<div class="field"><label for="page">Page</label><input id="page" name="page" type="number" min="1" /></div>

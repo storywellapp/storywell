@@ -16,7 +16,7 @@
 	<span>{t('I have put this somewhere safe')}</span>
 </label>
 <!-- A fresh page, because this one still thinks nobody is signed in and the archive has no name. -->
-<p><a class="btn" class:off={!saved} href={saved ? next : undefined} aria-disabled={!saved} data-sveltekit-reload>{t('Continue')}</a></p>
+<p><a class={['btn', { off: !saved }]} href={saved ? next : undefined} aria-disabled={!saved} data-sveltekit-reload>{t('Continue')}</a></p>
 
 <style>
 	h2 {

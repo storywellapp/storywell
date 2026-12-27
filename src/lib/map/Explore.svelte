@@ -60,14 +60,14 @@
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && chosen && close()} />
 
-<div class="explore" class:bare={!points.length && !words}>
+<div class={['explore', { bare: !points.length && !words }]}>
 	<div class="side" bind:this={list}>
 		<header>
 			{#if !maps.length}<p class="label"><a lang={t.own(data.collection.title)} href="/c/{data.collection.slug}">{data.collection.title}</a></p>{/if}
 			<h1>{heading}</h1>
 			{#if maps.length > 1}
 				<ul class="plain picks">
-					{#each maps as one (one.slug)}<li><a class="chip" class:on={one.slug === data.collection.slug} aria-current={one.slug === data.collection.slug ? 'true' : undefined} href="{page.url.pathname}?in={one.slug}">{one.title} <small>{one.n}</small></a></li>{/each}
+					{#each maps as one (one.slug)}<li><a class={['chip', { on: one.slug === data.collection.slug }]} aria-current={one.slug === data.collection.slug ? 'true' : undefined} href="{page.url.pathname}?in={one.slug}">{one.title} <small>{one.n}</small></a></li>{/each}
 				</ul>
 			{/if}
 		</header>
@@ -98,7 +98,7 @@
 				{/if}
 				<ul class="plain places">
 					{#each shown as place (place.id)}
-						<li data-place={place.id} class:on={place.id === chosen} onpointerenter={() => (near = place.id)} onpointerleave={() => (near = null)}>
+						<li data-place={place.id} class={{ on: place.id === chosen }} onpointerenter={() => (near = place.id)} onpointerleave={() => (near = null)}>
 							<span class="face">{#if place.picture}<img src="/file/{place.picture.id}/thumb" alt="" loading="lazy" decoding="async" />{:else}<Icon name="pin" size={22} />{/if}</span>
 							<span class="about">
 								<a class="name" href="/p/{place.id}">{place.name}</a>

@@ -161,7 +161,7 @@
 			<button type="button" class="chip" aria-pressed={way === 'corners'} onclick={() => ((way = 'corners'), (waiting = null))}>Drag the corners</button>
 			<button type="button" class="chip" aria-pressed={way === 'pairs'} onclick={() => (way = 'pairs')}>Match the same spots</button>
 		</div>
-		<div class="bench" class:two={way === 'pairs'}>
+		<div class={['bench', { two: way === 'pairs' }]}>
 			{#if way === 'pairs'}
 				<div class="paper">
 					<button type="button" class="picture" onclick={onPicture} aria-label="The old map. Press a spot that is still there today"><img src={work.src} alt="" /></button>

@@ -168,7 +168,7 @@
 
 <ol class="stepper" aria-label="Steps">
 	{#each STEPS as name, index (name)}
-		<li class:done={index < step} class:here={index === step} aria-current={index === step ? 'step' : undefined}>
+		<li class={{ done: index < step, here: index === step }} aria-current={index === step ? 'step' : undefined}>
 			<span class="n number">{index + 1}</span><span class="name">{name}</span>
 		</li>
 	{/each}
@@ -193,15 +193,15 @@
 	{:else if step === 1}
 		<h2>How did {narrator.trim() || 'they'} agree?</h2>
 		<div class="choices">
-			<label class="choice" class:on={consent === 'recorded'}>
+			<label class={['choice', { on: consent === 'recorded' }]}>
 				<input type="radio" bind:group={consent} value="recorded" />
 				<span><strong>On the recording</strong><span class="muted">The safest way. Start by asking, “Do you agree to this interview being recorded and kept in the {collection} archive?”</span></span>
 			</label>
-			<label class="choice" class:on={consent === 'signed'}>
+			<label class={['choice', { on: consent === 'signed' }]}>
 				<input type="radio" bind:group={consent} value="signed" />
 				<span><strong>They signed a form</strong><span class="muted">Upload a photo or scan of it. Only stewards can see it.</span></span>
 			</label>
-			<label class="choice" class:on={consent === 'link'}>
+			<label class={['choice', { on: consent === 'link' }]}>
 				<input type="radio" bind:group={consent} value="link" />
 				<span><strong>Through their review link</strong><span class="muted">They will agree when they review the interview. Nothing can be published until they do.</span></span>
 			</label>

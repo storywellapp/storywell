@@ -31,7 +31,7 @@
 		<h2>{t('Evidence')}</h2>
 		<ul class="plain evidence">
 			{#each data.evidence as source (source.id)}
-				{@const look = data.looks[source.accession]}
+				{const look = $derived(data.looks[source.accession])}
 				<li class="come">
 					<a href="/i/{source.accession}{source.page ? `?page=${source.page}` : ''}" data-item={source.accession}>
 						<span class="picture"><ItemThumb thumb={look?.thumb ?? null} title={source.item_title} kind={look?.kind ?? 'document'} noted={look?.noted} shape={1} /></span>

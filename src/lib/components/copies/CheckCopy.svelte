@@ -33,7 +33,7 @@
 {/if}
 {#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 {#if result}
-	<div class="notice" class:good={bad === 0} role="status">
+	<div class={['notice', { good: bad === 0 }]} role="status">
 		{#if bad === 0}
 			<p><strong>This copy is sound.</strong> All {result.checked} files are as they were on {result.made || 'the day it was made'}.</p>
 		{:else}

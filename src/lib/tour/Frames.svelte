@@ -30,10 +30,10 @@
 	} = $props();
 </script>
 
-<div class="still" class:on>
+<div class={['still', { on }]}>
 	{#each pictures as picture, f (picture.accession + f)}
-		{@const both = f < 2 ? pair : null}
-		<div class="frame" class:on={f === frame} class:fit={both} style:--shape={both ? (both.then.image.width ?? 4) / (both.then.image.height ?? 3) : undefined}>
+		{const both = $derived(f < 2 ? pair : null)}
+		<div class={['frame', { on: f === frame, fit: both }]} style:--shape={both ? (both.then.image.width ?? 4) / (both.then.image.height ?? 3) : undefined}>
 			<img src={src(pictureUrl(picture.image.id))} alt="" style:transform={both && f === 0 ? `translate(${picture.shift_x * 100}%, ${picture.shift_y * 100}%) scale(${picture.zoom})` : undefined} />
 		</div>
 	{/each}

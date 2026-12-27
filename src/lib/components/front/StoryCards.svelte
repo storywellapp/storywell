@@ -7,10 +7,10 @@
 	let { stories, heading = 'h3' }: { stories: FrontStory[]; heading?: 'h2' | 'h3' } = $props();
 </script>
 
-<ul class="plain stories" class:one={stories.length === 1}>
+<ul class={['plain stories', { one: stories.length === 1 }]}>
 	{#each stories as story, index (story.collection + story.slug)}
 		<li class="come">
-			<a class:pictured={story.picture} href="/c/{story.collection}/stories/{story.slug}" style="--tone: var(--tile-{(index % 4) + 1})">
+			<a class={{ pictured: story.picture }} href="/c/{story.collection}/stories/{story.slug}" style="--tone: var(--tile-{(index % 4) + 1})">
 				{#if story.picture}<span class="art"><img src="/file/{story.picture}/cover?size=web" alt="" loading="lazy" decoding="async" /></span>{/if}
 				<span class="words">
 					{#if story.status !== 'published'}<span class="tag">{story.status === 'review' ? t('Waiting for review') : t('Draft')}</span>{/if}

@@ -149,7 +149,7 @@
 {/if}
 
 {#if !bare && !filled}
-	<footer class="site" class:quiet={inDesk}>
+	<footer class={['site', { quiet: inDesk }]}>
 		<div class="page foot">
 			{#if !inDesk}
 				<div class="who">

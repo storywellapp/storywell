@@ -99,7 +99,7 @@
 	<button type="button" class="btn quiet" disabled={scans.length === 0} onclick={start}>{button}</button>
 {/if}
 {#if finished}
-	<p class="notice" class:good={finished === 'done' && read > 0} role="status">
+	<p class={['notice', { good: finished === 'done' && read > 0 }]} role="status">
 		{finished === 'stopped' ? 'Stopped. ' : ''}Words were found on {read} {read === 1 ? 'page' : 'pages'}{#if read}, and they are saved{/if}.
 		{#if blank}The software could not make out printed words on {blank} {blank === 1 ? 'page' : 'pages'}, which is usual for handwriting, photographs and blank sheets. You can type those out.{/if}
 	</p>

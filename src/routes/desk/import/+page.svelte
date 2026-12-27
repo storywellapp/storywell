@@ -443,7 +443,7 @@
 
 <ol class="steps" aria-label="Steps">
 	{#each STEPS as name, index}
-		<li aria-current={at === index ? 'step' : undefined} class:done={index < at}>{index + 1}. {name}</li>
+		<li aria-current={at === index ? 'step' : undefined} class={{ done: index < at }}>{index + 1}. {name}</li>
 	{/each}
 </ol>
 
@@ -568,7 +568,7 @@
 						<optgroup label="Something else"><option value="new">Make a new field</option></optgroup>
 					</select>
 					{#if column.target === 'new'}
-						{@const known = standardField(column.standard)}
+						{const known = $derived(standardField(column.standard))}
 						<div class="new">
 							{#if known}
 								<label class="check"><input type="checkbox" bind:checked={column.useStandard} /> <span>Switch on <strong>{known.label}</strong>, one of the standard fields, and put these words there</span></label>
@@ -586,7 +586,7 @@
 					{/if}
 					{#if column.why}<p class="hint">{column.why}</p>{/if}
 					{#if offers[index]}
-						{@const offer = offers[index]}
+						{const offer = $derived(offers[index])}
 						{#if offer.was}
 							<p class="hint suggested"><strong>Suggested, please check.</strong> <button class="link-btn" onclick={() => { columns[index] = offer.was!; delete offers[index]; }}>Put it back<span class="visually-hidden">: {column.heading}</span></button></p>
 						{:else}
@@ -620,7 +620,7 @@
 				{#each firstThree as row, index (row.n)}<button class="btn quiet" aria-pressed={look === index} onclick={() => (look = index)}>{['First', 'Second', 'Third'][index]}</button>{/each}
 			</div>
 		{/if}
-		{#if firstThree.length}{@const row = firstThree[Math.min(look, firstThree.length - 1)]}<Preview {row} {columns} fields={data.fields} small />{/if}
+		{#if firstThree.length}{const row = $derived(firstThree[Math.min(look, firstThree.length - 1)])}<Preview {row} {columns} fields={data.fields} small />{/if}
 	</aside>
 	</div>
 	<div class="row">

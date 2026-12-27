@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import ItemThumb from '#lib/components/ItemThumb.svelte';
 	import { permissionLabel, purposeLabel } from '#lib/shared/basis.ts';
@@ -33,7 +33,7 @@
 				<li class="muted">Nobody yet. When something belongs to somebody else, write down who, ask them, and keep the answer here.</li>
 			{/each}
 		</ul>
-		<form method="POST" action="?/add" use:enhance class="row add">
+		<form method="POST" action="?/add" {@attach enhance()} class="row add">
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<input name="owner" type="text" required maxlength="300" aria-label="Who owns it" placeholder="A person, a newspaper, a library" />
 			<button class="btn quiet">Add an owner</button>
@@ -47,7 +47,7 @@
 		{#if form && 'given' in form}<p class="notice good">Saved for {form.given} {form.given === 1 ? 'item' : 'items'}.</p>{/if}
 		{#if data.gaps.length}
 			<p class="muted">{data.waiting.withoutReason === 1 ? 'One published item does' : `${data.waiting.withoutReason} published items do`} not say why {data.waiting.withoutReason === 1 ? 'it' : 'they'} may be here. Nothing is hidden because of this. Mark the ones with the same reason and save them together. For anything that belongs to somebody else, open the item.</p>
-			<form method="POST" action="?/reason" use:enhance={() => async ({ update }) => { await update({ reset: false }); marked = []; }}>
+			<form method="POST" action="?/reason" {@attach enhance(() => async ({ update }) => { await update({ reset: false }); marked = []; })}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<label class="check"><input type="checkbox" checked={all} onchange={() => (marked = all ? [] : data.gaps.map((gap) => gap.id))} /> <span>Mark all {data.gaps.length} shown here</span></label>
 				<ul class="plain gaps">
@@ -86,7 +86,7 @@
 						{#if permit.stands}
 							<details>
 								<summary>Take it back</summary>
-								<form method="POST" action="?/takeBack" use:enhance>
+								<form method="POST" action="?/takeBack" {@attach enhance()}>
 									<input type="hidden" name="collection" value={data.active?.id} /><input type="hidden" name="permit" value={permit.id} />
 									<p class="muted">Their page will say so, and any files on it close. It does not undo a book that is printed already.</p>
 									<button class="btn danger">Take it back</button>
@@ -109,7 +109,7 @@
 			{#each data.uses as use (use.id)}
 				<li class="spread">
 					<span>{#if use.url}<a href={use.url} rel="noopener noreferrer">{use.title}</a>{:else}{use.title}{/if}{#if use.by_whom}, {use.by_whom}{/if}{#if use.year}, {use.year}{/if}<br /><a class="label" href="/desk/items/{use.item_id}#uses">{use.accession} · {use.item_title}</a></span>
-					<form method="POST" action="?/use" use:enhance class="row">
+					<form method="POST" action="?/use" {@attach enhance()} class="row">
 						<input type="hidden" name="use" value={use.id} />
 						{#if use.status === 'review'}{#if use.created_by !== data.me || !data.secondReview}<button class="btn quiet" name="step" value="approve">Approve</button>{:else}<span class="label">Waiting for a second steward</span>{/if}{/if}
 						<button class="link-btn" name="step" value="remove" aria-label="Remove {use.title}">Remove</button>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import EmbedSites from '#lib/components/EmbedSites.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
@@ -57,7 +57,7 @@
 			<p>{start.label}. <span class="muted">This decides the advice and the examples you see. It does not limit what you can do.</span></p>
 			<details>
 				<summary>Change this</summary>
-				<form method="POST" action="?/starting" use:enhance={keep}>
+				<form method="POST" action="?/starting" {@attach enhance(keep)}>
 					<input type="hidden" name="collection" value={data.collection.id} />
 					{#key data.collection.kind}<StartingChoice kind={data.collection.kind} askReview={false} />{/key}
 					<label class="check"><input type="checkbox" name="usual_parts" /> <span>Also switch on the parts that people keeping this usually want, and switch off the others. Nothing is deleted.</span></label>
@@ -70,7 +70,7 @@
 	<section class="ledger" id="collection">
 		<div class="margin label">This collection</div>
 		<div class="body fields">
-			<form method="POST" action="?/collection" use:enhance={keep}>
+			<form method="POST" action="?/collection" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<div class="field"><label for="title">Title</label><input id="title" name="title" type="text" value={data.collection.title} required /></div>
 				<div class="field"><label for="summary">One-line summary</label><input id="summary" name="summary" type="text" value={data.collection.summary} /></div>
@@ -95,7 +95,7 @@
 	<section class="ledger" id="transcripts">
 		<div class="margin label">Transcripts</div>
 		<div class="body fields">
-			<form method="POST" action="?/transcripts" use:enhance={keep}>
+			<form method="POST" action="?/transcripts" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<label class="check"><input type="checkbox" name="machine_transcripts" checked={data.collection.machine_transcripts === 1} /> <span><strong>Let software write first drafts of interview transcripts.</strong> This is off unless you turn it on, and the change is recorded.</span></label>
 				<div class="muted small explain">
@@ -122,7 +122,7 @@
 		<div class="margin label">How it is run</div>
 		<div class="body fields">
 			<p class="muted">Write these down before you publish anything. They appear on the collection’s public About page, so the community can hold the stewards to them.</p>
-			<form method="POST" action="?/charter" use:enhance={keep}>
+			<form method="POST" action="?/charter" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<div class="field"><label for="answers_to">Who the stewards answer to</label><textarea id="answers_to" name="answers_to" rows="2" value={typed.answers_to ?? data.collection.answers_to}></textarea><ExampleText text={start.examples.answers_to} target="answers_to" /></div>
 				<div class="field"><label for="collects">What we collect</label><textarea id="collects" name="collects" rows="3" value={typed.collects ?? data.collection.collects}></textarea><ExampleText text={start.examples.collects} target="collects" /></div>
@@ -131,7 +131,7 @@
 				<p><button class="btn quiet">Save</button></p>
 			</form>
 			{#if data.collection.guide_dismissed}
-				<form method="POST" action="?/showGuide" use:enhance={keep}>
+				<form method="POST" action="?/showGuide" {@attach enhance(keep)}>
 					<input type="hidden" name="collection" value={data.collection.id} />
 					<button class="link-btn">Show the getting-started list again</button>
 				</form>
@@ -143,7 +143,7 @@
 		<div class="margin label">When people want to use things</div>
 		<div class="body fields">
 			<p class="muted">These are on the page <a href="/c/{data.collection.slug}/using">Using what is here</a>, which every item links to.</p>
-			<form method="POST" action="?/using" use:enhance={keep}>
+			<form method="POST" action="?/using" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<div class="field"><label for="use_words">What you want people to read first <span class="muted">(optional)</span></label><textarea id="use_words" name="use_words" rows="4" placeholder="Teachers may use anything here in class. For books and films, please write to us two months ahead.">{data.collection.use_words}</textarea></div>
 				<div class="field"><label for="legal_contact">Name and address for formal notices about rights <span class="muted">(optional)</span></label><textarea id="legal_contact" name="legal_contact" rows="3">{data.collection.legal_contact}</textarea><span class="hint">In the United States, an archive that lets the public send things in can be protected from claims over what they send, if it has registered a contact with the <a href="https://www.copyright.gov/dmca-directory/" rel="noreferrer">Copyright Office</a> and shows the same one here. It costs $6 and lasts three years. Anyone can read what you write.</span></div>
@@ -155,7 +155,7 @@
 	<section class="ledger" id="safer">
 		<div class="margin label">Hidden details in files</div>
 		<div class="body fields">
-			<form method="POST" action="?/safer" use:enhance={keep}>
+			<form method="POST" action="?/safer" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<label class="check"><input type="checkbox" name="clean_files" checked={data.collection.clean_files === 1} /> <span><strong>Take hidden details out of pictures and films before they are kept.</strong> <span class="muted">A phone writes the place, the time and its own model into every picture. For most archives that is worth keeping, and visitors never get the place. For work happening now, what is not kept cannot be demanded or stolen. What is taken out is gone for good.</span></span></label>
 				<p><button class="btn quiet">Save</button></p>
@@ -175,7 +175,7 @@
 	<section class="ledger" id="agreement">
 		<div class="margin label">Deposit agreement</div>
 		<div class="body fields">
-			<form method="POST" action="?/agreement" use:enhance={keep}>
+			<form method="POST" action="?/agreement" {@attach enhance(keep)}>
 				<input type="hidden" name="collection" value={data.collection.id} />
 				<p class="muted">Version {data.agreement?.version}. Saving makes a new version. Past deposits keep the version they agreed to. This is a starting point, not legal advice.</p>
 				<div class="field"><label for="body" class="visually-hidden">Agreement</label><textarea id="body" name="body" rows="14">{data.agreement?.body}</textarea></div>
@@ -197,7 +197,7 @@
 	<section class="ledger" id="archive">
 		<div class="margin label">The whole archive</div>
 		<div class="body fields">
-			<form method="POST" action="?/site" use:enhance={keep}>
+			<form method="POST" action="?/site" {@attach enhance(keep)}>
 				<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" value={data.site.name} required /></div>
 				<div class="field"><label for="tagline">One line about it</label><input id="tagline" name="tagline" type="text" value={data.site.tagline} /></div>
 				<div class="field"><label for="contact">Public contact <span class="muted">(optional)</span></label><input id="contact" name="contact" type="text" value={data.site.contact} /></div>
@@ -233,7 +233,7 @@
 	<section class="ledger" id="new-collection">
 		<div class="margin label">New collection</div>
 		<div class="body fields">
-			<form method="POST" action="?/newCollection" use:enhance>
+			<form method="POST" action="?/newCollection" {@attach enhance()}>
 				<div class="field"><label for="new-title">Title</label><input id="new-title" name="title" type="text" required /></div>
 				<div class="field"><label for="prefix">Number prefix <span class="muted">(optional)</span></label><input id="prefix" name="prefix" type="text" maxlength="6" /><span class="hint">Items are numbered like HS-0001. Leave blank to choose from the title.</span></div>
 				<StartingChoice />
@@ -241,7 +241,7 @@
 				<p><button class="btn quiet">Make the collection</button></p>
 			</form>
 			{#each data.orphans as orphan (orphan.id)}
-				<form method="POST" action="?/inviteSteward" use:enhance class="spread orphan">
+				<form method="POST" action="?/inviteSteward" {@attach enhance()} class="spread orphan">
 					<input type="hidden" name="id" value={orphan.id} />
 					<span>{orphan.title} <span class="label">no steward yet</span></span>
 					<button class="link-btn">New invitation</button>

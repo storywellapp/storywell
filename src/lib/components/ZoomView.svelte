@@ -342,13 +342,11 @@
 <svelte:document {onfullscreenchange} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="zoom" class:full bind:this={root} {onkeydown}>
+<div class={['zoom', { full }]} bind:this={root} {onkeydown}>
 	<div class="view">
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 	<div
-		class="stage"
-		class:zoomed
-		class:moving
+		class={['stage', { zoomed, moving }]}
 		bind:this={stage}
 		role="group"
 		aria-label={ready ? t('Picture. Press plus or minus to go closer or further, the arrow keys to move, R to turn it, and F for the full screen.') : undefined}
@@ -368,7 +366,7 @@
 			{/if}
 		{:else}
 			{#key picture.id}
-				<a href={ready ? undefined : original} style={shape ? `--w: ${shape.width}; --h: ${shape.height}` : undefined} class:shaped={shape !== null}>
+				<a href={ready ? undefined : original} style={shape ? `--w: ${shape.width}; --h: ${shape.height}` : undefined} class={{ shaped: shape !== null }}>
 					<img
 						{src}
 						alt={picture.alt}
@@ -396,7 +394,7 @@
 			<button type="button" aria-label={t('Turn')} title={t('Turn')} onclick={rotate}><Icon name="turn" /></button>
 			<button type="button" aria-label={full ? t('Close') : t('Full screen')} title={full ? t('Close') : t('Full screen')} onclick={toggleFull}><Icon name={full ? 'close' : 'full'} /></button>
 		</div>
-		<p class="busy" class:on={loading} aria-live="polite">{#if loading}{t('Fetching the full picture')}{/if}</p>
+		<p class={['busy', { on: loading }]} aria-live="polite">{#if loading}{t('Fetching the full picture')}{/if}</p>
 	{/if}
 	{#if pictures.length > 1}
 		{#if pictures[index - 1]}<a class="round side back" href="{path}?page={pictures[index - 1].page}" onclick={(event) => choose(event, index - 1)} data-sveltekit-noscroll aria-label={t('Previous picture')}><Icon name="left" /></a>{/if}

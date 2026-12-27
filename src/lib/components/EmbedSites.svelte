@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** The setting for which other websites may show a collection's public material. */
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { ANY_SITE, readEmbedSites } from '#lib/shared/embed.ts';
 
 	let { collection }: { collection: { id: string; embed_sites: string } } = $props();
@@ -21,18 +21,18 @@
 		<form
 			method="POST"
 			action="?/showElsewhere"
-			use:enhance={() =>
+			{@attach enhance(() =>
 				async ({ update, result }) => {
 					await update({ reset: false });
 					if (result.type === 'success') picked = null;
-				}}
+				})}
 		>
 			<input type="hidden" name="collection" value={collection.id} />
 			<fieldset>
 				<legend class="visually-hidden">Which websites may show this collection</legend>
 				<label class="check"><input type="radio" name="show_on" value="none" checked={choice === 'none'} onchange={() => (picked = 'none')} /> <span>No other website</span></label>
 				<label class="check"><input type="radio" name="show_on" value="these" checked={choice === 'these'} onchange={() => (picked = 'these')} /> <span>Only the websites listed here</span></label>
-				<div class="field list" class:quiet={choice !== 'these'}>
+				<div class={['field list', { quiet: choice !== 'these' }]}>
 					<label for="embed-sites">Websites, one on each line</label>
 					<textarea id="embed-sites" name="sites" rows="3" placeholder="yourmuseum.org" autocapitalize="off" autocomplete="off" spellcheck="false" oninput={() => (picked = 'these')}
 						>{sites.filter((site) => site !== ANY_SITE).join('\n')}</textarea

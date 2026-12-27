@@ -135,8 +135,7 @@
 		{#each boxes as box, index (box.key)}
 			<button
 				type="button"
-				class="box"
-				class:chosen={chosen === box.key}
+				class={['box', { chosen: chosen === box.key }]}
 				data-box={box.key}
 				style="left: {box.x * 100}%; top: {box.y * 100}%; width: {box.w * 100}%; height: {box.h * 100}%"
 				aria-label={t('Cover {n}. Arrow keys move it, and with Shift they change its size. Delete takes it away.', { n: index + 1 })}

@@ -32,7 +32,7 @@
 		<p class="notice">{data.group ? t('Only {group} can see this page. Please do not pass it on without asking.', { group: data.group }) : t('Only stewards can see this')}</p>
 	{/if}
 
-	<header class:pictured={data.cover}>
+	<header class={{ pictured: data.cover }}>
 		<div>
 			<p class="over"><T of={'<a>Gatherings</a> from <a2>{title}</a2>'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="{root}/gatherings">{words}</a>{/snippet}{#snippet a2(words)}<a href={root}>{words}</a>{/snippet}</T></p>
 			<h1 lang={t.own(row.title)}>{row.title}</h1>

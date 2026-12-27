@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { GUIDE_PARTS } from '#lib/shared/finding-aid.js';
 
 	let { data, form }: PageProps = $props();
@@ -38,20 +38,20 @@
 		{#if data.status !== 'none'}
 			<div class="row">
 				{#if data.status === 'draft'}
-					<form method="POST" action="?/submit" use:enhance><input type="hidden" name="collection" value={data.collection.id} /><button class="btn">{data.secondReview ? 'Send for review' : 'Publish the guide'}</button></form>
+					<form method="POST" action="?/submit" {@attach enhance()}><input type="hidden" name="collection" value={data.collection.id} /><button class="btn">{data.secondReview ? 'Send for review' : 'Publish the guide'}</button></form>
 				{:else}
 					{#if data.status === 'review' && !data.isSubmitter}
 						<!-- An ordinary form, so if the words changed the page comes back with the new ones. -->
 						<form method="POST" action="?/approve"><input type="hidden" name="collection" value={data.collection.id} /><input type="hidden" name="seen" value={data.revision} /><button class="btn">Approve and publish</button></form>
 					{/if}
-					<form method="POST" action="?/unpublish" use:enhance><input type="hidden" name="collection" value={data.collection.id} /><button class="btn quiet">{data.status === 'review' ? 'Back to draft' : 'Take it down'}</button></form>
+					<form method="POST" action="?/unpublish" {@attach enhance()}><input type="hidden" name="collection" value={data.collection.id} /><button class="btn quiet">{data.status === 'review' ? 'Back to draft' : 'Take it down'}</button></form>
 				{/if}
 			</div>
 		{/if}
 	</div>
 </section>
 
-<form method="POST" action="?/save" use:enhance={keep}>
+<form method="POST" action="?/save" {@attach enhance(keep)}>
 	<input type="hidden" name="collection" value={data.collection.id} />
 	{#each groups as group, index (group.label)}
 		<section class="ledger">
@@ -101,7 +101,7 @@
 		{#each data.series as one (one.slug)}
 			<details class="series">
 				<summary>{one.name} <span class="muted">{one.n === 1 ? '1 item' : `${one.n} items`}{one.description ? '' : ', not described yet'}</span></summary>
-				<form method="POST" action="?/series" use:enhance={keep}>
+				<form method="POST" action="?/series" {@attach enhance(keep)}>
 					<input type="hidden" name="collection" value={data.collection.id} />
 					<input type="hidden" name="name" value={one.name} />
 					<div class="field"><label for="d-{one.slug}">What is in it</label><textarea id="d-{one.slug}" name="description" rows="3" maxlength="8000">{one.description}</textarea></div>

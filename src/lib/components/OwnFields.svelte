@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { MOST_FIELDS } from '#lib/shared/import.ts';
 	import { inGroups, STANDARD_FIELDS } from '#lib/shared/standard-fields.ts';
@@ -56,7 +56,7 @@
 						<span class="name">{field.label}</span>
 						<span class="label">{field.shown ? 'Visitors can see this' : 'Only the people who run the archive'} · {field.uses ? `filled in on ${items(field.uses)}` : 'not used yet'}</span>
 					</div>
-					<form method="POST" action="?/moveField" use:enhance={keep} class="move">
+					<form method="POST" action="?/moveField" {@attach enhance(keep)} class="move">
 						<input type="hidden" name="field" value={field.id} />
 						<button class="btn quiet" name="by" value="up" disabled={index === 0} aria-label="Move {field.label} up">Up</button>
 						<button class="btn quiet" name="by" value="down" disabled={index === fields.length - 1} aria-label="Move {field.label} down">Down</button>
@@ -90,7 +90,7 @@
 
 				<details>
 					<summary>Change {field.label}</summary>
-					<form method="POST" action="?/saveField" use:enhance={keep}>
+					<form method="POST" action="?/saveField" {@attach enhance(keep)}>
 						<input type="hidden" name="field" value={field.id} />
 						<div class="field"><label for="label-{field.id}">Name</label><input id="label-{field.id}" name="label" type="text" value={field.label} maxlength="60" required /></div>
 						<div class="field"><label for="help-{field.id}">Help for whoever fills it in <span class="muted">(optional)</span></label><input id="help-{field.id}" name="help" type="text" value={field.help} maxlength="200" /></div>
@@ -98,7 +98,7 @@
 						{#if !field.shown && field.uses && secondReview}<p class="hint">Showing this to visitors takes a second steward, because words written in private would become public. Hiding a field takes one person and happens at once.</p>{/if}
 						<button class="btn quiet">Save {field.label}</button>
 					</form>
-					<form method="POST" action="?/removeField" use:enhance={confirmFirst((message) => (problem = message), () => field.uses > 0)} class="remove">
+					<form method="POST" action="?/removeField" {@attach enhance(confirmFirst((message) => (problem = message), () => field.uses > 0))} class="remove">
 						<input type="hidden" name="field" value={field.id} />
 						<p class="hint">
 							{field.uses ? `Removing this deletes what is written in it on ${items(field.uses)}. It cannot be undone, so you will be asked for your passkey.` : 'Nothing is written in this yet, so removing it loses nothing.'}
@@ -114,7 +114,7 @@
 {#if left.length}
 	<details open={fields.length === 0} class="add">
 		<summary>{fields.length ? 'Add more of the usual ones' : 'Start with the usual ones'}</summary>
-		<form method="POST" action="?/suggestedFields" use:enhance>
+		<form method="POST" action="?/suggestedFields" {@attach enhance()}>
 			<input type="hidden" name="collection" value={collectionId} />
 			{#each left as field (field.key)}
 				<label class="check">
@@ -130,7 +130,7 @@
 {#if library.length}
 	<details class="add">
 		<summary>Add standard fields</summary>
-		<form method="POST" action="?/standardFields" use:enhance>
+		<form method="POST" action="?/standardFields" {@attach enhance()}>
 			<input type="hidden" name="collection" value={collectionId} />
 			<p class="muted">Tick what you need, now or later. Libraries and other programs know what these mean, so they travel well. They do not count toward your {MOST_FIELDS} own fields.</p>
 			{#each library as group (group.label)}
@@ -151,7 +151,7 @@
 
 <details class="add">
 	<summary>Add a field of your own</summary>
-	<form method="POST" action="?/addField" use:enhance>
+	<form method="POST" action="?/addField" {@attach enhance()}>
 		<input type="hidden" name="collection" value={collectionId} />
 		<div class="field"><label for="new-field">Name</label><input id="new-field" name="label" type="text" maxlength="60" required /></div>
 		<div class="field"><label for="new-field-help">Help for whoever fills it in <span class="muted">(optional)</span></label><input id="new-field-help" name="help" type="text" maxlength="200" /></div>

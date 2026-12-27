@@ -29,7 +29,7 @@
 		<svelte:element this={heading} class="title">{t(kind.title)}</svelte:element>
 		<ul class="plain" style="--tone: var(--tile-{tone})">
 			{#each notes as note (note.id)}
-				<li class:settled={note.settled_at !== null}>
+				<li class={{ settled: note.settled_at !== null }}>
 					<p class="body" lang={t.own(note.body)}>{note.body}</p>
 					{#if note.outcome}<p class="outcome"><strong>{note.kind === 'question' ? t('An answer:') : t('What came of it:')}</strong> <span lang={t.own(note.outcome)}>{note.outcome}</span></p>{/if}
 					{#if note.who || note.due_on}<p class="small">{[note.who, note.due_on].filter(Boolean).join(' · ')}</p>{/if}

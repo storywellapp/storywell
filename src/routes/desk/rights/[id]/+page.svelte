@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import { type SubmitFunction } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { hashBlob, uploadBlob } from '#lib/client/intake.ts';
 	import { PERMISSION_STATES } from '#lib/shared/basis.ts';
@@ -51,7 +52,7 @@
 	<p class="notice good" role="status">Saved.{#if 'opened' in form && form.opened} The files of {count(form.opened)} are open now, to the people chosen for each.{/if}{#if 'closed' in form && form.closed} The files of {count(form.closed)} are closed to visitors now.{/if}</p>
 {/if}
 
-<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 	<section class="ledger">
 		<div class="margin label">What they said</div>
 		<div class="body fields">
@@ -85,7 +86,7 @@
 	<div class="margin label">Their letter</div>
 	<div class="body fields">
 		{#if permission.letter_sha256}<p><a href="/desk/rights/{permission.id}/letter">{permission.letter_name || 'Letter'}</a></p>{/if}
-		<form method="POST" action="?/letter" use:enhance={keep}>
+		<form method="POST" action="?/letter" {@attach enhance(keep)}>
 			<div class="field">
 				<label for="letter">{permission.letter_sha256 ? 'Keep another one in its place' : 'Keep their letter or email here'}</label>
 				<input id="letter" name="letter" type="file" required accept=".pdf,.eml,.txt,.png,.jpg,.jpeg,.heic,.docx" />
@@ -100,7 +101,7 @@
 	<div class="margin label">What it covers</div>
 	<div class="body">
 		{#if form && 'cover' in form && form.cover}
-			<p class="notice" class:good={!form.cover.missing} role="status">Added {count(form.cover.covered)}.{#if form.cover.missing} {form.cover.missing === 1 ? 'One number was' : `${form.cover.missing} numbers were`} not found in this collection.{/if}{#if form.cover.reviewed} {count(form.cover.reviewed)} went back for review, because more people could open {form.cover.reviewed === 1 ? 'it' : 'them'}.{/if}</p>
+			<p class={['notice', { good: !form.cover.missing }]} role="status">Added {count(form.cover.covered)}.{#if form.cover.missing} {form.cover.missing === 1 ? 'One number was' : `${form.cover.missing} numbers were`} not found in this collection.{/if}{#if form.cover.reviewed} {count(form.cover.reviewed)} went back for review, because more people could open {form.cover.reviewed === 1 ? 'it' : 'them'}.{/if}</p>
 		{/if}
 		<ul class="rows">
 			{#each data.items as item (item.id)}
@@ -109,7 +110,7 @@
 				<li class="muted">Nothing yet.</li>
 			{/each}
 		</ul>
-		<form method="POST" action="?/cover" use:enhance class="fields">
+		<form method="POST" action="?/cover" {@attach enhance()} class="fields">
 			<div class="field"><label for="numbers">Add items by their numbers</label><input id="numbers" name="numbers" type="text" autocomplete="off" /><span class="hint">Several at once is fine, with commas between them.</span></div>
 			<button class="btn quiet">Add them</button>
 		</form>
@@ -131,7 +132,7 @@
 {#if !data.items.length}
 	<section class="ledger">
 		<div class="margin label">Remove</div>
-		<div class="body"><form method="POST" action="?/remove" use:enhance><button class="btn danger">Remove this owner</button></form></div>
+		<div class="body"><form method="POST" action="?/remove" {@attach enhance()}><button class="btn danger">Remove this owner</button></form></div>
 	</section>
 {/if}
 

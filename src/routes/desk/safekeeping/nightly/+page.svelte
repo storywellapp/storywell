@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { invalidateAll } from '$app/navigation';
 	import Going from '#lib/components/copies/Going.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
@@ -75,7 +75,7 @@
 				</p>
 				<div class="row">
 					{#if data.home.stopped}
-						<form method="POST" action="?/keep" use:enhance={trySave}><input type="hidden" name="collection" value={data.active?.id} /><button class="btn">The account is ours. Go on</button></form>
+						<form method="POST" action="?/keep" {@attach enhance(trySave)}><input type="hidden" name="collection" value={data.active?.id} /><button class="btn">The account is ours. Go on</button></form>
 					{:else}<button type="button" class="btn" onclick={sendNow}>Copy now</button>{/if}
 					<button type="button" class="btn quiet" onclick={() => (changing = true)}>Use other storage, or a new key</button>
 				</div>
@@ -99,14 +99,14 @@
 		<div class="body">
 			<p>Only what is new or changed is sent. Each file goes with its fingerprint, and the other company refuses it if a single byte is off. Every night a few files are fetched back and compared.</p>
 			<p>A file deleted for good here stays there for {data.keptDays} days. The catalog of each month stays, so a mistake found late can still be undone.</p>
-			<form method="POST" action="?/forget" use:enhance={confirmFirst((message) => (problem = message))}>
+			<form method="POST" action="?/forget" {@attach enhance(confirmFirst((message) => (problem = message)))}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<button class="link-btn">Stop the nightly copy</button> <span class="muted">What is there stays there.</span>
 			</form>
 		</div>
 	</section>
 {:else}
-	<form method="POST" action="?/save" use:enhance={trySave}>
+	<form method="POST" action="?/save" {@attach enhance(trySave)}>
 		<input type="hidden" name="collection" value={data.active?.id} />
 		<section class="ledger">
 			<div class="margin"><h2 class="label">1. The company</h2></div>
