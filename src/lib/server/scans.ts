@@ -4,7 +4,7 @@ import { record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { blobKey, checkLocation, hasProof, isSha256 } from './files.ts';
 import { requireMember } from './guards.ts';
-import { reindexItem, sendBackForReview, type IncomingFile, type ItemRow } from './items.ts';
+import { dropUnused, reindexItem, sendBackForReview, type IncomingFile, type ItemRow } from './items.ts';
 import { findLocation, LOCATION, type Location } from '../shared/photo.ts';
 
 /**
@@ -31,14 +31,20 @@ export interface ScanRow {
 	web_width: number | null;
 	web_height: number | null;
 	web_size: number | null;
-	/** Visitors get a copy of this recording that a steward added. */
+	/** Visitors get a copy that a steward made: a recording without its private parts, or a picture with faces covered. */
 	public_copy: number;
+	copy_size: number | null;
+	copy_mime: string | null;
+	/** The owner allows visitors a small copy of a picture and no more. */
+	small_only: number;
 }
 
 const SCAN_COLUMNS = `file.id, file.item_id, file.sha256, file.name, blob.mime, blob.size, file.pages, file.sort, file.text_state,
 	file.text_source, file.text_checked_at, file.width, file.height, file.location, file.original_open,
 	rendition.width AS web_width, rendition.height AS web_height, web_blob.size AS web_size,
-	EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AS public_copy`;
+	EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AS public_copy, item.small_only,
+	(SELECT shown.size FROM access_copy JOIN blob shown ON shown.sha256 = access_copy.sha256 WHERE access_copy.file_id = file.id) AS copy_size,
+	(SELECT shown.mime FROM access_copy JOIN blob shown ON shown.sha256 = access_copy.sha256 WHERE access_copy.file_id = file.id) AS copy_mime`;
 const SCAN_TABLES = `file JOIN blob ON blob.sha256 = file.sha256 JOIN item ON item.id = file.item_id
 	LEFT JOIN rendition ON rendition.file_id = file.id LEFT JOIN blob web_blob ON web_blob.sha256 = rendition.sha256`;
 
@@ -59,12 +65,12 @@ export async function checkLocations<Row extends Pick<ScanRow, 'sha256' | 'size'
 	return files;
 }
 
-/** The place it was made stays with the stewards, so visitors get the web copy, or nothing. */
-export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy'>) =>
-	!file.original_open && !file.public_copy && file.location !== null && file.location !== LOCATION.none;
+/** The place it was made stays with the stewards, and so does a picture whose owner allows only a small copy. Visitors get the web copy, or nothing. */
+export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy' | 'small_only' | 'mime'>) =>
+	!file.public_copy && ((file.small_only === 1 && isPicture(file.mime)) || (!file.original_open && file.location !== null && file.location !== LOCATION.none));
 
 /** Published files that visitors would open, if they did not carry a place or might not. Nothing stands in for them. */
-const KEPT_BACK = `file.role = 'original' AND file.location IN (1, 2, 3) AND file.original_open = 0 AND rendition.file_id IS NULL
+const KEPT_BACK = `file.role = 'original' AND ((file.location IN (1, 2, 3) AND file.original_open = 0) OR (item.small_only = 1 AND blob.mime LIKE 'image/%')) AND rendition.file_id IS NULL
 	AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AND item.status = 'published' AND item.file_access IN ('public', 'circle')`;
 
 export function listKeptBack(db: D1Database, collectionId: string): Promise<ListedScan[]> {
@@ -85,7 +91,7 @@ export async function countKeptBack(db: D1Database, collectionId: string): Promi
  * the original is held back.
  */
 const NEEDS_WEB_COPY = `file.role = 'original' AND blob.mime LIKE 'image/%' AND blob.mime != 'image/svg+xml' AND rendition.file_id IS NULL
-	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2, 3) AND file.original_open = 0)
+	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2, 3) AND file.original_open = 0) OR item.small_only = 1
 		OR blob.mime NOT IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'))`;
 
 export interface ListedScan extends ScanRow {
@@ -240,6 +246,70 @@ export async function saveWebCopy(env: Env, viewer: Viewer, item: ItemRow, file:
 		});
 	}
 	return { movedToReview };
+}
+
+/**
+ * A copy with solid boxes over faces, for a picture whose original stays with the
+ * stewards. The copy visitors had before showed the faces, so it goes, and so does
+ * the small one.
+ */
+export async function saveCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow, input: { sha256?: unknown; thumbSha256?: unknown }) {
+	const db = env.DB;
+	const [sha, small] = [String(input.sha256 ?? ''), String(input.thumbSha256 ?? '')];
+	for (const one of [sha, small]) if (!isSha256(one) || !(await hasProof(db, one, `member:${viewer.memberId}`))) error(400, 'That picture has not arrived yet.');
+	if (sha === file.sha256) error(400, 'That is the original picture.');
+	await requireCleanWebCopy(env, sha);
+	const movedToReview = await sendBackForReview(db, item, viewer);
+	const now = Date.now();
+	const thumbId = newId();
+	await db.batch([
+		stmt(
+			db,
+			`INSERT INTO access_copy (file_id, sha256, name, created_by, created_at) VALUES (?, ?, 'covered.jpg', ?, ?)
+			 ON CONFLICT(file_id) DO UPDATE SET sha256 = excluded.sha256, name = excluded.name, created_by = excluded.created_by, created_at = excluded.created_at`,
+			[file.id, sha, viewer.memberId, now]
+		),
+		stmt(db, 'DELETE FROM rendition WHERE file_id = ?', [file.id]),
+		stmt(db, 'UPDATE item SET thumb_file_id = NULL WHERE id = ?', [item.id]),
+		stmt(db, "DELETE FROM file WHERE item_id = ? AND role = 'thumb'", [item.id]),
+		stmt(db, "INSERT INTO file (id, item_id, sha256, name, role, sort, created_at) VALUES (?, ?, ?, 'thumbnail.webp', 'thumb', 999, ?)", [thumbId, item.id, small, now]),
+		stmt(db, 'UPDATE item SET thumb_file_id = ?, updated_at = ? WHERE id = ?', [thumbId, now, item.id])
+	]);
+	await record(db, { actor: viewer, action: 'item.covered', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256, sha256: sha } });
+	return { movedToReview };
+}
+
+export async function removeCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow) {
+	const movedToReview = await sendBackForReview(env.DB, item, viewer);
+	await run(env.DB, 'DELETE FROM access_copy WHERE file_id = ?', [file.id]);
+	await record(env.DB, { actor: viewer, action: 'item.uncovered', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256 } });
+	return { movedToReview };
+}
+
+/**
+ * The covered copy becomes the only one. An archive cannot be made to hand over
+ * what it does not have. It cannot be undone, so in a collection with two
+ * stewards the one who drew the covers is not the one who does this.
+ */
+export async function keepOnlyCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow): Promise<string | null> {
+	const db = env.DB;
+	const [copy, collection] = await Promise.all([
+		one<{ sha256: string; created_by: string | null }>(db, 'SELECT sha256, created_by FROM access_copy WHERE file_id = ?', [file.id]),
+		one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id])
+	]);
+	if (!copy) return 'Cover the faces first.';
+	if (collection?.second_review === 1 && copy.created_by === viewer.memberId) return 'You drew the covers, so a second steward needs to do this.';
+	const name = `${file.name.replace(/\.[^.]+$/, '') || 'picture'}.jpg`;
+	await db.batch([
+		// Its measurements and the place inside it belonged to the picture that goes.
+		stmt(db, 'UPDATE file SET sha256 = ?, name = ?, width = NULL, height = NULL, location = 0, original_open = 0 WHERE id = ? AND sha256 = ?', [copy.sha256, name, file.id, file.sha256]),
+		stmt(db, 'DELETE FROM access_copy WHERE file_id = ?', [file.id]),
+		stmt(db, 'DELETE FROM rendition WHERE file_id = ?', [file.id]),
+		stmt(db, 'UPDATE item SET updated_at = ? WHERE id = ?', [Date.now(), item.id])
+	]);
+	await dropUnused(env, [file.sha256]);
+	await record(db, { actor: viewer, action: 'item.original_deleted', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256, sha256: copy.sha256 } });
+	return null;
 }
 
 /** The still picture of a scanned object, and which side of it is the front. Both change what visitors see, so both follow the item's review. */

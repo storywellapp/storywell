@@ -2,6 +2,7 @@ import { clampFileAccess, type Access, type FileAccess, type Viewer } from './ac
 import { recordMany, type EventInput } from './audit.ts';
 import { all, one, stmt } from './db.ts';
 import { reindexItems } from './imports.ts';
+import { sharingLimits } from './limits.ts';
 import type { ChecklistAnswers, ItemRow } from './items.ts';
 import { CHANGED_SINCE, unchanged } from './review.ts';
 
@@ -74,9 +75,9 @@ const INTERVIEW = 'Interviews are sent and approved one at a time, because the n
 
 /** Sends drafts for review, or publishes them if this collection needs no second person. */
 export async function submitMany(db: D1Database, viewer: Viewer, collectionId: string, ids: string[], answers: ChecklistAnswers): Promise<BulkResult> {
-	const second = await needsSecond(db, collectionId);
+	const [second, limits] = await Promise.all([needsSecond(db, collectionId), sharingLimits(db, ids)]);
 	const { go, skipped } = sort(await load(db, collectionId, ids), (item) =>
-		item.status !== 'draft' ? 'This is not a draft.' : isInterview(item) ? INTERVIEW : null
+		item.status !== 'draft' ? 'This is not a draft.' : isInterview(item) ? INTERVIEW : (limits.get(item.id) ?? null)
 	);
 	const now = Date.now();
 	const status = second ? 'review' : 'published';
@@ -101,10 +102,11 @@ export async function submitMany(db: D1Database, viewer: Viewer, collectionId: s
  * revision of each item as the page listed it, and an item that moved on is left.
  */
 export async function approveMany(db: D1Database, viewer: Viewer, collectionId: string, ids: string[], seen: Record<string, unknown>): Promise<BulkResult> {
-	const second = await needsSecond(db, collectionId);
+	const [second, limits] = await Promise.all([needsSecond(db, collectionId), sharingLimits(db, ids)]);
 	const { go, skipped } = sort(await load(db, collectionId, ids), (item) => {
 		if (item.status !== 'review') return 'This is not waiting for review.';
 		if (isInterview(item)) return INTERVIEW;
+		if (limits.has(item.id)) return limits.get(item.id)!;
 		if (second && item.submitted_by === viewer.memberId) return 'You sent or changed this one, so another steward needs to approve it.';
 		return seen[item.id] === item.revision ? null : CHANGED_SINCE;
 	});
@@ -173,8 +175,10 @@ export async function setAccess(
 	if (wanted.record === 'circle' && recordCircles.length === 0) return { problem: 'Choose at least one circle.' };
 	if (file === 'circle' && fileCircles.length === 0) return { problem: 'Choose at least one circle for the files.' };
 
+	const limits = await sharingLimits(db, ids, { access: wanted.record, circles: [...recordCircles, ...fileCircles] });
 	const { go, skipped } = sort(items, (item) => {
 		if (item.status === 'withdrawn') return 'This was withdrawn.';
+		if (limits.has(item.id)) return limits.get(item.id)!;
 		if (item.deposit_id) {
 			const limit = depositLimit(JSON.parse(item.deposit_terms ?? '{}'), wanted.record, file);
 			if (limit) return limit;

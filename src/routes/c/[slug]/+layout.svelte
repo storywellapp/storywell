@@ -8,13 +8,14 @@
 	let { data, children }: LayoutProps = $props();
 	const root = $derived(`/c/${data.tabs.slug}`);
 	/** An exhibit, a tour and a printed sheet are pages of their own. With one collection, the menu at the top already has these. */
-	const shown = $derived(data.collections.length !== 1 && !/\/(exhibits|tours|stories)\/\[/.test(page.route.id ?? '') && !page.route.id?.endsWith('/guide'));
+	const shown = $derived(data.collections.length !== 1 && !/\/(exhibits|tours|stories|gatherings)\/\[/.test(page.route.id ?? '') && !page.route.id?.endsWith('/guide'));
 	const tabs = $derived(
 		(
 			[
 				[root, t('Items'), true],
 				[`${root}/exhibits`, t('Exhibits'), data.tabs.exhibits],
 				[`${root}/stories`, t('Stories'), data.tabs.stories],
+				[`${root}/gatherings`, t('Gatherings'), data.tabs.gatherings],
 				[`${root}/places`, t('Places'), data.tabs.map],
 				[`${root}/names`, t('Names'), data.tabs.names],
 				[`${root}/findings`, t('Findings'), data.tabs.findings],

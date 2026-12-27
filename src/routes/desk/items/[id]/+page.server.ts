@@ -17,6 +17,8 @@ import {
 	type ItemRow
 } from '#lib/server/items.ts';
 import { depositLimit } from '#lib/server/bulk.ts';
+import { addUse, createPermission, listPermissions, opensFiles, usesOf, type PermissionRow } from '#lib/server/rights.ts';
+import { sharingLimit } from '#lib/server/limits.ts';
 import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { addLink, findToLink, linksForSteward, removeLink } from '#lib/server/links.ts';
@@ -24,6 +26,7 @@ import { noteModels } from '#lib/server/rooms.ts';
 import { draftsOf, dropDescriptions, helpFor, offer, suggestionsOf } from '#lib/server/helpers.ts';
 import { seenRevision } from '#lib/server/review.ts';
 import { isTermUri } from '#lib/server/terms.ts';
+import { isBasis } from '#lib/shared/basis.ts';
 import { dateSort } from '#lib/shared/dates.ts';
 import { languageCode } from '#lib/shared/import.ts';
 import { LINK_CHOICES } from '#lib/shared/links.ts';
@@ -60,7 +63,7 @@ const ORDER: Record<string, number> = { public: 0, circle: 1, stewards: 2, none:
 export const load: PageServerLoad = async (event) => {
 	const { item, steward, viewer } = await loadManaged(event);
 	const db = event.locals.db;
-	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries, wordCounts, links] = await Promise.all([
+	const [collection, circles, chosen, subjects, files, events, voices, mentions, deposit, interview, cueCounts, own, allSeries, wordCounts, links, permissions, uses] = await Promise.all([
 		one<{ second_review: number; title: string; kind: string }>(db, 'SELECT second_review, title, kind FROM collection WHERE id = ?', [item.collection_id]),
 		all<{ id: string; name: string }>(db, 'SELECT id, name FROM circle WHERE collection_id = ? ORDER BY name', [item.collection_id]),
 		loadItemCircles(db, item.id),
@@ -105,7 +108,9 @@ export const load: PageServerLoad = async (event) => {
 			"SELECT file_id, COUNT(DISTINCT page) AS pages, SUM(source = 'machine') AS machine FROM passage WHERE item_id = ? GROUP BY file_id",
 			[item.id]
 		),
-		steward ? linksForSteward(db, item) : []
+		steward ? linksForSteward(db, item) : [],
+		steward ? listPermissions(db, item.collection_id) : [],
+		steward ? usesOf(db, item.id, true) : []
 	]);
 	const help = steward ? await helpFor(db, event.locals.env, item.collection_id) : null;
 	const picture = files.find((file) => /^image\/(?!svg)/.test(file.mime));
@@ -122,6 +127,8 @@ export const load: PageServerLoad = async (event) => {
 		collectionKind: collection?.kind ?? 'community',
 		own,
 		links,
+		permissions: permissions.map(({ id, owner, state, ends_at }) => ({ id, owner, state, ends_at })),
+		uses,
 		allSeries: allSeries.map((row) => row.series),
 		isSubmitter: item.submitted_by === viewer.memberId,
 		me: viewer.memberId,
@@ -215,6 +222,63 @@ export const actions: Actions = {
 		return { saved: true, movedToReview };
 	},
 
+	/** Why this may be here, whose words of credit it carries, and how much of it visitors get. */
+	reason: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can decide this.', at: 'why' });
+		const db = event.locals.db;
+		const form = await event.request.formData();
+		const basis = text(form, 'basis', 20);
+		if (!isBasis(basis)) return fail(400, { problem: 'Choose one of the reasons.', at: 'why' });
+		const owner = text(form, 'new_owner', 300);
+		const chosen = text(form, 'permission', 40);
+		let permission: Pick<PermissionRow, 'id' | 'state' | 'ends_at' | 'credit_line'> | null = null;
+		if (basis === 'permission') {
+			if (owner) permission = { id: await createPermission(db, viewer, item.collection_id, { owner }), state: 'asked', ends_at: null, credit_line: '' };
+			else permission = await one<PermissionRow>(db, 'SELECT * FROM permission WHERE id = ? AND collection_id = ?', [chosen, item.collection_id]);
+			if (!permission) return fail(400, { problem: 'Choose the owner, or write who it is.', at: 'why' });
+		}
+		const smallOnly = form.get('small_only') === 'on' ? 1 : 0;
+		const hereOnly = form.get('here_only') === 'on' ? 1 : 0;
+		const credit = text(form, 'credit_line', 500) || permission?.credit_line || '';
+		const basisNote = text(form, 'basis_note', 4000);
+		// More for visitors, or new words for them, takes a second person. Less for them is saved at once.
+		const shows = opensFiles(item, { basis, permission }) || smallOnly < item.small_only || hereOnly < item.here_only || credit !== item.credit_line;
+		const movedToReview = shows && (await sendBackForReview(db, item, viewer));
+		await run(db, 'UPDATE item SET basis = ?, permission_id = ?, basis_note = ?, credit_line = ?, small_only = ?, here_only = ?, updated_at = ? WHERE id = ?', [
+			basis,
+			// The letter stays linked when the reason changes, so nobody forgets what the owner said.
+			basis === 'permission' ? permission!.id : item.permission_id,
+			basisNote,
+			credit,
+			smallOnly,
+			hereOnly,
+			Date.now(),
+			item.id
+		]);
+		await record(db, {
+			actor: viewer,
+			action: 'item.reason_given',
+			targetType: 'item',
+			targetId: item.id,
+			collectionId: item.collection_id,
+			detail: { accession: item.accession, basis, small_only: smallOnly, here_only: hereOnly }
+		});
+		return { saved: true, movedToReview, at: 'why', newOwner: owner && basis === 'permission' ? permission!.id : null };
+	},
+
+	addUse: async (event) => {
+		const { viewer, item, steward } = await loadManaged(event);
+		if (!steward) return fail(403, { problem: 'Only stewards can add this.', at: 'uses' });
+		const form = await event.request.formData();
+		const title = text(form, 'title', 300);
+		if (!title) return fail(400, { problem: 'Write what it was used in.', at: 'uses' });
+		const url = text(form, 'url', 800);
+		if (url && !/^https?:\/\//.test(url)) return fail(400, { problem: 'A web address starts with https://', at: 'uses' });
+		await addUse(event.locals.db, viewer, item, { title, by_whom: text(form, 'by_whom', 300), year: text(form, 'year', 40), url });
+		return { saved: true, at: 'uses' };
+	},
+
 	link: async (event) => {
 		const { viewer, item, steward } = await loadManaged(event);
 		if (!steward) return fail(403, { problem: 'Only stewards can link items.' });
@@ -280,6 +344,10 @@ export const actions: Actions = {
 		const fileCircles = form.getAll('file_circle').map(String).filter((id) => known.has(id));
 		if (recordAccess === 'circle' && recordCircles.length === 0) return fail(400, { problem: 'Choose at least one circle.' });
 		if (fileAccess === 'circle' && fileCircles.length === 0) return fail(400, { problem: 'Choose at least one circle for the files.' });
+
+		// And so is what somebody said who sent it for a gathering.
+		const limit = await sharingLimit(db, item.id, { access: recordAccess, circles: [...(recordAccess === 'circle' ? recordCircles : []), ...(fileAccess === 'circle' ? fileCircles : [])] });
+		if (limit) return fail(400, { problem: limit });
 
 		// Showing more to more people goes back through review. Showing less never waits.
 		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);

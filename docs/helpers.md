@@ -1,6 +1,24 @@
 # Help from software
 
-Storywell can ask software to do six jobs: read handwriting, describe a picture, suggest names, dates, places and subjects, match the columns of a list you bring in, mark sentences that may be private, and draft a translation. It can also draft the transcript of an interview, and search by meaning. Everything is off until a steward turns it on. Matching columns and marking sentences share one switch. Everything it writes is a draft until a person has checked it, and visitors never see a draft.
+You can run a whole archive without any artificial intelligence (AI). Adding items, exhibits, stories, tours, interviews, maps, word search and copies use none.
+
+## What is used, in short
+
+There are three groups. The difference is who has to do something before anything runs.
+
+**1. It comes with Storywell: one program, for printed pages.** When you add a scan of a typed or printed page, a program called Tesseract can read the letters, so that search can find them. It runs in your own browser. Nothing is sent to anyone, it needs no account, and it costs nothing. It is an older kind of letter recognition, and it cannot write or answer anything.
+
+**2. Built in, and off until a steward turns it on.** Storywell has the switch, and nothing runs until somebody presses it. There are eight jobs: read handwriting, describe a picture, suggest names and dates, draft a translation, match the columns of a list, mark sentences that may be private, draft the transcript of an interview, and search by meaning. When one is on, it runs in one of two places: on your own computer, or in the Cloudflare account that already holds your archive. We chose a model for each job. You do not have to choose, or open another account. Cloudflare gives a free amount every day and charges your account a little after that.
+
+**3. Only if you bring your own key.** For four of those jobs, you can use Anthropic, OpenAI or Google instead. You would open an account there, pay them, and paste a key into **Settings**. Most archives have no reason to. It is there for groups that already pay for one of them, or that have very hard handwriting.
+
+So Storywell has no account with OpenAI, Anthropic or Google, sends them nothing by itself, and works fully without them. To see what is on in your own archive, open **Settings**, then **Help from software**. The first box is a list of every job, and who does it.
+
+**In the sample archive** at demo.storywell.app, none of this is on. The two voices in its sample interview are computer-made, because the people in it are invented.
+
+**In making Storywell itself,** AI was used too. Most of the program, these guides and the eight translations were written by Claude, an AI model by Anthropic, under one person's direction, and tested with automatic tests and in real browsers. No speaker of the eight languages has read through the translations yet. None of this runs in your archive.
+
+Whatever software writes is a draft until a person has checked it, and visitors never see a draft. Matching columns and marking sentences share one switch.
 
 ## Which program does what
 
@@ -15,7 +33,7 @@ Storywell can ask software to do six jobs: read handwriting, describe a picture,
 | Draft the transcript of an interview | | Whisper large-v3-turbo | Not offered |
 | Search by meaning | EmbeddingGemma 2, 222 MB, if you run the archive on your own computer | EmbeddingGemma 2 | Not offered |
 
-Only the reader for printed pages comes with Storywell. The others are fetched the first time you use them, or run at Cloudflare. LightOnOCR, d3-lite, EmbeddingGemma 2, Inkling 2 Small, clef-flash and Tesseract are free to use under the Apache 2.0 license, and Whisper under the MIT license.
+The names in this table are for people who want to look them up. Only Tesseract comes with Storywell. The others are fetched the first time you use them, or run at Cloudflare. LightOnOCR, d3-lite, EmbeddingGemma 2, Inkling 2 Small, clef-flash and Tesseract are free to use under the Apache 2.0 license, and Whisper under the MIT license.
 
 If you use a key of your own, Storywell suggests the smaller model of each company to begin with: `claude-haiku-5-5`, `gpt-6-luna` or `gemini-3.5-flash-lite`. For hard handwriting you can choose the larger one: `claude-opus-5-6`, `gpt-6.2-sol` or `gemini-4-hydrogen`.
 
@@ -49,7 +67,7 @@ In December 2026, on seven public-domain pages from 1873 to 1935, 1,266 words in
 
 **Two readers.** Through a service, two models read each page if a second one is set, and Storywell marks the words where they differ. In the test the marks caught 82 of the 136 wrong words, and also marked 63 words that were right. So about four wrong words in ten had no mark.
 
-**Services with your own key** were not measured. Their prices are worked out from their price lists: about $0.0005 a page for `claude-haiku-5-5` and `gpt-6-luna`, and $0.0015 for `gemini-3.5-flash-lite`. Larger models cost more: about $0.021 for `claude-opus-5-6`, $0.01 for `gpt-6.2-sol`, and $0.005 for `gemini-4-hydrogen`.
+**Services with your own key** were not measured on these pages. Their prices are worked out from their price lists: about $0.0005 a page for `claude-haiku-5-5` and `gpt-6-luna`, and $0.0015 for `gemini-3.5-flash-lite`. Larger models cost more: about $0.021 for `claude-opus-5-6`, $0.01 for `gpt-6.2-sol`, and $0.005 for `gemini-4-hydrogen`.
 
 **Matching columns and private details**, also December 2026. The test has 44 awkward headings, and 40 made-up passages in English, 20 private and 20 harmless. We wrote both, so expect worse on real material, and we have not tried other languages.
 

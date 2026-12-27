@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { formatDay } from '#lib/shared/dates.ts';
+	import { formatChosenDay, formatDay } from '#lib/shared/dates.ts';
 	import { REQUEST_LABEL } from '#lib/shared/vocab.ts';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
@@ -22,12 +22,13 @@
 				['/desk/add', 'Add items', 'plus', true],
 				['/desk/import', 'Bring in a catalog', 'bring', true],
 				['/desk/interviews/new', 'Record an interview', 'voice', page.data.features?.interviews],
+				['/desk/gatherings', 'Write up a gathering', 'people', page.data.features?.gatherings],
 				['/desk/exhibits', 'Make an exhibit', 'cube', page.data.features?.exhibits],
 				['/desk/places', 'Make a walking tour', 'walk', page.data.features?.places]
 			] as [string, string, IconName, boolean][]
 		).filter((row) => row[3])
 	);
-	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'], finding_aid: ['Guide', '/desk/finding-aid#'], translation: ['Translation', ''] } as Record<
+	const OTHER = { exhibit: ['Exhibit', '/desk/exhibits/'], story: ['Story', '/desk/stories/'], place: ['Place', '/desk/places/'], tour: ['Tour', '/desk/places/tours/'], field: ['Field to show to visitors', '/desk/settings#field-'], finding_aid: ['Guide', '/desk/finding-aid#'], translation: ['Translation', ''], gathering: ['Gathering', '/desk/gatherings/'], shared: ['People sent something', '/desk/gatherings/'], notes: ['New notes', '/desk/gatherings/'], use: ['Where something was used', '/desk/rights#'] } as Record<
 		string,
 		[string, string]
 	>;
@@ -83,6 +84,9 @@
 	{#if data.keptBack}
 		<p class="notice">Visitors cannot open {data.keptBack} {data.keptBack === 1 ? 'file' : 'files'} on published items, because {data.keptBack === 1 ? 'it says' : 'they say'} where {data.keptBack === 1 ? 'it was' : 'they were'} made, or may do. <a href="/desk/scans#kept-back">See which, and what to do</a>.</p>
 	{/if}
+	{#each data.ending as permission (permission.id)}
+		<p class="notice">The permission from <a href="/desk/rights/{permission.id}">{permission.owner}</a> {(permission.ends_at ?? 0) < Date.now() ? `ended on ${formatChosenDay(permission.ends_at!)}, and the files it covers are closed to visitors.` : `ends on ${formatChosenDay(permission.ends_at!)}. The files it covers close to visitors then, unless you hear from them.`}</p>
+	{/each}
 	<nav class="tabs" aria-label="Queue">
 		{#each tabs as [key, label] (key)}
 			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined} class:none={!data.counts?.[key]} data-sveltekit-noscroll>
@@ -112,7 +116,7 @@
 			{/if}
 			<ul class="plain entries">
 				{#each data.queue.review.slice(0, 100) as item (item.id)}{@render row(`/desk/items/${item.id}`, item.title, `${item.accession} · sent by ${item.submitter ?? 'someone'} · ${formatDay(item.updated_at)}`, item)}{/each}
-				{#each data.queue.others as other (other.id)}{@render row(other.href ?? `${OTHER[other.kind][1]}${other.id}`, other.title, `${OTHER[other.kind][0]} · sent by ${other.submitter ?? 'someone'} · ${formatDay(other.updated_at)}`)}{/each}
+				{#each data.queue.others as other (other.id)}{@render row(other.href ?? `${OTHER[other.kind][1]}${other.id}`, other.title, `${OTHER[other.kind][0]} · ${other.kind === 'shared' ? `${other.submitter} to read` : `sent by ${other.submitter ?? 'someone'}`} · ${formatDay(other.updated_at)}`)}{/each}
 			</ul>
 		{:else}
 			<p class="muted">Nothing is waiting for review.</p>

@@ -294,12 +294,12 @@ test('settings: an unticked part is saved as off, and its pages are gone', async
 	const saved = await ana.form('/desk/settings?/collection', { ...base, summary: kept.summary, statement: kept.statement, language_note: kept.language_note });
 	assert.equal(saved.type, 'success', JSON.stringify(saved.result));
 	assert.deepEqual(JSON.parse(sql(`SELECT features FROM collection WHERE id = '${HARBOR}'`)[0].features), {
-		exhibits: false, stories: false, places: false, interviews: false, names: false, findings: false
+		exhibits: false, stories: false, gatherings: false, places: false, interviews: false, names: false, findings: false
 	});
-	for (const path of [`${site}/names`, `${site}/findings`, `${site}/stories`, `${site}/places`, `${site}/tours/canal-row-walk`, `/n/${people}`, `/f/${claim}`, `/p/${place}`]) {
+	for (const path of [`${site}/names`, `${site}/gatherings`, `${site}/learning`, `${site}/findings`, `${site}/stories`, `${site}/places`, `${site}/tours/canal-row-walk`, `/n/${people}`, `/f/${claim}`, `/p/${place}`]) {
 		assert.equal((await visitor.text(path)).status, 404, path);
 	}
-	for (const path of ['/desk/names', '/desk/findings', '/desk/stories', '/desk/places', '/desk/places/markers/print', '/desk/interviews/new', `/desk/names/${people}`, `/desk/findings/${claim}`, `/desk/places/${place}`]) {
+	for (const path of ['/desk/gatherings', '/desk/names', '/desk/findings', '/desk/stories', '/desk/places', '/desk/places/markers/print', '/desk/interviews/new', `/desk/names/${people}`, `/desk/findings/${claim}`, `/desk/places/${place}`]) {
 		assert.equal((await ana.text(path)).status, 404, path);
 	}
 	const front = (await visitor.text(site)).body;

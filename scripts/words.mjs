@@ -13,6 +13,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { holes, pluralKey } from '../src/lib/i18n/say.ts';
+import { BASES, PURPOSES, WISHES } from '../src/lib/shared/basis.ts';
+import { GATHERING_KINDS, NOTE_KINDS, WIDEST_WORDS } from '../src/lib/shared/gatherings.ts';
 import { LINK_CHOICES } from '../src/lib/shared/links.ts';
 import { wordsNote } from '../src/lib/shared/pages.ts';
 import { rightsUse } from '../src/lib/shared/rights.ts';
@@ -35,6 +37,8 @@ const LISTS = {
 	],
 	'src/lib/shared/rights.ts': [...RIGHTS, ...LICENSES].map(([code]) => rightsUse(code)),
 	'src/lib/shared/pages.ts': [wordsNote('machine', false), wordsNote('machine', true), wordsNote('typed', true), wordsNote('', true)],
+	'src/lib/shared/basis.ts': [...BASES.map((basis) => basis.visitors).filter(Boolean), ...PURPOSES.map(([, label]) => label), ...WISHES.map(([, label]) => label)],
+	'src/lib/shared/gatherings.ts': [...GATHERING_KINDS.map(([, label]) => label), ...NOTE_KINDS.flatMap((kind) => [kind.title, kind.ask]), ...Object.values(WIDEST_WORDS)],
 	'src/lib/shared/links.ts': LINK_CHOICES.map((choice) => choice.label),
 	'src/lib/shared/starting-points.ts': Object.values(STARTING_POINTS).flatMap(({ label, hint, twoPeople }) => [label, hint, twoPeople]),
 	'src/lib/shared/standard-fields.ts': [...STANDARD_GROUPS, ...STANDARD_FIELDS.map((field) => field.label)]

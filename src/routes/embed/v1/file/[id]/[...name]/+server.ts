@@ -1,4 +1,4 @@
-import { ANONYMOUS } from '#lib/server/access.ts';
+import { ELSEWHERE } from '#lib/server/access.ts';
 import { mayAsk, notFound, openTo, preflight, publicFile, sitesForFile } from '#lib/server/embed.ts';
 import { chooseFile } from '#lib/server/files.ts';
 import type { RequestHandler } from './$types';
@@ -18,5 +18,5 @@ export const GET: RequestHandler = async ({ locals, params, request }) => {
 export const OPTIONS: RequestHandler = async ({ locals, params, request }) => {
 	const owner = await sitesForFile(locals.db, params.id);
 	if (!owner || !mayAsk(request, owner.sites)) return notFound();
-	return (await chooseFile(locals.db, ANONYMOUS, params.id, { original: false, bucket: locals.env.FILES })) ? preflight(request) : notFound();
+	return (await chooseFile(locals.db, ELSEWHERE, params.id, { original: false, bucket: locals.env.FILES })) ? preflight(request) : notFound();
 };

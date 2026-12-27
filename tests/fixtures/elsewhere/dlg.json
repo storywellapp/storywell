@@ -1,0 +1,71 @@
+{
+ "data": {
+  "attributes": {
+   "title": "1906 Atlanta Race Massacre",
+   "dcterms_publisher_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_publisher_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "Atlanta, Ga. : Kenan Research Center, Atlanta History Center",
+     "label": "Publisher"
+    }
+   },
+   "dc_date_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dc_date_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "1906",
+     "label": "Date of Original"
+    }
+   },
+   "dcterms_spatial_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_spatial_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "<a href=\"/records?f%5Blocation_facet%5D%5B%5D=United+States%2C+Georgia%2C+Fulton+County%2C+Atlanta%2C+33.749%2C+-84.38798&amp;only_path=true\">United States, Georgia, Fulton County, Atlanta, 33.749, -84.38798</a>",
+     "label": "Location"
+    }
+   },
+   "dcterms_medium_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_medium_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "<a href=\"/records?f%5Bmedium_facet%5D%5B%5D=gelatin+silver+prints&amp;only_path=true\">gelatin silver prints</a>",
+     "label": "Medium"
+    }
+   },
+   "dcterms_type_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_type_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "Still Image",
+     "label": "Type"
+    }
+   },
+   "dcterms_description_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_description_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "When the General Riot Call was Tolled the State Troops responded promptly and lined the Main Streets. An hour after the troops appeared the mod dispersed. There was no further trouble in the city, but rioting continued in the suburbs until put down by the military.<br>View of militia at the scene of the 1906 race massacre at the intersection of Walton Street and Peachtree Street in Atlanta, Georgia taken from Harper's Weekly, volume 50, page 1458.<br>military, riot, race, streetcar, spectators, Carpenter's tools, gun smith, 5 points, hats, flags, massacre<br>This collection contains original unedited versions of all content. Some material may contain depictions of violence, offensive language, or negative stereotypes reflecting the culture or language of a particular period or place. There may be instances of racist language and depictions. These items are presented as part of the historical record for the purpose of education and research. The viewpoints expressed in this collection do not necessarily represent the viewpoints of the Atlanta History Center or any of its officers, agents, employees, or volunteers.<br>The Atlanta Race Massacre of 1906 took place from September 22 to September 26, 1906 when Atlanta newspapers reported four alleged assaults on local white women. Soon white men gathered in the Five Points area in downtown Atlanta and turned violent. An estimated 25 to 40 African-Americans were killed along with two confirmed white Americans.",
+     "label": "Description"
+    }
+   },
+   "dcterms_provenance_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dcterms_provenance_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "<a href=\"/records?f%5Bprovenance_facet%5D%5B%5D=Atlanta+History+Center&amp;only_path=true\">Atlanta History Center</a>",
+     "label": "Holding Institution"
+    }
+   },
+   "dc_right_display": {
+    "id": "https://dlg.usg.edu/record/geh_athpc_1117#dc_right_display",
+    "type": "document_value",
+    "attributes": {
+     "value": "<a class=\"rights-statement-link\" target=\"_blank\" rel=\"noopener\" href=\"http://rightsstatements.org/vocab/InC/1.0/\"><img class=\"rights-statement-icon\" alt=\"In Copyright\" src=\"/assets/rs_org_icons/InC.dark-white-interior-blue-type-95ef1f1ba474d2c614250dd5f99ae2929a324b360c8faed4f48da76c4b30fa7f.svg\" /></a>",
+     "label": "Rights"
+    }
+   }
+  }
+ }
+}

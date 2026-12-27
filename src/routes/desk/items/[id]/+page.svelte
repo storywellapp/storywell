@@ -15,6 +15,11 @@
 	import TermLookup from '#lib/components/TermLookup.svelte';
 	import { LINK_CHOICES } from '#lib/shared/links.ts';
 	import { startingPoint } from '#lib/shared/starting-points.ts';
+	import { BASES, permissionLabel } from '#lib/shared/basis.ts';
+	import { makeWebCopy } from '#lib/client/intake.ts';
+	import { invalidateAll } from '$app/navigation';
+	import HelpLink from '#lib/components/HelpLink.svelte';
+	import { WEB_SIZE } from '#lib/shared/pages.ts';
 	import { CHECKLIST, LICENSES, RIGHTS } from '#lib/shared/vocab.ts';
 
 	let { data, form }: PageProps = $props();
@@ -49,6 +54,29 @@
 		const box = document.getElementById('alt_text') as HTMLTextAreaElement;
 		box.value = words;
 		box.focus();
+	}
+
+	// svelte-ignore state_referenced_locally
+	let basis = $state(data.item.basis as string);
+	const reason = $derived(BASES.find((choice) => choice.key === basis));
+	const letter = $derived(data.permissions.find((permission) => permission.id === item.permission_id));
+	const at = (place: string) => (form && 'at' in form && form.at === place ? (form as { problem?: string; saved?: boolean; newOwner?: string | null }) : null);
+	let making = $state('');
+
+	/** Once visitors get small copies only, every picture needs one, or there is nothing for them to see. */
+	async function makeSmallCopies() {
+		const without = data.files.filter((file) => file.mime.startsWith('image/') && file.mime !== 'image/svg+xml' && file.web_width === null && !file.public_copy);
+		let failed = 0;
+		for (const [index, file] of without.entries()) {
+			making = `Making a small copy, ${index + 1} of ${without.length}`;
+			try {
+				if (!(await makeWebCopy(file, undefined, WEB_SIZE)).made) failed++;
+			} catch {
+				failed++;
+			}
+		}
+		if (without.length) await invalidateAll();
+		making = failed ? `${failed === 1 ? 'One picture has' : `${failed} pictures have`} no small copy yet. Add one under Files.` : '';
 	}
 
 	const explain = $derived.by(() => {
@@ -244,6 +272,45 @@
 	</section>
 </form>
 
+{#if data.steward && item.status !== 'withdrawn'}
+	<section class="ledger" id="why">
+		<div class="margin label">Why it may be here</div>
+		<div class="body fields">
+			<div class="spread"><p class="muted">For you and the stewards after you. Visitors read a line about it only where it says so.</p><HelpLink topic="things-that-are-not-yours" /></div>
+			{#if at('why')?.problem}<p class="notice" role="alert">{at('why')?.problem}</p>{/if}
+			{#if at('why')?.newOwner}<p class="notice good">The owner is written down, and the files are closed until they say yes. <a href="/desk/rights/{at('why')?.newOwner}">Write to them, and keep their answer</a></p>{/if}
+			<form method="POST" action="?/reason#why" use:enhance={() => async ({ result, update }) => { await update({ reset: false }); if (result.type === 'success' && item.small_only) await makeSmallCopies(); }}>
+				<fieldset>
+					<legend class="visually-hidden">Why it may be here</legend>
+					{#each BASES as choice (choice.key)}
+						<label class="option"><input type="radio" name="basis" value={choice.key} bind:group={basis} /> <span><strong>{choice.title}.</strong> <span class="muted">{choice.hint}</span></span></label>
+					{/each}
+				</fieldset>
+				{#if basis === 'permission'}
+					<div class="pair">
+						<div class="field">
+							<label for="permission">Who said so</label>
+							<select id="permission" name="permission" value={item.permission_id ?? ''}>
+								<option value="">Choose the owner</option>
+								{#each data.permissions as permission (permission.id)}<option value={permission.id}>{permission.owner} ({permissionLabel(permission.state).toLowerCase()})</option>{/each}
+							</select>
+						</div>
+						<div class="field"><label for="new_owner">Or write somebody new</label><input id="new_owner" name="new_owner" type="text" maxlength="300" /></div>
+					</div>
+				{/if}
+				{#if letter}<p class="label"><a href="/desk/rights/{letter.id}">What {letter.owner} said</a> · {permissionLabel(letter.state)}{#if letter.state === 'given' && letter.ends_at}, until {formatChosenDay(letter.ends_at)}{/if}</p>{/if}
+				{#if reason?.visitors}<p class="label">Visitors read: “{reason.visitors}”</p>{/if}
+				{#if reason?.note}<div class="field"><label for="basis_note">Your note <span class="muted">(only stewards see it)</span></label><textarea id="basis_note" name="basis_note" rows="3" placeholder={reason.note}>{item.basis_note}</textarea></div>{:else}<input type="hidden" name="basis_note" value={item.basis_note} />{/if}
+				<div class="field"><label for="credit_line">Credit, word for word <span class="muted">(optional)</span></label><input id="credit_line" name="credit_line" type="text" maxlength="500" value={item.credit_line} /><span class="hint">Use it when the owner told you what to print. Without it, the credit is made from the maker, the rights holder and your archive’s name.</span></div>
+				<label class="check"><input type="checkbox" name="small_only" checked={item.small_only === 1} /> <span><strong>Visitors get a smaller copy of the pictures, never the original.</strong> <span class="muted">Up to {WEB_SIZE} pixels on the longer side.</span></span></label>
+				<label class="check"><input type="checkbox" name="here_only" checked={item.here_only === 1} /> <span><strong>Keep the files on this archive’s own pages.</strong> <span class="muted">They leave the embeds on other websites, and the addresses other archives read. A visitor can still save what a screen can show.</span></span></label>
+				<button class="btn quiet" disabled={making.startsWith('Making')}>Save the reason</button>
+				{#if making}<p class="label" role="status">{making}</p>{/if}
+			</form>
+		</div>
+	</section>
+{/if}
+
 {#if data.suggesting && item.status !== 'withdrawn'}
 	<section class="ledger" id="suggestions">
 		<div class="margin label">Suggestions</div>
@@ -294,7 +361,34 @@
 	</section>
 {/if}
 
-<section class="ledger">
+{#if data.steward && item.status !== 'withdrawn'}
+	<section class="ledger" id="uses">
+		<div class="margin label">Where it was used</div>
+		<div class="body">
+			{#if at('uses')?.problem}<p class="notice" role="alert">{at('uses')?.problem}</p>{/if}
+			{#if data.uses.length}
+				<ul class="rows">
+					{#each data.uses as use (use.id)}<li>{#if use.url}<a href={use.url} rel="noopener noreferrer">{use.title}</a>{:else}{use.title}{/if}{#if use.by_whom}, {use.by_whom}{/if}{#if use.year}, {use.year}{/if} {#if use.status === 'review'}<span class="label">Waiting for a second steward</span>{/if}</li>{/each}
+				</ul>
+				<p class="label"><a href="/desk/rights#uses">Approve or remove these</a></p>
+			{/if}
+			<details>
+				<summary>Add a book, a film, a class or a website that used it</summary>
+				<form method="POST" action="?/addUse#uses" use:enhance class="stack">
+					<div class="field"><label for="u-title">What it was used in</label><input id="u-title" name="title" type="text" required maxlength="300" /></div>
+					<div class="pair">
+						<div class="field"><label for="u-by">Who made that</label><input id="u-by" name="by_whom" type="text" maxlength="300" /></div>
+						<div class="field"><label for="u-year">Year</label><input id="u-year" name="year" type="text" maxlength="40" /></div>
+					</div>
+					<div class="field"><label for="u-url">Web address <span class="muted">(optional)</span></label><input id="u-url" name="url" type="url" maxlength="800" /></div>
+					<button class="btn quiet">Add it</button>
+				</form>
+			</details>
+		</div>
+	</section>
+{/if}
+
+<section class="ledger" id="files">
 	<div class="margin label">Files</div>
 	<div class="body">
 		{#if data.files.length === 0}<p class="muted">No files.</p>{/if}

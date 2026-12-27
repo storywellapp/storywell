@@ -1,8 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { canOpenFiles, isSteward, loadCirclesFor, loadItemCircles, type ItemAccess, type ItemCircles, type Viewer } from './access.ts';
+import { canOpenFiles, isSteward, loadCirclesFor, loadItemCircles, mayLeave, permitOpens, type ItemAccess, type ItemCircles, type Viewer } from './access.ts';
 import { all, one, run } from './db.ts';
 import type { Logo } from './site.ts';
 import { findLocation, LOCATION, type Location } from '../shared/photo.ts';
+import { sharingLimit } from './limits.ts';
 
 export const SINGLE_UPLOAD_LIMIT = 90 * 1024 * 1024;
 export const PART_SIZE = 50 * 1024 * 1024;
@@ -99,6 +100,9 @@ interface FileRow {
 	file_access: ItemAccess['file_access'];
 	created_by: string | null;
 	sealed_until: number | null;
+	open_until: number | null;
+	here_only: number;
+	small_only: number;
 	copy_sha256: string | null;
 	copy_name: string | null;
 	copy_mime: string | null;
@@ -195,6 +199,7 @@ export const webCopyName = (name: string, mime: string) =>
 
 const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
 			item.collection_id, item.status, item.record_access, item.file_access, item.created_by, item.sealed_until,
+			item.open_until, item.here_only, item.small_only,
 			copy.sha256 AS copy_sha256, copy.name AS copy_name, copy_blob.mime AS copy_mime, copy_blob.size AS copy_size,
 			EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 1) AS has_private,
 			interview.terms AS narrator_terms, file.location, file.original_open,
@@ -216,7 +221,7 @@ const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_i
  * An original of any kind that carries the place where it was made, or may do,
  * goes to stewards only. Everyone else gets the web copy, which carries nothing
  * but the picture, and nothing at all if there is no web copy. A steward may open
- * the original.
+ * the original. A picture whose owner allows only a small copy works the same way.
  */
 export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: ChooseOptions = {}): Promise<Served | null> {
 	const file = await one<FileRow>(db, `${FILE_ROW} WHERE file.id = ?`, [fileId]);
@@ -250,11 +255,45 @@ async function pickBytes(db: D1Database, viewer: Viewer, file: FileRow, circles:
 	}
 	if (file.has_private || narratorKeepsPrivate(file.narrator_terms)) return manages ? original : null;
 	if (options.size === 'web' && web) return web;
+	if (file.small_only && file.role === 'original' && file.mime.startsWith('image/')) return web;
 	if (file.original_open) return original;
 	const location =
 		file.location ??
 		(options.bucket ? await checkLocation(db, options.bucket, file.sha256, file.size) : options.listing ? LOCATION.none : LOCATION.unsure);
 	return location === LOCATION.none ? original : web;
+}
+
+/** What the narrator said about who may listen. Terms that cannot be read count as a no. */
+function narratorLetsOut(terms: string | null): boolean {
+	try {
+		return terms === null || (JSON.parse(terms) as { listen?: string }).listen !== 'stewards';
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The files of an item that may go to somebody the stewards said yes to. They get
+ * the original, which can hold the place where it was made. Promises made to other
+ * people still count: a picture with covered faces goes out covered, a recording
+ * with private parts goes out without them or not at all, a picture whose owner
+ * allows a small copy goes out small, and what somebody sent for their group only,
+ * or for later, stays.
+ */
+export async function filesToGive(db: D1Database, itemId: string, permit?: Parameters<typeof permitOpens>[0]): Promise<Map<string, Served>> {
+	const out = new Map<string, Served>();
+	const files = await all<FileRow>(db, `${FILE_ROW} WHERE file.item_id = ? AND file.role = 'original' ORDER BY file.sort`, [itemId]);
+	if (!files.length || !(permit ? permitOpens(permit, files[0]) : mayLeave(files[0]))) return out;
+	if (await sharingLimit(db, itemId, { access: 'public', circles: [] })) return out;
+	for (const file of files) {
+		if (!narratorLetsOut(file.narrator_terms)) continue;
+		if (file.copy_sha256 && file.copy_mime && file.copy_size !== null) out.set(file.id, { sha256: file.copy_sha256, name: file.copy_name ?? file.name, mime: file.copy_mime, size: file.copy_size });
+		else if (file.has_private || narratorKeepsPrivate(file.narrator_terms)) continue;
+		else if (file.small_only && file.mime.startsWith('image/')) {
+			if (file.web_sha256 && file.web_mime && file.web_size !== null) out.set(file.id, { sha256: file.web_sha256, name: webCopyName(file.name, file.web_mime), mime: file.web_mime, size: file.web_size });
+		} else out.set(file.id, { sha256: file.sha256, name: file.name, mime: file.mime, size: file.size });
+	}
+	return out;
 }
 
 /** The only way bytes leave storage. Refusals look like a missing file. */

@@ -3,6 +3,7 @@ import { accountReach, createInvite, type InviteGrants } from '#lib/server/auth.
 import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run, stmt } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireOwner, requireSteward, text } from '#lib/server/guards.ts';
+import { GUEST_DAYS, LONGEST_GUEST, makeGuestLink, type GuestLink } from '#lib/server/guests.ts';
 import { handover, stewardships, transferOwnership } from '#lib/server/owner.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -23,9 +24,9 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 	if (!active || !isSteward) {
 		if (!owner) error(404, 'We could not find that.');
 		// An owner who is not a steward here sees only how to hand the archive over.
-		return { team: [], circles: [], circleMembers: [], pending: [], me, owner };
+		return { team: [], circles: [], circleMembers: [], pending: [], guests: [], guestDays: GUEST_DAYS, me, owner };
 	}
-	const [team, circles, circleMembers, pending] = await Promise.all([
+	const [team, circles, circleMembers, pending, guests] = await Promise.all([
 		all<{ id: string; name: string; role: string }>(
 			db,
 			`SELECT member.id, member.name, collection_role.role FROM collection_role
@@ -47,9 +48,14 @@ export const load: PageServerLoad = async ({ parent, locals }) => {
 			db,
 			'SELECT id, label, expires_at FROM invite WHERE collection_id = ? AND used_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 50',
 			[active.id, Date.now()]
+		),
+		all<Omit<GuestLink, 'collection_id' | 'created_at' | 'revoked_at'>>(
+			db,
+			'SELECT id, circle_id, label, ends_at, opened, last_opened_at FROM guest_link WHERE collection_id = ? AND revoked_at IS NULL AND ends_at > ? ORDER BY created_at DESC LIMIT 200',
+			[active.id, Date.now()]
 		)
 	]);
-	return { team, circles, circleMembers, pending, me, owner };
+	return { team, circles, circleMembers, pending, guests, guestDays: GUEST_DAYS, me, owner };
 };
 
 function collectionFrom(event: RequestEvent, form: FormData) {
@@ -114,6 +120,28 @@ export const actions: Actions = {
 		await record(event.locals.db, { actor: viewer, action: 'invite.cancelled', targetType: 'invite', targetId: text(form, 'id', 40), collectionId });
 		return {};
 	},
+	letIn: async (event) => {
+		const form = await event.request.formData();
+		const { collectionId, viewer } = collectionFrom(event, form);
+		const db = event.locals.db;
+		const circleId = text(form, 'circle', 40);
+		if (!(await one(db, 'SELECT 1 FROM circle WHERE id = ? AND collection_id = ?', [circleId, collectionId]))) return fail(400, { problem: 'That circle is gone. Reload the page.' });
+		const label = text(form, 'label', 200);
+		if (!label) return fail(400, { problem: 'Say who the link is for, so that you know which one to end.' });
+		// Whoever has the link can read everything the circle can, so a stolen session cannot make one.
+		if (!hasRecentConfirmation(event)) return fail(403, { problem: 'Please confirm with your passkey.' });
+		const days = Math.min(LONGEST_GUEST, Math.max(1, Math.round(Number(text(form, 'days', 4))) || GUEST_DAYS));
+		const token = await makeGuestLink(db, viewer, { collectionId, circleId, label, days });
+		return { guestLink: `${event.url.origin}/guest/${token}`, guestCircle: circleId };
+	},
+	endGuest: async (event) => {
+		const form = await event.request.formData();
+		const { collectionId, viewer } = collectionFrom(event, form);
+		const id = text(form, 'id', 40);
+		const ended = await one<{ circle_id: string; label: string }>(event.locals.db, 'UPDATE guest_link SET revoked_at = ? WHERE id = ? AND collection_id = ? AND revoked_at IS NULL RETURNING circle_id, label', [Date.now(), id, collectionId]);
+		if (ended) await record(event.locals.db, { actor: viewer, action: 'guest.link_ended', targetType: 'circle', targetId: ended.circle_id, collectionId, detail: { link: id, for: ended.label } });
+		return {};
+	},
 	removeRole: async (event) => {
 		const form = await event.request.formData();
 		const { collectionId, viewer } = collectionFrom(event, form);
@@ -133,7 +161,9 @@ export const actions: Actions = {
 			stmt(db, 'DELETE FROM collection_role WHERE collection_id = ? AND member_id = ?', [collectionId, memberId]),
 			stmt(db, 'DELETE FROM invite WHERE collection_id = ? AND created_by = ? AND used_at IS NULL', [collectionId, memberId]),
 			stmt(db, 'DELETE FROM export_token WHERE collection_id = ? AND created_by = ?', [collectionId, memberId]),
-			stmt(db, 'UPDATE deposit_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId])
+			stmt(db, 'UPDATE deposit_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId]),
+			stmt(db, 'UPDATE guest_link SET revoked_at = ? WHERE collection_id = ? AND created_by = ? AND revoked_at IS NULL', [Date.now(), collectionId, memberId]),
+			stmt(db, 'UPDATE gathering_link SET revoked_at = ? WHERE created_by = ? AND revoked_at IS NULL AND gathering_id IN (SELECT id FROM gathering WHERE collection_id = ?)', [Date.now(), memberId, collectionId])
 		]);
 		await record(db, { actor: viewer, action: 'role.removed', targetType: 'member', targetId: memberId, collectionId });
 		const stopped = await stoppedWith(db, collectionId, memberId);

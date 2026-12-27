@@ -28,3 +28,4 @@ wrangler.*.local.jsonc
 website/dist/
 website/objects/source/work/
 .claude/worktrees/
+__pycache__/

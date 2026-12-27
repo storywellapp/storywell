@@ -8,7 +8,7 @@ import { KIND_GROUPS, KINDS, type Kind } from './vocab.ts';
  * collection can do, and every promise Storywell makes is the same for all.
  */
 
-export const STARTING_KEYS = ['community', 'museum', 'oral-history', 'artist', 'family'] as const;
+export const STARTING_KEYS = ['community', 'group', 'museum', 'oral-history', 'artist', 'family'] as const;
 export type StartingKey = (typeof STARTING_KEYS)[number];
 
 export interface SuggestedField {
@@ -94,11 +94,39 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 		seriesWord: 'Series',
 		keepers: 'Stewards chosen by the community. Their names are not listed here, to protect them.'
 	},
+	group: {
+		key: 'group',
+		label: 'What our group is doing now',
+		hint: 'For a program, a study circle, an organizing group or a campaign that keeps its own record as it goes.',
+		features: only('names', 'findings'),
+		mayPublishAlone: false,
+		twoPeople:
+			'Publishing takes two people. One sends something, and another looks at it with fresh eyes before anyone outside sees it: who is in the picture, what it says, and whether now is the time.',
+		examples: {
+			statement:
+				'This is the record of [the name of your group], which has been [what you do together] in [place] since [year]. We keep what we did, what we learned and what we still want to know, so that [who it is for] can build on it.',
+			answers_to: '[The name of your group], at [its regular meeting]. The stewards say there what they have shared and what they have taken down.',
+			collects: 'Photographs, recordings, flyers, notes and handouts from [your meetings, actions, classes or events], and what people said they learned.',
+			declines:
+				'Pictures of faces without a yes from the people in them. Sign-in sheets and lists of who was there. Home addresses and phone numbers. Plans that are not public yet. Anything that could be used against someone, and [anything else you leave out].',
+			decides:
+				'What we add is seen by stewards only until two of us agree to share it, first with the group and then more widely. Anyone who is in something can have it taken down at once by [how to reach you], and does not have to say why.'
+		},
+		fields: standard(
+			['project', { label: 'Program or campaign' }],
+			['contributors', { label: 'Who made it', help: 'Only people who said they want to be named.' }],
+			['funder', { label: 'Grant or funder' }],
+			'access_note'
+		),
+		kinds: ['photograph', 'video', 'audio', 'poster', 'document', 'report', 'oral-history', 'artwork'],
+		seriesWord: 'Series',
+		keepers: 'People the group has chosen. Their names are not listed here, to protect them.'
+	},
 	museum: {
 		key: 'museum',
 		label: 'A museum or library collection',
 		hint: 'For an organization with a catalog, object numbers or a spreadsheet to bring in.',
-		features: only('names', 'findings'),
+		features: only('gatherings', 'names', 'findings'),
 		mayPublishAlone: false,
 		twoPeople:
 			'Publishing takes two people, as in most museums. One person prepares a record, and a colleague checks it before the public sees it.',
@@ -131,7 +159,7 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 		key: 'oral-history',
 		label: 'Oral histories',
 		hint: 'For a project that records interviews, with or without a grant.',
-		features: only('findings'),
+		features: only('gatherings', 'findings'),
 		mayPublishAlone: false,
 		twoPeople:
 			'Publishing takes two people, and an interview also waits for the narrator’s own approval. That way nobody’s words are made public on one person’s say.',
@@ -167,7 +195,7 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 		key: 'artist',
 		label: 'My own work',
 		hint: 'For a photographer or an artist keeping their own pictures, prints and papers.',
-		features: only('places', 'interviews', 'names', 'findings'),
+		features: only('gatherings', 'places', 'interviews', 'names', 'findings'),
 		mayPublishAlone: true,
 		twoPeople:
 			'With two people, one sends a work and the other approves it before anyone sees it. You will need to invite the second person before you can publish.',
@@ -198,7 +226,7 @@ export const STARTING_POINTS: Record<StartingKey, StartingPoint> = {
 		key: 'family',
 		label: 'A family’s papers and photographs',
 		hint: 'For letters, albums and recordings kept by relatives, for relatives.',
-		features: only('exhibits', 'findings'),
+		features: only('exhibits', 'gatherings', 'findings'),
 		mayPublishAlone: true,
 		twoPeople:
 			'With two people, one relative sends something and another approves it before it is shared. You will need to invite the second person before you can publish.',

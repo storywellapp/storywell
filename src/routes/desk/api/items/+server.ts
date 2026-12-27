@@ -3,6 +3,7 @@ import { isSteward } from '#lib/server/access.ts';
 import { record } from '#lib/server/audit.ts';
 import { one, run } from '#lib/server/db.ts';
 import { hasProof, isSha256 } from '#lib/server/files.ts';
+import { addItems, type GatheringRow } from '#lib/server/gatherings.ts';
 import { requireCleanWebCopy } from '#lib/server/scans.ts';
 import { noteModelsOf } from '#lib/server/rooms.ts';
 import { requireContributor } from '#lib/server/guards.ts';
@@ -26,6 +27,8 @@ interface Incoming {
 	/** For something that somebody else keeps: who that is, and where to see it. There is no file then. */
 	source?: string;
 	source_url?: string;
+	/** The page of a gathering that it belongs on. */
+	gathering?: string | null;
 }
 
 /**
@@ -92,5 +95,9 @@ export const POST: RequestHandler = async (event) => {
 		collectionId: body.collectionId,
 		detail: { accession, ...(elsewhere ? {} : { sha256: files[0].sha256 }), ...(files.length > 1 ? { files: files.length } : {}) }
 	});
+	if (body.gathering && isSteward(viewer, body.collectionId)) {
+		const gathering = await one<GatheringRow>(db, 'SELECT * FROM gathering WHERE id = ? AND collection_id = ?', [String(body.gathering), body.collectionId]);
+		if (gathering) await addItems(db, viewer, gathering, [accession]);
+	}
 	return json({ id, accession, duplicateOf: duplicate?.accession ?? null });
 };

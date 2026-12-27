@@ -18,6 +18,7 @@
 	const PARTS: Record<Feature, [string, string]> = {
 		exhibits: ['Exhibits', 'Pictures, recordings and your own words in an order you choose, like the rooms of a show.'],
 		stories: ['Stories', 'Pages that lead readers through items, quotes and places.'],
+		gatherings: ['Gatherings', 'Pages for meetings, study sessions, actions and events: what happened, and what people learned, hoped and asked.'],
 		places: ['Places and tours', 'Sites on a map, walking tours, and QR codes for signs.'],
 		interviews: ['Interviews', 'Tools for recording oral histories. If you turn this off, interviews already here stay as items, and narrators can still use their links.'],
 		names: ['Names', 'An index of the people in the records, with every spelling.'],
@@ -135,6 +136,30 @@
 					<button class="link-btn">Show the getting-started list again</button>
 				</form>
 			{/if}
+		</div>
+	</section>
+
+	<section class="ledger" id="using">
+		<div class="margin label">When people want to use things</div>
+		<div class="body fields">
+			<p class="muted">These are on the page <a href="/c/{data.collection.slug}/using">Using what is here</a>, which every item links to.</p>
+			<form method="POST" action="?/using" use:enhance={keep}>
+				<input type="hidden" name="collection" value={data.collection.id} />
+				<div class="field"><label for="use_words">What you want people to read first <span class="muted">(optional)</span></label><textarea id="use_words" name="use_words" rows="4" placeholder="Teachers may use anything here in class. For books and films, please write to us two months ahead.">{data.collection.use_words}</textarea></div>
+				<div class="field"><label for="legal_contact">Name and address for formal notices about rights <span class="muted">(optional)</span></label><textarea id="legal_contact" name="legal_contact" rows="3">{data.collection.legal_contact}</textarea><span class="hint">In the United States, an archive that lets the public send things in can be protected from claims over what they send, if it has registered a contact with the <a href="https://www.copyright.gov/dmca-directory/" rel="noreferrer">Copyright Office</a> and shows the same one here. It costs $6 and lasts three years. Anyone can read what you write.</span></div>
+				<p><button class="btn quiet">Save</button></p>
+			</form>
+		</div>
+	</section>
+
+	<section class="ledger" id="safer">
+		<div class="margin label">Hidden details in files</div>
+		<div class="body fields">
+			<form method="POST" action="?/safer" use:enhance={keep}>
+				<input type="hidden" name="collection" value={data.collection.id} />
+				<label class="check"><input type="checkbox" name="clean_files" checked={data.collection.clean_files === 1} /> <span><strong>Take hidden details out of pictures and films before they are kept.</strong> <span class="muted">A phone writes the place, the time and its own model into every picture. For most archives that is worth keeping, and visitors never get the place. For work happening now, what is not kept cannot be demanded or stolen. What is taken out is gone for good.</span></span></label>
+				<p><button class="btn quiet">Save</button></p>
+			</form>
 		</div>
 	</section>
 

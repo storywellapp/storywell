@@ -32,7 +32,7 @@ const underFile = (name: string) =>
 	`${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
 
 /** Lists whose rows have a standing. They arrive as drafts, and get it back once everything is there. */
-export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'tours', 'guides', 'translations'];
+export const HELD_LISTS = ['people', 'findings', 'places', 'items', 'exhibits', 'stories', 'gatherings', 'tours', 'guides', 'translations'];
 
 export const COPY_TABLES: CopyTable[] = [
 	{ name: 'collection', key: 'collection', from: 'collection WHERE collection.id = ?1' },
@@ -49,11 +49,18 @@ export const COPY_TABLES: CopyTable[] = [
 		refs: { agreement_id: 'agreement' }
 	},
 	{
+		name: 'permission',
+		key: 'permissions',
+		from: 'permission LEFT JOIN blob ON blob.sha256 = permission.letter_sha256 WHERE permission.collection_id = ?1',
+		also: 'blob.mime AS letter_mime, blob.size AS letter_size',
+		people: ['created_by']
+	},
+	{
 		name: 'item',
 		key: 'items',
 		from: own('item'),
 		people: ['created_by', 'submitted_by', 'reviewed_by', 'withdrawn_by'],
-		refs: { deposit_id: 'deposit', import_id: 'import_batch' }
+		refs: { deposit_id: 'deposit', import_id: 'import_batch', permission_id: 'permission' }
 	},
 	{ name: 'item_circle', key: 'item_circles', from: under('item_circle', 'item_id', 'item'), refs: { item_id: 'item', circle_id: 'circle' } },
 	{ name: 'item_subject', key: 'subjects', from: under('item_subject', 'item_id', 'item'), refs: { item_id: 'item' } },
@@ -137,9 +144,21 @@ export const COPY_TABLES: CopyTable[] = [
 		name: 'request',
 		key: 'requests',
 		from: own('request'),
-		leaveOut: ['name', 'contact', 'purge_contact_at'],
+		leaveOut: ['name', 'contact', 'purge_contact_at', 'answer_hash'],
 		people: ['decided_by'],
 		refs: { item_id: 'item' }
+	},
+	{ name: 'permit', key: 'permits', from: own('permit'), people: ['given_by'], refs: { item_id: 'item', request_id: 'request' } },
+	{ name: 'used_in', key: 'uses', from: own('used_in'), people: ['created_by'], refs: { item_id: 'item' } },
+	{ name: 'gathering', key: 'gatherings', from: own('gathering'), people: ['created_by', 'submitted_by'], refs: { circle_id: 'circle', cover_item_id: 'item' } },
+	{ name: 'contribution', key: 'contributions', from: under('contribution', 'gathering_id', 'gathering'), leaveOut: ['link_id', 'receipt_hash'], refs: { gathering_id: 'gathering' } },
+	{ name: 'gathering_item', key: 'gathering_items', from: under('gathering_item', 'gathering_id', 'gathering'), refs: { gathering_id: 'gathering', item_id: 'item', contribution_id: 'contribution' } },
+	{
+		name: 'gathering_note',
+		key: 'gathering_notes',
+		from: under('gathering_note', 'gathering_id', 'gathering'),
+		people: ['created_by', 'submitted_by'],
+		refs: { gathering_id: 'gathering', contribution_id: 'contribution' }
 	},
 	{ name: 'safekeeping_copy', key: 'safekeeping_copies', from: own('safekeeping_copy'), people: ['recorded_by'] },
 	{ name: 'event', key: 'events', from: own('event') },
@@ -162,6 +181,8 @@ export const NOT_COPIED: Record<string, string> = {
 	collection_role: 'The copy lists the names of the team.',
 	circle_member: 'People sign in to one archive.',
 	deposit_link: 'An open door to one archive.',
+	gathering_link: 'An open door to one archive.',
+	guest_link: 'An open door to one archive.',
 	export_token: 'A key to one archive.',
 	pending_upload: 'Work in progress.',
 	upload_proof: 'Work in progress.',
@@ -211,7 +232,7 @@ export const rows = (copy: Copy, key: string): Row[] => (Array.isArray(copy[key]
 
 /**
  * Every stored file in a copy, in one list: the originals and small pictures,
- * then the copies made for visitors and the web, then signed consent forms.
+ * then the copies made for visitors and the web, then signed consent forms and letters of permission.
  */
 export function allFiles(copy: Copy): Row[] {
 	const files = rows(copy, 'files').filter((file) => file.id);
@@ -225,6 +246,9 @@ export function allFiles(copy: Copy): Row[] {
 		),
 		...rows(copy, 'interviews')
 			.filter((row) => row.consent_sha256)
-			.map((row): Row => ({ sha256: row.consent_sha256, name: 'consent', file_id: null, item_id: row.item_id, mime: row.consent_mime, size: row.consent_size, role: 'consent' }))
+			.map((row): Row => ({ sha256: row.consent_sha256, name: 'consent', file_id: null, item_id: row.item_id, mime: row.consent_mime, size: row.consent_size, role: 'consent' })),
+		...rows(copy, 'permissions')
+			.filter((row) => row.letter_sha256)
+			.map((row): Row => ({ sha256: row.letter_sha256, name: `${row.owner}, ${row.letter_name || 'letter'}`, file_id: null, item_id: null, mime: row.letter_mime, size: row.letter_size, role: 'letter' }))
 	];
 }

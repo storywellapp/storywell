@@ -44,8 +44,9 @@ export async function exportFile(env: Env, collectionId: string, sha256: string)
 		 UNION ALL SELECT 1 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id
 			WHERE rendition.sha256 = ? AND item.collection_id = ?
 		 UNION ALL SELECT 1 FROM interview JOIN item ON item.id = interview.item_id WHERE interview.consent_sha256 = ? AND item.collection_id = ?
+		 UNION ALL SELECT 1 FROM permission WHERE letter_sha256 = ? AND collection_id = ?
 		 LIMIT 1`,
-		[sha256, collectionId, sha256, collectionId, sha256, collectionId, sha256, collectionId]
+		[sha256, collectionId, sha256, collectionId, sha256, collectionId, sha256, collectionId, sha256, collectionId]
 	);
 	if (!held) error(404, 'We could not find that.');
 	const object = await env.FILES.get(blobKey(sha256));

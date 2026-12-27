@@ -259,7 +259,7 @@ const SCRIPT = String.raw`
 			el('section', { class: some.length ? 'open pictured' : 'open' },
 				el('div', {}, el('h1', {}, room.collection.title), room.collection.summary ? el('p', { class: 'text lead' }, room.collection.summary) : null, el('p', { class: 'small' }, 'A copy made on ' + madeOn() + '.')),
 				some.length ? el('div', { class: 'mosaic' }, some.map(function (item) { return el('a', { href: '#/item/' + encodeURIComponent(item.number) }, el('img', { src: to(item.thumb), alt: item.alt || item.title })); })) : null),
-			room.exhibits.length + room.stories.length + room.tours.length ? ways([['exhibits', 'Exhibit'], ['tours', 'Walking tour'], ['stories', 'Story']]) : null,
+			room.exhibits.length + room.stories.length + room.gatherings.length + room.tours.length ? ways([['exhibits', 'Exhibit'], ['tours', 'Walking tour'], ['stories', 'Story'], ['gatherings', 'Gathering']]) : null,
 			el('section', {}, el('form', { role: 'search', onsubmit: function (event) { event.preventDefault(); } }, search), kinds.length > 1 ? choose : null, status, results)
 		];
 	}
@@ -392,15 +392,15 @@ const SCRIPT = String.raw`
 	};
 	function missing() { return [el('h1', {}, 'That is not in this copy'), el('p', {}, el('a', { href: '#/' }, 'See everything'))]; }
 
-	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
+	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['gatherings', 'Gatherings', room.gatherings.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
 	var nav = document.querySelector('nav');
 	document.querySelector('.top strong').append(el('a', { href: '#/' }, room.archive.name));
 
 	function draw(first) {
 		var path = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
 		var page = path[0] === 'item' ? itemPage(path.slice(1).join('/'))
-			: path[1] && ['exhibits', 'stories', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
-			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'tours' ? listPage('tours', 'Tours')
+			: path[1] && ['exhibits', 'stories', 'gatherings', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
+			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'gatherings' ? listPage('gatherings', 'Gatherings') : path[0] === 'tours' ? listPage('tours', 'Tours')
 			: path[0] === 'guide' && !room.guide ? missing() : PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
 		main.replaceChildren();
 		add(main, page);

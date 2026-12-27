@@ -8,6 +8,7 @@ import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
 import { noteModels } from '#lib/server/rooms.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
+import { WEB_SIZE } from '#lib/shared/pages.ts';
 import { publicFacts } from '#lib/server/item-page.ts';
 import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
 import { readEmbedSites } from '#lib/shared/embed.ts';
@@ -16,6 +17,9 @@ import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
 import { linksFor } from '#lib/server/links.ts';
 import { beside, related } from '#lib/server/near.ts';
+import { usesOf } from '#lib/server/rights.ts';
+import { basisChoice, creditOf } from '#lib/shared/basis.ts';
+import { freeToUse } from '#lib/shared/vocab.ts';
 import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
@@ -45,6 +49,12 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 	const models = await noteModels(env, scans);
 	return scans.map((scan) => {
 		const held = originalIsHeld(scan);
+		if (scan.public_copy && isPicture(scan.mime)) {
+			// Drawn from the original at this size, with parts of it covered. See coverPicture().
+			const scale = Math.min(1, WEB_SIZE / Math.max(scan.width ?? 1, scan.height ?? 1));
+			const web = scan.width && scan.height ? { width: Math.round(scan.width * scale), height: Math.round(scan.height * scale) } : null;
+			return { id: scan.id, name: scan.name.replace(/\.[a-z0-9]{1,5}$/i, ''), mime: scan.copy_mime ?? 'image/jpeg', size: scan.copy_size ?? 0, pages: 1, width: web?.width ?? null, height: web?.height ?? null, web, view: 'web', held: true, model: null };
+		}
 		const web = scan.web_width !== null;
 		return {
 			id: scan.id,
@@ -89,7 +99,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, own, links, words, near, sides] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, links, words, near, sides, uses] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
@@ -133,7 +143,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				)
 			: null,
 		related(db, viewer, item),
-		beside(db, viewer, item)
+		beside(db, viewer, item),
+		usesOf(db, item.id, false)
 	]);
 
 	// An oral history plays with its transcript. Private lines show only as a gap.
@@ -156,7 +167,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
-	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, public_at: _public, ...shown } = item;
+	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, public_at: _public, basis: _basis, basis_note: _note, permission_id: _permission, open_until: _until, source_seen_at: _seen, small_only: _small, here_only: _here, ...shown } = item;
 	// A description of the picture tells as much as the picture does.
 	if (!canOpen) shown.alt_text = '';
 
@@ -193,6 +204,16 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				}
 			: null,
 		recording,
+		/** Who may use this, what to print, and what became of it. The reasons behind it stay with the stewards. */
+		using: {
+			credit: creditOf(item, collection?.title ?? '', locals.site.name),
+			free: freeToUse(item.rights),
+			// Nobody reads that an owner agreed before they have, or after it ended.
+			why: item.basis === 'permission' && (item.open_until ?? 0) <= Date.now() ? '' : (basisChoice(item.basis)?.visitors ?? ''),
+			uses: uses.map(({ id, title, by_whom, year, url }) => ({ id, title, by_whom, year, url }))
+		},
+		// Its owner has not said yes, or no longer does.
+		withoutPermission: !canOpen && item.file_access !== 'none' && item.open_until !== null && item.open_until <= Date.now(),
 		sealedUntil: item.sealed_until && item.sealed_until > Date.now() ? item.sealed_until : null,
 		query: url.searchParams.get('q') ?? ''
 	});

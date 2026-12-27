@@ -4,6 +4,8 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
+	import { page } from '$app/state';
+	import { withoutDetails } from '#lib/client/private.ts';
 	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, EMPTY, UNOPENED } from '#lib/client/intake.ts';
 	import { isStray } from '#lib/shared/match-files.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
@@ -13,6 +15,9 @@
 	import KindSelect from '#lib/components/KindSelect.svelte';
 
 	let { data }: PageProps = $props();
+
+	/** Everything added here goes on the page of this gathering too. */
+	const gathering = $derived(page.url.searchParams.get('gathering'));
 
 	interface Entry {
 		key: number;
@@ -26,6 +31,8 @@
 		problem: string;
 		saved: string | null;
 		duplicateOf: string | null;
+		/** Hidden details were to be taken out, and this kind of file does not allow it. */
+		uncleaned?: boolean;
 	}
 
 	let entries = $state<Entry[]>([]);
@@ -135,6 +142,12 @@
 
 	async function prepare(entry: Entry) {
 		try {
+			if (data.active?.clean_files) {
+				entry.stage = 'Taking out hidden details';
+				const { file, clean } = await withoutDetails(entry.file);
+				entry.file = file;
+				entry.uncleaned = !clean;
+			}
 			entry.prepared = await prepareFile(entry.file, (stage, fraction = 0) => {
 				entry.stage = stage;
 				entry.fraction = fraction;
@@ -161,27 +174,10 @@
 		const response = await fetch('/desk/api/items', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ collectionId: data.active?.id, ...body })
+			body: JSON.stringify({ collectionId: data.active?.id, gathering, ...body })
 		});
 		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? 'This could not be saved. Please try again.');
 		return (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
-	}
-
-	/** Something that another library or person keeps, which this archive only points to. */
-	let theirs = $state({ title: '', kind: 'document', date_text: '', source: '', source_url: '' });
-	let theirsProblem = $state('');
-	async function saveTheirs(event: SubmitEvent) {
-		event.preventDefault();
-		theirsProblem = '';
-		saving = true;
-		try {
-			const made = await create(theirs);
-			await goto(`/desk/items/${made.id}`);
-		} catch (error) {
-			theirsProblem = (error as Error).message;
-		} finally {
-			saving = false;
-		}
 	}
 
 	async function savePages() {
@@ -258,7 +254,8 @@
 <svelte:head><title>Add · Desk</title></svelte:head>
 
 <div class="page-head"><h1>Add to the archive</h1><HelpLink topic="adding-something" /></div>
-<p class="lede">Everything you add starts as a private draft.</p>
+<p class="lede">Everything you add starts as a private draft.{#if gathering} It goes on the page of the gathering too. <a href="/desk/gatherings/{encodeURIComponent(gathering)}#items">Back to that page</a>{/if}</p>
+{#if data.active?.clean_files}<p class="muted">The place, the time and the kind of phone are taken out of pictures, films and recordings before they are kept.</p>{/if}
 
 {#if data.features.interviews}
 <a class="interview-card" href="/desk/interviews/new">
@@ -286,24 +283,11 @@
 </label>
 
 {#if !entries.length}
-	<details class="theirs">
-		<summary>Does somebody else keep it?</summary>
-		<p class="muted">A letter in a university library, a report on another website, a photograph a cousin will not part with. Write a record that says what it is and who has it, and send readers there. No file is needed.</p>
-		<form onsubmit={saveTheirs}>
-			<div class="field"><label for="theirs-title">What it is</label><input id="theirs-title" type="text" bind:value={theirs.title} required maxlength="300" placeholder="Report on the brickworks" /></div>
-			<div class="pair">
-				<div class="field"><label for="theirs-kind">Kind</label><KindSelect id="theirs-kind" bind:value={theirs.kind} collectionKind={data.active?.kind} /></div>
-				<div class="field"><label for="theirs-date">Date <span class="muted">(optional)</span></label><input id="theirs-date" type="text" bind:value={theirs.date_text} maxlength="120" placeholder="about 1908" /></div>
-			</div>
-			<div class="field"><label for="theirs-source">Who keeps it</label><input id="theirs-source" type="text" bind:value={theirs.source} required maxlength="500" placeholder="Georgia Archives, in Morrow" /></div>
-			<div class="field"><label for="theirs-link">Where to see it online <span class="muted">(optional)</span></label><input id="theirs-link" type="url" bind:value={theirs.source_url} maxlength="800" placeholder="https://" /></div>
-			{#if theirsProblem}<p class="notice" role="alert">{theirsProblem}</p>{/if}
-			<button class="btn" disabled={saving}>Save the record</button>
-		</form>
-	</details>
+	<p class="theirs"><a href="/desk/add/elsewhere">Does somebody else keep it?</a> <span class="muted">A letter in a university library, a photograph a cousin will not part with. Write a record that says what it is and who has it. No file is needed.</span></p>
 {/if}
 
 {#snippet about(entry: Entry)}
+	{#if entry.uncleaned}<p class="notice about">Hidden details could not be taken out of this kind of file. It is added as it is, and it may say who made it, when and where.</p>{/if}
 	{#if entry.prepared?.location}
 		<p class="notice about">
 			{whatItSays(entry.prepared.mime, entry.prepared.location)}
@@ -527,14 +511,6 @@
 	.theirs {
 		max-width: 40rem;
 		margin-top: 1.5rem;
-	}
-	.theirs form {
-		margin-top: 1rem;
-	}
-	.pair {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		gap: 0 0.75rem;
 	}
 	.shared {
 		display: grid;
