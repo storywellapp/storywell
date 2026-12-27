@@ -1,12 +1,12 @@
-import { ANONYMOUS, fileClause } from './access.ts';
+import { ELSEWHERE, fileClause } from './access.ts';
 import { all, one } from './db.ts';
 import { blobKey, chooseFile, webCopyName, type Served } from './files.ts';
 import { readEmbedSites } from '../shared/embed.ts';
 
 /**
- * What anyone at all may open, for many items at once. This is chooseFile for a
- * visitor who has not signed in, written as one query, because a list of a
- * hundred records cannot ask the database about each file in turn.
+ * What may be shown on any website, or taken away, for many items at once. This
+ * is chooseFile for a stranger elsewhere, written as one query, because a list of
+ * a hundred records cannot ask the database about each file in turn.
  * tests/e2e/iiif.test.mjs checks that the two agree.
  */
 
@@ -23,12 +23,16 @@ const KEEPS_PRIVATE = `(EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AN
  */
 const holdsPlace = (sure: boolean) => `(file.original_open = 0 AND COALESCE(file.location, ${sure ? 2 : 0}) != 0)`;
 
+/** The owner allows a small copy of the picture and no more. */
+const SMALL_ONLY = `(item.small_only = 1 AND file.role = 'original' AND EXISTS (SELECT 1 FROM blob WHERE blob.sha256 = file.sha256 AND blob.mime LIKE 'image/%'))`;
+const held = (sure: boolean) => `(${holdsPlace(sure)} OR ${SMALL_ONLY})`;
+
 /** SQL that is true when a visitor gets bytes for `file`. Needs `item` and `file` in the query. */
 export function openFileClause(sure = false) {
-	const open = fileClause(ANONYMOUS, 'item');
+	const open = fileClause(ELSEWHERE, 'item');
 	return {
 		sql: `(${open.sql} AND (EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id)
-			OR (NOT ${KEEPS_PRIVATE} AND (NOT ${holdsPlace(sure)} OR EXISTS (SELECT 1 FROM rendition WHERE rendition.file_id = file.id)))))`,
+			OR (NOT ${KEEPS_PRIVATE} AND (NOT ${held(sure)} OR EXISTS (SELECT 1 FROM rendition WHERE rendition.file_id = file.id)))))`,
 		params: open.params
 	};
 }
@@ -64,13 +68,13 @@ interface Row {
 }
 
 const columns = (sure: boolean) => `file.id, file.item_id, file.role, file.pages, COALESCE(copy.name, file.name) AS name,
-	shown.sha256, shown.mime, shown.size, copy.file_id IS NULL AND ${holdsPlace(sure)} AS held,
+	shown.sha256, shown.mime, shown.size, copy.file_id IS NULL AND ${held(sure)} AS held,
 	CASE WHEN copy.file_id IS NULL THEN file.width END AS width, CASE WHEN copy.file_id IS NULL THEN file.height END AS height,
 	web.sha256 AS web_sha256, rendition.width AS web_width, rendition.height AS web_height, web.mime AS web_mime, web.size AS web_size`;
 const joins = (sure: boolean) => `JOIN item ON item.id = file.item_id
 	LEFT JOIN access_copy copy ON copy.file_id = file.id
 	LEFT JOIN rendition ON rendition.file_id = file.id AND copy.file_id IS NULL
-	JOIN blob shown ON shown.sha256 = COALESCE(copy.sha256, CASE WHEN ${holdsPlace(sure)} THEN rendition.sha256 END, file.sha256)
+	JOIN blob shown ON shown.sha256 = COALESCE(copy.sha256, CASE WHEN ${held(sure)} THEN rendition.sha256 END, file.sha256)
 	LEFT JOIN blob web ON web.sha256 = rendition.sha256`;
 
 const read = (row: Row): PublicFile => {
@@ -82,7 +86,7 @@ const read = (row: Row): PublicFile => {
 	return { ...file, sha256: row.sha256, name: row.name, mime: row.mime, size: row.size, width: row.width, height: row.height };
 };
 
-/** Files a visitor may open, by item, in order. The thumbnail in use is among them, marked. */
+/** Files anyone may open, by item, in order. The thumbnail in use is among them, marked. */
 export async function publicFiles(db: D1Database, itemIds: string[], sure = false): Promise<Map<string, PublicFile[]>> {
 	const found = new Map<string, PublicFile[]>();
 	if (itemIds.length === 0) return found;
@@ -106,7 +110,7 @@ export async function fileForAnySite(env: Env, fileId: string, web: boolean): Pr
 		[fileId]
 	);
 	if (!row || !allowsAnySite(row.embed_sites)) return null;
-	return chooseFile(env.DB, ANONYMOUS, fileId, { original: false, size: web ? 'web' : undefined, bucket: env.FILES });
+	return chooseFile(env.DB, ELSEWHERE, fileId, { original: false, size: web ? 'web' : undefined, bucket: env.FILES });
 }
 
 export const allowsAnySite = (embedSites: string | null | undefined): boolean => readEmbedSites(embedSites).includes('*');

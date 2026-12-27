@@ -44,6 +44,7 @@
 			[single ? `${root}/places` : '/map', t('Map'), data.menu.map],
 			['/voices', t('Voices'), data.menu.voices],
 			[`${root}/stories`, t('Stories'), data.menu.stories && Boolean(single)],
+			[`${root}/gatherings`, t('Gatherings'), data.menu.gatherings && Boolean(single)],
 			['/collections', t('Collections'), !single],
 			[single ? `${root}/about` : '/principles', t('About'), true]
 		];
@@ -130,6 +131,11 @@
 	<aside class="unread" aria-label={t('Language')}><p class="page"><T of="The menus and buttons here were translated by software. Nobody in the archive has checked them yet." both /></p></aside>
 {/snippet}
 {#if t.unread && !filled}{@render unread()}{/if}
+{#if data.viewer.guest && !bare}
+	<aside class="guest" aria-label={t('Guest')}>
+		<div class="page"><span><T of={'You are here as a guest: <b>{label}</b>. Some of what you see is for you, and not for everyone.'} values={{ label: data.viewer.guest }} both>{#snippet b(words)}<strong>{words}</strong>{/snippet}</T></span> <a href="/shared">{t('What is shared with you')}</a></div>
+	</aside>
+{/if}
 
 <main id="main">
 	{@render children()}
@@ -160,6 +166,7 @@
 			<p class="fine">
 				<span><T of="No visitor records and no trackers. <a>How this archive works</a>">{#snippet a(words)}<a href="/principles">{words}</a>{/snippet}</T></span>
 				<span>
+					{#if data.viewer.circles && !data.viewer.guest}<a href="/shared">{t('Shared with you')}</a> · {/if}
 					{#if data.viewer.signedIn}<a href="/account">{data.viewer.name}</a>{:else}<a href="/signin">{t('Sign in')}</a>{/if}
 					· <T of="Built with <a>Storywell</a>">{#snippet a(words)}<a href={PRODUCT_URL} rel="noreferrer">{words}</a>{/snippet}</T> · <a href={SOURCE_URL} rel="noreferrer">{t('Source')}</a>
 				</span>
@@ -169,6 +176,21 @@
 {/if}
 
 <style>
+	.guest {
+		padding-block: 0.55rem;
+		font-size: 0.95rem;
+		color: var(--on-band);
+		background: var(--band);
+	}
+	.guest .page {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		justify-content: space-between;
+	}
+	.guest a {
+		color: var(--band-link);
+	}
 	header.site {
 		position: sticky;
 		top: 0;

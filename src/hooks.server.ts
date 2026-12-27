@@ -3,6 +3,7 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { env as bindings, waitUntil } from 'cloudflare:workers';
 import { ANONYMOUS, loadViewer } from '#lib/server/access.ts';
 import { readSession, sessionCookieName } from '#lib/server/auth.ts';
+import { withGuestLink } from '#lib/server/guests.ts';
 import { readSome } from '#lib/server/meaning.ts';
 import { ensureSchema } from '#lib/server/schema.ts';
 import { loadSite } from '#lib/server/site.ts';
@@ -12,7 +13,7 @@ import { readFront } from '#lib/shared/front.ts';
 import { lookAttributes, lookFonts, readLook, type ChosenLook } from '#lib/shared/looks.ts';
 
 const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
-const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
+const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/', '/take-part/'];
 
 function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, owner: boolean) {
 	const headers = response.headers;
@@ -20,7 +21,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 	// A narrator's link is a key, so it is never sent anywhere, even to this site.
 	headers.set('Referrer-Policy', url.pathname.startsWith('/narrator/') ? 'no-referrer' : 'same-origin');
 	// The link that stops email alerts is a key too. It keeps the usual policy, because without a sender its form would be refused.
-	if (/^\/(narrator|alerts)\//.test(url.pathname)) headers.set('Cache-Control', 'private, no-store');
+	// So are the pages where somebody reads an answer, takes something back or comes in for another organization.
+	if (/^\/(narrator|alerts|receipt|ask|mine|take-part|guest)\/./.test(url.pathname)) headers.set('Cache-Control', 'private, no-store');
 	// Showing on other websites. Those routes check the website first and then open
 	// one answer at a time. The framed version is held by its frame-ancestors rule.
 	const elsewhere = url.pathname.startsWith('/embed/');
@@ -39,6 +41,7 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 	if (url.protocol === 'https:') {
 		headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
 	}
+	// Somebody signed in, or let in by a link, gets pages that nobody else may get from a cache.
 	if (signedIn) headers.set('Cache-Control', 'private, no-store');
 	// Cloudflare adds its own visitor counter to the pages of a domain it looks after, unless a page says that nobody may change it on the way.
 	if (/^text\/html/.test(headers.get('Content-Type') ?? '')) headers.set('Cache-Control', [headers.get('Cache-Control'), 'no-transform'].filter(Boolean).join(', '));
@@ -96,6 +99,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
+	// Another organization that was let in by a link sees what one circle sees, with an account or without.
+	if (event.locals.site.ready && !/^\/(embed|iiif|oai|_app|fonts)(\/|$)/.test(url.pathname)) event.locals.viewer = await withGuestLink(event, event.locals.viewer);
+
 	// On the Look page an owner tries things out on the real home page before saving them. Nobody else can.
 	if (url.pathname === '/' && url.searchParams.has('try') && event.locals.viewer.isOwner) {
 		const { site } = event.locals;
@@ -120,7 +126,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (!/no-store|private/.test(response.headers.get('Cache-Control') ?? '')) response.headers.set('Cache-Control', 'private, no-cache');
 	}
 
-	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null, event.locals.viewer.isOwner);
+	addSecurityHeaders(response, url, event.locals.viewer.memberId !== null || event.locals.viewer.guest !== undefined, event.locals.viewer.isOwner);
 	if (env.DEMO_MODE === '1') response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return response;
 };

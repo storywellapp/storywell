@@ -2,6 +2,43 @@
 
 These notes are shown to the people who look after an archive when a new version is offered to them. Write them for someone who runs a museum. Say what they will notice, whether the database changes, and whether there is a security fix.
 
+## 0.5.0
+
+The database changes by itself when the new version starts. Your records stay as they are, and nothing new is shown to anyone until you use it.
+
+**Work happening now**
+
+- **Gatherings**: a page for a meeting, a class, a study session, an action or a work day, with its pictures and recordings, and what people learned, hope, ask, plan and will do next. Everything learned and asked across all of them can be read together.
+- **The people who were there can add to it** from their phones, with a link or a code and no account. They choose who may see what they send, and can take it back. You cannot share it further than they said.
+- **Some of a page can be for everyone and some for the group.** Plans and next steps start out for the group only.
+- **Let another organization in** with a link that shows them what one group shares, and that ends on the day you choose. Find it under **People**.
+- **A report** for a funder or a partner, to print or as a spreadsheet, with only what that reader may see.
+- **Hold a gathering back until a day.** Until then nothing in it can be made public.
+- Turn all of this on under **Settings**, "Parts this collection uses".
+
+**Things that are not yours**
+
+- Write down **why a thing may be here**: it is yours, its owner said yes, it is free to use, the law allows it, nobody knows whose it is, or another place has it.
+- **Keep permissions in one place**, under **Rights**: whom you asked, what they agreed to, and when it ends. Files close by themselves when a permission ends, and you see it coming.
+- **Point to something another place keeps**, without copying it.
+- Anyone can write to say that something is theirs. If you agree, the files can close at once while you talk.
+
+**When people want to use what you have**
+
+- Every item has **Use this**: what is allowed, the credit to print, a citation, and files for Zotero, EndNote and LaTeX.
+- **People can ask to use something.** You answer yes or no with your conditions, and they get a page that shows it. You can take it back.
+- Keep a list of **where your things were used**.
+
+**Keeping people safe**
+
+- **Take the hidden details out of pictures** as they arrive: the place, the camera, the owner's name.
+- **Cover faces** with solid boxes that cannot be undone. A second steward can delete the original too.
+
+**Also new**
+
+- **Help from software** now opens with a list of what is on and who does it, and the guide says in plain words which AI comes with Storywell, which is off until you turn it on, and which needs a key of your own.
+- Copies hold gatherings, permissions and the credit each item asks for.
+
 ## 0.4.0
 
 **This version has a privacy fix.** If your archive has a web address of its own at Cloudflare, Cloudflare may have added its visitor counter to your pages without asking. It counts visits and page speed, sets no cookie, and shows the numbers only in your own Cloudflare account. Storywell promises that nobody is counted, so its pages now refuse the counter. You do not need to change anything. To throw away what was counted, open **Web Analytics** in Cloudflare.

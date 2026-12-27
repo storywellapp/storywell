@@ -1,6 +1,8 @@
 import { kindLabel, rightsLabel, rightsUri, ACCESS_LABEL, CERTAINTY, SUPPORT_LABEL } from '../vocab.ts';
 import { GUIDE_PARTS, guideDefaults } from '../finding-aid.js';
 import { seriesSlug } from '../series.ts';
+import { basisChoice } from '../basis.ts';
+import { gatheringLabel, NOTE_KINDS } from '../gatherings.ts';
 import { ROLE_LABEL } from './names.ts';
 import { linksOf } from './standards.ts';
 import { rows, type Copy, type Row } from './tables.ts';
@@ -23,6 +25,7 @@ export interface Room {
 	items: RoomItem[];
 	exhibits: RoomPiece[];
 	stories: RoomPiece[];
+	gatherings: RoomPiece[];
 	tours: RoomPiece[];
 	places: { name: string; about: string; at: string; items: string[] }[];
 	people: { name: string; others: string; years: string; about: string; items: string[] }[];
@@ -95,6 +98,17 @@ const closedTo = (row: Row): string => {
 
 const point = (place: Row) => (place.lat === null || place.lat === undefined ? '' : `${place.lat}, ${place.lng}`);
 
+const NOTE_FOR: Record<string, string> = { group: 'For the group only.', stewards: 'For stewards only.' };
+/** A note with what came of it. Who does it, and for whom it is, are only in a complete copy. */
+const noteText = (note: Row): string =>
+	[
+		say(note.body) + (note.said_by ? ` (${note.said_by})` : ''),
+		note.outcome ? `${note.kind === 'question' ? 'Answer' : 'What came of it'}: ${note.outcome}` : '',
+		[note.who ? `Who: ${note.who}.` : '', note.due_on ? `By: ${note.due_on}.` : '', note.settled_at && !note.outcome ? 'Done.' : '', NOTE_FOR[say(note.access)] ?? '', note.status && note.status !== 'kept' ? 'Nobody had approved it yet.' : ''].filter(Boolean).join(' ')
+	]
+		.filter(Boolean)
+		.join('\n');
+
 /** `base` is the way from the page to the folder that `path` counts from. */
 export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 	const everything = copy.scope === 'everything';
@@ -113,6 +127,9 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 	const mentions = group(rows(copy, 'mentions'), 'item_id');
 	const links = linksOf(copy);
 	const entries = group(rows(copy, 'exhibit_entries'), 'block_id');
+	const permissions = new Map(rows(copy, 'permissions').map((one) => [one.id, one]));
+	const brought = group(rows(copy, 'gathering_items'), 'gathering_id');
+	const said = group(rows(copy, 'gathering_notes'), 'gathering_id');
 
 	const roomItem = (item: Row): RoomItem => {
 		const id = say(item.id);
@@ -147,6 +164,9 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 			['Rights', `${rightsLabel(say(item.rights))}. ${rightsUri(say(item.rights))}`],
 			['Rights holder', say(item.rights_holder)],
 			['About the rights', say(item.rights_note)],
+			['Credit it asks for', say(item.credit_line)],
+			['Why it may be here', [basisChoice(say(item.basis))?.title, say(item.basis_note)].filter(Boolean).join('. ')],
+			['With permission from', say(permissions.get(item.permission_id as string)?.owner)],
 			['Taken down', say(item.tombstone)]
 		];
 		return {
@@ -268,6 +288,21 @@ export function roomFrom(copy: Copy, files: Placed[], base: string): Room {
 				})
 			)
 		),
+		gatherings: rows(copy, 'gatherings')
+			.toSorted((a, b) => Number(b.date_sort ?? 0) - Number(a.date_sort ?? 0))
+			.map((gathering) => {
+				const pictures = (brought.get(say(gathering.id)) ?? []).toSorted((a, b) => Number(a.sort) - Number(b.sort)).flatMap((row) => listed(row.item_id, ''));
+				const notes = (said.get(say(gathering.id)) ?? []).toSorted((a, b) => Number(a.sort) - Number(b.sort));
+				const under = [gatheringLabel(say(gathering.kind)), say(gathering.date_text), say(gathering.place), gathering.people_count === null || gathering.people_count === undefined ? '' : `${gathering.people_count} people`];
+				return piece({ ...gathering, subtitle: under.filter(Boolean).join(' · ') }, [
+					...(gathering.body ? [{ kind: 'text', text: say(gathering.body) } as RoomPart] : []),
+					...(pictures.length ? [{ kind: 'items', title: '', text: '', items: pictures } as RoomPart] : []),
+					...NOTE_KINDS.flatMap((kind): RoomPart[] => {
+						const these = notes.filter((note) => note.kind === kind.key);
+						return these.length ? [{ kind: 'heading', text: kind.title }, ...these.map((note): RoomPart => ({ kind: 'text', text: noteText(note) }))] : [];
+					})
+				]);
+			}),
 		tours: rows(copy, 'tours').map((tour) =>
 			piece(
 				tour,

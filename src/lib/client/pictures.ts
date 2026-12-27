@@ -7,7 +7,7 @@
 import type { Small } from '../picture/smaller.ts';
 import type { Task } from '../picture/worker.ts';
 
-export const WEB_SIZE = 2000;
+export { WEB_SIZE } from '../shared/pages.ts';
 const QUALITY = 0.82;
 /** The whole file has to be in memory while it is read. */
 const LARGEST_READ_HERE = 320 * 1024 * 1024;

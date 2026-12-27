@@ -169,6 +169,23 @@ export const actions: Actions = {
 		await record(event.locals.db, { actor: viewer, action: 'collection.charter_edited', collectionId: id });
 		return { saved: true };
 	},
+	using: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		await run(event.locals.db, 'UPDATE collection SET use_words = ?, legal_contact = ? WHERE id = ?', [text(form, 'use_words', 4000), text(form, 'legal_contact', 1000), id]);
+		await record(event.locals.db, { actor: viewer, action: 'collection.using_edited', collectionId: id });
+		return { saved: true };
+	},
+	safer: async (event) => {
+		const form = await event.request.formData();
+		const id = text(form, 'collection', 40);
+		const viewer = requireSteward(event, id);
+		const on = form.get('clean_files') === 'on' ? 1 : 0;
+		await run(event.locals.db, 'UPDATE collection SET clean_files = ? WHERE id = ?', [on, id]);
+		await record(event.locals.db, { actor: viewer, action: on ? 'collection.clean_files_on' : 'collection.clean_files_off', collectionId: id });
+		return { saved: true };
+	},
 	showElsewhere,
 	showGuide: async (event) => {
 		const form = await event.request.formData();

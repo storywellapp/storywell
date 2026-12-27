@@ -33,6 +33,12 @@ Daily job: checks stored files, deletes expired contact details
 | `src/lib/server/helpers.ts`, `helper-calls.ts` | Help from software: the switches, what an item allows, the monthly count and the drafts. `helper-calls.ts` is the only place that sends a picture or text to a model |
 | `src/lib/server/meaning.ts`, `item-words.ts` | Search by meaning: what may be read, reading it in portions, and finding what is close. `item-words.ts` gives it and the word search the same words. `shared/meaning.ts` is the arithmetic |
 | `server/meaning.mjs`, `meaning-worker.mjs` | The model for it on a computer of one's own: fetched when an owner turns it on, and run in a thread |
+| `src/lib/server/rights.ts`, `src/lib/shared/basis.ts` | Why a thing may be here, permissions and their conditions, requests to use something and the answers |
+| `src/lib/server/elsewhere.ts` | Reading a record at four other places, when a steward presses the button |
+| `src/lib/shared/cite.ts`, `cite-files.ts` | A citation in words, and as RIS, BibTeX and CSL |
+| `src/lib/server/gatherings.ts`, `limits.ts` | Gatherings, their notes, and what people send. `limits.ts` holds the limits that no steward can go past, and every way of opening an item asks it first |
+| `src/lib/server/guests.ts`, `gathering-report.ts` | The way in for another organization, and reports made for one reader |
+| `src/lib/shared/clean.ts` | Taking places, names and dates out of pictures in the browser, and saying so when it cannot |
 | `src/lib/server/review.ts` | Two-steward review for exhibits, stories, places and tours |
 | `src/lib/server/bulk.ts` | One decision about many items, up to 100 in a request, each under its own rules |
 | `src/lib/server/files.ts` | Which bytes a viewer gets, and the only way bytes leave storage |
@@ -66,7 +72,7 @@ Daily job: checks stored files, deletes expired contact details
 
 1. **All access decisions go in `access.ts`.** A route that needs a rule calls it. A new rule gets both a function and a SQL form, and the test that compares them.
 2. **Refusals look like 404s.** Never tell a visitor that something exists and is hidden.
-3. **Anything that lists items goes through `recordClause`, and anything that shows file content goes through `fileClause`.** Page text is file content, and so are thumbnails, transcript lines and quotes. Exhibits, stories, places and tours go through `entityClause`.
+3. **Anything that lists items goes through `recordClause`, and anything that shows file content goes through `fileClause`.** Page text is file content, and so are thumbnails, transcript lines and quotes. Exhibits, stories, gatherings, places and tours go through `entityClause`, and a gathering's notes through `noteClause`.
 4. **Bytes are chosen by `chooseFile`.** It decides whether a viewer gets the original, the web copy, the public copy, or nothing. Never stream a file another way. Lists for other systems use `openFileClause` in `public-files.ts`, the same rule in SQL. A unit test compares the two across every combination of location, web copy, public copy, private lines and access.
 5. **Where a place is comes from `shownPoint`.** Its exact coordinates never leave the server for anyone but stewards.
 6. **Add to the history** whenever something changes what people can see, or removes something.
@@ -92,6 +98,20 @@ An interview is an item with an `interview` row beside it. The row holds how the
 Transcript lines live in `cue`, each with times and a `restricted` flag. A narrator's private stretches are kept as time ranges, so they stay private even when stewards replace the transcript. `access_copy` holds the public copy of a recording. When a file has private lines and no copy, `chooseFile` gives non-stewards nothing.
 
 A draft written by software is a file whose `text_source` is `machine` and whose `text_checked_at` is empty. `draftState` reads every switch before any sound is sent: the collection's setting, the narrator's answer and, for a deposit, the depositor's. The browser cuts the recording into pieces of up to a minute and leaves out private stretches. The server checks each piece again.
+
+## Rights and permission
+
+`item.basis` is the reason a thing may be here. For `permission`, `item.permission_id` points to a `permission` row with the owner, the state and the end date. Triggers in `0019` keep `item.open_until` in step with it: a date in the past closes the files, and no permission at all counts as closed. The access rules read that one column, in SQL and in code, so nothing has to run on the day a permission ends. `item.small_only` and `item.here_only` limit the files to the web copy and to this website.
+
+A request to use something is a `request` row, and its answer a `permit`. The person who asked reads it at a private address, whose token is kept as a hash.
+
+## Gatherings and guests
+
+A `gathering` is reviewed like a story. Each `gathering_note` has readers of its own (`open`, `group`, `stewards`), so a public page can hold notes that only the group sees. `noteClause` decides. A new note on a published gathering waits for a second steward without hiding the page.
+
+A `contribution` is what one person sent through a `gathering_link`. `widest` is the furthest it may go. `sharingLimits` compares that, and `gathering.wait_until`, with what somebody is about to open. `submitItem`, `approveItem`, bulk changes and access changes all call it.
+
+A guest is an anonymous viewer whose `circles` holds one circle. `withGuestLink` adds it from a cookie, in `hooks.server.ts`, for every address except `/embed`, `/iiif` and `/oai`. Nothing else in the program knows about guests, so every rule for circles holds for them too.
 
 ## Scans and photographs
 

@@ -12,6 +12,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openArchive } from './lib/open-archive.mjs';
+import { gatheringsSql, rightsSql } from './lib/sample-gatherings.mjs';
 import { agreementFor, removalOf, writeHere, writeOnline } from './lib/sample.mjs';
 
 
@@ -20,6 +21,8 @@ const REMOTE = process.argv.includes('--remote');
 const REMOVE = process.argv.includes('--remove');
 // Adds only the interview, places, tour, story and markers to an archive seeded before they existed.
 const ADD_ROUND_TWO = process.argv.includes('--add-round-two');
+// The same for whose things are, and for what the families do now.
+const ADD_GATHERINGS = process.argv.includes('--add-gatherings');
 const options = process.env.WRANGLER_ARGS?.split(' ').filter(Boolean) ?? [];
 const option = (name) => options[options.indexOf(name) + 1];
 const dir = mkdtempSync(join(tmpdir(), 'storywell-seed-'));
@@ -655,6 +658,34 @@ const voice = (target, author, relation, body) =>
 voice(items.minutes, 'Sample Family Member', 'great-granddaughter of Ruth Odom', 'My family always said the second kitchen was Ruth’s idea. It is good to see her name written down.');
 voice(items.wages, 'A local historian', 'volunteer', 'The change of handwriting on page two matches the clerk who started in the autumn of 1893.');
 
+const before = sql.length;
+{
+	const ids = Object.fromEntries(Object.entries(items).map(([name, one]) => [name, one.id]));
+	sql.push(...rightsSql({ collection, items: ids, now }), ...gatheringsSql({ collection, circle, items: ids, now }));
+}
+if (TEST) {
+	const note = (key, gathering, access, status, words) =>
+		sql.push(`INSERT INTO gathering_note (id, gathering_id, kind, body, topic, said_by, access, status, who, due_on, created_at, updated_at) VALUES (${[`testnote${key}`, gathering, 'learned', words, words, words, access, status, words, words, now, now].map(q).join(', ')});`);
+	note('group', 'demogathering0000001', 'group', 'kept', 'SENTINEL-TITLE-GROUPNOTE');
+	note('stewards', 'demogathering0000001', 'stewards', 'kept', 'SENTINEL-TITLE-STEWARDNOTE');
+	note('waiting', 'demogathering0000001', 'open', 'waiting', 'SENTINEL-TITLE-WAITINGNOTE');
+	note('review', 'demogathering0000001', 'open', 'review', 'SENTINEL-TITLE-REVIEWNOTE');
+	// Only the group may see this one, and the last one is still a draft.
+	for (const [key, access, status] of [['circle', 'circle', 'published'], ['draft', 'public', 'draft']]) {
+		sql.push(`INSERT INTO gathering (id, collection_id, slug, title, kind, date_text, date_sort, place, series, people_count, summary, body, access, circle_id, status, created_at, updated_at)
+			VALUES (${[`testgathering${key}`, collection, `hidden-${key}`, 'SENTINEL-TITLE-GATHERING', 'meeting', '2026', 20260101, 'SENTINEL-TITLE-PLACE', 'SENTINEL-TITLE-SERIES', 4, 'SENTINEL-SUMMARY-GATHERING', 'SENTINEL-SUMMARY-BODY', access, circle, status, now, now].map(q).join(', ')});`);
+		note(`in${key}`, `testgathering${key}`, 'open', 'kept', 'SENTINEL-TITLE-NOTEINSIDE');
+	}
+	// A hidden item on an open page, and private notes on whose a thing is.
+	sql.push(`INSERT INTO gathering_item (gathering_id, item_id, sort) VALUES ('demogathering0000001', 'demoitem000000000090', 90), ('demogathering0000001', 'demoitem000000000091', 91);`);
+	sql.push(`UPDATE item SET basis_note = 'SENTINEL-TITLE-BASISNOTE' WHERE collection_id = ${q(collection)};`);
+	sql.push(`UPDATE permission SET owner = 'SENTINEL-TITLE-OWNER', contact = 'SENTINEL-TITLE-CONTACT', covers = 'SENTINEL-TITLE-COVERS', notes = 'SENTINEL-TITLE-NOTES' WHERE collection_id = ${q(collection)};`);
+	sql.push(`INSERT INTO used_in (id, collection_id, item_id, title, status, created_at) VALUES ('testused', ${q(collection)}, ${q(items.strike.id)}, 'SENTINEL-TITLE-USED', 'review', ${now});`);
+}
+if (ADD_GATHERINGS) {
+	sql.splice(0, before);
+	blobs.length = 0;
+}
 if (ADD_ROUND_TWO) {
 	const charter = sql.find((statement) => statement.startsWith('UPDATE collection SET'));
 	sql.splice(0, roundTwo, charter);

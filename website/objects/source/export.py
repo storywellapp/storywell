@@ -23,7 +23,7 @@ for n,w in (('cassette',760),('fan',700),('key',520),('letter',860),('record',76
 for n in ('j1','j12','j17','j19','j46','j31','j48','c18','c22','j45'):
     f=R+f'print-{n}.png'
     if os.path.exists(f) and os.path.getsize(f)>3e5: im=Image.open(f).convert('RGBA'); save(im.crop(bbox(im)),'print-'+n,700)
-for n in ('mama','museum','talks','artist'):
+for n in ('mama','museum','talks','now','artist'):
     im=Image.open(R+f'shelf-{n}.png').convert('RGBA'); b=bbox(im,235); im=im.crop((b[0]-60,b[1],b[2]+60,b[3]+2)); save(im,'shelf-'+n,900)
 for i in range(6):
     f=R+f'reel-{i}.png'

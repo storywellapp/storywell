@@ -119,6 +119,16 @@ test('copies: the copy for visitors holds nothing a visitor could not see', asyn
 	assert.deepEqual(copy.old_maps.map((one) => [one.tour_id, one.accession]), [['copytour1', 'HS-0002']], 'a closed map is not in it');
 	assert.ok(!copy.tour_routes.some((one) => one.tour_id === 'copytour1'), 'no way to draw between hidden places');
 	assert.equal(copy.guides[0].scope, 'Wage books & letters');
+
+	assert.ok(copy.gatherings.length > 0 && copy.gathering_notes.length > 3);
+	for (const gathering of copy.gatherings) {
+		const page = await visitor.text(`/c/harbor-street-mill/gatherings/${gathering.slug}`);
+		assert.equal(page.status, 200, gathering.slug);
+		for (const note of copy.gathering_notes.filter((one) => one.gathering_id === gathering.id)) assert.ok(page.body.replaceAll('&amp;', '&').includes(note.body.slice(0, 40)), note.body);
+	}
+	for (const column of ['who', 'due_on', 'access', 'contribution_id']) assert.ok(!copy.gathering_notes.some((note) => column in note), column);
+	assert.ok(!copy.permissions && !copy.permits && !copy.contributions && !copy.uses);
+	assert.ok(!copy.items.some((item) => 'basis_note' in item || 'permission_id' in item));
 });
 
 test('copies: other archives can read one, in Dublin Core and EAD', async () => {
@@ -131,6 +141,9 @@ test('copies: other archives can read one, in Dublin Core and EAD', async () => 
 	assert.match(guide, /<unittitle>Wage book, spinning room, 1893<\/unittitle>/);
 	const room = await (await whole.get('data/reading room/archive.js').open()).text();
 	assert.match(room, /"guide":\{"parts"/);
+	assert.match(room, /"gatherings":\[\{"title"/);
+	assert.match(room, /For the group only\./);
+	assert.match(room, /With permission from/);
 });
 
 test('copies: only a steward who has just confirmed can make one', async () => {

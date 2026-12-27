@@ -6,7 +6,7 @@ import type { ItemRow } from './items.ts';
 import { pictureSize, recordingLength, type Length, type Size } from './measure.ts';
 import { publicFields } from './fields.ts';
 import { allowsAnySite, openFileClause, publicFiles, readerFor, type PublicFile } from './public-files.ts';
-import { creditLine } from '../shared/cite.ts';
+import { creditOf } from '../shared/basis.ts';
 import { exactDate } from '../shared/describe.ts';
 import { kindLabel, rightsLabel, rightsUri } from '../shared/vocab.ts';
 
@@ -188,7 +188,7 @@ export function buildManifest(facts: ManifestFacts, place: Place): object | null
 		rights: rightsUri(item.rights),
 		requiredStatement: {
 			label: en('Credit'),
-			value: asWritten(creditLine({ creator: item.creator, rights_holder: item.rights_holder, collection: collection.title, archive: place.archive }))
+			value: asWritten(creditOf(item, collection.title, place.archive))
 		},
 		provider: provider(place),
 		homepage: [{ id: `${origin}/i/${item.accession}`, type: 'Text', label: asWritten(item.title), format: 'text/html' }],

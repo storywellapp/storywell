@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { makeWebCopy } from '#lib/client/intake.ts';
+	import { hashBlob, makeWebCopy, post, uploadBlob } from '#lib/client/intake.ts';
+	import { usePasskey } from '#lib/client/passkey.ts';
+	import { smallOf } from '#lib/client/private.ts';
 	import { HEAVY_GLB, isGlbName, LARGEST_GLB } from '#lib/room/glb.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
 	import { browsersShow, whatItSays } from '#lib/shared/photo.ts';
+	import CoverFaces from './CoverFaces.svelte';
 	import ReadWords from './ReadWords.svelte';
 
 	interface Kept {
@@ -25,6 +28,7 @@
 		web_height: number | null;
 		web_size: number | null;
 		public_copy: number;
+		small_only: number;
 		wordPages: number;
 		machinePages: number;
 	}
@@ -57,10 +61,10 @@
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
 	const readable = $derived(picture || file.mime === 'application/pdf');
 	const pages = $derived(file.pages ?? 1);
-	const held = $derived(!file.original_open && Boolean(file.location));
+	const held = $derived((!file.original_open && Boolean(file.location)) || (picture && file.small_only === 1));
 	const address = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const large = $derived(Math.max(file.width ?? 0, file.height ?? 0) > 2000);
-	const wants = $derived(picture && file.web_width === null && (file.width === null || large || held || !browsersShow(file.mime)));
+	const wants = $derived(picture && !file.public_copy && file.web_width === null && (file.width === null || large || held || !browsersShow(file.mime)));
 
 	let busy = $state(false);
 	let problem = $state('');
@@ -73,6 +77,57 @@
 			const { made, movedToReview } = await makeWebCopy(file, chosen);
 			if (made) done = movedToReview ? 'The copy is saved. The item has gone back for review, and it is hidden until a second steward approves it.' : 'The copy is saved.';
 			else problem = chosen ? 'That file could not be opened as a picture. Please choose a JPEG.' : 'This browser cannot open this picture. Save it as a JPEG with other software, and add that copy here.';
+			await invalidateAll();
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+		busy = false;
+	}
+
+	let covering = $state<Blob | null>(null);
+	async function startCovering() {
+		busy = true;
+		problem = done = '';
+		try {
+			const response = await fetch(address);
+			if (!response.ok) throw new Error('The original could not be opened. Please try again.');
+			covering = await response.blob();
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+		busy = false;
+	}
+	const reviewed = (moved: boolean | undefined) => (moved ? ' The item has gone back for review, and it is hidden until a second steward approves it.' : '');
+	async function saveCovers(covered: { blob: Blob }) {
+		const small = await smallOf(covered.blob);
+		if (!small) throw new Error('The picture could not be drawn. Please try again.');
+		const [sha256, thumbSha256] = [await hashBlob(covered.blob), await hashBlob(small)];
+		await uploadBlob('/desk/api/blob', covered.blob, sha256, covered.blob.type);
+		await uploadBlob('/desk/api/blob', small, thumbSha256, small.type);
+		const { movedToReview } = (await post(`/desk/api/files/${file.id}/covered`, { sha256, thumbSha256 })) as { movedToReview?: boolean };
+		covering = null;
+		done = `Visitors now get the picture with covers. Only stewards can open the original.${reviewed(movedToReview)}`;
+		await invalidateAll();
+	}
+	async function takeCoversOff() {
+		if (!confirm('Take the covers off? Visitors get the picture itself again.')) return;
+		busy = true;
+		problem = done = '';
+		const response = await fetch(`/desk/api/files/${file.id}/covered`, { method: 'DELETE' });
+		if (response.ok) done = `The covers are off.${reviewed(((await response.json()) as { movedToReview?: boolean }).movedToReview)} The small picture for lists still has them, until you choose another.`;
+		else problem = 'That did not work. Please try again.';
+		await invalidateAll();
+		busy = false;
+	}
+
+	async function deleteOriginal() {
+		busy = true;
+		problem = done = '';
+		try {
+			await usePasskey('confirm');
+			const response = await fetch(`/desk/api/files/${file.id}/covered`, { method: 'PUT' });
+			if (response.ok) done = 'The original is deleted. The covered picture is the only one here now.';
+			else problem = ((await response.json().catch(() => ({}))) as { message?: string }).message ?? 'That did not work. Please try again.';
 			await invalidateAll();
 		} catch (error) {
 			problem = (error as Error).message;
@@ -101,8 +156,8 @@
 		<div class="row tools">
 			<form method="POST" action="?/move" use:enhance>
 				<input type="hidden" name="file" value={file.id} />
-				<button class="btn quiet" name="step" value="-1" disabled={number === 1} aria-label="Move {file.name} earlier">Move earlier</button>
-				<button class="btn quiet" name="step" value="1" disabled={number === count} aria-label="Move {file.name} later">Move later</button>
+				<button class="btn quiet" name="step" value="-1" disabled={number === 1} aria-label="Move earlier: {file.name}">Move earlier</button>
+				<button class="btn quiet" name="step" value="1" disabled={number === count} aria-label="Move later: {file.name}">Move later</button>
 			</form>
 		</div>
 	{/if}
@@ -171,6 +226,23 @@
 				{#if thumb}<figure><img src="/file/{thumb}/small" alt="As it looks in lists" loading="lazy" /><figcaption class="label">The small picture, for lists</figcaption></figure>{/if}
 			</div>
 		</details>
+	{/if}
+	{#if picture && steward}
+		{#if covering}
+			<div class="tools"><CoverFaces file={covering} done={saveCovers} cancel={() => (covering = null)} /></div>
+		{:else}
+			<div class="row tools">
+				<button type="button" class="btn quiet" disabled={busy} onclick={startCovering}>{file.public_copy ? 'Cover the faces again' : 'Cover faces'}</button>
+				{#if file.public_copy}<button type="button" class="btn quiet" disabled={busy} onclick={takeCoversOff}>Take the covers off</button>{/if}
+			</div>
+			{#if file.public_copy}<p class="muted">Visitors get a copy with covers. <a href="{address}?copy=1">See what they get</a>. The original, with the faces, is still here for stewards.</p>
+				<details>
+					<summary>Delete the original too</summary>
+					<p class="muted">An archive can be ordered to hand over what it has, so for some pictures it is better not to have it. Only the covered picture stays, and this cannot be undone. Copies of the archive that you keep elsewhere still hold the original until you replace them.</p>
+					<button type="button" class="btn danger" disabled={busy} onclick={deleteOriginal}>Delete the original</button>
+				</details>
+			{/if}
+		{/if}
 	{/if}
 	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}
 	{#if done}<p class="notice good" role="status">{done}</p>{/if}

@@ -5,7 +5,8 @@
  * 1. Stewards of a collection see everything in it.
  * 2. Contributors see what they added, until they hand it to the stewards.
  * 3. Anyone else sees only published material their access allows. Files
- *    sealed until a date stay closed until that date.
+ *    sealed until a date stay closed until that date, and files shown with an
+ *    owner's permission close when it ends.
  * 4. Everything else is denied. There is no override.
  *
  * Owning the installation grants nothing here. An owner who needs to see
@@ -24,6 +25,10 @@ export interface Viewer {
 	steward: string[];
 	contributor: string[];
 	circles: string[];
+	/** Asking for a page on another website, or for a copy that leaves this one. */
+	elsewhere?: boolean;
+	/** Came in by a link made for another organization, and has no account. */
+	guest?: string;
 }
 
 export const ANONYMOUS: Viewer = {
@@ -35,6 +40,13 @@ export const ANONYMOUS: Viewer = {
 	circles: []
 };
 
+/**
+ * A stranger on another website. Some owners allow their material on the
+ * archive's own pages and nowhere else, so this is the one to use for whatever
+ * is embedded, harvested or taken away.
+ */
+export const ELSEWHERE: Viewer = { ...ANONYMOUS, elsewhere: true };
+
 export type Access = 'public' | 'circle' | 'stewards';
 export type FileAccess = Access | 'none';
 
@@ -45,6 +57,8 @@ export interface ItemAccess {
 	file_access: FileAccess;
 	created_by: string | null;
 	sealed_until?: number | null;
+	open_until?: number | null;
+	here_only?: number;
 }
 
 export interface ItemCircles {
@@ -96,6 +110,8 @@ export function canOpenFiles(viewer: Viewer, item: ItemAccess, circles: ItemCirc
 	if (isSteward(viewer, item.collection_id) || isOwnWork(viewer, item)) return true;
 	if (!canSeeRecord(viewer, item, circles)) return false;
 	if (item.sealed_until && item.sealed_until > Date.now()) return false;
+	if (typeof item.open_until === 'number' && item.open_until <= Date.now()) return false;
+	if (viewer.elsewhere && item.here_only) return false;
 	if (item.file_access === 'public') return true;
 	return item.file_access === 'circle' && inAny(viewer, circles.file);
 }
@@ -141,13 +157,14 @@ export function fileClause(viewer: Viewer, alias = 'item'): Clause {
 	return {
 		sql: `(${managed.sql} OR (${record.sql}
 			AND (${alias}.sealed_until IS NULL OR ${alias}.sealed_until <= ?)
+			AND (${alias}.open_until IS NULL OR ${alias}.open_until > ?) ${viewer.elsewhere ? `AND ${alias}.here_only = 0` : ''}
 			AND (${alias}.file_access = 'public' OR (${alias}.file_access = 'circle' AND ${circle.sql}))))`,
-		params: [...managed.params, ...record.params, Date.now(), ...circle.params]
+		params: [...managed.params, ...record.params, Date.now(), Date.now(), ...circle.params]
 	};
 }
 
 /**
- * Stories, places, tours and people follow one simpler rule: stewards see all of
+ * Stories, places, tours, gatherings and people follow one simpler rule: stewards see all of
  * their collection's, and others see what is published and open to them. People
  * marked as living are never shown to anyone but stewards.
  */
@@ -175,6 +192,51 @@ export function entityClause(viewer: Viewer, alias: string, options: { living?: 
 		params: [...viewer.steward, ...viewer.circles]
 	};
 }
+
+/** The people a gathering belongs to: its stewards and its circle. Only they see who does what and by when. */
+export const inGroup = (viewer: Viewer, gathering: Pick<EntityAccess, 'collection_id' | 'circle_id'>): boolean =>
+	isSteward(viewer, gathering.collection_id) || (gathering.circle_id !== null && viewer.circles.includes(gathering.circle_id));
+
+/**
+ * What somebody learned, hoped or asked at a gathering has its own audience,
+ * which can be smaller than the gathering's and never larger.
+ */
+export interface NoteAccess {
+	access: 'open' | 'group' | 'stewards';
+	status: string;
+}
+
+export function canSeeNote(viewer: Viewer, gathering: EntityAccess, note: NoteAccess): boolean {
+	if (isSteward(viewer, gathering.collection_id)) return true;
+	if (note.status !== 'kept' || !canSeeEntity(viewer, gathering)) return false;
+	return note.access === 'open' || (note.access === 'group' && inGroup(viewer, gathering));
+}
+
+/** SQL form of canSeeNote. Needs both tables in the query. */
+export function noteClause(viewer: Viewer, note = 'gathering_note', gathering = 'gathering'): Clause {
+	const seen = entityClause(viewer, gathering);
+	return {
+		sql: `(${gathering}.collection_id IN (${placeholders(viewer.steward)})
+			OR (${note}.status = 'kept' AND ${seen.sql} AND (${note}.access = 'open'
+				OR (${note}.access = 'group' AND ${gathering}.circle_id IN (${placeholders(viewer.circles)})))))`,
+		params: [...viewer.steward, ...seen.params, ...viewer.circles]
+	};
+}
+
+/**
+ * The original files, for somebody the stewards said yes to. Nothing else about
+ * the item opens with it, and it holds only while the item itself may be shown:
+ * its owner's permission stands, it is not sealed, and it is not for stewards only.
+ */
+export const permitOpens = (
+	permit: { answer: string; original: number; ends_at: number | null; taken_back_at: number | null },
+	item: Pick<ItemAccess, 'status' | 'record_access' | 'sealed_until' | 'open_until'>,
+	now = Date.now()
+): boolean => permit.answer === 'yes' && permit.original === 1 && permit.taken_back_at === null && (permit.ends_at === null || permit.ends_at > now) && mayLeave(item, now);
+
+/** Whether an original may be given to somebody outside at all. */
+export const mayLeave = (item: Pick<ItemAccess, 'status' | 'record_access' | 'sealed_until' | 'open_until'>, now = Date.now()): boolean =>
+	item.status === 'published' && item.record_access !== 'stewards' && !(item.sealed_until && item.sealed_until > now) && !(typeof item.open_until === 'number' && item.open_until <= now);
 
 export interface LoadedRecord extends ItemAccess {
 	id: string;

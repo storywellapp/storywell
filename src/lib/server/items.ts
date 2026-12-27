@@ -2,8 +2,10 @@ import { recordClause, fileClause, type Viewer } from './access.ts';
 import { all, newId, one, placeholders, run, stmt } from './db.ts';
 import { record } from './audit.ts';
 import { blobKey, cleanFileName } from './files.ts';
+import { sharingLimit } from './limits.ts';
 import { recordRows } from './record-search.ts';
 import { CHANGED_SINCE, reopenItem } from './review.ts';
+import type { Basis } from '../shared/basis.ts';
 import { groupSeries } from '../shared/series.ts';
 import { pagesOf, stretchesOf } from './item-words.ts';
 
@@ -57,6 +59,21 @@ export interface ItemRow {
 	local_id: string;
 	series: string;
 	alt_text: string;
+	/** Why the archive may show it. See src/lib/shared/basis.ts. */
+	basis: Basis;
+	/** For stewards only. */
+	basis_note: string;
+	/** The credit its owner asked for, word for word. */
+	credit_line: string;
+	permission_id: string | null;
+	/** Shown with permission: files close to visitors at this moment. The database writes it. See migrations/0019. */
+	open_until: number | null;
+	/** Visitors get a small copy of a picture and never the original. */
+	small_only: number;
+	/** Files stay on this archive's own pages, and off other websites. */
+	here_only: number;
+	/** When somebody last looked at `source_url`. */
+	source_seen_at: number | null;
 }
 
 export interface ListedItem {
@@ -232,7 +249,14 @@ export const EDITABLE_FIELDS = [
 	'ai_allowed',
 	'alt_text',
 	'local_id',
-	'series'
+	'series',
+	'basis',
+	'basis_note',
+	'credit_line',
+	'permission_id',
+	'small_only',
+	'here_only',
+	'source_seen_at'
 ] as const;
 
 type EditableField = (typeof EDITABLE_FIELDS)[number];
@@ -356,7 +380,7 @@ export async function submitItem(
 	answers: ChecklistAnswers
 ): Promise<PublishResult> {
 	if (!checklistDone(answers)) return { ok: false, reason: 'Answer all four questions first.' };
-	const blocked = await narratorBlocks(db, item.id);
+	const blocked = (await narratorBlocks(db, item.id)) ?? (await sharingLimit(db, item.id));
 	if (blocked) return { ok: false, reason: blocked };
 	const now = Date.now();
 	const steward = viewer.steward.includes(item.collection_id);
@@ -391,7 +415,7 @@ export async function approveItem(
 	if (secondReview && item.submitted_by === viewer.memberId) {
 		return { ok: false, reason: 'A second steward needs to approve this.' };
 	}
-	const blocked = await narratorBlocks(db, item.id);
+	const blocked = (await narratorBlocks(db, item.id)) ?? (await sharingLimit(db, item.id));
 	if (blocked) return { ok: false, reason: blocked };
 	const now = Date.now();
 	const approved = await one(
@@ -462,6 +486,23 @@ export async function restoreItem(db: D1Database, viewer: Viewer, item: ItemRow)
 	});
 }
 
+/** Deletes stored bytes that nothing points to any more. The same picture may be in another item. */
+export async function dropUnused(env: Env, hashes: string[]) {
+	const db = env.DB;
+	for (const sha256 of hashes) {
+		const used = await one(
+			db,
+			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM rendition WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? UNION ALL SELECT 1 FROM permission WHERE letter_sha256 = ? LIMIT 1`,
+			[sha256, sha256, sha256, sha256, sha256]
+		);
+		if (used) continue;
+		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
+		await env.FILES.delete(blobKey(sha256));
+	}
+}
+
 /** Removes the record and its bytes. The history keeps only the number and the hashes. */
 export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow) {
 	const db = env.DB;
@@ -478,18 +519,7 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
 	await run(db, "DELETE FROM exhibit_block WHERE kind IN ('item', 'quote', 'recording') AND id IN (SELECT block_id FROM exhibit_entry WHERE item_id = ?)", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
-	for (const { sha256 } of files) {
-		const used = await one(
-			db,
-			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
-			 UNION ALL SELECT 1 FROM rendition WHERE sha256 = ?
-			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? LIMIT 1`,
-			[sha256, sha256, sha256, sha256]
-		);
-		if (used) continue;
-		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
-		await env.FILES.delete(blobKey(sha256));
-	}
+	await dropUnused(env, files.map((file) => file.sha256));
 	await record(db, {
 		actor: viewer,
 		action: 'item.deleted',
