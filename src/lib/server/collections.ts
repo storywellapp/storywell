@@ -27,6 +27,12 @@ export interface CollectionRow {
 	machine_transcripts: number;
 	/** The language new items start with, or empty for none. */
 	usual_language: string;
+	/** What people should read before they use anything from here. */
+	use_words: string;
+	/** The name and address for formal notices about rights. */
+	legal_contact: string;
+	/** Hidden details are taken out of pictures and films before they are kept. */
+	clean_files: number;
 }
 
 export { readFeatures, type Features } from '../shared/features.ts';

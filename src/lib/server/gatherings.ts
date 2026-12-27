@@ -184,7 +184,7 @@ export interface FoundNote extends ShownNote {
 }
 
 /** Everything learned, hoped and asked in a collection, newest first. */
-export function learning(db: D1Database, viewer: Viewer, collectionId: string, options: { kind?: string; topic?: string; series?: string; from?: number; to?: number; ids?: string[] } = {}): Promise<FoundNote[]> {
+export function learning(db: D1Database, viewer: Viewer, collectionId: string, options: { kind?: string; topic?: string; series?: string; from?: number; to?: number } = {}): Promise<FoundNote[]> {
 	const seen = noteClause(viewer);
 	const group = inner(viewer);
 	const where: string[] = [];

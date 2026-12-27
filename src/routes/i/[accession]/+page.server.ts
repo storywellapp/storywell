@@ -17,6 +17,9 @@ import { featureOn } from '#lib/server/features.ts';
 import { publicFields } from '#lib/server/fields.ts';
 import { linksFor } from '#lib/server/links.ts';
 import { beside, related } from '#lib/server/near.ts';
+import { usesOf } from '#lib/server/rights.ts';
+import { basisChoice, creditOf } from '#lib/shared/basis.ts';
+import { freeToUse } from '#lib/shared/vocab.ts';
 import { inTheirLanguage } from '#lib/server/translations.ts';
 import type { PageServerLoad } from './$types';
 
@@ -96,7 +99,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		item.collection_id
 	]);
 
-	const [files, subjects, voices, mentions, findings, own, links, words, near, sides] = await Promise.all([
+	const [files, subjects, voices, mentions, findings, own, links, words, near, sides, uses] = await Promise.all([
 		canOpen
 			? visibleFiles(locals.env, item.id)
 			: Promise.resolve([] as ItemFile[]),
@@ -140,7 +143,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				)
 			: null,
 		related(db, viewer, item),
-		beside(db, viewer, item)
+		beside(db, viewer, item),
+		usesOf(db, item.id, false)
 	]);
 
 	// An oral history plays with its transcript. Private lines show only as a gap.
@@ -163,7 +167,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	}
 	const seconds = Number(url.searchParams.get('t'));
 	const pageParam = Number(url.searchParams.get('page'));
-	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, public_at: _public, ...shown } = item;
+	const { checklist: _checklist, created_by: _createdBy, submitted_by: _submitted, reviewed_by: _reviewed, deposit_id: _deposit, import_id: _import, public_at: _public, basis: _basis, basis_note: _note, permission_id: _permission, open_until: _until, source_seen_at: _seen, small_only: _small, here_only: _here, ...shown } = item;
 	// A description of the picture tells as much as the picture does.
 	if (!canOpen) shown.alt_text = '';
 
@@ -200,6 +204,15 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 				}
 			: null,
 		recording,
+		/** Who may use this, what to print, and what became of it. The reasons behind it stay with the stewards. */
+		using: {
+			credit: creditOf(item, collection?.title ?? '', locals.site.name),
+			free: freeToUse(item.rights),
+			why: basisChoice(item.basis)?.visitors ?? '',
+			uses: uses.map(({ id, title, by_whom, year, url }) => ({ id, title, by_whom, year, url }))
+		},
+		// Its owner has not said yes, or no longer does.
+		withoutPermission: !canOpen && item.file_access !== 'none' && item.open_until !== null && item.open_until <= Date.now(),
 		sealedUntil: item.sealed_until && item.sealed_until > Date.now() ? item.sealed_until : null,
 		query: url.searchParams.get('q') ?? ''
 	});

@@ -25,6 +25,7 @@
 		web_height: number | null;
 		web_size: number | null;
 		public_copy: number;
+		small_only: number;
 		wordPages: number;
 		machinePages: number;
 	}
@@ -57,7 +58,7 @@
 	const picture = $derived(file.mime.startsWith('image/') && file.mime !== 'image/svg+xml');
 	const readable = $derived(picture || file.mime === 'application/pdf');
 	const pages = $derived(file.pages ?? 1);
-	const held = $derived(!file.original_open && Boolean(file.location));
+	const held = $derived((!file.original_open && Boolean(file.location)) || (picture && file.small_only === 1));
 	const address = $derived(`/file/${file.id}/${encodeURIComponent(file.name)}`);
 	const large = $derived(Math.max(file.width ?? 0, file.height ?? 0) > 2000);
 	const wants = $derived(picture && file.web_width === null && (file.width === null || large || held || !browsersShow(file.mime)));

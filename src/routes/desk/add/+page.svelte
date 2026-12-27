@@ -167,23 +167,6 @@
 		return (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
 	}
 
-	/** Something that another library or person keeps, which this archive only points to. */
-	let theirs = $state({ title: '', kind: 'document', date_text: '', source: '', source_url: '' });
-	let theirsProblem = $state('');
-	async function saveTheirs(event: SubmitEvent) {
-		event.preventDefault();
-		theirsProblem = '';
-		saving = true;
-		try {
-			const made = await create(theirs);
-			await goto(`/desk/items/${made.id}`);
-		} catch (error) {
-			theirsProblem = (error as Error).message;
-		} finally {
-			saving = false;
-		}
-	}
-
 	async function savePages() {
 		whole.problem = '';
 		try {
@@ -286,21 +269,7 @@
 </label>
 
 {#if !entries.length}
-	<details class="theirs">
-		<summary>Does somebody else keep it?</summary>
-		<p class="muted">A letter in a university library, a report on another website, a photograph a cousin will not part with. Write a record that says what it is and who has it, and send readers there. No file is needed.</p>
-		<form onsubmit={saveTheirs}>
-			<div class="field"><label for="theirs-title">What it is</label><input id="theirs-title" type="text" bind:value={theirs.title} required maxlength="300" placeholder="Report on the brickworks" /></div>
-			<div class="pair">
-				<div class="field"><label for="theirs-kind">Kind</label><KindSelect id="theirs-kind" bind:value={theirs.kind} collectionKind={data.active?.kind} /></div>
-				<div class="field"><label for="theirs-date">Date <span class="muted">(optional)</span></label><input id="theirs-date" type="text" bind:value={theirs.date_text} maxlength="120" placeholder="about 1908" /></div>
-			</div>
-			<div class="field"><label for="theirs-source">Who keeps it</label><input id="theirs-source" type="text" bind:value={theirs.source} required maxlength="500" placeholder="Georgia Archives, in Morrow" /></div>
-			<div class="field"><label for="theirs-link">Where to see it online <span class="muted">(optional)</span></label><input id="theirs-link" type="url" bind:value={theirs.source_url} maxlength="800" placeholder="https://" /></div>
-			{#if theirsProblem}<p class="notice" role="alert">{theirsProblem}</p>{/if}
-			<button class="btn" disabled={saving}>Save the record</button>
-		</form>
-	</details>
+	<p class="theirs"><a href="/desk/add/elsewhere">Does somebody else keep it?</a> <span class="muted">A letter in a university library, a photograph a cousin will not part with. Write a record that says what it is and who has it. No file is needed.</span></p>
 {/if}
 
 {#snippet about(entry: Entry)}
@@ -527,14 +496,6 @@
 	.theirs {
 		max-width: 40rem;
 		margin-top: 1.5rem;
-	}
-	.theirs form {
-		margin-top: 1rem;
-	}
-	.pair {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		gap: 0 0.75rem;
 	}
 	.shared {
 		display: grid;

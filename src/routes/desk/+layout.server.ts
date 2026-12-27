@@ -12,7 +12,7 @@ const COOKIE = 'sw_desk_collection';
 /** The pages about one thing. Such a page belongs to that thing's collection, wherever it was opened from. */
 const ABOUT_ONE: Record<string, string> = {
 	items: 'item', stories: 'story', exhibits: 'exhibit', findings: 'finding', names: 'person', places: 'place',
-	'places/tours': 'tour', import: 'import_batch', requests: 'request', deposits: 'deposit'
+	'places/tours': 'tour', import: 'import_batch', requests: 'request', deposits: 'deposit', rights: 'permission', gatherings: 'gathering'
 };
 
 export const load: LayoutServerLoad = async (event) => {
