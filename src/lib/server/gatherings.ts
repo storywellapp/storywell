@@ -206,18 +206,6 @@ export function learning(db: D1Database, viewer: Viewer, collectionId: string, o
 	);
 }
 
-/** Whether this reader has anything to see on the page of gatherings. */
-export async function hasGatherings(db: D1Database, viewer: Viewer, ids: string[]): Promise<boolean> {
-	if (!ids.length) return false;
-	const seen = entityClause(viewer, 'gathering');
-	return (
-		(await one(db, `SELECT 1 FROM gathering WHERE gathering.collection_id IN (SELECT value FROM json_each(?)) AND gathering.status = 'published' AND ${featureOn('gathering', 'gatherings')} AND ${seen.sql} LIMIT 1`, [
-			JSON.stringify(ids),
-			...seen.params
-		])) !== null
-	);
-}
-
 // ---------------------------------------------------------------------------
 // The page for taking part
 
@@ -486,4 +474,75 @@ export async function deleteGathering(env: Env, viewer: Viewer, gathering: Gathe
 	await run(db, 'DELETE FROM gathering WHERE id = ?', [gathering.id]);
 	await record(db, { actor: viewer, action: 'gathering.deleted', targetType: 'gathering', targetId: gathering.id, collectionId: gathering.collection_id, detail: { title: gathering.title, items: sent.length } });
 	return null;
+}
+
+/** What a steward does not want to keep is deleted, and the person who sent it still has their page. */
+export async function declineContribution(env: Env, viewer: Viewer, gathering: GatheringRow, contribution: ContributionRow): Promise<string | null> {
+	const db = env.DB;
+	const items = await itemsSent(db, contribution.id);
+	if (items.some((item) => item.published_at !== null)) return 'Something from this person has been published already. Look at each item instead.';
+	await run(db, "DELETE FROM gathering_note WHERE contribution_id = ? AND status = 'waiting'", [contribution.id]);
+	for (const item of items) await deleteItemForGood(env, viewer, item);
+	await run(db, 'UPDATE contribution SET read_at = ? WHERE id = ?', [Date.now(), contribution.id]);
+	await record(db, { actor: viewer, action: 'gathering.declined', targetType: 'gathering', targetId: gathering.id, collectionId: gathering.collection_id, detail: { contribution: contribution.id, items: items.length } });
+	return null;
+}
+
+export async function removeNote(db: D1Database, viewer: Viewer, gathering: GatheringRow, id: string) {
+	const row = await one<{ kind: string }>(db, 'DELETE FROM gathering_note WHERE id = ? AND gathering_id = ? RETURNING kind', [id, gathering.id]);
+	if (row) await record(db, { actor: viewer, action: 'gathering.note_removed', targetType: 'gathering', targetId: gathering.id, collectionId: gathering.collection_id, detail: { note: id, kind: row.kind } });
+}
+
+/** Swaps an item with the one beside it. */
+export async function moveItem(db: D1Database, viewer: Viewer, gathering: GatheringRow, itemId: string, step: -1 | 1) {
+	const order = (await all<{ item_id: string }>(db, 'SELECT gathering_item.item_id FROM gathering_item JOIN item ON item.id = gathering_item.item_id WHERE gathering_item.gathering_id = ? ORDER BY gathering_item.sort, item.accession', [gathering.id])).map((row) => row.item_id);
+	const at = order.indexOf(itemId);
+	if (at === -1 || at + step < 0 || at + step >= order.length) return;
+	[order[at], order[at + step]] = [order[at + step], order[at]];
+	await run(db, 'UPDATE gathering_item SET sort = (SELECT key FROM json_each(?1) WHERE value = gathering_item.item_id) WHERE gathering_id = ?2', [JSON.stringify(order), gathering.id]);
+	await changedBy(db, viewer, gathering);
+}
+
+/** The page of the Desk for one gathering, with everything on it whoever it is for. */
+export async function gatheringDesk(db: D1Database, gathering: GatheringRow) {
+	const [notes, items, contributions, links, circles, series, topics, events, collection, cover] = await Promise.all([
+		all<NoteRow & { writer: string | null }>(
+			db,
+			`SELECT gathering_note.*, member.name AS writer FROM gathering_note LEFT JOIN member ON member.id = gathering_note.submitted_by
+			 WHERE gathering_note.gathering_id = ? ORDER BY gathering_note.sort, gathering_note.created_at LIMIT 1000`,
+			[gathering.id]
+		),
+		all<{ id: string; accession: string; title: string; kind: string; status: string; record_access: Access; thumb: string | null; contribution_id: string | null; mime: string | null }>(
+			db,
+			`SELECT item.id, item.accession, item.title, item.kind, item.status, item.record_access, item.thumb_file_id AS thumb, gathering_item.contribution_id,
+				(SELECT blob.mime FROM file JOIN blob ON blob.sha256 = file.sha256 WHERE file.item_id = item.id AND file.role = 'original' ORDER BY file.sort LIMIT 1) AS mime
+			 FROM gathering_item JOIN item ON item.id = gathering_item.item_id WHERE gathering_item.gathering_id = ? ORDER BY gathering_item.sort, item.accession LIMIT 1000`,
+			[gathering.id]
+		),
+		all<ContributionRow>(db, 'SELECT * FROM contribution WHERE gathering_id = ? ORDER BY read_at IS NOT NULL, created_at LIMIT 1000', [gathering.id]),
+		all<GatheringLink>(db, 'SELECT * FROM gathering_link WHERE gathering_id = ? ORDER BY created_at DESC LIMIT 20', [gathering.id]),
+		all<{ id: string; name: string; members: number }>(db, 'SELECT circle.id, circle.name, (SELECT COUNT(*) FROM circle_member WHERE circle_member.circle_id = circle.id) AS members FROM circle WHERE circle.collection_id = ? ORDER BY circle.name', [gathering.collection_id]),
+		all<{ series: string }>(db, "SELECT DISTINCT series FROM gathering WHERE collection_id = ? AND series != '' ORDER BY series LIMIT 200", [gathering.collection_id]),
+		all<{ topic: string }>(db, "SELECT DISTINCT gathering_note.topic FROM gathering_note JOIN gathering ON gathering.id = gathering_note.gathering_id WHERE gathering.collection_id = ? AND gathering_note.topic != '' ORDER BY gathering_note.topic LIMIT 300", [gathering.collection_id]),
+		all<{ seq: number; at: number; actor_name: string; action: string }>(db, "SELECT seq, at, actor_name, action FROM event WHERE target_type = 'gathering' AND target_id = ? ORDER BY seq DESC LIMIT 20", [gathering.id]),
+		one<{ slug: string }>(db, 'SELECT slug FROM collection WHERE id = ?', [gathering.collection_id]),
+		gathering.cover_item_id ? one<{ accession: string }>(db, 'SELECT accession FROM item WHERE id = ?', [gathering.cover_item_id]) : null
+	]);
+	const unread = new Set(contributions.filter((one) => one.read_at === null && one.taken_back_at === null).map((one) => one.id));
+	const slim = ({ receipt_hash: _hash, ...rest }: ContributionRow & { receipt_hash?: string }) => rest;
+	return {
+		notes: notes.filter((note) => note.status !== 'waiting'),
+		items: items.filter((item) => !item.contribution_id || !unread.has(item.contribution_id)),
+		sent: contributions
+			.filter((one) => unread.has(one.id))
+			.map((one) => ({ ...slim(one), notes: notes.filter((note) => note.contribution_id === one.id), items: items.filter((item) => item.contribution_id === one.id) })),
+		dealtWith: contributions.filter((one) => !unread.has(one.id)).map(slim),
+		links: links.map(({ id, words, allow_files, uses, max_uses, ends_at, revoked_at }) => ({ id, words, allow_files, uses, max_uses, ends_at, open: !revoked_at && ends_at > Date.now() && uses < max_uses })),
+		circles,
+		series: series.map((row) => row.series),
+		topics: topics.map((row) => row.topic),
+		events,
+		collectionSlug: collection?.slug ?? '',
+		cover: cover?.accession ?? ''
+	};
 }

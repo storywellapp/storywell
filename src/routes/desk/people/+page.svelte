@@ -9,6 +9,7 @@
 
 	let { data, form }: PageProps = $props();
 	let problem = $state('');
+	let guestProblem = $state('');
 	const report = (message: string) => (problem = message);
 
 	const stewards = $derived(data.team.filter((person) => person.role === 'steward').length);
@@ -95,7 +96,7 @@
 	</div>
 </section>
 
-<section class="ledger">
+<section class="ledger" id="circles">
 	<div class="margin label">Circles</div>
 	<div class="body">
 		{#each data.circles as circle (circle.id)}
@@ -117,6 +118,27 @@
 						<li class="muted">Nobody yet. Use “Invite someone” above.</li>
 					{/each}
 				</ul>
+				{#each data.guests.filter((guest) => guest.circle_id === circle.id) as guest (guest.id)}
+					<div class="spread guest">
+						<span><strong>{guest.label}</strong><br /><span class="label">Guest, until {formatDay(guest.ends_at)} · {guest.last_opened_at ? `opened ${guest.opened} ${guest.opened === 1 ? 'time' : 'times'}, last on ${formatDay(guest.last_opened_at)}` : 'not opened yet'}</span></span>
+						<form method="POST" action="?/endGuest" use:enhance><input type="hidden" name="collection" value={data.active?.id} /><input type="hidden" name="id" value={guest.id} /><button class="link-btn small">End it now</button></form>
+					</div>
+				{/each}
+				{#if form?.guestCircle === circle.id && form?.guestLink}
+					<div class="made"><CopyLink value={form.guestLink} hint="This link is shown once. Whoever has it can see what this circle sees, until it ends." /></div>
+				{/if}
+				<details>
+					<summary>Let another organization see what this circle sees</summary>
+					<form method="POST" action="?/letIn" use:enhance={confirmFirst((message) => (guestProblem = message))}>
+						<input type="hidden" name="collection" value={data.active?.id} />
+						<input type="hidden" name="circle" value={circle.id} />
+						<p class="muted">They open a link and need no account. They can read, look and listen, and change nothing. A link can be passed on, so give it to people you trust.</p>
+						<div class="field"><label for="guest-{circle.id}">Who is it for?</label><input id="guest-{circle.id}" name="label" type="text" required placeholder="Eastside Tenants Union" /></div>
+						<div class="field"><label for="days-{circle.id}">Works for how many days</label><input id="days-{circle.id}" name="days" type="number" min="1" max="365" value={data.guestDays} /></div>
+						{#if guestProblem}<p class="notice" role="alert">{guestProblem}</p>{/if}
+						<button class="btn quiet">Make the link</button>
+					</form>
+				</details>
 			</div>
 		{/each}
 		<form method="POST" action="?/addCircle" use:enhance class="new">

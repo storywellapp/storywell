@@ -4,6 +4,8 @@
 	import type { PageProps } from './$types';
 	import { goto } from '$app/navigation';
 	import { HEAVY_GLB } from '#lib/room/glb.ts';
+	import { page } from '$app/state';
+	import { withoutDetails } from '#lib/client/private.ts';
 	import { guessKind, prepareFile, sendPrepared, titleFromFileName, type Prepared, EMPTY, UNOPENED } from '#lib/client/intake.ts';
 	import { isStray } from '#lib/shared/match-files.ts';
 	import { whatItSays } from '#lib/shared/photo.ts';
@@ -13,6 +15,9 @@
 	import KindSelect from '#lib/components/KindSelect.svelte';
 
 	let { data }: PageProps = $props();
+
+	/** Everything added here goes on the page of this gathering too. */
+	const gathering = $derived(page.url.searchParams.get('gathering'));
 
 	interface Entry {
 		key: number;
@@ -26,6 +31,8 @@
 		problem: string;
 		saved: string | null;
 		duplicateOf: string | null;
+		/** Hidden details were to be taken out, and this kind of file does not allow it. */
+		uncleaned?: boolean;
 	}
 
 	let entries = $state<Entry[]>([]);
@@ -135,6 +142,12 @@
 
 	async function prepare(entry: Entry) {
 		try {
+			if (data.active?.clean_files) {
+				entry.stage = 'Taking out hidden details';
+				const { file, clean } = await withoutDetails(entry.file);
+				entry.file = file;
+				entry.uncleaned = !clean;
+			}
 			entry.prepared = await prepareFile(entry.file, (stage, fraction = 0) => {
 				entry.stage = stage;
 				entry.fraction = fraction;
@@ -161,7 +174,7 @@
 		const response = await fetch('/desk/api/items', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ collectionId: data.active?.id, ...body })
+			body: JSON.stringify({ collectionId: data.active?.id, gathering, ...body })
 		});
 		if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { message?: string } | null)?.message ?? 'This could not be saved. Please try again.');
 		return (await response.json()) as { id: string; accession: string; duplicateOf: string | null };
@@ -241,7 +254,8 @@
 <svelte:head><title>Add · Desk</title></svelte:head>
 
 <div class="page-head"><h1>Add to the archive</h1><HelpLink topic="adding-something" /></div>
-<p class="lede">Everything you add starts as a private draft.</p>
+<p class="lede">Everything you add starts as a private draft.{#if gathering} It goes on the page of the gathering too. <a href="/desk/gatherings/{encodeURIComponent(gathering)}#items">Back to that page</a>{/if}</p>
+{#if data.active?.clean_files}<p class="muted">The place, the time and the kind of phone are taken out of pictures, films and recordings before they are kept.</p>{/if}
 
 {#if data.features.interviews}
 <a class="interview-card" href="/desk/interviews/new">
@@ -273,6 +287,7 @@
 {/if}
 
 {#snippet about(entry: Entry)}
+	{#if entry.uncleaned}<p class="notice about">Hidden details could not be taken out of this kind of file. It is added as it is, and it may say who made it, when and where.</p>{/if}
 	{#if entry.prepared?.location}
 		<p class="notice about">
 			{whatItSays(entry.prepared.mime, entry.prepared.location)}

@@ -27,6 +27,10 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 		menu: await menu(db, viewer, listed),
 		viewer: {
 			signedIn: viewer.memberId !== null,
+			/** Which link they came in by. */
+			guest: viewer.guest ?? null,
+			/** There may be pages that only their circles can see. */
+			circles: viewer.circles.length > 0,
 			name: viewer.name,
 			isOwner: viewer.isOwner,
 			steward: viewer.steward,
