@@ -134,6 +134,7 @@ test('guests: another organization opens a link, sees what one circle sees, and 
 	const shared = await guest.text('/shared');
 	assert.equal(shared.status, 200);
 	assert.match(shared.response.headers.get('cache-control'), /no-store/);
+	assert.match(shared.body, /First study night/, 'an open page with notes for the group is on the list');
 	const theirs = (await guest.text(PAGE)).body;
 	assert.match(theirs, /GROUP-STEP/);
 	assert.match(theirs, /You are here as a guest/);

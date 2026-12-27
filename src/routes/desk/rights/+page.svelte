@@ -152,6 +152,10 @@
 	.gaps .small {
 		width: 3rem;
 	}
+	/* The name of the kind has no room on a picture this small. The title is beside it. */
+	.gaps .small :global(.face > :not(img, svg)) {
+		display: none;
+	}
 	.answer {
 		text-align: right;
 	}

@@ -59,7 +59,7 @@
 	<section class="ledger">
 		<div class="margin label">{t('People come first')}</div>
 		<div class="body prose">
-			<p><T of="Some of what is here shows living people, or tells about somebody’s family. Something can be free of copyright and still be private. If you are not sure how it would land, ask the stewards." both /></p>
+			<p><T of="Some of what is here shows living people, or tells about somebody’s family. Something can be free of copyright and still be private. If you are not sure how a family would feel about it, ask the stewards." both /></p>
 		</div>
 	</section>
 
