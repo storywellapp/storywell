@@ -196,7 +196,42 @@ const SHELF = [
 	['mama', 'Families and descendants', 'Collect photos, letters and family records from many relatives in one place. Decide together what people outside the family can see.'],
 	['museum', 'Museums', 'Bring in your catalog and its pictures. Every object keeps the inventory number it already has, such as 1994.12.3. Then build exhibits and tours from it.'],
 	['talks', 'Oral history projects', 'Record interviews on a laptop or a phone. The person you interviewed hears the recording first and decides what can be shared.'],
+	['now', 'Groups at work today', 'Keep the photographs, voices and notes from your meetings, classes and actions while the work is going on.'],
 	['artist', 'Artists and photographers', 'Keep the full-size files of your work, with sizes, editions and rights. Show one body of work at a time.']
+];
+
+// An evening from the sample archive, and who can read which of its notes.
+const READERS = [
+	['anyone', 'Anyone', 'Anyone who visits the archive can read what the group learned and what they are still asking.'],
+	['group', 'The group', 'People in the group sign in. They can also read the plan and the next step, with who does it and by when.'],
+	['partner', 'Another group they let in', 'The group made a link for another organization. It shows them what the group sees, and they can’t change anything. The link stops working on the day the group chose.'],
+	['stewards', 'The people who run the archive', 'They can also read what has just come in from somebody’s phone. They decide what to keep, and can’t show it to more people than its sender allowed.']
+];
+const NOTES = [
+	['', 'What we learned', 'Nobody wants to give a photograph away. Almost everybody will let you copy it at their own table.', 'For anyone'],
+	['', 'What we are asking', 'What do we do with a picture when the family does not agree about it?', 'For anyone'],
+	['inside', 'How we are going about it', 'Knock where somebody knows one of us first. The next street opens after that.', 'For the group'],
+	['inside', 'Next step', 'Find a scanner that fits in a bag.', 'For the group. The Saturday group does it, by January'],
+	['arrived', 'Just in, from a phone', 'My aunt has the church fans with all the names on the back.', 'Waiting to be read. Its sender said anyone may see it']
+];
+
+// Five reasons why something that belongs to somebody else can be in an archive.
+const THEIRS = [
+	['yes', 'The owner said yes',
+		[['Photograph', 'Church picnic, 1958'], ['Belongs to', 'The Carter family'], ['They said', 'Yes, for two years, with our name under it, and not on other websites.']],
+		['Visitors see the photograph with the words “Courtesy of the Carter family”.', 'It stays off other websites, even if you show one of your exhibits there.', 'When the two years are over, the photograph closes by itself. Your list of permissions shows which ones end soon.']],
+	['elsewhere', 'Another archive has it',
+		[['Map', 'Map of the city, 1911'], ['Kept by', 'A state library'], ['We have', 'Only the address of the library’s page about it']],
+		['Your archive gets a page with the title, the date and a link to the library. The map itself stays with the library.', 'You can use that page in your exhibits and tours like any other.', 'If the address is at the Library of Congress, the Digital Library of Georgia, the Internet Archive or Wikimedia Commons, Storywell fills in the page for you.']],
+	['old', 'It’s old enough to be free',
+		[['Newspaper', 'Front page, September 23, 1906'], ['Belongs to', 'Nobody any more'], ['Our reason', 'It was published in the United States more than 95 years ago.']],
+		['Visitors see that they may use it too, without asking anyone.', 'You can still thank the library that kept it, in the credit under the picture.', 'The rule is different for papers that were never published. The guide has the dates.']],
+	['law', 'The law makes an exception',
+		[['Newspaper', 'A report on the strike, 1961'], ['Belongs to', 'The newspaper'], ['Our reason', 'We show one paragraph, to explain what people in town were told.']],
+		['In the United States this is called fair use. It depends on how much you show, and why.', 'Storywell keeps your reason beside the item, so that the next person on your team can find it.', 'Visitors see that it isn’t yours, and the owner can write to you from that page.']],
+	['nobody', 'Nobody knows whose it is',
+		[['Photograph', 'Women in front of a shop, about 1940'], ['We looked', 'On the back, in two newspapers and in the city directory'], ['We found', 'No name yet']],
+		['The page tells visitors that you looked, and asks them to write if they know.', 'If an owner does write, you can close the picture with one press while the two of you talk.', 'What you tried stays written down, in case anyone asks.']]
 ];
 
 const KEPT = [
@@ -239,7 +274,8 @@ const ASKED = [
 	['Can it read our papers, and handwriting?', `Yes, with a person checking. Storywell reads printed and typed pages in your scans, so that people can search the words. It can also draft a reading of handwritten letters. On clear handwriting it gets most words right. On faint or cramped pages it gets about one word in four wrong, and it does not always know which. So every reading is marked as a draft until someone on your team has compared it with the page. ${a('/guides/helpers', 'How it reads, and what it costs')}`],
 	['We have cassettes and home movies.', 'They need to be turned into digital files first. A local library or a transfer shop can often do that. After that, add them like anything else.'],
 	['Can people read it in other languages?', 'Yes. Besides English, the menus and buttons come in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Chinese and Amharic, and you choose which of them to offer. Software made these translations and nobody who speaks the languages has checked them yet, so each page says so. If you speak one of them, we would be glad of your help. Storywell can also draft translations of your own titles, descriptions, exhibits and tours, for a person to check.'],
-	['What does it use AI for?', `Nothing, until you turn it on. It can draft a reading of a scan, a transcript, a description of a picture or a translation, and a person on your team checks each draft. You choose whether that happens in your own browser, on a computer of your own, at Cloudflare, or at a company you already pay. When somebody gives you material, the giving form asks whether an AI service may work on it. ${a('/guides/helpers', 'Which programs it uses, and what they cost')}`],
+	['What does it use AI for?', `You can run a whole archive without any AI. One program comes with Storywell: it reads the words on printed pages. It runs in your own browser and sends nothing to anyone.</p><p>Everything else is off until you turn it on. Storywell can draft a reading of handwriting, a transcript, a description of a picture or a translation, and it can search by meaning. These run on a computer of your own, or in the Cloudflare account that already holds your archive. A person on your team checks every draft before visitors see it.</p><p>If you already pay OpenAI, Anthropic or Google, you can use your own account with them instead. Storywell has no account with them, sends them nothing by itself, and works without them. When somebody gives you material, the form asks whether an AI service may work on it. ${a('/guides/helpers', 'Which programs these are, and what they cost')}`],
+	['Can we show things that belong to someone else?', `Often, yes, if you know why. The owner may have said yes, or the thing may be old enough to be free, or you can point to the archive that has it. ${a('#theirs', 'See five cases')}, or ${a('/guides/material-you-do-not-own', 'read the guide')}. Storywell can’t give legal advice.`],
 	['Would a professional archivist be happy with it?', `We built it for that. You can describe things in the fields archives and museums use, such as creator, extent, materials and provenance, organize them into series, and publish a guide to a collection. Records can be handed to other systems in Dublin Core, EAD, IIIF and OAI-PMH, and copies follow BagIt. ${a('/guides/standards', 'The standards, one by one')}`],
 	['What if the person who set it up has left?', `Someone else on the team can carry on as before. If nobody can sign in, you can get back in with the printed safe key, or through the hosting account. If those are gone too, you can restore the archive from a copy. ${a('/guides/never-lose-it#if-the-person-who-set-it-up-has-gone', 'What to do, case by case')}`],
 	['Does it track visitors?', 'No. There are no ads and no visitor statistics, and Storywell keeps no record of who looked at what.'],
@@ -323,6 +359,16 @@ function home() {
 	<div class="scene"><figure class="phone" data-come><video src="/film/walk.mp4" poster="/film/walk.webp" width="640" height="1386" muted loop playsinline preload="none" aria-label="The sample tour on a phone. A dot moves along Auburn Avenue to the first stop. The stop opens with a photograph, a voice and its words. Then the map moves on to the second stop, and the streets of 1911 fade in over it."></video></figure><button type="button" class="keycap small dark" data-film>Play</button><div class="post-sign">${img('sign', 'A sign on a post: The mill gate, stop 1 on the Canal Row walk. Scan it, hear what happened here.')}</div></div></div>
 </section>
 
+<section class="now" id="now" aria-labelledby="h-now"><div class="in">
+	<div class="head"><h2 id="h-now">Keep a record of the work you’re doing now.</h2><p>An archive can begin today. A tenants’ union, a study group, a campaign or a volunteer crew can make a page for each meeting, class or action. It holds the photographs, the recordings, and what people learned, hope for, still want to know and will do next.</p></div>
+	<div class="evening"><figure class="held">${img('take-part', 'A phone with the page that opens from a code on the wall. It asks: What did you learn, or hear for the first time?')}<figcaption>Someone who was there opens this page on a phone.</figcaption></figure>
+		<div class="wallpaper"><p class="eg">Here is an example from our sample archive, where everyone is made up. Nine people knocked on sixty doors to ask who has old photographs. Afterwards they wrote these notes. Press a button to see who can read which ones.</p>
+			<div class="choose" data-choose="#evening">${READERS.map(([value, label, says], i) => `<button type="button" class="keycap" data-value="${value}" data-says="${esc(says)}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>
+			<div id="evening" data-state="anyone"><p role="status">${READERS[0][2]}</p><ul>${NOTES.map(([kind, title, words, whom]) => `<li${kind ? ` class="${kind}"` : ''}><h3 class="tape">${title}</h3><p>${words}</p><small>${whom}</small></li>`).join('')}</ul></div></div></div>
+	<div class="notes"><p data-come><b>People add to it from their phones.</b> Hang a code by the door or send a link. Anyone who was there can send photographs, a voice message or a few words, without an account or a name. They choose who may see it, and can take it back later.</p><p data-come><b>You decide how far it goes.</b> Keep it in the group, let another organization read along until a day you choose, or publish it. A report for a funder has only public things in it.</p><p data-come><b>Think about safety first.</b> Phones write the place into every picture. Storywell takes that out before the picture is sent, and it can cover faces for good. It can’t protect you from a court order, so ${a('/guides/stewards-guide#keeping-people-safe', 'the guide helps you decide what not to keep')}.</p></div>
+	<p class="go">${key(NOW_URL, 'See it in the sample archive', 'dark')}${a('/guides/stewards-guide#work-happening-now', 'How it works')}</p>
+</div></section>
+
 <section class="shelf" id="for" aria-labelledby="h-for"><div class="in"><h2 id="h-for">Who it’s for.</h2></div>
 	<ul>${SHELF.map(([name, title, line]) => `<li><div class="on">${img(`shelf-${name}`)}</div><h3>${title}</h3><p>${line}</p></li>`).join('')}</ul></section>
 
@@ -331,6 +377,15 @@ function home() {
 	<div class="choose" data-choose="#brought">${HAVES.map(([value, label], i) => `<button type="button" class="keycap" data-value="${value}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div></div>
 	<div id="brought" data-state="${HAVES[0][0]}">${HAVES.map(([value, label, what, have, record, steps]) => `<div class="for-${value}" role="group" aria-label="${label}"><div class="turns"><figure><figcaption>${what}</figcaption>${have}</figure><svg class="into" viewBox="0 0 80 40" aria-hidden="true"><path d="M4 20h66M54 5l17 15-17 15"/></svg><figure><figcaption>The record in your archive</figcaption>${recordOf(record)}</figure></div><ol class="how">${steps.map(([name, line]) => `<li><h3>${name}</h3><p>${line}</p></li>`).join('')}</ol></div>`).join('')}</div>
 	<div class="calm"><p><b>Nothing goes public by accident.</b> Everything you bring in is a private draft until you publish it. If an import went wrong, one button removes every draft from it that nobody has worked on. One list can have up to 25,000 rows.</p><p>${a('/guides/importing', 'Read the steps for each program')}</p></div>
+</div></section>
+
+<section class="theirs" id="theirs" aria-labelledby="h-theirs"><div class="in">
+	<div class="head"><h2 id="h-theirs">Some of it belongs to other people.</h2><p>Most archives hold things they don’t own, such as a photograph on loan, a newspaper page or a map from a library. Storywell asks why each one may be there, keeps your answer, and follows it. Choose a reason to see an example.</p>
+	<div class="choose" data-choose="#cases">${THEIRS.map(([value, label], i) => `<button type="button" class="keycap" data-value="${value}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div></div>
+	<div id="cases" data-state="yes">${THEIRS.map(([value, label, card, does]) => `<div class="for-${value}" role="group" aria-label="${label}"><figure class="slip"><figcaption>What you write down</figcaption><dl>${card.map(([name, words]) => `<div><dt>${name}</dt><dd>${words}</dd></div>`).join('')}</dl></figure><div><h3>What happens then</h3><ul>${does.map((line) => `<li>${line}</li>`).join('')}</ul></div></div>`).join('')}</div>
+	<div class="back"><h3 class="big3">And when someone wants to use what’s yours</h3>
+		<ol class="how"><li><h3>They see what’s allowed</h3><p>Each thing in your archive has a “Use this” part on its page. It says in plain words whether people may copy it, print it or change it.</p></li><li><h3>They can ask you</h3><p>If they need your permission, they fill in a short form: who they are, what it’s for and where it will appear. You say yes or no, with your conditions. They get a page with your answer, to print or to show a publisher.</p></li><li><h3>They can credit you</h3><p>The page has the credit to print, and a citation for a footnote or for programs such as Zotero and EndNote. You can keep a list of the books, films and classes that used your things.</p></li></ol></div>
+	<div class="calm"><p><b>Storywell isn’t a lawyer.</b> It keeps your reasons and follows the conditions you wrote down. It can’t tell you whether a use is legal.</p><p>${a('/guides/material-you-do-not-own', 'Read the guide, with the law in short')}</p></div>
 </div></section>
 
 <section class="origin" id="originals" aria-labelledby="h-origin"><div class="in">
