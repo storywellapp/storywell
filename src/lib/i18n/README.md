@@ -67,5 +67,23 @@ These words need a decision in every language. This is what Spanish does, and wh
 | software, a computer program | un programa, un programa de computadora | |
 | circle | círculo | |
 | Desk | Escritorio | |
+| gathering | encuentro | Covers a meeting, a study circle and a work day. "Reunión" is kept for "Meeting". |
+| guest | por invitación, con invitación | The guest is an organization, and "invitado" is masculine. |
+| note | nota | |
+| cover | recuadro; the button is "Tapar caras" | "Cubierta" and "tapa" are lids or book covers. |
+| program | programa | Also the glossary's word for software. The sentences around it make it clear. |
+| outreach | acercamiento a la comunidad | "Alcance" is a copy of the English. |
+| work day | jornada de trabajo | |
+| group | grupo | |
+| take back | retirar | Same word as "withdraw". "Borrar" stays for delete. |
+| question, on the "Use" pages | solicitud | It is a request for permission. |
+
+Sentences somebody should check in Spanish, about gatherings, permission and use:
+
+1. "Las copias que otras personas hicieron mientras era público no se pueden retirar." (cannot be called back) It must be clear that those copies stay out there.
+2. "Usted eligió quién puede verlo:" (You said it may be seen by:) Turned around so that each of the three answers can follow it.
+3. "El archivo lo muestra aquí, en este contexto, en virtud de una excepción de la ley de derechos de autor, como el uso legítimo (“fair use”)." Legal wording. The English term is kept beside it.
+4. "Dibuje un recuadro sobre cada cara, etiqueta con nombre o placa de vehículo." "Recuadro" can also mean only the outline. The box is solid. "Placa" is "matrícula" or "patente" in some countries.
+5. "Acción o manifestación" (Action or rally) "Manifestación" is closer to a demonstration than to a rally.
 
 Spanish is for readers in Atlanta from many countries: "usted", "computadora", "teléfono", no words that belong to one country. Dates and numbers are written as Spanish readers in the United States meet them.

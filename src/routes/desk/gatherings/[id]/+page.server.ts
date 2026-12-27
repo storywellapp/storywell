@@ -208,9 +208,9 @@ export const actions: Actions = {
 		const contribution = await contributionIn(event.locals.db, gathering, form);
 		if (!contribution) return fail(400, { problem: 'Somebody has dealt with this already.', at: 'sent' });
 		const audience = text(form, 'audience', 20);
-		if (!isWidest(audience)) return fail(400, { problem: 'Choose who may see it.', at: 'sent' });
+		if (!isWidest(audience)) return fail(400, { problem: 'Choose who may see it.', at: contribution.id });
 		const result = await keepContribution(event.locals.db, viewer, gathering, contribution, audience, answersIn(form));
-		if (!result.ok) return fail(400, { problem: result.reason, at: 'sent' });
+		if (!result.ok) return fail(400, { problem: result.reason, at: contribution.id });
 		return { kept: true, waiting: result.waiting > 0, at: 'sent' };
 	},
 	decline: async (event) => {
@@ -218,7 +218,7 @@ export const actions: Actions = {
 		const contribution = await contributionIn(event.locals.db, gathering, await event.request.formData());
 		if (!contribution) return fail(400, { problem: 'Somebody has dealt with this already.', at: 'sent' });
 		const problem = await declineContribution(event.locals.env, viewer, gathering, contribution);
-		return problem ? fail(400, { problem, at: 'sent' }) : { declined: true, at: 'sent' };
+		return problem ? fail(400, { problem, at: contribution.id }) : { declined: true, at: 'sent' };
 	},
 
 	submit: async (event) => {

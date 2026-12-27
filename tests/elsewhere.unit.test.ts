@@ -23,7 +23,7 @@ const found = async (address: string, name: string) => {
 
 test('elsewhere: a record at the Library of Congress', async () => {
 	const one = await found('https://loc.gov/item/2017762891/?q=x', 'loc');
-	assert.equal(asked.at(-1), 'https://www.loc.gov/item/2017762891/?fo=json');
+	assert.equal(asked.at(-1), 'https://www.loc.gov/item/2017762891/?fo=json&at=item');
 	assert.match(one.title, /^Destitute pea pickers in California/);
 	assert.deepEqual([one.creator, one.date_text, one.kind, one.rights], ['Lange, Dorothea, photographer', '1936', 'photograph', 'NKC']);
 	assert.match(one.source, /Library of Congress/);
@@ -79,6 +79,17 @@ test('elsewhere: a refusal, a move, a page or nonsense is not a record', async (
 		const looked = await lookElsewhere(url, ask);
 		assert.ok('problem' in looked && looked.problem.length > 20);
 	}
+});
+
+test('elsewhere: a missing record and a busy archive are told apart, and a busy one is asked once more', async () => {
+	const said = async (address: string, ask: typeof fetch) => ((await lookElsewhere(address, ask)) as { problem: string }).problem;
+	const georgia = 'https://dlg.usg.edu/record/a_b_1';
+	assert.match(await said(georgia, answering('', { status: 302, headers: { location: 'https://dlg.usg.edu/404' } })), /^The Digital Library of Georgia has no record/);
+	assert.match(await said('https://commons.wikimedia.org/wiki/File:A.jpg', answering('{"query":{"pages":[{"title":"File:A.jpg","missing":true}]}}')), /^Wikimedia Commons has no record/);
+	let times = 0;
+	const busy = (async () => (times++, new Response('', { status: 503 }))) as typeof fetch;
+	assert.match(await said(georgia, busy), /did not answer/);
+	assert.equal(times, 2);
 });
 
 test('elsewhere: only an exact statement becomes a rights status', () => {

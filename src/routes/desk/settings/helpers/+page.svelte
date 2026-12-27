@@ -288,6 +288,9 @@
 </section>
 
 <style>
+	.now + p {
+		margin-top: 1rem;
+	}
 	.now li {
 		display: flex;
 		flex-wrap: wrap;

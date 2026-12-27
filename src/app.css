@@ -334,7 +334,7 @@ button,
 }
 .btn.danger {
 	color: var(--accent-text);
-	background: transparent;
+	background: var(--raised);
 	border-color: var(--accent-text);
 }
 .btn.danger:hover {
