@@ -6,6 +6,7 @@
 import { loadViewer, type Viewer } from './access.ts';
 import { all, one, placeholders, run, sha256Hex } from './db.ts';
 import { featureOn } from './features.ts';
+import { UNREAD } from './gatherings.ts';
 import { canSend, mailFor, sendLetter, type Sent } from './mail.ts';
 import { seal, sealHolds } from './signed.ts';
 import { loadSite } from './site.ts';
@@ -15,9 +16,9 @@ const HOUR = 3600_000;
 const CODE_LASTS = 30 * 60_000;
 const CODE_TRIES = 5;
 
-export type WaitingKind = 'removal' | 'about_me' | 'correction' | 'access' | 'note' | 'deposit' | 'review';
+export type WaitingKind = 'removal' | 'rights' | 'about_me' | 'use' | 'shared' | 'correction' | 'access' | 'note' | 'deposit' | 'review';
 /** What cannot wait for the next summary. */
-export const URGENT: WaitingKind[] = ['removal', 'about_me'];
+export const URGENT: WaitingKind[] = ['removal', 'rights', 'about_me'];
 
 /** One thing the Queue holds, by an id that names nobody. */
 interface Waiting {
@@ -32,6 +33,7 @@ const IN_REVIEW: [table: string, feature: Parameters<typeof featureOn>[1] | null
 	['item', null],
 	['finding_aid', null],
 	['story', 'stories'],
+	['gathering', 'gatherings'],
 	['place', 'places'],
 	['tour', 'places'],
 	['exhibit', 'exhibits'],
@@ -50,6 +52,7 @@ export async function waitingIn(db: D1Database, collections: string[]): Promise<
 		),
 		all<Waiting>(db, `SELECT 'deposit:' || id AS thing, 'deposit' AS kind, collection_id AS collection, NULL AS by FROM deposit WHERE status = 'received' AND collection_id ${here}`, collections),
 		all<Waiting>(db, `SELECT 'field:' || id AS thing, 'review' AS kind, collection_id AS collection, asked_by AS by FROM field WHERE asked_at IS NOT NULL AND collection_id ${here}`, collections),
+		all<Waiting>(db, `SELECT 'shared:' || contribution.id AS thing, 'shared' AS kind, gathering.collection_id AS collection, NULL AS by FROM ${UNREAD} AND gathering.collection_id ${here}`, collections),
 		...IN_REVIEW.map(([table, feature]) =>
 			all<Waiting>(
 				db,
@@ -63,9 +66,12 @@ export async function waitingIn(db: D1Database, collections: string[]): Promise<
 
 const SAY: Record<WaitingKind, [one: string, many: string]> = {
 	removal: ['1 request to take something down', '# requests to take something down'],
+	rights: ['1 person who says something here belongs to them', '# people who say something here belongs to them'],
 	about_me: ['1 correction from someone who says the record is about them or their family', '# corrections from people who say the record is about them or their family'],
 	correction: ['1 correction', '# corrections'],
 	access: ['1 person asking for access', '# people asking for access'],
+	use: ['1 person asking to use something', '# people asking to use something'],
+	shared: ['1 person who added something to a gathering', '# people who added something to a gathering'],
 	note: ['1 note with something to add', '# notes with something to add'],
 	deposit: ['1 deposit', '# deposits'],
 	review: ['1 thing to review before it is published', '# things to review before they are published']

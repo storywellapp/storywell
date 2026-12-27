@@ -36,7 +36,8 @@ export async function writeHere(archive, collection, sql, blobs) {
 		`SELECT sha256 FROM (${files})
 		 UNION SELECT access_copy.sha256 FROM access_copy JOIN (${files}) AS mine ON mine.id = access_copy.file_id
 		 UNION SELECT rendition.sha256 FROM rendition JOIN (${files}) AS mine ON mine.id = rendition.file_id
-		 UNION SELECT consent_sha256 FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = ?1 AND consent_sha256 IS NOT NULL`
+		 UNION SELECT consent_sha256 FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = ?1 AND consent_sha256 IS NOT NULL
+		 UNION SELECT letter_sha256 FROM permission WHERE collection_id = ?1 AND letter_sha256 IS NOT NULL`
 	)
 		.bind(collection)
 		.all();
@@ -49,6 +50,7 @@ export async function writeHere(archive, collection, sql, blobs) {
 			AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM rendition WHERE rendition.sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256)
+			AND NOT EXISTS (SELECT 1 FROM permission WHERE permission.letter_sha256 = blob.sha256)
 			AND NOT EXISTS (SELECT 1 FROM upload_proof WHERE upload_proof.sha256 = blob.sha256)
 		 RETURNING sha256`
 	)

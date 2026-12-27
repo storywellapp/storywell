@@ -18,6 +18,7 @@
 	const PARTS: Record<Feature, [string, string]> = {
 		exhibits: ['Exhibits', 'Pictures, recordings and your own words in an order you choose, like the rooms of a show.'],
 		stories: ['Stories', 'Pages that lead readers through items, quotes and places.'],
+		gatherings: ['Gatherings', 'Pages for meetings, study sessions, actions and events: what happened, and what people learned, hoped and asked.'],
 		places: ['Places and tours', 'Sites on a map, walking tours, and QR codes for signs.'],
 		interviews: ['Interviews', 'Tools for recording oral histories. If you turn this off, interviews already here stay as items, and narrators can still use their links.'],
 		names: ['Names', 'An index of the people in the records, with every spelling.'],

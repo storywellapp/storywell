@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import {
 	ANONYMOUS,
 	canOpenFiles,
 	canSeeEntity,
+	canSeeNote,
 	canSeeRecord,
 	clampFileAccess,
+	ELSEWHERE,
 	entityClause,
 	fileClause,
+	noteClause,
 	recordClause,
 	type ItemAccess,
 	type Viewer
@@ -107,9 +110,10 @@ test('access: files can never reach further than their record', () => {
 	assert.equal(clampFileAccess('stewards', 'none'), 'none');
 });
 
-const migrations = ['0001_init.sql', '0002_guides_interviews_stories_places.sql'].map((name) =>
-	readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8')
-);
+const migrations = readdirSync(new URL('../migrations/', import.meta.url))
+	.filter((name) => name.endsWith('.sql'))
+	.sort()
+	.map((name) => readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
 
 function database() {
 	const db = new DatabaseSync(':memory:');
@@ -127,19 +131,22 @@ const viewers: Viewer[] = [
 	{ ...ANONYMOUS, memberId: 'm-contrib', name: 'Contributor', contributor: ['c1'] },
 	{ ...ANONYMOUS, memberId: 'm-circle', name: 'Family', circles: ['circle-a'] },
 	{ ...ANONYMOUS, memberId: 'm-circle-b', name: 'Other family', circles: ['circle-b'] },
-	{ ...ANONYMOUS, memberId: 'm-both', name: 'Both', contributor: ['c1'], circles: ['circle-a', 'circle-b'] }
+	{ ...ANONYMOUS, memberId: 'm-both', name: 'Both', contributor: ['c1'], circles: ['circle-a', 'circle-b'] },
+	{ ...ELSEWHERE, name: 'Another website' }
 ];
 
 test('access: the SQL rules and the function rules always agree', () => {
 	const db = database();
 	const insert = db.prepare(
-		`INSERT INTO item (id, collection_id, accession, title, status, record_access, file_access, created_by, sealed_until, created_at, updated_at)
-		 VALUES (?, ?, ?, 'x', ?, ?, ?, ?, ?, 0, 0)`
+		`INSERT INTO item (id, collection_id, accession, title, status, record_access, file_access, created_by, sealed_until, here_only, basis, permission_id, created_at, updated_at)
+		 VALUES (?, ?, ?, 'x', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`
 	);
 	const link = db.prepare('INSERT INTO item_circle (item_id, circle_id, scope) VALUES (?, ?, ?)');
 	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c1', 'c1', 'A', 'a', 0), ('c2', 'c2', 'B', 'b', 0);
 		INSERT INTO circle (id, collection_id, name, created_at) VALUES ('circle-a', 'c1', 'a', 0), ('circle-b', 'c1', 'b', 0);
-		INSERT INTO member (id, name, created_at) VALUES ('m-owner','x',0),('m-stranger','x',0),('m-steward','x',0),('m-other','x',0),('m-contrib','x',0),('m-circle','x',0),('m-circle-b','x',0),('m-both','x',0);`);
+		INSERT INTO member (id, name, created_at) VALUES ('m-owner','x',0),('m-stranger','x',0),('m-steward','x',0),('m-other','x',0),('m-contrib','x',0),('m-circle','x',0),('m-circle-b','x',0),('m-both','x',0);
+		INSERT INTO permission (id, collection_id, owner, state, ends_at, created_at, updated_at) VALUES ('given', 'c1', 'x', 'given', NULL, 0, 0), ('ended', 'c1', 'x', 'given', 5, 0, 0), ('asked', 'c1', 'x', 'asked', NULL, 0, 0);`);
+	const openUntil = db.prepare('SELECT open_until FROM item WHERE id = ?');
 
 	const items: { id: string; access: ItemAccess; record: string[]; file: string[] }[] = [];
 	let n = 0;
@@ -150,10 +157,15 @@ test('access: the SQL rules and the function rules always agree', () => {
 					for (const sealed_until of [null, Date.now() - 86400000, Date.now() + 86400000 * 365]) {
 						for (const [record, file] of [[[], []], [['circle-a'], ['circle-a']], [['circle-a'], ['circle-b']]] as string[][][]) {
 							const id = `i${++n}`;
-							insert.run(id, 'c1', `A-${n}`, status, record_access, file_access, created_by, sealed_until);
+							// Every seventh stays on this archive's pages, and the rest turn through what an owner can have said.
+							const here_only = n % 7 === 0 ? 1 : 0;
+							const permission = ([null, 'given', 'ended', 'asked', 'none'] as const)[n % 5];
+							insert.run(id, 'c1', `A-${n}`, status, record_access, file_access, created_by, sealed_until, here_only, permission ? 'permission' : '', permission === 'none' ? null : permission);
+							const { open_until } = openUntil.get(id) as { open_until: number | null };
+							assert.equal(open_until, permission === null ? null : permission === 'given' ? 253402300799000 : permission === 'ended' ? 5 : 0);
 							for (const circle of record) link.run(id, circle, 'record');
 							for (const circle of file) link.run(id, circle, 'file');
-							items.push({ id, access: { collection_id: 'c1', status, record_access, file_access, created_by, sealed_until }, record, file });
+							items.push({ id, access: { collection_id: 'c1', status, record_access, file_access, created_by, sealed_until, open_until, here_only }, record, file });
 						}
 					}
 				}
@@ -206,6 +218,72 @@ test('access: stories, places and tours follow the same rule in SQL and in code'
 			assert.equal(seen.has(row.id), canSeeEntity(viewer, { ...row, collection_id: 'c1' }), `${viewer.name} ${JSON.stringify(row)}`);
 		}
 	}
+});
+
+test('access: notes from a gathering follow the same rule in SQL and in code', () => {
+	const db = database();
+	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c1', 'c1', 'A', 'a', 0), ('c2', 'c2', 'B', 'b', 0);
+		INSERT INTO circle (id, collection_id, name, created_at) VALUES ('circle-a', 'c1', 'a', 0), ('circle-b', 'c1', 'b', 0);`);
+	const rows: { id: string; gathering: { collection_id: string; status: string; access: 'public' | 'circle' | 'stewards'; circle_id: string | null }; note: { access: 'open' | 'group' | 'stewards'; status: string } }[] = [];
+	let n = 0;
+	for (const status of ['draft', 'review', 'published'])
+		for (const access of ['public', 'circle', 'stewards'] as const)
+			for (const circle_id of [null, 'circle-a']) {
+				const gathering = `g${++n}`;
+				db.prepare("INSERT INTO gathering (id, collection_id, slug, title, status, access, circle_id, created_at, updated_at) VALUES (?, 'c1', ?, 'x', ?, ?, ?, 0, 0)").run(gathering, gathering, status, access, circle_id);
+				for (const noteAccess of ['open', 'group', 'stewards'] as const)
+					for (const noteStatus of ['waiting', 'review', 'kept']) {
+						const id = `n${++n}`;
+						db.prepare("INSERT INTO gathering_note (id, gathering_id, kind, body, access, status, created_at, updated_at) VALUES (?, ?, 'learned', 'x', ?, ?, 0, 0)").run(id, gathering, noteAccess, noteStatus);
+						rows.push({ id, gathering: { collection_id: 'c1', status, access, circle_id }, note: { access: noteAccess, status: noteStatus } });
+					}
+			}
+	for (const viewer of viewers) {
+		const clause = noteClause(viewer);
+		const seen = new Set(
+			(db.prepare(`SELECT gathering_note.id FROM gathering_note JOIN gathering ON gathering.id = gathering_note.gathering_id WHERE ${clause.sql}`).all(...(clause.params as string[])) as { id: string }[]).map((row) => row.id)
+		);
+		for (const row of rows) assert.equal(seen.has(row.id), canSeeNote(viewer, row.gathering, row.note), `${viewer.name} ${JSON.stringify(row)}`);
+	}
+	// What is for the group is not for a visitor, even on a page that anyone can open.
+	const open = { collection_id: 'c1', status: 'published', access: 'public' as const, circle_id: 'circle-a' };
+	assert.equal(canSeeNote(ANONYMOUS, open, { access: 'group', status: 'kept' }), false);
+	assert.equal(canSeeNote({ ...ANONYMOUS, circles: ['circle-a'] }, open, { access: 'group', status: 'kept' }), true);
+	assert.equal(canSeeNote({ ...ANONYMOUS, circles: ['circle-b'] }, open, { access: 'group', status: 'kept' }), false);
+});
+
+test('rights: files open and close with what the owner said', () => {
+	const db = database();
+	db.exec(`INSERT INTO collection (id, slug, prefix, title, created_at) VALUES ('c1', 'c1', 'A', 'a', 0);
+		INSERT INTO permission (id, collection_id, owner, created_at, updated_at) VALUES ('p', 'c1', 'x', 0, 0);
+		INSERT INTO item (id, collection_id, accession, title, status, record_access, file_access, created_at, updated_at) VALUES ('i', 'c1', 'A-1', 'x', 'published', 'public', 'public', 0, 0);`);
+	const item = () => ({ ...(db.prepare('SELECT * FROM item').get() as unknown as ItemAccess) });
+	const none = { record: [], file: [] };
+	const open = () => canOpenFiles(ANONYMOUS, item(), none);
+	assert.equal(open(), true, 'nothing is said about it');
+	db.exec("UPDATE item SET basis = 'permission'");
+	assert.equal(open(), false, 'permission is needed and none is written down');
+	db.exec("UPDATE item SET permission_id = 'p'");
+	assert.equal(open(), false, 'asked');
+	db.exec("UPDATE permission SET state = 'given'");
+	assert.equal(open(), true, 'given');
+	assert.equal(canSeeRecord(ANONYMOUS, item(), none), true);
+	db.exec(`UPDATE permission SET ends_at = ${Date.now() - 1000}`);
+	assert.equal(open(), false, 'ended');
+	assert.equal(canSeeRecord(ANONYMOUS, item(), none), true, 'the record stays');
+	db.exec(`UPDATE permission SET ends_at = ${Date.now() + 86400000}`);
+	assert.equal(open(), true);
+	db.exec("UPDATE permission SET state = 'refused'");
+	assert.equal(open(), false, 'refused');
+	db.exec("UPDATE item SET basis = 'exception'");
+	assert.equal(open(), true, 'a steward decided on another reason');
+	db.exec("UPDATE permission SET state = 'given'; UPDATE permission SET state = 'refused'");
+	assert.equal(open(), true, 'and the old letter no longer decides');
+	db.exec("UPDATE item SET basis = 'permission'; DELETE FROM permission");
+	assert.equal(open(), false, 'a letter that is gone is no permission');
+	db.exec("UPDATE item SET basis = 'ours', here_only = 1");
+	assert.equal(open(), true);
+	assert.equal(canOpenFiles(ELSEWHERE, item(), none), false, 'and other websites get nothing');
 });
 
 test('access: a sealed file stays closed to everyone but stewards until its date', () => {

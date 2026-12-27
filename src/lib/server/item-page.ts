@@ -2,7 +2,7 @@ import type { CollectionRow } from './collections.ts';
 import type { ItemRow } from './items.ts';
 import { showsInViewer } from './iiif.ts';
 import { publicFiles } from './public-files.ts';
-import { creditLine } from '../shared/cite.ts';
+import { creditOf } from '../shared/basis.ts';
 import { exactDate } from '../shared/describe.ts';
 import { isLicense, rightsUri } from '../shared/vocab.ts';
 
@@ -72,7 +72,7 @@ export async function publicFacts(
 		usageInfo: rightsUri(item.rights),
 		license: isLicense(item.rights) ? rightsUri(item.rights) : undefined,
 		copyrightHolder: item.rights_holder || undefined,
-		creditText: creditLine({ creator: item.creator, rights_holder: item.rights_holder, collection: collection.title, archive }),
+		creditText: creditOf(item, collection.title, archive),
 		image: picture?.url,
 		holdingArchive: { '@type': 'ArchiveOrganization', name: archive, url: `${origin}/` },
 		isPartOf: { '@type': 'Collection', name: collection.title, url: `${origin}/c/${collection.slug}` }

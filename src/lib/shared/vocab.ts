@@ -150,6 +150,8 @@ export const CHECKLIST = [
 
 export const REQUEST_LABEL: Record<string, string> = {
 	access: 'Asking for access',
+	use: 'Asking to use something',
+	rights: 'Says this is theirs',
 	correction: 'Correction',
 	removal: 'Removal request',
 	note: 'Something to add'

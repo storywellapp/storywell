@@ -17,6 +17,7 @@ import {
 	type ItemRow
 } from '#lib/server/items.ts';
 import { depositLimit } from '#lib/server/bulk.ts';
+import { sharingLimit } from '#lib/server/limits.ts';
 import { checkLocations, loadScans, markWordsChecked, moveScan, saveWords, setOriginalOpen } from '#lib/server/scans.ts';
 import { editorFields, LONGEST_VALUE, saveOwnFields } from '#lib/server/fields.ts';
 import { addLink, findToLink, linksForSteward, removeLink } from '#lib/server/links.ts';
@@ -280,6 +281,10 @@ export const actions: Actions = {
 		const fileCircles = form.getAll('file_circle').map(String).filter((id) => known.has(id));
 		if (recordAccess === 'circle' && recordCircles.length === 0) return fail(400, { problem: 'Choose at least one circle.' });
 		if (fileAccess === 'circle' && fileCircles.length === 0) return fail(400, { problem: 'Choose at least one circle for the files.' });
+
+		// And so is what somebody said who sent it for a gathering.
+		const limit = await sharingLimit(db, item.id, { access: recordAccess, circles: [...(recordAccess === 'circle' ? recordCircles : []), ...(fileAccess === 'circle' ? fileCircles : [])] });
+		if (limit) return fail(400, { problem: limit });
 
 		// Showing more to more people goes back through review. Showing less never waits.
 		const collection = await one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id]);

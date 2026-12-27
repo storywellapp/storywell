@@ -99,6 +99,9 @@ interface FileRow {
 	file_access: ItemAccess['file_access'];
 	created_by: string | null;
 	sealed_until: number | null;
+	open_until: number | null;
+	here_only: number;
+	small_only: number;
 	copy_sha256: string | null;
 	copy_name: string | null;
 	copy_mime: string | null;
@@ -195,6 +198,7 @@ export const webCopyName = (name: string, mime: string) =>
 
 const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_id, blob.mime, blob.size,
 			item.collection_id, item.status, item.record_access, item.file_access, item.created_by, item.sealed_until,
+			item.open_until, item.here_only, item.small_only,
 			copy.sha256 AS copy_sha256, copy.name AS copy_name, copy_blob.mime AS copy_mime, copy_blob.size AS copy_size,
 			EXISTS (SELECT 1 FROM cue WHERE cue.file_id = file.id AND cue.restricted = 1) AS has_private,
 			interview.terms AS narrator_terms, file.location, file.original_open,
@@ -216,7 +220,7 @@ const FILE_ROW = `SELECT file.id, file.sha256, file.name, file.role, file.item_i
  * An original of any kind that carries the place where it was made, or may do,
  * goes to stewards only. Everyone else gets the web copy, which carries nothing
  * but the picture, and nothing at all if there is no web copy. A steward may open
- * the original.
+ * the original. A picture whose owner allows only a small copy works the same way.
  */
 export async function chooseFile(db: D1Database, viewer: Viewer, fileId: string, options: ChooseOptions = {}): Promise<Served | null> {
 	const file = await one<FileRow>(db, `${FILE_ROW} WHERE file.id = ?`, [fileId]);
@@ -250,6 +254,7 @@ async function pickBytes(db: D1Database, viewer: Viewer, file: FileRow, circles:
 	}
 	if (file.has_private || narratorKeepsPrivate(file.narrator_terms)) return manages ? original : null;
 	if (options.size === 'web' && web) return web;
+	if (file.small_only && file.role === 'original' && file.mime.startsWith('image/')) return web;
 	if (file.original_open) return original;
 	const location =
 		file.location ??

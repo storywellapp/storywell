@@ -1,4 +1,4 @@
-import { ANONYMOUS, entityClause, recordClause } from './access.ts';
+import { ANONYMOUS, ELSEWHERE, entityClause, recordClause } from './access.ts';
 import { checkedCue, shownCue } from './cues.ts';
 import { all, one } from './db.ts';
 import { quotesIn as exhibitQuotes, type ExhibitBlockRow } from './exhibits.ts';
@@ -185,7 +185,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 	// A tour's list also holds the collection's, so each map is kept once.
 	const laid = new Map<string, Row>();
 	for (const tourId of [null, ...tours.map((tour) => String(tour.id))]) {
-		for (const { id, accession, title, date, corners, opacity } of await oldMapsFor(db, ANONYMOUS, { collectionId, tourId })) {
+		for (const { id, accession, title, date, corners, opacity } of await oldMapsFor(db, ELSEWHERE, { collectionId, tourId })) {
 			if (!laid.has(id)) laid.set(id, { id, tour_id: tourId, accession, title, date, corners: JSON.stringify(corners), opacity });
 		}
 	}

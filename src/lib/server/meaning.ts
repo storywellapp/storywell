@@ -307,7 +307,7 @@ async function keepPortion(db: D1Database, { parts, done }: Portion, numbers: In
 
 /** Files whose closing date has just passed may be read now. */
 export const readUnsealed = (db: D1Database) =>
-	run(db, `INSERT INTO meaning_changed SELECT item.id, value FROM item, json_each('["file", "cue", "picture"]') WHERE item.status = 'published' AND item.sealed_until BETWEEN ? AND ?`, [Date.now() - 2 * 86400000, Date.now()]);
+	run(db, `INSERT INTO meaning_changed SELECT item.id, value FROM item, json_each('["file", "cue", "picture"]') WHERE item.status = 'published' AND (item.sealed_until BETWEEN ?1 AND ?2 OR item.open_until BETWEEN ?1 AND ?2)`, [Date.now() - 2 * 86400000, Date.now()]);
 
 // ------------------------------------------------------------------ searching
 
