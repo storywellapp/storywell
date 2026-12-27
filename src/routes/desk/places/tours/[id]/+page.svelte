@@ -2,7 +2,7 @@
 	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { page } from '$app/state';
 	import Approve from '#lib/components/Approve.svelte';
 	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
@@ -108,7 +108,7 @@
 {#if form?.movedToReview}<p class="notice">This tour has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 <h1 class="visually-hidden">Tour: {tour.title}</h1>
-<form method="POST" action="?/save" use:enhance={keep} class="editor">
+<form method="POST" action="?/save" {@attach enhance(keep)} class="editor">
 	<input type="hidden" name="stops" value={serialize()} />
 	<input class="headline" name="title" type="text" value={tour.title} aria-label="Title" required />
 	<div class="field"><label for="summary">What the walk is about</label><textarea id="summary" name="summary" rows="2">{tour.summary}</textarea></div>
@@ -150,7 +150,7 @@
 
 	<div class="field credits"><label for="credits">Credits</label><textarea id="credits" name="credits" rows="3" placeholder="Researched by the Harbor Street Families Association. Read by Lena Sayles.">{tour.credits}</textarea><span class="hint">Who made the tour, who speaks in it, and who to thank. Shown at the end.</span></div>
 
-	<div class="savebar" class:dirty>
+	<div class={['savebar', { dirty }]}>
 		<span class="muted small">{dirty ? 'Unsaved changes' : 'All changes saved'}</span>
 		<button class="btn">Save the tour</button>
 	</div>
@@ -181,7 +181,7 @@
 	<div class="margin label">Next step</div>
 	<div class="body">
 		{#if tour.status === 'draft'}
-			<form method="POST" action="?/submit" use:enhance>
+			<form method="POST" action="?/submit" {@attach enhance()}>
 				<label class="check"><input type="checkbox" name="harm" /> <span><strong>Harm.</strong> The route does not lead walkers onto private land, or to graves or sacred sites, against the wishes of the people closest to them.</span></label>
 				<label class="check"><input type="checkbox" name="accuracy" /> <span><strong>Accuracy.</strong> What is said at each stop is supported by the records, and doubts are marked.</span></label>
 				<p><button class="btn" disabled={dirty}>{data.secondReview ? 'Send for review' : 'Publish'}</button></p>
@@ -192,16 +192,16 @@
 			{:else}
 				<div class="row">
 					<Approve revision={tour.revision} disabled={dirty} />
-					<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form>
+					<form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{/if}
 		{:else}
-			<form method="POST" action="?/unpublish" use:enhance><p class="muted">Published. Taking it down is immediate.</p><button class="btn danger">Take it down</button></form>
+			<form method="POST" action="?/unpublish" {@attach enhance()}><p class="muted">Published. Taking it down is immediate.</p><button class="btn danger">Take it down</button></form>
 		{/if}
 		{#if tour.status !== 'published'}
 			<details class="delete">
 				<summary>Delete this tour</summary>
-				<form method="POST" action="?/remove" use:enhance={({ cancel }) => { if (!confirm('Delete this tour? Its places stay.')) cancel(); }}>
+				<form method="POST" action="?/remove" {@attach enhance(({ cancel }) => { if (!confirm('Delete this tour? Its places stay.')) cancel(); })}>
 					<button class="btn danger">Delete the tour</button>
 				</form>
 			</details>

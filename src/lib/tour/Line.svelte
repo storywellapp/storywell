@@ -13,7 +13,7 @@
 
 <svg viewBox="0 0 100 100" aria-hidden="true">
 	{#if d}<path class="way" {d} /><path class="walked" {d} pathLength="1" stroke-dasharray="1" stroke-dashoffset={1 - walked} />{/if}
-	{#each dots as { x, y }, i (stops[i].n)}<circle cx={x} cy={y} r={stops[i].n === at ? 5.6 : 3.4} class:here={stops[i].n === at} />{/each}
+	{#each dots as { x, y }, i (stops[i].n)}<circle cx={x} cy={y} r={stops[i].n === at ? 5.6 : 3.4} class={{ here: stops[i].n === at }} />{/each}
 </svg>
 
 <style>

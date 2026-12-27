@@ -282,15 +282,15 @@
 
 <p class="visually-hidden" role="status">{said}</p>
 
-<div class="look tour" data-tone="dark" class:live>
-	<div class="bar" class:solid={reading || scene === 'end'}>
+<div class={['look tour', { live }]} data-tone="dark">
+	<div class={['bar', { solid: reading || scene === 'end' }]}>
 		<a class="back" href="/c/{data.collection.slug}/places"><Icon name="left" size={18} /> <span lang={t.own(data.collection.title)}>{data.collection.title}</span></a>
 		<span class="grow"></span>
 		{#if onFoot && stops.length}<a class="chip strong" href="{base}/walk"><Icon name="walk" size={18} /> <span><T of="Walk it<more> with your phone</more>">{#snippet more(words)}<span class="more">{words}</span>{/snippet}</T></span></a>{/if}
 	</div>
 
 	<div class="stage" aria-hidden="true" inert>
-		<div class="ground" class:seen={!live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end'}>
+		<div class={['ground', { seen: !live || scene === 'way' || (scene === 'stop' && !frames[at]?.length) || (scene === 'open' && !cover) || scene === 'end' }]}>
 			{#if data.map.source}
 				<ArchiveMap bind:this={map} {points} route={data.map.route} {walked} source={data.map.source} current={stop ? String(stop.n) : null} overlay={layer && { src: layer.src, corners: layer.corners, opacity: past }} tilt height="100svh" inPage={false} controls={false} names={false} label={t('The way')} onready={() => (enter(at, scene), look())} onplain={(on) => (plain = on)} />
 			{/if}
@@ -304,7 +304,7 @@
 				<Frames pictures={frames[i]} pair={one.pair} on={scene === 'stop' && i === at} frame={i === at ? frame : 0} />
 			{/if}
 		{/each}
-		<div class="shade {scene}" class:reading></div>
+		<div class={[`shade ${scene}`, { reading }]}></div>
 	</div>
 
 	<div class="over">
@@ -332,7 +332,7 @@
 		{#if points.length}<noscript><div class="unmoving"><PlaceMap {points} streets={data.streets} route height={440} label={t('The route')} /></div></noscript>{/if}
 
 		{#each stops as one, i (one.n)}
-			<section class="way" class:first={!i} class:short={!legs[i] && !data.map.source} bind:this={ways[i]} aria-label={i ? t('On the way to {title}', { title: one.title }) : undefined}>
+			<section class={['way', { first: !i, short: !legs[i] && !data.map.source }]} bind:this={ways[i]} aria-label={i ? t('On the way to {title}', { title: one.title }) : undefined}>
 				<div class="held">
 					{#if i ? legs[i] || stops[i - 1].onward : layer}
 						<div class="cue">
@@ -347,19 +347,19 @@
 				</div>
 			</section>
 			<section class="stop" id="stop-{one.n}" bind:this={arrivals[i]} aria-label={t('Stop {n}, {title}', { n: one.n, title: one.title })}>
-				<div class="arrival" class:telling={caption && i === at && !reading}>
+				<div class={['arrival', { telling: caption && i === at && !reading }]}>
 					<p class="n" aria-hidden="true">{one.n}</p>
 					<h2 lang={t.own(one.title)} id="name-{one.n}" tabindex="-1">{one.title}</h2>
 					{#if one.title !== one.place.name}<p class="place"><a href="/p/{one.place.id}">{one.place.name}</a></p>{/if}
 					{#if one.landmark}<p lang={t.own(one.landmark)} class="place">{one.landmark}</p>{/if}
 					{#if live && one.voice && !one.voice.note}
-						<button type="button" class="btn big hear" class:on={loaded === i && sound.playing} aria-describedby="name-{one.n}" onclick={() => (auto ? halt() : hear(i))}>
+						<button type="button" class={['btn big hear', { on: loaded === i && sound.playing }]} aria-describedby="name-{one.n}" onclick={() => (auto ? halt() : hear(i))}>
 							<Icon name={loaded === i && sound.playing ? 'pause' : 'play'} size={20} />
 							{loaded === i && sound.playing ? t('Pause') : t('Listen')}{#if one.voice.end !== null}<span class="long">{formatTime((one.voice.end - one.voice.start) * 1000)}</span>{/if}
 						</button>
 					{/if}
 				</div>
-				<div class="story" class:gone={live && scene === 'way' && i !== at}>
+				<div class={['story', { gone: live && scene === 'way' && i !== at }]}>
 					<StopParts stop={one} wide>
 						{#if one.voice}
 							<div class="heard">
@@ -369,7 +369,7 @@
 								{#if one.voice.lines.length}
 									<details>
 										<summary>{t('Read what is said in the recording')}</summary>
-										{#each one.voice.lines as line (line.at)}<p lang={t.own()} class:said={loaded === i && sound.playing && line.text === caption}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
+										{#each one.voice.lines as line (line.at)}<p lang={t.own()} class={{ said: loaded === i && sound.playing && line.text === caption }}>{#if line.speaker}<span class="label">{line.speaker}</span>{/if}{line.text}</p>{/each}
 									</details>
 								{/if}
 								<p class="from"><T of={'From <a>{title}</a>. {credit}'} values={{ title: one.voice.title, credit: one.voice.credit }}>{#snippet a(words)}<a href="/i/{one.voice!.accession}{one.voice!.start ? `?t=${one.voice!.start}` : ''}">{words}</a>{/snippet}</T></p>
@@ -399,12 +399,12 @@
 
 	{#if live && stops.length}
 		{#if caption && !reading && scene !== 'end'}<p class="caption" aria-hidden="true">{#key caption}<span>{caption}</span>{/key}</p>{/if}
-		<nav class="rail" aria-label={t('Stops')} class:away={scene === 'open'}>
+		<nav class={['rail', { away: scene === 'open' }]} aria-label={t('Stops')}>
 			<button type="button" class="round" onclick={() => (halt(), go(at - 1))} aria-label={at > 0 ? t('Back to {title}', { title: stops[at - 1].title }) : t('Back to the start')}><Icon name="left" /></button>
 			<div class="middle">
 				<ol class="plain">
 					{#each stops as one, i (one.n)}
-						<li><a href="#stop-{one.n}" onclick={(event) => (event.preventDefault(), halt(), go(i))} aria-current={i === at ? 'step' : undefined} aria-label="{one.n}. {one.title}" title={one.title} class:past={i < at || scene === 'end'}><i style:width="{i < at || scene === 'end' ? 100 : i === at ? (loaded === i && sound.end !== null && sound.playing ? Math.max(8, ((sound.seconds - sound.start) / (sound.end - sound.start)) * 100) : 100) : 0}%"></i></a></li>
+						<li><a href="#stop-{one.n}" onclick={(event) => (event.preventDefault(), halt(), go(i))} aria-current={i === at ? 'step' : undefined} aria-label="{one.n}. {one.title}" title={one.title} class={{ past: i < at || scene === 'end' }}><i style:width="{i < at || scene === 'end' ? 100 : i === at ? (loaded === i && sound.end !== null && sound.playing ? Math.max(8, ((sound.seconds - sound.start) / (sound.end - sound.start)) * 100) : 100) : 0}%"></i></a></li>
 					{/each}
 				</ol>
 				<p>{#if scene === 'end'}{t('The end')}{:else if stop}<b>{stop.n}</b> {stop.title}{:else}{tour.title}{/if}</p>
@@ -413,7 +413,7 @@
 			<button type="button" class="round" disabled={scene === 'end'} onclick={() => (halt(), go(at + 1))} aria-label={at + 1 < stops.length ? t('On to {title}', { title: stops[at + 1].title }) : t('To the end')}><Icon name="right" /></button>
 		</nav>
 		{#if points.length}
-			<button type="button" class="corner" class:away={scene === 'open'} class:reading={reading || scene === 'end'} onclick={openMap} aria-label={t('Open the map')}>
+			<button type="button" class={['corner', { away: scene === 'open', reading: reading || scene === 'end' }]} onclick={openMap} aria-label={t('Open the map')}>
 				{#if spots.length > 1}<Line stops={spots} route={data.map.route} at={stop?.n} {walked} />{:else}<Icon name="pin" size={28} />{/if}
 				<span>{t('Map')}</span>
 			</button>

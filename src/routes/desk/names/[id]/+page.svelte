@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import TermLookup from '#lib/components/TermLookup.svelte';
 
 	let { data, form }: PageProps = $props();
@@ -24,7 +24,7 @@
 <section class="ledger first">
 	<div class="margin label">Who this is</div>
 	<div class="body fields">
-		<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+		<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 			<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" value={person.name} required /></div>
 			<input type="hidden" name="uri" value={uri} />
 			{#if uri}<p class="muted standard">This is <a href={uri.replace('http://', 'https://')} rel="noreferrer">their name at the Library of Congress</a>. <button type="button" class="link-btn" onclick={() => (uri = '')}>That is someone else</button></p>{/if}
@@ -58,11 +58,11 @@
 		</form>
 		<div class="row publish">
 			{#if person.status === 'review' && !data.isSubmitter}
-				<form method="POST" action="?/approve" use:enhance><input type="hidden" name="seen" value={person.revision} /><button class="btn">Approve and publish</button></form>
+				<form method="POST" action="?/approve" {@attach enhance()}><input type="hidden" name="seen" value={person.revision} /><button class="btn">Approve and publish</button></form>
 			{:else if person.status === 'review'}
 				<p class="muted">Waiting for a second steward.</p>
 			{/if}
-			<form method="POST" action="?/publish" use:enhance>
+			<form method="POST" action="?/publish" {@attach enhance()}>
 				<button class={person.status === 'draft' ? 'btn' : 'btn quiet'}>
 					{person.status === 'draft' ? (data.secondReview ? 'Send for review' : 'Publish') : person.status === 'review' ? 'Back to draft' : 'Unpublish'}
 				</button>
@@ -78,11 +78,11 @@
 			{#each data.spellings as spelling (spelling.id)}
 				<li class="spread">
 					<span>{spelling.name}</span>
-					<form method="POST" action="?/removeSpelling" use:enhance><input type="hidden" name="id" value={spelling.id} /><button class="link-btn">Remove</button></form>
+					<form method="POST" action="?/removeSpelling" {@attach enhance()}><input type="hidden" name="id" value={spelling.id} /><button class="link-btn">Remove</button></form>
 				</li>
 			{/each}
 		</ul>
-		<form method="POST" action="?/addSpelling" use:enhance class="row add">
+		<form method="POST" action="?/addSpelling" {@attach enhance()} class="row add">
 			<input name="spelling" type="text" placeholder="Another spelling found in the records" aria-label="Another spelling" required />
 			<button class="btn quiet">Add</button>
 		</form>
@@ -101,13 +101,13 @@
 						{#if mention.as_written}<br /><span class="muted">Written “{mention.as_written}”</span>{/if}
 						{#if mention.reading === 'uncertain'}<span class="tag">Uncertain reading</span>{/if}
 					</span>
-					<form method="POST" action="?/removeMention" use:enhance><input type="hidden" name="id" value={mention.id} /><button class="link-btn">Remove</button></form>
+					<form method="POST" action="?/removeMention" {@attach enhance()}><input type="hidden" name="id" value={mention.id} /><button class="link-btn">Remove</button></form>
 				</li>
 			{:else}
 				<li class="muted">Not linked to any record yet.</li>
 			{/each}
 		</ul>
-		<form method="POST" action="?/addMention" use:enhance class="add">
+		<form method="POST" action="?/addMention" {@attach enhance()} class="add">
 			<div class="pair">
 				<div class="field"><label for="accession">Item number</label><input id="accession" name="accession" type="text" required /></div>
 				<div class="field"><label for="page">Page</label><input id="page" name="page" type="number" min="1" /></div>

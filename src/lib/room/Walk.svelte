@@ -154,7 +154,7 @@
 <svelte:window onkeydown={keys} />
 
 <div class="walk" data-look={exhibit.look}>
-	<div class="view" class:started>
+	<div class={['view', { started }]}>
 		<canvas bind:this={canvas} aria-hidden="true"></canvas>
 		{#if !started}
 			<p class="opening">

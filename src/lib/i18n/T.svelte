@@ -16,7 +16,7 @@
 	const inside = (tag: string | null) => (tag ? (tags[tag] as Snippet<[string]> | undefined) : undefined);
 </script>
 
-{#snippet line(pieces: Piece[])}{#each pieces as piece, i (i)}{@const tag = inside(piece.tag)}{#if tag}{@render tag(piece.text)}{:else}{piece.text}{/if}{/each}{/snippet}
+{#snippet line(pieces: Piece[])}{#each pieces as piece, i (i)}{const tag = $derived(inside(piece.tag))}{#if tag}{@render tag(piece.text)}{:else}{piece.text}{/if}{/each}{/snippet}
 
 {#if both && t.unread}<span>{@render line(t.pieces(of, values))}<span class="in-english" lang="en">{@render line(english.pieces(of, values))}</span></span>{:else}{@render line(t.pieces(of, values))}{/if}
 

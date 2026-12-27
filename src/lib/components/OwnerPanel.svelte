@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import type { handover } from '#lib/server/owner.ts';
@@ -51,7 +51,7 @@
 						<li>{owner.invites === 1 ? 'One unused invitation' : `${owner.invites} unused invitations`} that you made for collections you are not a steward of will stop working. The new owner can make new ones in Settings.</li>
 					{/if}
 				</ul>
-				<form method="POST" action="?/makeOwner" use:enhance={hand}>
+				<form method="POST" action="?/makeOwner" {@attach enhance(hand)}>
 					<div class="field">
 						<label for="new-owner">The new owner</label>
 						<select id="new-owner" name="member" required>

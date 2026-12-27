@@ -84,7 +84,7 @@
 {:else}
 	<div class="frame" bind:this={frame}>
 		{#if cover && !drawn && startPage === 1}<img class="cover" src={cover} alt="" />{/if}
-		<canvas bind:this={canvas} class:waiting={cover && !drawn && startPage === 1} aria-label={t('Page {pageNumber} of {name}', { pageNumber, name })}></canvas>
+		<canvas bind:this={canvas} class={{ waiting: cover && !drawn && startPage === 1 }} aria-label={t('Page {pageNumber} of {name}', { pageNumber, name })}></canvas>
 		{#if !pdf}<p class="label loading">{t('Opening…')}</p>{/if}
 	</div>
 	{#if pageCount > 1}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { onMount, tick } from 'svelte';
 	import Going from './Going.svelte';
 	import { canWriteFolders, chooseFolder, makeCopy, type Made, type Progress } from '#lib/client/copy.ts';
@@ -110,7 +110,7 @@
 		{#if made.refused.length}<p>Your browser would not write {made.refused.length} of the files because of their names: {made.refused.slice(0, 5).join(', ')}. Save a ZIP file as well to have those.</p>{/if}
 	</div>
 	{#if madeScope === 'everything' && !recorded}
-		<form method="POST" action="?/addCopy" use:enhance={() => async ({ update, result }) => { await update({ reset: false }); recorded = result.type === 'success'; }}>
+		<form method="POST" action="?/addCopy" {@attach enhance(() => async ({ update, result }) => { await update({ reset: false }); recorded = result.type === 'success'; })}>
 			<input type="hidden" name="collection" value={collection} />
 			<p>Write down where it is, so that someone can find it when you are not here.</p>
 			<div class="pair">

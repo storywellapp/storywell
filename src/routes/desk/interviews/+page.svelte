@@ -60,7 +60,7 @@
 					<div class="where">
 						<ol>
 							{#each row.steps as step (step.name)}
-								<li class:done={step.done}>{step.name}<span class="visually-hidden">{step.done ? ', done' : ', not yet'}</span></li>
+								<li class={{ done: step.done }}>{step.name}<span class="visually-hidden">{step.done ? ', done' : ', not yet'}</span></li>
 							{/each}
 						</ol>
 						<p class="muted small">Transcript: {row.transcript.charAt(0).toLowerCase() + row.transcript.slice(1)}</p>

@@ -53,7 +53,7 @@
 {/snippet}
 
 {#if wide}
-	<div class="two" class:one={!stop.pair && !stop.around && !stop.pictures.length}>
+	<div class={['two', { one: !stop.pair && !stop.around && !stop.pictures.length }]}>
 		<div class="words-side">{@render told()}{@render kept()}</div>
 		<div>{@render seen()}{@render more()}</div>
 	</div>

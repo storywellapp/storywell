@@ -33,7 +33,7 @@
 	} = $props();
 </script>
 
-<div class="guest" class:wide class:alone>
+<div class={['guest', { wide, alone }]}>
 	<header style:--tone="var(--tile-{tone})">
 		<div class="first">
 			{@render top?.()}

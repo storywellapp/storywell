@@ -117,7 +117,7 @@
 		{#snippet heading()}
 			<header class="head">
 				<p class="over">{[t(kindLabel(item.kind)), item.date_text].filter(Boolean).join(' · ')}</p>
-				<h1 lang={t.own(item.title, item?.language)} class:long={item.title.length > 44} class:longer={item.title.length > 90}>{item.title}</h1>
+				<h1 lang={t.own(item.title, item?.language)} class={{ long: item.title.length > 44, longer: item.title.length > 90 }}>{item.title}</h1>
 				{#if item.summary}<p lang={t.own(item.summary, item?.language)} class="lede">{item.summary}</p>{/if}
 				<Translated of={[item.title, item.summary, item.description, item.content_note]} from={item.language} />
 				<p class="row acts">
@@ -207,7 +207,7 @@
 			{/if}
 		{/snippet}
 
-		<article class:pictured={data.canOpen && pictureFirst}>
+		<article class={{ pictured: data.canOpen && pictureFirst }}>
 			{#if !pictureFirst || !data.canOpen}{@render heading()}{/if}
 			<div class="stage-of">
 				{#if data.canOpen && data.files.length}

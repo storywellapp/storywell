@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { invalidateAll } from '$app/navigation';
 	import { makeWebCopy } from '#lib/client/intake.ts';
 	import { HEAVY_GLB, isGlbName, LARGEST_GLB } from '#lib/room/glb.ts';
@@ -99,7 +99,7 @@
 	<p class="label hash">SHA-256 {file.sha256}</p>
 	{#if count > 1}
 		<div class="row tools">
-			<form method="POST" action="?/move" use:enhance>
+			<form method="POST" action="?/move" {@attach enhance()}>
 				<input type="hidden" name="file" value={file.id} />
 				<button class="btn quiet" name="step" value="-1" disabled={number === 1} aria-label="Move {file.name} earlier">Move earlier</button>
 				<button class="btn quiet" name="step" value="1" disabled={number === count} aria-label="Move {file.name} later">Move later</button>
@@ -124,7 +124,7 @@
 				{:else}Only stewards can open it, and visitors get nothing. If it may be public, let visitors have it below. If not, save it again without the place, and add that as a new item.{/if}
 			</p>
 			{#if steward}
-				<form method="POST" action="?/original" use:enhance>
+				<form method="POST" action="?/original" {@attach enhance()}>
 					<input type="hidden" name="file" value={file.id} />
 					{#if file.original_open}
 						<button class="btn quiet" name="open" value="0">Keep the original for stewards only</button>
@@ -180,7 +180,7 @@
 		<div class="row tools">
 			<a class="btn quiet" href="/desk/items/{itemId}/words?page={first}">{file.wordPages ? 'Correct the words' : 'Type out the words'}</a>
 			{#if file.machinePages && !file.text_checked_at && steward}
-				<form method="POST" action="?/wordsChecked" use:enhance>
+				<form method="POST" action="?/wordsChecked" {@attach enhance()}>
 					<input type="hidden" name="file" value={file.id} />
 					<button class="btn quiet">Mark the words as checked</button>
 				</form>
@@ -196,7 +196,7 @@
 	{:else}
 		<details>
 			<summary>Add a transcription</summary>
-			<form method="POST" action="?/transcribe" use:enhance class="stack">
+			<form method="POST" action="?/transcribe" {@attach enhance()} class="stack">
 				<input type="hidden" name="file" value={file.id} />
 				<div class="field"><label for="page-{file.id}">Page</label><input id="page-{file.id}" name="page" type="number" min="1" value="1" /></div>
 				<div class="field"><label for="text-{file.id}">Text</label><textarea id="text-{file.id}" name="body" rows="6"></textarea><span class="hint">Makes this page searchable, and readable with a screen reader. For recordings, paste the whole transcript as page 1.</span></div>

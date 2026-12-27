@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
@@ -27,8 +27,8 @@
 		{#if deposit.status === 'received'}
 			<p class="muted">Accepting keeps these items as private drafts for you to review. It does not publish anything.</p>
 			<div class="row">
-				<form method="POST" action="?/accept" use:enhance><button class="btn">Accept into the collection</button></form>
-				<form method="POST" action="?/decline" use:enhance><button class="btn quiet">Decline</button></form>
+				<form method="POST" action="?/accept" {@attach enhance()}><button class="btn">Accept into the collection</button></form>
+				<form method="POST" action="?/decline" {@attach enhance()}><button class="btn quiet">Decline</button></form>
 			</div>
 		{:else if deposit.status === 'withdrawn'}
 			<p>The depositor withdrew this. Their items are hidden.</p>

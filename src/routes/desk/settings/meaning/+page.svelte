@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { onMount } from 'svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { MEANING_BYTES } from '#lib/shared/meaning-model.ts';
@@ -65,10 +65,10 @@
 			</div>
 			{#if TROUBLE[now.trouble]}<p class="notice">{TROUBLE[now.trouble]}</p>
 			{:else if now.fetching || now.read < now.of}<p class="muted">It goes faster while this page is open. You can close it: a part is read every hour, without you.</p>{/if}
-			<form method="POST" action="?/off" use:enhance={() => async ({ update }) => ((latest = null), update())}><button class="btn quiet">Turn it off, and delete what it made</button></form>
+			<form method="POST" action="?/off" {@attach enhance(() => async ({ update }) => ((latest = null), update()))}><button class="btn quiet">Turn it off, and delete what it made</button></form>
 		{:else}
 			<p><strong>Off.</strong> Nothing is read, and nothing is sent.</p>
-			<form method="POST" action="?/on" use:enhance={() => async ({ update }) => ((latest = null), await update(), work())}><button class="btn">Turn it on</button></form>
+			<form method="POST" action="?/on" {@attach enhance(() => async ({ update }) => ((latest = null), await update(), work()))}><button class="btn">Turn it on</button></form>
 		{/if}
 	</div>
 </section>

@@ -68,9 +68,9 @@
 			{/if}
 			<ul class="plain">
 				{#each things as thing (thing.accession)}
-					{@const one = now(thing)}
-					{@const read = offer(thing)}
-					{@const wrong = whole(one) ? disagrees(one, thing.scan) : null}
+					{const one = $derived(now(thing))}
+					{const read = $derived(offer(thing))}
+					{const wrong = $derived(whole(one) ? disagrees(one, thing.scan) : null)}
 					<li>
 						<span class="art">{#if thing.thumb}<img src="/file/{thing.thumb}/desk?size=web" alt="" loading="lazy" />{/if}</span>
 						<div class="about">

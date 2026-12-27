@@ -1,7 +1,7 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import OwnerPanel from '#lib/components/OwnerPanel.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
@@ -34,7 +34,7 @@
 <section class="ledger">
 	<div class="margin label">Invite someone</div>
 	<div class="body">
-		<form method="POST" action="?/invite" class="row" use:enhance={confirmFirst(report, (form) => form.get('role') === 'steward')}>
+		<form method="POST" action="?/invite" class="row" {@attach enhance(confirmFirst(report, (form) => form.get('role') === 'steward'))}>
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<select name="role" aria-label="What they can do">
 				<option value="contributor">Contributor: can add drafts</option>
@@ -50,7 +50,7 @@
 				{#each data.pending as invite (invite.id)}
 					<li class="spread">
 						<span>{invite.label.replace(/^You are invited to/, 'Invitation to') || 'Invitation'} <span class="label">until {formatDay(invite.expires_at)}</span></span>
-						<form method="POST" action="?/cancelInvite" use:enhance>
+						<form method="POST" action="?/cancelInvite" {@attach enhance()}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="id" value={invite.id} />
 							<button class="link-btn small">Cancel</button>
@@ -70,19 +70,19 @@
 				<li class="spread">
 					<span>{person.name} <span class="label">{person.role}</span></span>
 					<span class="row">
-						<form method="POST" action="?/recover" use:enhance={confirmFirst(report)}>
+						<form method="POST" action="?/recover" {@attach enhance(confirmFirst(report))}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="member" value={person.id} />
 							<button class="link-btn small">New sign-in link</button>
 						</form>
 						{#if person.id !== data.me}
-							<form method="POST" action="?/removeRole" use:enhance>
+							<form method="POST" action="?/removeRole" {@attach enhance()}>
 								<input type="hidden" name="collection" value={data.active?.id} />
 								<input type="hidden" name="member" value={person.id} />
 								<button class="link-btn small">Remove</button>
 							</form>
 						{:else if stewards > 1}
-							<form method="POST" action="?/removeRole" use:enhance={({ cancel }) => { if (!confirm(`Leave ${data.active?.title}? You will not be able to see inside it, and only one of its stewards can invite you back.`)) cancel(); }}>
+							<form method="POST" action="?/removeRole" {@attach enhance(({ cancel }) => { if (!confirm(`Leave ${data.active?.title}? You will not be able to see inside it, and only one of its stewards can invite you back.`)) cancel(); })}>
 								<input type="hidden" name="collection" value={data.active?.id} />
 								<input type="hidden" name="member" value={person.id} />
 								<button class="link-btn small">Leave</button>
@@ -106,7 +106,7 @@
 					{#each membersOf(circle.id) as member (member.id)}
 						<li class="spread">
 							<span>{member.name}</span>
-							<form method="POST" action="?/leaveCircle" use:enhance>
+							<form method="POST" action="?/leaveCircle" {@attach enhance()}>
 								<input type="hidden" name="collection" value={data.active?.id} />
 								<input type="hidden" name="circle" value={circle.id} />
 								<input type="hidden" name="member" value={member.id} />
@@ -119,7 +119,7 @@
 				</ul>
 			</div>
 		{/each}
-		<form method="POST" action="?/addCircle" use:enhance class="new">
+		<form method="POST" action="?/addCircle" {@attach enhance()} class="new">
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<div class="field"><label for="circle-name">New circle</label><input id="circle-name" name="name" type="text" required placeholder="Families" /></div>
 			<div class="field"><label for="circle-description">What it is for <span class="muted">(optional)</span></label><input id="circle-description" name="description" type="text" /></div>
