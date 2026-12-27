@@ -3,7 +3,6 @@ import { record } from '#lib/server/audit.ts';
 import { all, newId, one, run } from '#lib/server/db.ts';
 import { createInvite } from '#lib/server/auth.ts';
 import { requireSteward, text } from '#lib/server/guards.ts';
-import { reopenItem } from '#lib/server/review.ts';
 import { createPermission, type PermitRow } from '#lib/server/rights.ts';
 import { withdrawItem, type ItemRow } from '#lib/server/items.ts';
 import { useAdvice } from '#lib/shared/advice.ts';
@@ -133,7 +132,6 @@ export const actions: Actions = {
 			notes: `They wrote to us: ${request.body}`.slice(0, 4000),
 			asked_on: new Date().toISOString().slice(0, 10)
 		});
-		await reopenItem(db, { id: request.item_id }, viewer.memberId);
 		await run(db, "UPDATE item SET basis = 'permission', permission_id = ?, updated_at = ? WHERE id = ?", [id, Date.now(), request.item_id]);
 		await record(db, { actor: viewer, action: 'item.permission_linked', targetType: 'item', targetId: request.item_id, collectionId: request.collection_id, detail: { permission: id } });
 		redirect(303, `/desk/rights/${id}`);
