@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { hashBlob, makeWebCopy, post, uploadBlob } from '#lib/client/intake.ts';
+	import { usePasskey } from '#lib/client/passkey.ts';
 	import { smallOf } from '#lib/client/private.ts';
 	import { HEAVY_GLB, isGlbName, LARGEST_GLB } from '#lib/room/glb.ts';
 	import { formatBytes } from '#lib/shared/dates.ts';
@@ -119,6 +120,21 @@
 		busy = false;
 	}
 
+	async function deleteOriginal() {
+		busy = true;
+		problem = done = '';
+		try {
+			await usePasskey('confirm');
+			const response = await fetch(`/desk/api/files/${file.id}/covered`, { method: 'PUT' });
+			if (response.ok) done = 'The original is deleted. The covered picture is the only one here now.';
+			else problem = ((await response.json().catch(() => ({}))) as { message?: string }).message ?? 'That did not work. Please try again.';
+			await invalidateAll();
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+		busy = false;
+	}
+
 	const wordsState = $derived.by(() => {
 		if (file.wordPages === 0) return file.text_source === 'machine' ? 'No printed words were found.' : readable ? 'No words yet, so search cannot find what it says.' : '';
 		const some = pages > 1 ? `${file.wordPages} of ${pages} pages have words.` : 'It has words.';
@@ -219,7 +235,13 @@
 				<button type="button" class="btn quiet" disabled={busy} onclick={startCovering}>{file.public_copy ? 'Cover the faces again' : 'Cover faces'}</button>
 				{#if file.public_copy}<button type="button" class="btn quiet" disabled={busy} onclick={takeCoversOff}>Take the covers off</button>{/if}
 			</div>
-			{#if file.public_copy}<p class="muted">Visitors get a copy with covers. <a href="{address}?copy=1">See what they get</a>.</p>{/if}
+			{#if file.public_copy}<p class="muted">Visitors get a copy with covers. <a href="{address}?copy=1">See what they get</a>. The original, with the faces, is still here for stewards.</p>
+				<details>
+					<summary>Delete the original too</summary>
+					<p class="muted">An archive can be ordered to hand over what it has, so for some pictures it is better not to have it. Only the covered picture stays, and this cannot be undone. Copies of the archive that you keep elsewhere still hold the original until you replace them.</p>
+					<button type="button" class="btn danger" disabled={busy} onclick={deleteOriginal}>Delete the original</button>
+				</details>
+			{/if}
 		{/if}
 	{/if}
 	{#if problem}<p class="notice" role="alert">{problem}</p>{/if}

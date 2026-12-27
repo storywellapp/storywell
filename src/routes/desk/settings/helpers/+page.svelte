@@ -22,6 +22,19 @@
 	let movingOwn = $state(false);
 	let decide = $derived<string>(help.decide);
 
+	/** Every job software can do here, and who does it now. */
+	const WHERE = $derived<Record<string, string>>({ browser: 'Each steward’s own browser', cloudflare: 'Your own Cloudflare account', service: `${service?.name ?? 'A service'}, with your key`, own: 'Your own computer' });
+	const now = $derived([
+		{ title: 'Read handwriting', by: WHERE[help.read] },
+		{ title: 'Describe a picture', by: WHERE[help.describe] },
+		{ title: 'Suggest names, dates, places and subjects', by: WHERE[help.suggest] },
+		{ title: 'Draft a translation', by: WHERE[help.translate] },
+		{ title: 'Match columns, and look for private details', by: WHERE[help.decide] },
+		{ title: 'Draft interview transcripts', by: data.transcripts ? WHERE.cloudflare : undefined, href: '/desk/settings#transcripts' },
+		{ title: 'Search by meaning', by: data.meaning === 'here' ? WHERE.own : data.meaning ? WHERE.cloudflare : undefined, href: '/desk/settings/meaning' }
+	]);
+	const on = $derived(now.filter((job) => job.by));
+
 	const JOBS = $derived([
 		{
 			key: 'read' as const,
@@ -82,7 +95,7 @@
 
 <p><a href="/desk/settings">Settings</a></p>
 <div class="page-head"><h1>Help from software</h1><HelpLink topic="help-from-software" /></div>
-<p class="lede">Software can draft a reading of handwriting, describe a picture, pick out names and dates, match the columns of a list, mark what may be private, and draft a translation. All of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
+<p class="lede">Software can draft a reading of handwriting, describe a picture, pick out names and dates, match the columns of a list, mark what may be private, and draft a translation. You do not need any of it to run an archive, and all of it is off until you turn it on. What it writes is a draft until one of you has checked it, and visitors never see a draft.</p>
 
 {#if form?.problem || problem}<p class="notice" role="alert">{form?.problem || problem}</p>{/if}
 {#if form?.ownAdded}<p class="notice good" role="status">The program on your own computer answered. Now choose below what it may do.</p>{/if}
@@ -90,6 +103,20 @@
 {#if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 {#if form?.added}<p class="notice good" role="status">{service?.name} read the test picture. Now choose below what it may do.</p>{/if}
 {#if form?.forgotten}<p class="notice good" role="status">The key is deleted, and whatever used it is off.</p>{/if}
+
+<section class="ledger" id="now">
+	<div class="margin"><h2 class="label">What is on now</h2></div>
+	<div class="body">
+		<p><strong>{on.length ? `${on.length} of ${now.length} jobs ${on.length === 1 ? 'is' : 'are'} on.` : 'Nothing is on. This archive sends nothing to any AI service.'}</strong></p>
+		<ul class="plain now">
+			<li><span>Read printed pages</span><span class="muted">Your browser, when you ask it to. It comes with Storywell.</span></li>
+			{#each now as job (job.title)}
+				<li><span>{#if job.href}<a href={job.href}>{job.title}</a>{:else}{job.title}{/if}</span><span class:muted={!job.by}>{job.by ?? 'Off'}</span></li>
+			{/each}
+		</ul>
+		<p class="muted">{service && !service.stopped ? `This archive has a key for ${service.name}, which your organization pays for.` : 'Storywell has no account with OpenAI, Anthropic, Google or anyone else. Those are used only if you put in a key of your own, below. Most archives never need one.'}</p>
+	</div>
+</section>
 
 <form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
 	<input type="hidden" name="collection" value={data.active?.id} />
@@ -261,6 +288,14 @@
 </section>
 
 <style>
+	.now li {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.5rem;
+		justify-content: space-between;
+		padding-block: 0.45rem;
+		border-bottom: 1px solid var(--rule);
+	}
 	h2.label {
 		margin: 0;
 	}

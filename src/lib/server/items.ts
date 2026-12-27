@@ -486,6 +486,23 @@ export async function restoreItem(db: D1Database, viewer: Viewer, item: ItemRow)
 	});
 }
 
+/** Deletes stored bytes that nothing points to any more. The same picture may be in another item. */
+export async function dropUnused(env: Env, hashes: string[]) {
+	const db = env.DB;
+	for (const sha256 of hashes) {
+		const used = await one(
+			db,
+			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM rendition WHERE sha256 = ?
+			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? UNION ALL SELECT 1 FROM permission WHERE letter_sha256 = ? LIMIT 1`,
+			[sha256, sha256, sha256, sha256, sha256]
+		);
+		if (used) continue;
+		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
+		await env.FILES.delete(blobKey(sha256));
+	}
+}
+
 /** Removes the record and its bytes. The history keeps only the number and the hashes. */
 export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow) {
 	const db = env.DB;
@@ -502,18 +519,7 @@ export async function deleteItemForGood(env: Env, viewer: Viewer, item: ItemRow)
 	await run(db, "DELETE FROM story_block WHERE item_id = ? AND kind IN ('item', 'quote')", [item.id]);
 	await run(db, "DELETE FROM exhibit_block WHERE kind IN ('item', 'quote', 'recording') AND id IN (SELECT block_id FROM exhibit_entry WHERE item_id = ?)", [item.id]);
 	await run(db, 'DELETE FROM item WHERE id = ?', [item.id]);
-	for (const { sha256 } of files) {
-		const used = await one(
-			db,
-			`SELECT 1 FROM file WHERE sha256 = ? UNION ALL SELECT 1 FROM access_copy WHERE sha256 = ?
-			 UNION ALL SELECT 1 FROM rendition WHERE sha256 = ?
-			 UNION ALL SELECT 1 FROM interview WHERE consent_sha256 = ? UNION ALL SELECT 1 FROM permission WHERE letter_sha256 = ? LIMIT 1`,
-			[sha256, sha256, sha256, sha256, sha256]
-		);
-		if (used) continue;
-		await run(db, 'DELETE FROM blob WHERE sha256 = ?', [sha256]);
-		await env.FILES.delete(blobKey(sha256));
-	}
+	await dropUnused(env, files.map((file) => file.sha256));
 	await record(db, {
 		actor: viewer,
 		action: 'item.deleted',

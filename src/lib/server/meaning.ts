@@ -49,6 +49,8 @@ async function settings(db: D1Database) {
 
 // ---------------------------------------------------------------- on and off
 
+export const isOn = async (db: D1Database): Promise<boolean> => Boolean((await settings(db)).get('meaning'));
+
 export async function turnOn(env: Env, viewer: Viewer): Promise<string | null> {
 	const home = homeOf(env);
 	if (!home) return 'This installation has nothing to read with. It needs Workers AI, or a computer of its own.';
