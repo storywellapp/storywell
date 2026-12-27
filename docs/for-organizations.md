@@ -142,4 +142,10 @@ You can leave at any time and take everything with you. The safekeeping copy hol
 | **Space to expect** | Under 10 GB | 100 scans of 100 MB take 10 GB | About 1 GB for each hour of high-quality sound | 1,000 full-size photographs of 50 MB take 50 GB |
 | **Cloudflare's monthly charge** | $5 | $7 to $15 for 100 to 500 GB | $5 to $7 for up to 100 hours | About $6 |
 
+**A group whose work is going on now,** such as an organizing group, a tenants' union, a study circle or an outreach program, sets it up like a small community group and chooses "What our group is doing now" when Storywell asks what it is keeping. Three more things to settle first:
+
+- **What you will not keep.** Agree on it before the first photograph. Names of people who did not ask to be named, and anything that could be used against someone, are better left out than locked away. Read [Keeping people safe](stewards-guide.md#keeping-people-safe) together.
+- **Who holds the account.** It can be ordered to hand over what is in it. An account in the name of an organization with a lawyer is better than one person's.
+- **Who the group is.** Make it a circle, and put each member in it. Another organization gets a guest link, and no account.
+
 An oral history project should budget for the years after the grant. Five years of the paid plan is $300, and it is worth asking the funder whether that can be paid in advance to the institution that will hold the account.

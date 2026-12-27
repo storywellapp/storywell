@@ -108,6 +108,18 @@ A guide is what archivists call a finding aid. Stewards write it in the Desk, an
 
 An item carries one of the twelve statements from RightsStatements.org, or a Creative Commons license if you own the rights. Its web address goes into every feed.
 
+Under **Use this** on an item's page, anyone can download a citation for a reference program:
+
+| Address | Format | For |
+|---|---|---|
+| `/i/HS-0011/cite/ris` | RIS | Zotero, EndNote, Mendeley, RefWorks |
+| `/i/HS-0011/cite/bib` | BibTeX | LaTeX |
+| `/i/HS-0011/cite/json` | CSL-JSON | Zotero, Pandoc |
+
+They hold what the public page holds, with the credit line and the rights statement. A name stays in one piece, because nobody has said which part of it is the family name.
+
+A steward can make a record of something that another place keeps from its address at the Library of Congress, the Digital Library of Georgia, the Internet Archive or Wikimedia Commons. The record is read once, when the button is pressed. Pictures stay where they are.
+
 A steward can look up a subject or a name at the Library of Congress. The words typed are sent only when the button is pressed, and they go through your own server. The address of the chosen term is kept and goes out in the library feed.
 
 ## Search engines and link previews

@@ -55,6 +55,13 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 - Interviews recorded in the browser. The person interviewed hears it first, and can keep parts private
 - Links for people to give you their own material, with no account
 
+**Keeping a record of work happening now**
+
+- A page for each meeting, class, study session, action or work day, with its pictures and recordings, and what people learned, hope, ask, plan and will do next
+- A link or a code that lets the people who were there send photographs, a voice message or a few words from a phone, with no account. They choose who may see it, and can take it back
+- Each note for everyone, for the group, or for stewards. A way in for another organization that ends by itself. A report for a funder that holds only what is public. [How it works](docs/stewards-guide.md#work-happening-now)
+- Places and names taken out of files before they are sent, and solid covers for faces
+
 **Describing them**
 
 - The fields archives and museums use, and any of your own, each private or public
@@ -65,6 +72,7 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 **Deciding who sees them**
 
 - The public, a family or another circle, or only the team, separately for a record and its files
+- Why a thing that is not yours may be here: permission with its conditions and its end date, free to use, an exception in the law, or a record that points to who has it. [Material you do not own](docs/material-you-do-not-own.md)
 - Two people to publish, one to take down. Closing dates. A history that shows if anyone altered it
 
 **Showing them**
@@ -75,6 +83,12 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 - Walking tours on a map, along the streets, with voices, pictures of then and now, and old maps laid over today's streets. They follow the visitor's location, or signs with a code, and keep working when the signal drops
 - Search that opens the page of a document or the second of a recording, and, if you turn it on, search by meaning
 - Pages for visitors in Spanish, French, Haitian Creole, Portuguese, Vietnamese, Korean, Chinese and Amharic, and translations of your own words
+
+**Letting people use them**
+
+- Every item can be cited, linked to and downloaded for Zotero, EndNote or LaTeX, and says what may be done with it
+- A form for asking to use something. The answer is a page with its own address, the credit to print and any conditions
+- A list of where things from your archive were used
 
 **Keeping them safe**
 
@@ -94,7 +108,7 @@ npm run setup -- --name our-archive --domain archive.yourmuseum.org
 7. **Files are checked for damage** and kept in open formats.
 8. **You can take everything with you,** any time.
 9. **No tracking.** No analytics, no third-party scripts, no record of who reads what.
-10. **No AI without consent.** Every helper is off until a steward turns it on, and AI crawlers are turned away unless you decide otherwise.
+10. **No AI without consent.** Storywell works fully without it. Every helper is off until a steward turns it on, none needs an account with an AI company, and AI crawlers are turned away unless you decide otherwise.
 
 [PRINCIPLES.md](PRINCIPLES.md) says what each one means and how the code keeps it.
 
@@ -117,7 +131,7 @@ SvelteKit on Cloudflare Workers, with D1 for the catalog and R2 for the files, o
 | | |
 |---|---|
 | Set it up | [For an organization](docs/for-organizations.md) · [Install](docs/install.md) · [Your own server or computer](docs/self-hosting.md) · [With an AI helper](docs/with-an-ai-helper.md) |
-| Use it | [Stewards' guide](docs/stewards-guide.md) · [Bringing in a catalog](docs/importing.md) · [Reading and describing with software](docs/helpers.md) · [On your own website](docs/embedding.md) |
+| Use it | [Stewards' guide](docs/stewards-guide.md) · [Bringing in a catalog](docs/importing.md) · [Material you do not own](docs/material-you-do-not-own.md) · [Which AI is used, and when](docs/helpers.md) · [On your own website](docs/embedding.md) |
 | Look after it | [Never losing your archive](docs/never-lose-it.md) · [Standards](docs/standards.md) · [How it works](docs/how-it-works.md) |
 
 ## What is not here yet
