@@ -223,6 +223,10 @@ export function noteClause(viewer: Viewer, note = 'gathering_note', gathering = 
 	};
 }
 
+/** The original files, for somebody the stewards said yes to. Nothing else about the item opens with it. */
+export const permitOpens = (permit: { answer: string; original: number; ends_at: number | null; taken_back_at: number | null }, item: { status: string }): boolean =>
+	permit.answer === 'yes' && permit.original === 1 && permit.taken_back_at === null && (permit.ends_at === null || permit.ends_at > Date.now()) && item.status === 'published';
+
 export interface LoadedRecord extends ItemAccess {
 	id: string;
 }

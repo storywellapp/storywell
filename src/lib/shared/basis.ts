@@ -133,14 +133,23 @@ export const PURPOSES = [
 ] as const;
 export const purposeLabel = (key: string): string => PURPOSES.find(([value]) => value === key)?.[1] ?? '';
 
-/** What the form for asking adds to a request, kept as JSON beside it. */
-export interface UseDetails {
+/** What somebody wants whose work this is. */
+export const WISHES = [
+	['down', 'Take it down'],
+	['credit', 'Leave it, and credit me'],
+	['talk', 'Talk about it first']
+] as const;
+export const wishLabel = (key: string): string => WISHES.find(([value]) => value === key)?.[1] ?? '';
+
+/** What the forms for asking add to a request, kept as JSON beside it. */
+export interface RequestDetails {
 	purpose?: string;
 	where?: string;
 	when?: string;
 	sold?: 'yes' | 'no';
+	wish?: string;
 }
-export function readDetails(json: string | null | undefined): UseDetails {
+export function readDetails(json: string | null | undefined): RequestDetails {
 	try {
 		const read = JSON.parse(json || '{}');
 		return read && typeof read === 'object' ? read : {};

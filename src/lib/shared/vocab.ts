@@ -104,6 +104,10 @@ export const rightsUri = (code: string): string => {
 	return `http://rightsstatements.org/vocab/${RIGHTS.some(([v]) => v === code) ? code : 'CNE'}/1.0/`;
 };
 
+/** Statements and licenses under which nobody has to ask the archive, whatever the use. */
+const OPEN = ['NKC', 'NoC-US', 'CC0', 'CC-BY', 'CC-BY-SA'];
+export const freeToUse = (code: string): boolean => OPEN.includes(code);
+
 export const ACCESS_LABEL: Record<string, string> = {
 	public: 'Anyone',
 	circle: 'Chosen circles',

@@ -2,6 +2,8 @@
 	import Translated from '#lib/components/Translated.svelte';
 	import type { PageProps } from './$types';
 	import CiteItem from '#lib/components/CiteItem.svelte';
+	import CopyLink from '#lib/components/CopyLink.svelte';
+	import { CITE_FILES } from '#lib/shared/cite-files.ts';
 	import EmbedDiscovery from '#lib/components/EmbedDiscovery.svelte';
 	import FileViewer from '#lib/components/FileViewer.svelte';
 	import { pagesBefore } from '#lib/shared/pages.ts';
@@ -222,6 +224,9 @@
 							{:else if data.canOpen || item.file_access === 'none'}
 								<p class="why">{t('There is no copy of this here.')}</p>
 								{#if item.source}<p lang={t.own(item.source, item?.language)}>{item.source}</p>{/if}
+							{:else if data.withoutPermission}
+								<p class="why"><T of="This belongs to somebody else, and the archive does not have permission to show it now." both /></p>
+								<p>{t('The record stays here so people know it exists.')}</p>
 							{:else}
 								<p class="why">{t('The file is not open to everyone. Stewards can tell you more.')}</p>
 								<p><a class="btn" href="/ask?item={item.accession}&kind=access">{t('Ask for access')}</a></p>
@@ -322,12 +327,38 @@
 			<details class="fold">
 				<summary>{t('Use this')}</summary>
 				<div class="body use" id="use">
+					{#if data.using?.why}<p><T of={data.using.why} both /></p>{/if}
 					<p>{t(rightsUse(item.rights))}</p>
 					{#if item.rights_note}<p lang={t.own(item.rights_note, item?.language)}>{item.rights_note}</p>{/if}
 					<p class="muted">{t('Other rights, such as the privacy of the people shown, can still apply.')}</p>
 					<p><a href={rightsPage(item.rights)} rel="noreferrer">{isLicense(item.rights) ? t('Read the full license: {name}', { name: t(rightsLabel(item.rights)) }) : t('Read the full statement: {name}', { name: t(rightsLabel(item.rights)) })}</a></p>
+					{#if data.using}
+						<h3>{t('Give this credit')}</h3>
+						<CopyLink value={data.using.credit} hint="" />
+						{#if !data.using.free}
+							<h3>{t('Do you want to print it, film it or put it on a website?')}</h3>
+							<p><T of="Tell the stewards what you would like to do. You get a private page where the answer appears." both /></p>
+						{/if}
+						<p class="row">
+							{#if !data.using.free}<a class="btn quiet" href="/ask?item={item.accession}&kind=use">{t('Ask to use this')}</a>{/if}
+							<a href="/ask?item={item.accession}&kind=rights">{t('This is mine')}</a>
+							{#if data.collection}<a href="/c/{data.collection.slug}/using">{t('More about using what is here')}</a>{/if}
+						</p>
+					{/if}
 				</div>
 			</details>
+
+			{#if data.using?.uses.length}
+				<details class="fold">
+					<summary>{t('Where it has been used')}</summary>
+					<div class="body">
+						<ul class="plain used">
+							{#each data.using.uses as use (use.id)}<li>{#if use.url}<a href={use.url} rel="noopener noreferrer" lang={t.own(use.title)}>{use.title}</a>{:else}<span lang={t.own(use.title)}>{use.title}</span>{/if}{#if use.by_whom}, {use.by_whom}{/if}{#if use.year}, {use.year}{/if}</li>{/each}
+						</ul>
+						<p><a href="/ask?item={item.accession}&kind=note">{t('Have you used it in something? Tell the archive')}</a></p>
+					</div>
+				</details>
+			{/if}
 
 			<details class="fold">
 				<summary>{t('Cite this')}</summary>
@@ -344,6 +375,7 @@
 							url: data.address
 						}}
 					/>
+					<p class="files">{t('As a file:')} {#each CITE_FILES as [format, label], n (format)}{#if n}, {/if}<a href="/i/{item.accession}/cite/{format}" download>{label}</a>{/each}</p>
 				</div>
 			</details>
 
@@ -466,6 +498,16 @@
 	}
 	.part :global(> :last-child > :last-child) {
 		margin-bottom: 0;
+	}
+	.use h3 {
+		margin: 1.25rem 0 0.4rem;
+		font: 600 1rem/1.35 var(--sans);
+	}
+	.used li {
+		padding-block: 0.35rem;
+	}
+	.files {
+		margin-top: 0.9rem;
 	}
 	.fold summary {
 		display: flex;

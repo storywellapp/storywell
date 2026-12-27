@@ -59,6 +59,11 @@ export const dayToTime = (value: string): number | null => {
 	const time = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : NaN;
 	return Number.isFinite(time) ? time : null;
 };
+/** The last moment of a day, for a permission that holds until and including it. */
+export const throughDay = (value: string): number | null => {
+	const start = dayToTime(value);
+	return start === null ? null : start + 86399999;
+};
 export const timeToDay = (time: number | null): string => (time === null ? '' : new Date(time).toISOString().slice(0, 10));
 
 export interface ReportNote {

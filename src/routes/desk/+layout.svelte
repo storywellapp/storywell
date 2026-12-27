@@ -18,6 +18,7 @@
 				['/desk/items', 'Items', 'wall', data.canAdd],
 				['/desk/import', 'Bring in', 'bring', data.isSteward],
 				['/desk/scans', 'Scans', 'scan', data.isSteward],
+				['/desk/gatherings', 'Gatherings', 'people', data.isSteward && data.features.gatherings],
 				['/desk/exhibits', 'Exhibits', 'cube', data.isSteward && data.features.exhibits],
 				['/desk/stories', 'Stories', 'book', data.isSteward && data.features.stories],
 				['/desk/places', 'Places', 'pin', data.isSteward && data.features.places],
@@ -25,7 +26,8 @@
 				['/desk/names', 'Names', 'person', data.isSteward && data.features.names],
 				['/desk/findings', 'Findings', 'scales', data.isSteward && data.features.findings],
 				['/desk/translations', 'Other languages', 'globe', data.canAdd && data.site.languages.offered.length > 1],
-				['/desk/deposits', 'Deposits', 'hand', data.isSteward]
+				['/desk/deposits', 'Deposits', 'hand', data.isSteward],
+				['/desk/rights', 'Rights', 'check', data.isSteward]
 			] as Row[]
 		).filter((row) => row[3])
 	);

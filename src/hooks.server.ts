@@ -12,7 +12,7 @@ import { readFront } from '#lib/shared/front.ts';
 import { lookAttributes, lookFonts, readLook, type ChosenLook } from '#lib/shared/looks.ts';
 
 const OPEN_DURING_SETUP = ['/setup', '/auth/', '/robots.txt', '/_app/', '/fonts/'];
-const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/'];
+const JSON_ROUTES = ['/auth/', '/desk/api/', '/deposit/', '/take-part/'];
 
 function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, owner: boolean) {
 	const headers = response.headers;
@@ -20,7 +20,8 @@ function addSecurityHeaders(response: Response, url: URL, signedIn: boolean, own
 	// A narrator's link is a key, so it is never sent anywhere, even to this site.
 	headers.set('Referrer-Policy', url.pathname.startsWith('/narrator/') ? 'no-referrer' : 'same-origin');
 	// The link that stops email alerts is a key too. It keeps the usual policy, because without a sender its form would be refused.
-	if (/^\/(narrator|alerts)\//.test(url.pathname)) headers.set('Cache-Control', 'private, no-store');
+	// So are the pages where somebody reads an answer, takes something back or comes in for another organization.
+	if (/^\/(narrator|alerts|receipt|ask|mine|take-part|guest)\/./.test(url.pathname)) headers.set('Cache-Control', 'private, no-store');
 	// Showing on other websites. Those routes check the website first and then open
 	// one answer at a time. The framed version is held by its frame-ancestors rule.
 	const elsewhere = url.pathname.startsWith('/embed/');
