@@ -21,7 +21,7 @@ When a collection is made, Storywell asks what you are keeping: the records of a
 
 ### Parts you do not need
 
-In **Settings**, under **This collection**, you can turn off exhibits, stories, places and tours, interviews, names or findings. A part you turn off disappears from the website and from the Desk. Nothing in it is deleted, and it comes back when you turn it on. If you turn off interviews, the ones already here stay as items, and narrators can still use their links.
+In **Settings**, under **This collection**, you can turn off exhibits, stories, gatherings, places and tours, interviews, names or findings. A part you turn off disappears from the website and from the Desk. Nothing in it is deleted, and it comes back when you turn it on. If you turn off interviews, the ones already here stay as items, and narrators can still use their links.
 
 ### Fields of your own
 
@@ -55,6 +55,9 @@ In Settings, **Add standard fields** lists the ones museums and archives use mos
 - **Finding:** a statement the archive makes, with its evidence.
 - **Voice:** one person's account of an item, in their own words.
 - **Deposit:** something a person has given to the archive.
+- **Gathering:** a page for a meeting, a study session, a work day or a rally, with what people took away from it.
+- **Guest:** another organization that you let in with a link, to see what one circle sees.
+- **Permission:** what an owner agreed to, for something that is not yours.
 
 ## The Desk
 
@@ -161,7 +164,9 @@ On the item's page, turn the object until its best side faces you, then press "M
 
 ### Help from software
 
-Software can do more, and all of it is off until a steward turns it on:
+You never need any of this. All of it is off until a steward turns it on, and the first box under **Settings**, **Help from software** lists what is on now.
+
+Software can:
 
 - **Read handwriting**, and give you a draft of the words on a page.
 - **Describe a picture**, and give you a draft for people who cannot see it.
@@ -449,6 +454,81 @@ A marker's address never changes. If what it points to is withdrawn, the code st
 ## When someone asks for something to be removed
 
 Take it seriously and act first. Open the request and press **Hide it now while you look into this**. The item leaves public view and search at once, and every story and exhibit it was in. Nothing is lost, so you can decide what to do with care. Then talk to the person, and to your fellow stewards.
+
+If the person says that the item belongs to them, press **Write them down as the owner**. You find them under **Rights**, and the files close until they agree to have them shown.
+
+## Things that are not yours
+
+Archives hold many things that belong to somebody else. On an item's page in the Desk, under **Why it may be here**, choose the reason that fits. If the reason is that **the owner said yes**, the files follow the owner's answer. They stay closed until you write down a yes, and close by themselves when it ends.
+
+The **Rights** page in the Desk brings this together:
+
+- **Owners you asked.** One entry for each owner, with what they agreed to, their letter, and the items it covers. It has a letter you can start from. You hear 60 days before a permission ends.
+- **No reason written down.** Published items without a reason. Mark the ones with the same reason and save them together.
+- **What you told people** who asked to use something, and **where things were used**.
+
+On the item's page you can also set the credit the owner asked for, give visitors a smaller copy of the pictures, and keep the files off other websites.
+
+If you have no permission, you can still list the thing and link to it. Open **Add**, then **Does somebody else keep it?** For the Library of Congress, Wikimedia Commons, the Internet Archive and the Digital Library of Georgia, paste the address, and the record is read for you.
+
+[Material you do not own](material-you-do-not-own.md) explains the reasons, what the law in the United States says in short, and what Storywell does not do.
+
+## When someone asks to use something
+
+Requests to print, film or publish something arrive in the **Queue**. The page shows what they want, where it will appear, and whether it will be sold. If the item is not yours to give, it tells you that first.
+
+Answer **Yes** or **No** in your own words. With a yes you can set the credit, a last day, and whether they can download the original files. The answer appears on a private page that only they have the address of. You can take a yes back on the **Rights** page. That closes the files. It does not undo a book that is printed already.
+
+What people may do without asking is on the public page **Using what is here**. Add your own words to it in **Settings**, under **When people want to use things**.
+
+## Work happening now
+
+An archive can also hold what your group is doing this month: meetings, study sessions, work days, rallies, a round of the neighborhood. Each one gets a page under **Gatherings**, with its pictures and recordings, and with short notes of five kinds:
+
+- **What we learned**
+- **What we hope for**
+- **What we are asking**
+- **Next steps**
+- **How we are going about it**
+
+Write one thing to a note. Notes from every gathering can be read side by side on the public page **What people learned**, by kind, topic and program. When a question is answered or a step is done, open the note and write what came of it.
+
+If you do not see **Gatherings** in the Desk, turn it on in **Settings**, under **This collection**.
+
+### Who sees a gathering
+
+The page has an audience: stewards only, one group (a [circle](#the-words-we-use)), or anyone. Each note has its own audience too, which can be smaller than the page's and never larger. **Next steps** and **How we are going about it** start with the group only. Who does something, and by when, is never shown outside the group.
+
+**Keep it off the public site until** sets a day. Before that day nobody can make the page public, or anything on it. When the day comes, nothing opens by itself.
+
+### Asking the people who were there
+
+On the gathering's page, under **Ask the people who were there**, make a link. Print the sheet with its QR code for the wall, or send the link afterwards. People answer the same five questions and add pictures or their voice, from a phone, without an account or a name. Each person chooses how far it may go: anyone, the group, or only stewards.
+
+What they send waits for you. You can show it to fewer people than they allowed, and never to more. They keep a private page where they can see what became of it and take it back.
+
+### Letting another organization in
+
+Under **People**, each circle has **Let another organization see what this circle sees**. You get a link that works for the number of days you choose. Whoever opens it can read, look and listen, and change nothing. You see how often it was opened, and you can end it at any time.
+
+### A report
+
+**Report on a period** counts the gatherings, the people who came and the notes between two dates, for a funder or a yearly meeting. Choose who will read it. For readers outside the group it holds only what is public. You can print it, save it as a PDF or download it as a spreadsheet.
+
+## Keeping people safe
+
+A record of organizing can be used against the people in it. In Georgia, prosecutors [used zines and shared expenses as evidence](https://theintercept.com/2023/09/11/cop-city-indictments-protest-press-freedom/) when they charged 61 people over the protests against the police training center near Atlanta. A judge [dismissed that case](https://www.fox5atlanta.com/news/rico-charges-stop-cop-city-dismissed-attorney-general-chris-carr) in December 2025, and the state [has appealed](https://roughdraftatlanta.com/2026/01/25/georgia-ag-appeals-cop-city).
+
+**"Stewards only" keeps out visitors. It does not keep out a court.** Whoever runs the archive can be ordered to hand over what it holds, and so can the company that stores it. What you do not keep cannot be taken. So:
+
+- **Decide what not to keep** before you start. Plans that could hurt somebody belong in a conversation.
+- **Leave names out** unless the person agreed. "A neighbor" is enough.
+- **Cover faces, name tags and number plates.** On an item's page, open the picture and choose **Cover faces**. What is under a cover is not in the new picture, so nobody can bring it back. The original stays with the stewards. If it is safer not to have it, a second steward can choose **Delete the original too**. Clothes, tattoos and places can still show who somebody is.
+- **Take hidden details out of files.** A phone writes the place, the time and its own model into each picture. In **Settings**, under **Hidden details in files**, you can have them taken out before anything is kept. On the page where people send things in, this always happens.
+- **Wait.** Set a day before which nothing can go public, such as the end of a trial.
+- **Ask before you film,** and ask again before you publish.
+
+If you expect legal trouble, talk to a lawyer before you collect anything. The National Lawyers Guild has [chapters](https://www.nlg.org/chapters/) in many cities. [Five tips from the Blackivists](https://www.theblackivists.com/five-tips-for-anyone-documenting-movements) and [How to Archive a Protest](https://commonslibrary.org/how-to-archive-a-protest-a-field-guide-for-southern-memory-workers/) from Invisible Histories are short and worth reading together.
 
 ## Email alerts
 

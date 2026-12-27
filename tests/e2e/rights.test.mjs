@@ -103,6 +103,39 @@ test('rights: a small copy only, and only on the archive’s own pages', async (
 	sql(`UPDATE item SET status = 'withdrawn' WHERE id = '${picture.id}'`);
 });
 
+test('covers: visitors get the covered picture, and a second steward can delete the original', async () => {
+	const put = async (person, bytes) => {
+		const hash = sha256(bytes);
+		const { status } = await fetch(`${ORIGIN}/desk/api/blob?sha256=${hash}&mime=image/jpeg&step=single`, { method: 'PUT', headers: person.headers({ origin: ORIGIN, 'content-type': 'image/jpeg' }), body: bytes });
+		assert.equal(status, 200);
+		return hash;
+	};
+	const send = (person, method, path, body) => fetch(ORIGIN + path, { method, headers: person.headers({ origin: ORIGIN, 'content-type': 'application/json' }), body: body && JSON.stringify(body) });
+	// Three pictures that differ in their last bytes.
+	const [open, covered, small] = [1, 2, 3].map((n) => Buffer.concat([jpeg(), Buffer.from(`rights test ${n}`)]));
+	const original = await put(ada, open);
+	const made = await ada.json('/desk/api/items', { collectionId: HARBOR, title: 'Faces at the gate', kind: 'photograph', file: { sha256: original, name: 'gate.heic.jpg' } });
+	assert.equal(made.status, 200, JSON.stringify(made.data));
+	const [picture] = sql("SELECT item.id, file.id AS file FROM item JOIN file ON file.item_id = item.id WHERE item.title = 'Faces at the gate'");
+	const path = `/desk/api/files/${picture.file}/covered`;
+	const saved = await send(ada, 'POST', path, { sha256: await put(ada, covered), thumbSha256: await put(ada, small) });
+	assert.equal(saved.status, 200, await saved.text());
+	sql(`UPDATE item SET status = 'published', record_access = 'public', file_access = 'public' WHERE id = '${picture.id}'`);
+	const bytes = async (person) => Buffer.from(await (await person.get(`/file/${picture.file}/x`)).arrayBuffer());
+	assert.deepEqual(await bytes(visitor), covered);
+	assert.deepEqual(await bytes(ada), open, 'stewards still have the original');
+	await ada.signIn('confirm');
+	assert.equal((await send(ada, 'PUT', path)).status, 409, 'not by the steward who drew the covers');
+	sql(`UPDATE session SET verified_at = 0`);
+	assert.equal((await send(bo, 'PUT', path)).status, 403, 'only with a passkey');
+	await bo.signIn('confirm');
+	const gone = await send(bo, 'PUT', path);
+	assert.equal(gone.status, 200, await gone.text());
+	assert.deepEqual(await bytes(ada), covered);
+	assert.deepEqual(sql(`SELECT sha256 FROM blob WHERE sha256 = '${original}'`), []);
+	sql(`UPDATE item SET status = 'withdrawn' WHERE id = '${picture.id}'`);
+});
+
 test('use: somebody asks, gets an answer on a private page, and the files only while it holds', async () => {
 	const ask = { kind: 'use', item: item.accession, purpose: 'book', where: 'A book about mills', sold: 'yes', body: 'May I print it?' };
 	assert.equal((await visitor.form('/ask', ask)).type, 'failure', 'a name is needed for this one');

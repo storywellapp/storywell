@@ -4,7 +4,7 @@ import { record } from './audit.ts';
 import { all, newId, one, run, stmt } from './db.ts';
 import { blobKey, checkLocation, hasProof, isSha256 } from './files.ts';
 import { requireMember } from './guards.ts';
-import { reindexItem, sendBackForReview, type IncomingFile, type ItemRow } from './items.ts';
+import { dropUnused, reindexItem, sendBackForReview, type IncomingFile, type ItemRow } from './items.ts';
 import { findLocation, LOCATION, type Location } from '../shared/photo.ts';
 
 /**
@@ -284,6 +284,32 @@ export async function removeCovered(env: Env, viewer: Viewer, item: ItemRow, fil
 	await run(env.DB, 'DELETE FROM access_copy WHERE file_id = ?', [file.id]);
 	await record(env.DB, { actor: viewer, action: 'item.uncovered', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256 } });
 	return { movedToReview };
+}
+
+/**
+ * The covered copy becomes the only one. An archive cannot be made to hand over
+ * what it does not have. It cannot be undone, so in a collection with two
+ * stewards the one who drew the covers is not the one who does this.
+ */
+export async function keepOnlyCovered(env: Env, viewer: Viewer, item: ItemRow, file: ScanRow): Promise<string | null> {
+	const db = env.DB;
+	const [copy, collection] = await Promise.all([
+		one<{ sha256: string; created_by: string | null }>(db, 'SELECT sha256, created_by FROM access_copy WHERE file_id = ?', [file.id]),
+		one<{ second_review: number }>(db, 'SELECT second_review FROM collection WHERE id = ?', [item.collection_id])
+	]);
+	if (!copy) return 'Cover the faces first.';
+	if (collection?.second_review === 1 && copy.created_by === viewer.memberId) return 'You drew the covers, so a second steward needs to do this.';
+	const name = `${file.name.replace(/\.[^.]+$/, '') || 'picture'}.jpg`;
+	await db.batch([
+		// Its measurements and the place inside it belonged to the picture that goes.
+		stmt(db, 'UPDATE file SET sha256 = ?, name = ?, width = NULL, height = NULL, location = 0, original_open = 0 WHERE id = ? AND sha256 = ?', [copy.sha256, name, file.id, file.sha256]),
+		stmt(db, 'DELETE FROM access_copy WHERE file_id = ?', [file.id]),
+		stmt(db, 'DELETE FROM rendition WHERE file_id = ?', [file.id]),
+		stmt(db, 'UPDATE item SET updated_at = ? WHERE id = ?', [Date.now(), item.id])
+	]);
+	await dropUnused(env, [file.sha256]);
+	await record(db, { actor: viewer, action: 'item.original_deleted', targetType: 'item', targetId: item.id, collectionId: item.collection_id, detail: { accession: item.accession, original: file.sha256, sha256: copy.sha256 } });
+	return null;
 }
 
 /** The still picture of a scanned object, and which side of it is the front. Both change what visitors see, so both follow the item's review. */

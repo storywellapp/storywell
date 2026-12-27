@@ -1,13 +1,20 @@
 import { error, fail } from '@sveltejs/kit';
+import { one } from '#lib/server/db.ts';
 import { hasRecentConfirmation, requireSteward, text } from '#lib/server/guards.ts';
 import { forgetOwn, saveOwn } from '#lib/server/decisions.ts';
 import { forgetService, helpFor, saveHelp, saveService } from '#lib/server/helpers.ts';
+import { homeOf, isOn } from '#lib/server/meaning.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { active, isSteward } = await parent();
 	if (!active || !isSteward) error(404, 'We could not find that.');
-	return { help: await helpFor(locals.db, locals.env, active.id), selfHosted: locals.env.SELF_HOSTED === '1' };
+	const [help, meaning, collection] = await Promise.all([
+		helpFor(locals.db, locals.env, active.id),
+		isOn(locals.db),
+		one<{ machine_transcripts: number }>(locals.db, 'SELECT machine_transcripts FROM collection WHERE id = ?', [active.id])
+	]);
+	return { help, selfHosted: locals.env.SELF_HOSTED === '1', meaning: meaning ? homeOf(locals.env) : null, transcripts: collection?.machine_transcripts === 1 };
 };
 
 export const actions: Actions = {
