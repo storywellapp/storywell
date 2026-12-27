@@ -40,7 +40,8 @@ const FOLDERS: Record<string, string> = {
 	thumb: 'small pictures/',
 	web_copy: 'web copies/',
 	access_copy: 'for visitors/',
-	consent: 'consent/'
+	consent: 'consent/',
+	letter: 'letters of permission/'
 };
 
 export const ROLE_LABEL: Record<string, string> = {
@@ -85,7 +86,7 @@ export function withPaths<T extends Row>(files: T[], items: Row[]): (T & { path:
 	const byId = new Map(items.map((item) => [item.id, item]));
 	const used = new Set<string>();
 	return files.map((file) => {
-		const folder = `files/${itemFolder(byId.get(file.item_id))}/${FOLDERS[String(file.role)] ?? 'other files/'}`;
+		const folder = `files/${file.role === 'letter' ? '' : `${itemFolder(byId.get(file.item_id))}/`}${FOLDERS[String(file.role)] ?? 'other files/'}`;
 		const name = fileName(file);
 		const ending = /\.[a-z0-9]{1,8}$/i.exec(name)?.[0] ?? '';
 		let path = folder + name;

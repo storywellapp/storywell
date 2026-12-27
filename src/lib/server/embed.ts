@@ -1,7 +1,7 @@
 /**
  * Showing public material on other websites.
  *
- * Everything here is decided for ANONYMOUS. The routes never look at who is
+ * Everything here is decided for ELSEWHERE. The routes never look at who is
  * signed in, so nothing a steward can see could reach another site.
  */
 import { fail, isHttpError, type RequestEvent } from '@sveltejs/kit';
@@ -11,7 +11,7 @@ import { clock } from '../exhibit/layout.ts';
 import type { Entry, ExhibitBlock, ExhibitItem, ExhibitPlace, ShownExhibit } from '../exhibit/types.ts';
 import { ANY_SITE, frameAncestors, parseSites, readEmbedSites, siteAllowed } from '../shared/embed.ts';
 import { toVtt } from '../shared/transcript.ts';
-import { ANONYMOUS, canSeeEntity, canSeeRecord, loadItemCircles } from './access.ts';
+import { ELSEWHERE, canSeeEntity, canSeeRecord, loadItemCircles } from './access.ts';
 import { record } from './audit.ts';
 import { readFeatures, type CollectionRow } from './collections.ts';
 import { shownCue } from './cues.ts';
@@ -111,7 +111,7 @@ export async function findPath(db: D1Database, archive: string, address: string)
 	if (section === 'places' && parts.length === 3) return found(collection, (c) => showPlaces(db, archive, c));
 	if (section === 'stories' && parts.length === 4) return found(collection, (c) => showStory(db, archive, c, name));
 	if (section === 'tours' && parts.length === 4) return found(collection, (c) => showTour(db, archive, c, name));
-	if (section === 'exhibits' && parts.length === 4) return found(collection, (c) => showExhibit(db, ANONYMOUS, name, c));
+	if (section === 'exhibits' && parts.length === 4) return found(collection, (c) => showExhibit(db, ELSEWHERE, name, c));
 	return null;
 }
 
@@ -133,7 +133,7 @@ async function itemsByNumber(db: D1Database, accessions: string[]): Promise<Map<
 	for (let i = 0; i < wanted.length; i += 80) {
 		const some = wanted.slice(i, i + 80);
 		const ids = await all<{ id: string }>(db, `SELECT id FROM item WHERE accession IN (${placeholders(some)})`, some);
-		for (const item of (await exhibitItems(db, ANONYMOUS, ids.map((row) => row.id))).values()) out.set(item.accession, item);
+		for (const item of (await exhibitItems(db, ELSEWHERE, ids.map((row) => row.id))).values()) out.set(item.accession, item);
 	}
 	return out;
 }
@@ -144,8 +144,8 @@ const anchorFor = (text: string, index: number) =>
 async function showStory(db: D1Database, archive: string, collection: CollectionRow, slug: string): Promise<ShownExhibit | null> {
 	if (!readFeatures(collection.features).stories) return null;
 	const story = await one<StoryRow>(db, 'SELECT * FROM story WHERE collection_id = ? AND slug = ?', [collection.id, slug]);
-	if (!story || !canSeeEntity(ANONYMOUS, story)) return null;
-	const [rows, cover] = await Promise.all([blocksFor(db, ANONYMOUS, story.id), itemFor(db, ANONYMOUS, story.cover_item_id)]);
+	if (!story || !canSeeEntity(ELSEWHERE, story)) return null;
+	const [rows, cover] = await Promise.all([blocksFor(db, ELSEWHERE, story.id), itemFor(db, ELSEWHERE, story.cover_item_id)]);
 	const items = await itemsByNumber(db, [
 		...(cover ? [cover.accession] : []),
 		...rows.flatMap((row) => ((row.kind === 'item' || row.kind === 'quote') && row.item ? [row.item.accession] : []))
@@ -183,8 +183,8 @@ async function showStory(db: D1Database, archive: string, collection: Collection
 
 async function showItem(db: D1Database, archive: string, collection: CollectionRow, accession: string, start: number): Promise<ShownExhibit | null> {
 	const item = await one<ItemRow>(db, 'SELECT * FROM item WHERE accession = ?', [accession]);
-	if (!item || item.status === 'withdrawn' || !canSeeRecord(ANONYMOUS, item, await loadItemCircles(db, item.id))) return null;
-	const thing = (await exhibitItems(db, ANONYMOUS, [item.id], { lines: true })).get(item.id);
+	if (!item || item.status === 'withdrawn' || !canSeeRecord(ELSEWHERE, item, await loadItemCircles(db, item.id))) return null;
+	const thing = (await exhibitItems(db, ELSEWHERE, [item.id], { lines: true })).get(item.id);
 	if (!thing) return null;
 	const entry: Entry<ExhibitItem> = { thing, caption: '' };
 	return shell(archive, collection, {
@@ -201,7 +201,7 @@ async function showItem(db: D1Database, archive: string, collection: CollectionR
 }
 
 async function showPlace(db: D1Database, archive: string, collection: CollectionRow, id: string): Promise<ShownExhibit | null> {
-	const page = await placeForPage(db, ANONYMOUS, id);
+	const page = await placeForPage(db, ELSEWHERE, id);
 	if (!page) return null;
 	const place: ExhibitPlace = { id: page.place.id, name: page.place.name, summary: '', point: page.point };
 	const items = await itemsByNumber(db, page.items.map((item) => item.accession));
@@ -216,7 +216,7 @@ async function showPlace(db: D1Database, archive: string, collection: Collection
 
 async function showPlaces(db: D1Database, archive: string, collection: CollectionRow): Promise<ShownExhibit | null> {
 	if (!readFeatures(collection.features).places) return null;
-	const places = await visiblePlaces(db, ANONYMOUS, collection.id);
+	const places = await visiblePlaces(db, ELSEWHERE, collection.id);
 	if (!places.length) return null;
 	return shell(archive, collection, {
 		path: `/c/${collection.slug}/places`,
@@ -259,7 +259,7 @@ const hung = (picture: StopPicture, caption = picture.caption): Entry<ExhibitIte
 async function showTour(db: D1Database, archive: string, collection: CollectionRow, slug: string): Promise<ShownExhibit | null> {
 	let data: Awaited<ReturnType<typeof loadTour>>;
 	try {
-		data = await loadTour(db, ANONYMOUS, collection.slug, slug);
+		data = await loadTour(db, ELSEWHERE, collection.slug, slug);
 	} catch (error) {
 		if (isHttpError(error, 404)) return null;
 		throw error;
@@ -394,7 +394,7 @@ export async function sitesForFile(db: D1Database, fileId: string): Promise<{ id
 /** A picture, a recording, or its captions, as a visitor may have it. Null for anything else. */
 export async function publicFile(env: Env, request: Request, fileId: string, name: string): Promise<Response | null> {
 	if (name === 'captions.vtt') {
-		if (!(await chooseFile(env.DB, ANONYMOUS, fileId, { original: false, bucket: env.FILES }))) return null;
+		if (!(await chooseFile(env.DB, ELSEWHERE, fileId, { original: false, bucket: env.FILES }))) return null;
 		const cues = await all<{ start_ms: number; end_ms: number; speaker: string; body: string }>(
 			env.DB,
 			`SELECT start_ms, end_ms, speaker, body FROM cue WHERE file_id = ? AND ${shownCue()} ORDER BY start_ms`,
@@ -403,7 +403,7 @@ export async function publicFile(env: Env, request: Request, fileId: string, nam
 		return revalidated(request, toVtt(cues), new Headers({ 'Content-Type': 'text/vtt; charset=utf-8' }));
 	}
 	try {
-		const response = await serveFile(env, ANONYMOUS, fileId, request, false);
+		const response = await serveFile(env, ELSEWHERE, fileId, request, false);
 		// Documents are read on the archive itself.
 		if (!/^(image|audio|video)\//.test(response.headers.get('Content-Type') ?? '')) {
 			await response.body?.cancel();

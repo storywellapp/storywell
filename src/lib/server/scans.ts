@@ -31,14 +31,20 @@ export interface ScanRow {
 	web_width: number | null;
 	web_height: number | null;
 	web_size: number | null;
-	/** Visitors get a copy of this recording that a steward added. */
+	/** Visitors get a copy that a steward made: a recording without its private parts, or a picture with faces covered. */
 	public_copy: number;
+	copy_size: number | null;
+	copy_mime: string | null;
+	/** The owner allows visitors a small copy of a picture and no more. */
+	small_only: number;
 }
 
 const SCAN_COLUMNS = `file.id, file.item_id, file.sha256, file.name, blob.mime, blob.size, file.pages, file.sort, file.text_state,
 	file.text_source, file.text_checked_at, file.width, file.height, file.location, file.original_open,
 	rendition.width AS web_width, rendition.height AS web_height, web_blob.size AS web_size,
-	EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AS public_copy`;
+	EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AS public_copy, item.small_only,
+	(SELECT shown.size FROM access_copy JOIN blob shown ON shown.sha256 = access_copy.sha256 WHERE access_copy.file_id = file.id) AS copy_size,
+	(SELECT shown.mime FROM access_copy JOIN blob shown ON shown.sha256 = access_copy.sha256 WHERE access_copy.file_id = file.id) AS copy_mime`;
 const SCAN_TABLES = `file JOIN blob ON blob.sha256 = file.sha256 JOIN item ON item.id = file.item_id
 	LEFT JOIN rendition ON rendition.file_id = file.id LEFT JOIN blob web_blob ON web_blob.sha256 = rendition.sha256`;
 
@@ -59,12 +65,12 @@ export async function checkLocations<Row extends Pick<ScanRow, 'sha256' | 'size'
 	return files;
 }
 
-/** The place it was made stays with the stewards, so visitors get the web copy, or nothing. */
-export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy'>) =>
-	!file.original_open && !file.public_copy && file.location !== null && file.location !== LOCATION.none;
+/** The place it was made stays with the stewards, and so does a picture whose owner allows only a small copy. Visitors get the web copy, or nothing. */
+export const originalIsHeld = (file: Pick<ScanRow, 'location' | 'original_open' | 'public_copy' | 'small_only' | 'mime'>) =>
+	!file.public_copy && ((file.small_only === 1 && isPicture(file.mime)) || (!file.original_open && file.location !== null && file.location !== LOCATION.none));
 
 /** Published files that visitors would open, if they did not carry a place or might not. Nothing stands in for them. */
-const KEPT_BACK = `file.role = 'original' AND file.location IN (1, 2, 3) AND file.original_open = 0 AND rendition.file_id IS NULL
+const KEPT_BACK = `file.role = 'original' AND ((file.location IN (1, 2, 3) AND file.original_open = 0) OR (item.small_only = 1 AND blob.mime LIKE 'image/%')) AND rendition.file_id IS NULL
 	AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.file_id = file.id) AND item.status = 'published' AND item.file_access IN ('public', 'circle')`;
 
 export function listKeptBack(db: D1Database, collectionId: string): Promise<ListedScan[]> {
@@ -85,7 +91,7 @@ export async function countKeptBack(db: D1Database, collectionId: string): Promi
  * the original is held back.
  */
 const NEEDS_WEB_COPY = `file.role = 'original' AND blob.mime LIKE 'image/%' AND blob.mime != 'image/svg+xml' AND rendition.file_id IS NULL
-	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2, 3) AND file.original_open = 0)
+	AND (file.width IS NULL OR MAX(file.width, file.height) > 2000 OR (file.location IN (1, 2, 3) AND file.original_open = 0) OR item.small_only = 1
 		OR blob.mime NOT IN ('image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'))`;
 
 export interface ListedScan extends ScanRow {

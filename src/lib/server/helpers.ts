@@ -214,8 +214,8 @@ export async function whyNot(db: D1Database, item: ItemRow, engine: Engine, job:
 }
 
 /** Anything short of open to everyone is asked about each time before it goes to a service. */
-export const needsAsking = (item: Pick<ItemRow, 'record_access' | 'file_access' | 'sealed_until'>) =>
-	item.record_access !== 'public' || item.file_access !== 'public' || Boolean(item.sealed_until && item.sealed_until > Date.now());
+export const needsAsking = (item: Pick<ItemRow, 'record_access' | 'file_access' | 'sealed_until' | 'open_until'>) =>
+	item.record_access !== 'public' || item.file_access !== 'public' || Boolean(item.sealed_until && item.sealed_until > Date.now()) || (item.open_until !== null && item.open_until <= Date.now());
 
 /** What a page needs to know to offer one kind of help with one item. */
 export async function offer(db: D1Database, help: Help, item: ItemRow, job: Job, steward: boolean) {
@@ -378,9 +378,9 @@ export async function aboutScans(db: D1Database, collectionId: string, fileIds: 
 	const rows = await all<{ id: string; drafted: number; asks: number; refused: number }>(
 		db,
 		`SELECT file.id, (SELECT COUNT(*) FROM helper_draft WHERE helper_draft.file_id = file.id AND helper_draft.job = 'read') AS drafted,
-			(item.record_access != 'public' OR item.file_access != 'public' OR COALESCE(item.sealed_until, 0) > ?) AS asks,
-			(NOT (${STILL_ALLOWED}${engine === 'browser' ? ` OR ${OWN_COMPUTER}` : ''}) OR (? != 'browser' AND EXISTS (SELECT 1 FROM interview WHERE interview.item_id = item.id))) AS refused
-		 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ? AND file.id IN (SELECT value FROM json_each(?))`,
+			(item.record_access != 'public' OR item.file_access != 'public' OR COALESCE(item.sealed_until, 0) > ?1 OR item.open_until <= ?1) AS asks,
+			(NOT (${STILL_ALLOWED}${engine === 'browser' ? ` OR ${OWN_COMPUTER}` : ''}) OR (?2 != 'browser' AND EXISTS (SELECT 1 FROM interview WHERE interview.item_id = item.id))) AS refused
+		 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ?3 AND file.id IN (SELECT value FROM json_each(?4))`,
 		[Date.now(), engine, collectionId, JSON.stringify(fileIds)]
 	);
 	return new Map(rows.map((row) => [row.id, { drafted: row.drafted, asks: engine !== 'browser' && row.asks === 1, refused: row.refused === 1 }]));

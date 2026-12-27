@@ -52,7 +52,8 @@ export async function safekeepingChecks(db: D1Database, viewer: Viewer, collecti
 				SELECT file.sha256 FROM file JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1
 				UNION SELECT rendition.sha256 FROM rendition JOIN file ON file.id = rendition.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1
 				UNION SELECT access_copy.sha256 FROM access_copy JOIN file ON file.id = access_copy.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1
-				UNION SELECT interview.consent_sha256 FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = ?1)`,
+				UNION SELECT interview.consent_sha256 FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = ?1
+				UNION SELECT letter_sha256 FROM permission WHERE collection_id = ?1)`,
 			[collectionId, now - DAY]
 		)
 	]);

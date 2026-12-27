@@ -8,6 +8,7 @@ import { chooseFile } from '#lib/server/files.ts';
 import { checkLocations, isPicture, loadScans, originalIsHeld } from '#lib/server/scans.ts';
 import { noteModels } from '#lib/server/rooms.ts';
 import { browsersShow } from '#lib/shared/photo.ts';
+import { WEB_SIZE } from '#lib/shared/pages.ts';
 import { publicFacts } from '#lib/server/item-page.ts';
 import { loadInterview, loadPublicCues, narratorAllows } from '#lib/server/interviews.ts';
 import { readEmbedSites } from '#lib/shared/embed.ts';
@@ -45,6 +46,12 @@ async function visibleFiles(env: Env, itemId: string): Promise<ItemFile[]> {
 	const models = await noteModels(env, scans);
 	return scans.map((scan) => {
 		const held = originalIsHeld(scan);
+		if (scan.public_copy && isPicture(scan.mime)) {
+			// Drawn from the original at this size, with parts of it covered. See coverPicture().
+			const scale = Math.min(1, WEB_SIZE / Math.max(scan.width ?? 1, scan.height ?? 1));
+			const web = scan.width && scan.height ? { width: Math.round(scan.width * scale), height: Math.round(scan.height * scale) } : null;
+			return { id: scan.id, name: scan.name.replace(/\.[a-z0-9]{1,5}$/i, ''), mime: scan.copy_mime ?? 'image/jpeg', size: scan.copy_size ?? 0, pages: 1, width: web?.width ?? null, height: web?.height ?? null, web, view: 'web', held: true, model: null };
+		}
 		const web = scan.web_width !== null;
 		return {
 			id: scan.id,

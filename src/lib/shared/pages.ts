@@ -6,6 +6,9 @@ import type { ReadBytes } from './photo.ts';
  * "page 7" means the same thing in search, in a citation and on the item page.
  */
 
+/** The long side of the copies made for the web, in pixels. */
+export const WEB_SIZE = 2000;
+
 export interface PagedFile {
 	id: string;
 	pages: number | null;

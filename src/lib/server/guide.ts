@@ -16,6 +16,7 @@ export interface Step {
 /** Different people start with different things. Nothing here is required. */
 const ORDER: Record<StartingKey, string[]> = {
 	community: ['charter', 'statement', 'language', 'steward', 'passkey', 'agreement', 'items', 'copy'],
+	group: ['statement', 'charter', 'group', 'gathering', 'steward', 'passkey', 'copy'],
 	museum: ['statement', 'charter', 'fields', 'import', 'steward', 'passkey', 'exhibit', 'website', 'copy'],
 	'oral-history': ['charter', 'statement', 'interview', 'fields', 'steward', 'passkey', 'copy'],
 	artist: ['statement', 'work', 'fields', 'credit', 'charter', 'steward', 'passkey', 'exhibit', 'website', 'copy'],
@@ -46,6 +47,8 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 		in_series: number;
 		credited: number;
 		exhibits: number;
+		circles: number;
+		gatherings: number;
 	}>(
 		db,
 		`SELECT collection.statement, collection.language_note, collection.kind, collection.features, collection.second_review, collection.embed_sites,
@@ -60,7 +63,9 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 			(SELECT COUNT(*) FROM interview JOIN item ON item.id = interview.item_id WHERE item.collection_id = collection.id) AS interviews,
 			(SELECT COUNT(*) FROM item WHERE item.collection_id = collection.id AND item.series != '') AS in_series,
 			(SELECT COUNT(*) FROM item WHERE item.collection_id = collection.id AND item.rights_holder != '') AS credited,
-			(SELECT COUNT(*) FROM exhibit WHERE exhibit.collection_id = collection.id) AS exhibits
+			(SELECT COUNT(*) FROM exhibit WHERE exhibit.collection_id = collection.id) AS exhibits,
+			(SELECT COUNT(*) FROM circle WHERE circle.collection_id = collection.id) AS circles,
+			(SELECT COUNT(*) FROM gathering WHERE gathering.collection_id = collection.id) AS gatherings
 		 FROM collection WHERE collection.id = ?`,
 		[viewer.memberId, collectionId]
 	);
@@ -142,6 +147,19 @@ export async function gettingStarted(db: D1Database, viewer: Viewer, collectionI
 					: 'Your grant may ask for a credit on every interview. Add the boxes for it once, and they appear on each item.',
 			href: '/desk/settings#fields',
 			done: row.fields > 0
+		},
+		group: {
+			title: 'Make a circle for your group',
+			why: 'The people in it can see what you share with the group and the public cannot. It can hold your members, or people from another organization.',
+			href: '/desk/people#circles',
+			done: row.circles > 0
+		},
+		gathering: {
+			title: 'Keep a first gathering',
+			why: 'Start with your last meeting. Say what happened, what people learned and what comes next, and put up a code so that others can add theirs.',
+			href: '/desk/gatherings',
+			done: row.gatherings > 0,
+			skip: !features.gatherings
 		},
 		import: {
 			title: 'Bring in your catalog',

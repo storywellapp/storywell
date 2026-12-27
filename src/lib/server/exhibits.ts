@@ -312,7 +312,7 @@ async function loadItems(db: D1Database, viewer: Viewer, itemIds: string[], line
 				creator: row.creator,
 				date_text: row.date_text,
 				date_sort: row.date_sort,
-				credit: creditFor(row, credited.get(row.id)),
+				credit: creditFor(row, row.credit_line || credited.get(row.id)),
 				content_note: row.content_note,
 				image: picture ? imageOf(row, picture) : null,
 				media:
@@ -620,6 +620,7 @@ function standing(row: PickRow, seen: Loaded | undefined): Pick<PickItem, 'shows
 	if (!row.files) return title('There is no file with this record. Visitors will see its title.');
 	if (!seen.open) {
 		if (row.sealed_until && row.sealed_until > Date.now()) return title(`Closed until ${new Date(row.sealed_until).getUTCFullYear()}. Visitors will see only its title.`);
+		if (row.open_until !== null && row.open_until <= Date.now()) return title('Its owner’s permission has ended or has not come yet. Visitors will see only its title.');
 		return title('Its file is not open to everyone. Visitors will see only its title.');
 	}
 	if (row.media_id && !seen.item.media) return title('It has private parts and no public copy yet, so visitors cannot play it.');

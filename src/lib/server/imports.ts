@@ -462,6 +462,7 @@ export async function undoSome(env: Env, viewer: Viewer, batch: ImportRow): Prom
 					AND NOT EXISTS (SELECT 1 FROM rendition WHERE rendition.sha256 = blob.sha256)
 					AND NOT EXISTS (SELECT 1 FROM access_copy WHERE access_copy.sha256 = blob.sha256)
 					AND NOT EXISTS (SELECT 1 FROM interview WHERE interview.consent_sha256 = blob.sha256)
+					AND NOT EXISTS (SELECT 1 FROM permission WHERE permission.letter_sha256 = blob.sha256)
 				 RETURNING sha256`,
 				[JSON.stringify(shas)]
 			);

@@ -17,11 +17,11 @@ import { pipeline } from "node:stream/promises";
 const own = (name) => `${name} WHERE ${name}.collection_id = ?1`;
 const under = (name, column, parent) => `${name} JOIN ${parent} ON ${parent}.id = ${name}.${column} WHERE ${parent}.collection_id = ?1`;
 const underFile = (name) => `${name} JOIN blob ON blob.sha256 = ${name}.sha256 JOIN file ON file.id = ${name}.file_id JOIN item ON item.id = file.item_id WHERE item.collection_id = ?1`;
-own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), under("import_names", "item_id", "item"), under("item_link", "item_id", "item"), own("finding_aid"), own("series_note"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("street_map"), under("tour_route", "tour_id", "tour"), own("old_map"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("translation"), under("translation_part", "translation_id", "translation"), own("marker"), own("request"), own("safekeeping_copy"), own("event"), own("earlier_event");
+own("circle"), own("agreement"), own("field"), own("import_batch"), own("deposit"), own("item"), under("item_circle", "item_id", "item"), under("item_subject", "item_id", "item"), under("item_field", "item_id", "item"), under("import_names", "item_id", "item"), under("item_link", "item_id", "item"), own("finding_aid"), own("series_note"), own("harvested"), underFile("access_copy"), underFile("rendition"), under("passage", "item_id", "item"), under("cue", "item_id", "item"), under("voice", "item_id", "item"), own("finding"), under("evidence", "finding_id", "finding"), own("person"), under("person_name", "person_id", "person"), under("mention", "person_id", "person"), own("place"), under("item_place", "place_id", "place"), own("story"), under("story_block", "story_id", "story"), own("tour"), under("tour_stop", "tour_id", "tour"), own("street_map"), under("tour_route", "tour_id", "tour"), own("old_map"), own("exhibit"), under("exhibit_block", "exhibit_id", "exhibit"), own("translation"), under("translation_part", "translation_id", "translation"), own("marker"), own("request"), own("permit"), own("used_in"), own("gathering"), under("contribution", "gathering_id", "gathering"), under("gathering_item", "gathering_id", "gathering"), under("gathering_note", "gathering_id", "gathering"), own("safekeeping_copy"), own("event"), own("earlier_event");
 const rows = (copy, key) => Array.isArray(copy[key]) ? copy[key] : [];
 /**
 * Every stored file in a copy, in one list: the originals and small pictures,
-* then the copies made for visitors and the web, then signed consent forms.
+* then the copies made for visitors and the web, then signed consent forms and letters of permission.
 */
 function allFiles(copy) {
 	const files = rows(copy, "files").filter((file) => file.id);
@@ -47,6 +47,15 @@ function allFiles(copy) {
 			mime: row.consent_mime,
 			size: row.consent_size,
 			role: "consent"
+		})),
+		...rows(copy, "permissions").filter((row) => row.letter_sha256).map((row) => ({
+			sha256: row.letter_sha256,
+			name: `${row.owner}, ${row.letter_name || "letter"}`,
+			file_id: null,
+			item_id: null,
+			mime: row.letter_mime,
+			size: row.letter_size,
+			role: "letter"
 		}))
 	];
 }
@@ -329,7 +338,8 @@ const FOLDERS = {
 	thumb: "small pictures/",
 	web_copy: "web copies/",
 	access_copy: "for visitors/",
-	consent: "consent/"
+	consent: "consent/",
+	letter: "letters of permission/"
 };
 const ROLE_LABEL = {
 	original: "The original",
@@ -360,7 +370,7 @@ function withPaths(files, items) {
 	const byId = new Map(items.map((item) => [item.id, item]));
 	const used = /* @__PURE__ */ new Set();
 	return files.map((file) => {
-		const folder = `files/${itemFolder(byId.get(file.item_id))}/${FOLDERS[String(file.role)] ?? "other files/"}`;
+		const folder = `files/${file.role === "letter" ? "" : `${itemFolder(byId.get(file.item_id))}/`}${FOLDERS[String(file.role)] ?? "other files/"}`;
 		const name = fileName(file);
 		const ending = /\.[a-z0-9]{1,8}$/i.exec(name)?.[0] ?? "";
 		let path = folder + name;
