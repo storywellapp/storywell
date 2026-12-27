@@ -528,7 +528,7 @@ A record of organizing can be used against the people in it. In Georgia, prosecu
 - **Wait.** Set a day before which nothing can go public, such as the end of a trial.
 - **Ask before you film,** and ask again before you publish.
 
-If you expect legal trouble, talk to a lawyer before you collect anything. The National Lawyers Guild has [chapters](https://www.nlg.org/chapters/) in many cities. [Five tips from the Blackivists](https://www.theblackivists.com/five-tips-for-anyone-documenting-movements) and [How to Archive a Protest](https://commonslibrary.org/how-to-archive-a-protest-a-field-guide-for-southern-memory-workers/) from Invisible Histories are short and worth reading together.
+If you expect legal trouble, talk to a lawyer before you collect anything. The National Lawyers Guild has [chapters](https://www.nlg.org/chapters/) in many cities. [Five tips from the Blackivists](https://sixtyinchesfromcenter.org/the-blackivists-five-tips-for-organizers-protestors-and-anyone-documenting-movements/) and [How to Archive a Protest](https://commonslibrary.org/how-to-archive-a-protest-a-field-guide-for-southern-memory-workers/) from Invisible Histories are short and worth reading together.
 
 ## Email alerts
 

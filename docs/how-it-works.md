@@ -76,6 +76,34 @@ An exhibit is a set of rooms on one page. Each room holds pictures, recordings, 
 
 **It is kept.** The full export saves each exhibit as data and as a page that any browser can open.
 
+## The life of a gathering
+
+A gathering is something a group does together now: a meeting, a class, a study session, an action, a work day. Its page is made while the work goes on, and the group uses it before anybody else does.
+
+**1. A steward makes a page for it,** with the day, the place and one sentence. It is a private draft.
+
+**2. The people who were there add to it.** A link, or a code on a sheet of paper by the door, opens a page on their phone. They can send photographs, video, a voice message, or a few words in answer to five questions: what did you learn, what do you hope, what do you still want to know, what should happen next, and what is working. No account and no name are needed. The page takes places and names out of the files before anything leaves the phone.
+
+**3. They decide how far it may go:** the stewards, the group, or anyone. That is a limit. A steward can share less than that and never more. Each person gets a private page where they can see what they sent and take it back.
+
+**4. A steward reads it.** Pictures and recordings become items of the archive, with everything an item has. The words become notes. "Do not keep" deletes them for good.
+
+**5. Each note has its own readers.** What was learned may be for everyone. A plan or a next step starts out for the group alone. Who does it, and by when, are never shown to anyone outside the group.
+
+**6. The group uses it.** Everything learned, asked and planned across all gatherings can be read together, by topic. A question gets its answer later, and a step gets what came of it.
+
+**7. Another organization can be let in,** with a link that shows one group's things to people without an account, and that ends on a day.
+
+**8. Some of it becomes public,** if and when the group wants. A second steward looks first. A gathering can be locked until a day, for work that should not be public yet.
+
+**9. It becomes history.** Nothing has to be moved. The page, its pictures and its voices are already in the archive.
+
+## Things that belong to somebody else
+
+For anything that is not yours, the archive keeps the reason it may be here. With a permission, it keeps whose it is, what they agreed to and until when, and it follows those terms by itself: a small copy only, no other websites, closed again when the time is over. Without the right to show something, it can keep a record that points to the place that has it. [Material you do not own](material-you-do-not-own.md) goes through each case.
+
+In the other direction, each item says what others may do with it, how to cite it, and how to ask. A steward's answer is kept, with its conditions, and where the thing was used.
+
 ## The life of a place
 
 A place is a site that matters to the collection: a house, a mill, a church, a grave. Each one is shown at a precision the stewards choose.
@@ -110,10 +138,11 @@ What it cannot do is decide for you. It does not know whether a family wants a p
 
 ## Why one product, and not several
 
-Interviews, exhibits, stories, places and markers live in the same archive as the documents because they share everything that matters: the same access rules, the same two-steward review, the same withdrawal that reaches everywhere at once, the same history, and the same export. A separate tour app would have to copy those rules, and a copy is where rules drift. A collection can turn off the parts it does not need in Settings, and nothing in them is deleted.
+Interviews, gatherings, exhibits, stories, places and markers live in the same archive as the documents because they share everything that matters: the same access rules, the same two-steward review, the same withdrawal that reaches everywhere at once, the same history, and the same export. A separate tour app would have to copy those rules, and a copy is where rules drift. A collection can turn off the parts it does not need in Settings, and nothing in them is deleted.
 
 ## What Storywell is not
 
 - **A preservation system.** It checks fixity and makes exports, and it is a good first copy. A large institution keeping material for centuries should also use dedicated preservation tools and storage.
 - **A tool for Indigenous cultural protocols.** Mukurtu was built with and for those communities, with Traditional Knowledge Labels. Use it when that is what you need.
-- **A legal service.** The deposit agreement and consent steps are starting points. They are not legal advice.
+- **A legal service.** The deposit agreement, the consent steps and the notes about copyright are starting points. They are not legal advice.
+- **A secret channel.** It keeps things from visitors, and not from a court. For planning that must not be written down, do not write it down here.
