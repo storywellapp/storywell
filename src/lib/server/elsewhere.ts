@@ -166,7 +166,7 @@ const PLACES: Record<string, Place> = {
 				place: fact(['dcterms_spatial'], 300),
 				summary: fact(['dcterms_description'], 500),
 				publisher: fact(['dcterms_publisher'], 300),
-				kind: kindFrom(fact(['dcterms_type', 'dcterms_medium'], 300)),
+				kind: kindFrom(`${fact(['dcterms_type'], 200)} ${fact(['dcterms_medium'], 300)}`),
 				source: fact(['dcterms_provenance'], 300) || 'Digital Library of Georgia',
 				rights: rightsFrom(raw),
 				rights_note: rights

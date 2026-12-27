@@ -1,4 +1,4 @@
-import { ANONYMOUS, ELSEWHERE, entityClause, recordClause } from './access.ts';
+import { ANONYMOUS, ELSEWHERE, entityClause, noteClause, recordClause } from './access.ts';
 import { checkedCue, shownCue } from './cues.ts';
 import { all, one } from './db.ts';
 import { quotesIn as exhibitQuotes, type ExhibitBlockRow } from './exhibits.ts';
@@ -85,7 +85,7 @@ export async function wholeCopy(db: D1Database, collectionId: string, address: s
 }
 
 const ITEM_COLUMNS = `item.id, item.accession, item.title, item.title_as_found, item.kind, item.summary, item.description, item.creator, item.publisher,
-	item.date_text, item.date_sort, item.language, item.place, item.source, item.source_url, item.rights, item.rights_holder, item.rights_note,
+	item.date_text, item.date_sort, item.language, item.place, item.source, item.source_url, item.rights, item.rights_holder, item.rights_note, item.credit_line,
 	item.content_note, item.local_id, item.series, item.alt_text, item.file_access, item.height_mm, item.width_mm`;
 
 /**
@@ -103,12 +103,12 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 	const from = [collectionId, ...record.params];
 	const person = personClause(ANONYMOUS);
 	const entity = (alias: string) => entityClause(ANONYMOUS, alias);
-	const list = async (name: 'exhibit' | 'story' | 'tour' | 'place', feature: 'exhibits' | 'stories' | 'places', columns: string) => {
+	const list = async (name: 'exhibit' | 'story' | 'gathering' | 'tour' | 'place', feature: 'exhibits' | 'stories' | 'gatherings' | 'places', columns: string) => {
 		const access = entity(name);
 		return all<Row>(db, `SELECT ${columns} FROM ${name} WHERE ${name}.collection_id = ? AND ${name}.status = 'published' AND ${access.sql} AND ${featureOn(name, feature)} ORDER BY ${name}.created_at`, [collectionId, ...access.params]);
 	};
 
-	const [items, subjects, fields, itemFields, voices, people, names, findings, exhibits, stories, tours, places] = await Promise.all([
+	const [items, subjects, fields, itemFields, voices, people, names, findings, exhibits, stories, gatherings, tours, places] = await Promise.all([
 		all<Row>(db, `SELECT ${ITEM_COLUMNS} FROM item WHERE ${visible} ORDER BY item.accession`, from),
 		all<Row>(db, `SELECT item_subject.* FROM item_subject JOIN item ON item.id = item_subject.item_id WHERE ${visible}`, from),
 		all<Row>(db, 'SELECT id, key, standard, label, shown, sort FROM field WHERE collection_id = ? AND shown = 1 ORDER BY sort', [collectionId]),
@@ -133,6 +133,7 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		all<Row>(db, `SELECT id, statement, certainty, note FROM finding WHERE collection_id = ? AND status = 'published' AND ${featureOn('finding', 'findings')}`, [collectionId]),
 		list('exhibit', 'exhibits', 'exhibit.id, exhibit.slug, exhibit.title, exhibit.subtitle, exhibit.summary, exhibit.credits, exhibit.look, exhibit.room, exhibit.room_size, exhibit.cover_item_id, exhibit.access, exhibit.status, exhibit.published_at'),
 		list('story', 'stories', 'story.id, story.slug, story.title, story.summary, story.cover_item_id'),
+		list('gathering', 'gatherings', 'gathering.id, gathering.slug, gathering.title, gathering.kind, gathering.date_text, gathering.date_sort, gathering.place, gathering.series, gathering.people_count, gathering.summary, gathering.body, gathering.cover_item_id'),
 		list('tour', 'places', 'tour.id, tour.slug, tour.title, tour.summary, tour.length_note, tour.care_note, tour.travel, tour.credits'),
 		list('place', 'places', 'place.id, place.name, place.summary, place.lat, place.lng, place.precision')
 	]);
@@ -180,7 +181,18 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		loadGuide(db, collectionId),
 		guideContents(db, ANONYMOUS, collectionId)
 	]);
-	const pictures = await among('tour_picture', 'stop_id', stops);
+	const heard = noteClause(ANONYMOUS);
+	const [pictures, broughtTo, said] = await Promise.all([
+		among('tour_picture', 'stop_id', stops),
+		all<Row>(db, 'SELECT gathering_id, item_id, sort FROM gathering_item WHERE gathering_id IN (SELECT value FROM json_each(?)) ORDER BY sort', [ids(gatherings)]),
+		// Who does what, and by when, are the group's own business. See inGroup() in access.ts.
+		all<Row>(
+			db,
+			`SELECT gathering_note.id, gathering_note.gathering_id, gathering_note.kind, gathering_note.body, gathering_note.topic, gathering_note.said_by, gathering_note.settled_at, gathering_note.outcome, gathering_note.sort
+			 FROM gathering_note JOIN gathering ON gathering.id = gathering_note.gathering_id WHERE gathering_id IN (SELECT value FROM json_each(?)) AND ${heard.sql} ORDER BY gathering_note.sort, gathering_note.created_at`,
+			[ids(gatherings), ...heard.params]
+		)
+	]);
 	const ways = await Promise.all(tours.map(async (tour) => ({ tour_id: tour.id as string, ...(await routeFor(db, String(tour.id))) })));
 	// A tour's list also holds the collection's, so each map is kept once.
 	const laid = new Map<string, Row>();
@@ -267,6 +279,9 @@ export async function publicCopy(db: D1Database, collectionId: string, address: 
 		exhibit_entries: entries.filter((row) => shownBlockIds.has(row.block_id) && seen(row)),
 		stories: stories.map((row) => (row.cover_item_id && !shownItems.has(row.cover_item_id) ? { ...row, cover_item_id: null } : row)),
 		story_blocks: storyBlocks.filter((block) => seen(block) && (block.kind !== 'quote' || quotable(block, block.item_id))),
+		gatherings: gatherings.map((row) => (row.cover_item_id && !shownItems.has(row.cover_item_id) ? { ...row, cover_item_id: null } : row)),
+		gathering_items: broughtTo.filter(seen),
+		gathering_notes: said,
 		tours,
 		tour_stops: shownStops.map((stop) => ({
 			...stop,

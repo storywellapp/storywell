@@ -1646,7 +1646,7 @@ const SCRIPT = String.raw`
 			el('section', { class: some.length ? 'open pictured' : 'open' },
 				el('div', {}, el('h1', {}, room.collection.title), room.collection.summary ? el('p', { class: 'text lead' }, room.collection.summary) : null, el('p', { class: 'small' }, 'A copy made on ' + madeOn() + '.')),
 				some.length ? el('div', { class: 'mosaic' }, some.map(function (item) { return el('a', { href: '#/item/' + encodeURIComponent(item.number) }, el('img', { src: to(item.thumb), alt: item.alt || item.title })); })) : null),
-			room.exhibits.length + room.stories.length + room.tours.length ? ways([['exhibits', 'Exhibit'], ['tours', 'Walking tour'], ['stories', 'Story']]) : null,
+			room.exhibits.length + room.stories.length + room.gatherings.length + room.tours.length ? ways([['exhibits', 'Exhibit'], ['tours', 'Walking tour'], ['stories', 'Story'], ['gatherings', 'Gathering']]) : null,
 			el('section', {}, el('form', { role: 'search', onsubmit: function (event) { event.preventDefault(); } }, search), kinds.length > 1 ? choose : null, status, results)
 		];
 	}
@@ -1779,15 +1779,15 @@ const SCRIPT = String.raw`
 	};
 	function missing() { return [el('h1', {}, 'That is not in this copy'), el('p', {}, el('a', { href: '#/' }, 'See everything'))]; }
 
-	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
+	var LINKS = [['', 'Items', true], ['guide', 'Guide', room.guide], ['exhibits', 'Exhibits', room.exhibits.length], ['stories', 'Stories', room.stories.length], ['gatherings', 'Gatherings', room.gatherings.length], ['tours', 'Tours', room.tours.length], ['places', 'Places', room.places.length], ['people', 'People', room.people.length], ['findings', 'Findings', room.findings.length], ['about', 'About this copy', true]].filter(function (one) { return one[2]; });
 	var nav = document.querySelector('nav');
 	document.querySelector('.top strong').append(el('a', { href: '#/' }, room.archive.name));
 
 	function draw(first) {
 		var path = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
 		var page = path[0] === 'item' ? itemPage(path.slice(1).join('/'))
-			: path[1] && ['exhibits', 'stories', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
-			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'tours' ? listPage('tours', 'Tours')
+			: path[1] && ['exhibits', 'stories', 'gatherings', 'tours'].includes(path[0]) ? piecePage(path[0], path[1])
+			: path[0] === 'exhibits' ? listPage('exhibits', 'Exhibits') : path[0] === 'stories' ? listPage('stories', 'Stories') : path[0] === 'gatherings' ? listPage('gatherings', 'Gatherings') : path[0] === 'tours' ? listPage('tours', 'Tours')
 			: path[0] === 'guide' && !room.guide ? missing() : PAGES[path[0]] ? PAGES[path[0]]() : path[0] ? missing() : itemsPage();
 		main.replaceChildren();
 		add(main, page);
@@ -2105,6 +2105,180 @@ const missingParts = (guide, defaults) => GUIDE_PARTS.filter((part) => part.requ
 function seriesSlug(name) {
 	return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || name.trim().toLowerCase();
 }
+// src/lib/i18n/languages.ts
+/** Dates and numbers are written the way the language's readers in the United States meet them. */
+const LOCALES = {
+	en: "en-US",
+	es: "es-US",
+	pt: "pt-BR",
+	ht: "en-US"
+};
+const localeOf = (lang) => LOCALES[lang] ?? lang;
+const base = (code) => code.toLowerCase().split("-")[0];
+/** `lang` for words the archive wrote itself, on a page in another language. Nothing when they are the same. */
+const ownLang = (own, page) => {
+	const code = (own ?? "").trim();
+	return /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(code) && base(code) !== base(page) ? code : void 0;
+};
+// src/lib/i18n/say.ts
+/** How the two English forms of a counted sentence are written as one key. */
+const pluralKey = (one, many) => `${one} | ${many}`;
+const fill = (sentence, values = {}) => sentence.replace(/\{(\w+)\}/g, (whole, name) => name in values ? String(values[name] ?? "") : whole);
+/** Cuts a sentence at its tags. This comes before the values go in, so a title with a < in it stays a title. */
+function cut(sentence) {
+	const pieces = [];
+	let from = 0;
+	for (const found of sentence.matchAll(/<(\w+)>(.*?)<\/\1>/gs)) {
+		if (found.index > from) pieces.push({
+			tag: null,
+			text: sentence.slice(from, found.index)
+		});
+		pieces.push({
+			tag: found[1],
+			text: found[2]
+		});
+		from = found.index + found[0].length;
+	}
+	if (from < sentence.length) pieces.push({
+		tag: null,
+		text: sentence.slice(from)
+	});
+	return pieces;
+}
+/** Browsers put nothing at all between short things in these two languages. */
+const BETWEEN = {
+	ko: ", ",
+	"zh-Hans": "、"
+};
+/** `words` is the language's file, and `own` holds what this archive has put in its place. */
+function makeTranslator(lang = "en", words = {}, own = {}, read = true, archive = "en") {
+	const locale = localeOf(lang);
+	const find = (key) => Object.hasOwn(own, key) ? own[key] : Object.hasOwn(words, key) ? words[key] : void 0;
+	const sentence = (english) => {
+		const found = find(english);
+		return typeof found === "string" && found ? found : english;
+	};
+	const number = (value, options) => value.toLocaleString(locale, options);
+	const t = ((english, values) => fill(sentence(english), values));
+	t.n = (count, one, many, values) => {
+		const found = find(pluralKey(one, many));
+		const form = typeof found === "string" ? found : found && (found[new Intl.PluralRules(locale).select(count)] || found.other);
+		return fill(form || (count === 1 ? one : many), {
+			n: number(count),
+			...values
+		});
+	};
+	t.pieces = (english, values) => cut(sentence(english)).map((piece) => ({
+		...piece,
+		text: fill(piece.text, values)
+	}));
+	t.list = (things) => BETWEEN[lang] ? things.join(BETWEEN[lang]) : new Intl.ListFormat(locale, {
+		type: "unit",
+		style: "short"
+	}).format(things);
+	t.number = number;
+	t.own = (_words, language) => ownLang(language || archive, lang);
+	t.lang = lang;
+	t.unread = lang !== "en" && !read;
+	return t;
+}
+makeTranslator();
+// src/lib/shared/basis.ts
+const BASES = [
+	{
+		key: "ours",
+		title: "It is ours, or it was given to us",
+		hint: "You made it, or its owner gave it to you with the right to show it.",
+		visitors: "",
+		note: "Who gave it, when, and where the agreement is."
+	},
+	{
+		key: "permission",
+		title: "The owner said yes",
+		hint: "It belongs to somebody else, and you asked. The files open and close with the permission you choose here.",
+		visitors: "The archive shows this with permission from its owner.",
+		note: "Anything the next steward needs to know."
+	},
+	{
+		key: "free",
+		title: "Nobody needs to be asked",
+		hint: "Its copyright has ended, there never was any, or it has a license that lets anyone show it.",
+		visitors: "",
+		note: "How you know: the year it was published, or the page where the library says so."
+	},
+	{
+		key: "exception",
+		title: "The law allows this use",
+		hint: "Such as fair use in the United States. You decided this for a reason, and the reason belongs in the note.",
+		visitors: "The archive does not own this. It shows it here, in this context, under an exception in copyright law such as fair use.",
+		note: "Why it is needed here, why no more is shown than needed, and why it does not take the place of buying it."
+	},
+	{
+		key: "unknown",
+		title: "We looked, and could not find the owner",
+		hint: "You searched and wrote down where. If the owner turns up, they can tell you from the item’s page.",
+		visitors: "The archive looked for the owner of this and did not find one. If it is yours, or you know whose it is, please tell the archive.",
+		note: "Where you looked, whom you asked, and when."
+	},
+	{
+		key: "elsewhere",
+		title: "We only point to it",
+		hint: "There is no copy here. The record says what it is and links to the place that has it.",
+		visitors: "",
+		note: ""
+	}
+];
+const basisChoice = (key) => BASES.find((choice) => choice.key === key) ?? null;
+// src/lib/shared/gatherings.ts
+/**
+* What a group does together now, and what people take away from it. A page for a
+* meeting holds its pictures and recordings, and short notes of five kinds that
+* can be found again later beside the others like them.
+*/
+const GATHERING_KINDS = [
+	["meeting", "Meeting"],
+	["study", "Study session"],
+	["class", "Class or workshop"],
+	["action", "Action or rally"],
+	["outreach", "Outreach"],
+	["work", "Work day"],
+	["event", "Event"],
+	["visit", "Visit or trip"],
+	["other", "Gathering"]
+];
+const gatheringLabel = (key) => GATHERING_KINDS.find(([value]) => value === key)?.[1] ?? "Gathering";
+const NOTE_KINDS = [
+	{
+		key: "learned",
+		title: "What we learned",
+		ask: "What did you learn, or hear for the first time?",
+		hint: "One thing to a note, in plain words, so that it makes sense to someone who was not there."
+	},
+	{
+		key: "hope",
+		title: "What we hope for",
+		ask: "What do you hope comes of this?",
+		hint: "What people want for themselves, for the group or for the place."
+	},
+	{
+		key: "question",
+		title: "What we are asking",
+		ask: "What do you still want to know?",
+		hint: "A question nobody could answer yet. When there is an answer, write it under the question."
+	},
+	{
+		key: "next",
+		title: "Next steps",
+		ask: "What should happen next?",
+		hint: "What will be done. Who does it, and by when, are shown to the group only."
+	},
+	{
+		key: "plan",
+		title: "How we are going about it",
+		ask: "What is working, and what would you do another way?",
+		hint: "Your strategy, and why you chose it. It is for the group unless you say otherwise."
+	}
+];
 // src/lib/shared/describe.ts
 /** Facts about an item in the forms other systems expect. Anything uncertain is left out, never guessed. */
 const MONTHS = [
@@ -2714,6 +2888,22 @@ const closedTo = (row) => {
 	return `${standing}${access === "public" ? "" : `Seen by: ${ACCESS_LABEL[access]?.toLowerCase()}.`}`.trim();
 };
 const point = (place) => place.lat === null || place.lat === void 0 ? "" : `${place.lat}, ${place.lng}`;
+const NOTE_FOR = {
+	group: "For the group only.",
+	stewards: "For stewards only."
+};
+/** A note with what came of it. Who does it, and for whom it is, are only in a complete copy. */
+const noteText = (note) => [
+	say(note.body) + (note.said_by ? ` (${note.said_by})` : ""),
+	note.outcome ? `${note.kind === "question" ? "Answer" : "What came of it"}: ${note.outcome}` : "",
+	[
+		note.who ? `Who: ${note.who}.` : "",
+		note.due_on ? `By: ${note.due_on}.` : "",
+		note.settled_at && !note.outcome ? "Done." : "",
+		NOTE_FOR[say(note.access)] ?? "",
+		note.status && note.status !== "kept" ? "Nobody had approved it yet." : ""
+	].filter(Boolean).join(" ")
+].filter(Boolean).join("\n");
 /** `base` is the way from the page to the folder that `path` counts from. */
 function roomFrom(copy, files, base) {
 	const everything = copy.scope === "everything";
@@ -2732,6 +2922,9 @@ function roomFrom(copy, files, base) {
 	const mentions = group(rows(copy, "mentions"), "item_id");
 	const links = linksOf(copy);
 	const entries = group(rows(copy, "exhibit_entries"), "block_id");
+	const permissions = new Map(rows(copy, "permissions").map((one) => [one.id, one]));
+	const brought = group(rows(copy, "gathering_items"), "gathering_id");
+	const said = group(rows(copy, "gathering_notes"), "gathering_id");
 	const roomItem = (item) => {
 		const id = say(item.id);
 		const held = filesOf.get(id) ?? [];
@@ -2765,6 +2958,9 @@ function roomFrom(copy, files, base) {
 			["Rights", `${rightsLabel(say(item.rights))}. ${rightsUri(say(item.rights))}`],
 			["Rights holder", say(item.rights_holder)],
 			["About the rights", say(item.rights_note)],
+			["Credit it asks for", say(item.credit_line)],
+			["Why it may be here", [basisChoice(say(item.basis))?.title, say(item.basis_note)].filter(Boolean).join(". ")],
+			["With permission from", say(permissions.get(item.permission_id)?.owner)],
 			["Taken down", say(item.tombstone)]
 		];
 		return {
@@ -2970,6 +3166,41 @@ function roomFrom(copy, files, base) {
 				places: placed(block.place_id, say(block.caption))
 			}];
 		}))),
+		gatherings: rows(copy, "gatherings").toSorted((a, b) => Number(b.date_sort ?? 0) - Number(a.date_sort ?? 0)).map((gathering) => {
+			const pictures = (brought.get(say(gathering.id)) ?? []).toSorted((a, b) => Number(a.sort) - Number(b.sort)).flatMap((row) => listed(row.item_id, ""));
+			const notes = (said.get(say(gathering.id)) ?? []).toSorted((a, b) => Number(a.sort) - Number(b.sort));
+			const under = [
+				gatheringLabel(say(gathering.kind)),
+				say(gathering.date_text),
+				say(gathering.place),
+				gathering.people_count === null || gathering.people_count === void 0 ? "" : `${gathering.people_count} people`
+			];
+			return piece({
+				...gathering,
+				subtitle: under.filter(Boolean).join(" · ")
+			}, [
+				...gathering.body ? [{
+					kind: "text",
+					text: say(gathering.body)
+				}] : [],
+				...pictures.length ? [{
+					kind: "items",
+					title: "",
+					text: "",
+					items: pictures
+				}] : [],
+				...NOTE_KINDS.flatMap((kind) => {
+					const these = notes.filter((note) => note.kind === kind.key);
+					return these.length ? [{
+						kind: "heading",
+						text: kind.title
+					}, ...these.map((note) => ({
+						kind: "text",
+						text: noteText(note)
+					}))] : [];
+				})
+			]);
+		}),
 		tours: rows(copy, "tours").map((tour) => piece(tour, sorted("tour_stops", "tour_id", tour.id).flatMap((stop, index) => {
 			const place = placeById.get(stop.place_id);
 			const heading = say(stop.title) || say(place?.name);
