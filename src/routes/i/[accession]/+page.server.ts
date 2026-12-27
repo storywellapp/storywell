@@ -208,7 +208,8 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		using: {
 			credit: creditOf(item, collection?.title ?? '', locals.site.name),
 			free: freeToUse(item.rights),
-			why: basisChoice(item.basis)?.visitors ?? '',
+			// Nobody reads that an owner agreed before they have, or after it ended.
+			why: item.basis === 'permission' && (item.open_until ?? 0) <= Date.now() ? '' : (basisChoice(item.basis)?.visitors ?? ''),
 			uses: uses.map(({ id, title, by_whom, year, url }) => ({ id, title, by_whom, year, url }))
 		},
 		// Its owner has not said yes, or no longer does.
