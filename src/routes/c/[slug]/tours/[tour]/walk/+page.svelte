@@ -388,7 +388,7 @@
 <p class="visually-hidden" role="status">{said}</p>
 
 {#snippet bar()}
-	<div class="look bar" data-tone="dark" class:solid={reading || stage === 'end'}>
+	<div class={['look bar', { solid: reading || stage === 'end' }]} data-tone="dark">
 		<a class="back" href={base}><Icon name="left" size={18} /> <span lang={t.own(tour.title)}>{tour.title}</span></a>
 		{#if stage === 'walk'}<button type="button" class="chip" onclick={() => options?.showModal()} aria-haspopup="dialog"><Icon name="list" size={18} /> <span>{t('{n} of {total}', { n: stop.n, total: stops.length })}</span></button>{/if}
 	</div>
@@ -415,7 +415,7 @@
 				{t('Your phone shows the way to each stop, and starts the story when you get there.')} {tour.travel === 'drive' ? t('Let a passenger hold it while you drive.') : ''}
 			</p>
 			{#if left}
-				{@const resume = left}
+				{const resume = $derived(left)}
 				<button type="button" class="btn big" onclick={() => start(resume)}>{t('Carry on at stop {n}, {title}', { n: stops[resume.at].n, title: stops[resume.at].title })}</button>
 				<button type="button" class="btn big quiet" onclick={() => start()}>{t('Begin again')}</button>
 			{:else}
@@ -434,7 +434,7 @@
 {:else if stage === 'walk'}
 	{@render bar()}
 	<!-- The map stays loaded for the whole walk, behind the pictures of each stop. -->
-	<div class="going" class:hidden={phase !== 'going'} inert={phase !== 'going'}>
+	<div class={['going', { hidden: phase !== 'going' }]} inert={phase !== 'going'}>
 		<div class="map">
 			{#if stop.place.point || points.length}
 				<ArchiveMap
@@ -485,7 +485,7 @@
 		<div class="look scene" data-tone="dark">
 			<div class="stage" aria-hidden="true">
 				{#key stop.n}<Frames pictures={frames} pair={stop.pair} {frame} src={keep.src} />{/key}
-				<div class="shade" class:reading></div>
+				<div class={['shade', { reading }]}></div>
 			</div>
 			<div class="over">
 				<div class="arrival">
@@ -527,8 +527,8 @@
 					{/if}
 				</div>
 			{:else}<span lang={t.own(stop.title)} class="time">{stop.title}</span>{/if}
-			{#if after}<button type="button" class="btn on" class:calling={sound.done} onclick={() => go(at + 1)} aria-label={t('Go on to stop {n}, {title}', { n: after.n, title: after.title })}>{t('Next stop')} <Icon name="right" size={18} /></button>
-			{:else}<button type="button" class="btn on" class:calling={sound.done} onclick={finish}>{t('Finish')}</button>{/if}
+			{#if after}<button type="button" class={['btn on', { calling: sound.done }]} onclick={() => go(at + 1)} aria-label={t('Go on to stop {n}, {title}', { n: after.n, title: after.title })}>{t('Next stop')} <Icon name="right" size={18} /></button>
+			{:else}<button type="button" class={['btn on', { calling: sound.done }]} onclick={finish}>{t('Finish')}</button>{/if}
 		</div>
 	{/if}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->

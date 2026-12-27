@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { page } from '$app/state';
 	import Shelf from '#lib/components/Shelf.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
@@ -30,7 +30,7 @@
 	}))}
 >
 	{#snippet start()}
-		<form method="POST" action="?/create" use:enhance>
+		<form method="POST" action="?/create" {@attach enhance()}>
 			<input type="hidden" name="collection" value={page.data.active?.id} />
 			<div class="field"><label for="title">What is it called?</label><input id="title" name="title" type="text" placeholder="The second kitchen" required /></div>
 			<button class="btn">Start a story</button>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import DescribePicture from '#lib/components/DescribePicture.svelte';
 	import PrivateDetails from '#lib/components/PrivateDetails.svelte';
 	import Suggestions from '#lib/components/Suggestions.svelte';
@@ -72,7 +72,7 @@
 	<div class="body">
 		{#if item.status === 'draft'}
 			{@render privateDetails()}
-			<form method="POST" action="?/submit" use:enhance>
+			<form method="POST" action="?/submit" {@attach enhance()}>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will look at it before it goes live.' : 'This will publish it.'}</p>
 				{#if item.record_access === 'stewards'}<p class="notice">Visitors will not see it yet, because it is still set to “Stewards only”. You can change that under <a href="#who">Who can see this</a>.</p>{/if}
@@ -91,7 +91,7 @@
 				{@render privateDetails()}
 				<div class="row">
 					<Approve revision={item.revision} />
-					<form method="POST" action="?/sendBack" use:enhance><button class="btn quiet">Send back to draft</button></form>
+					<form method="POST" action="?/sendBack" {@attach enhance()}><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{:else}
 				<h2>Waiting for a second steward</h2>
@@ -102,7 +102,7 @@
 				<h2>This is published</h2>
 				<details>
 					<summary>Withdraw this item</summary>
-					<form method="POST" action="?/withdraw" use:enhance class="stack">
+					<form method="POST" action="?/withdraw" {@attach enhance()} class="stack">
 						<p class="muted">It leaves public view and search immediately. One steward can do this, and it can be undone.</p>
 						<div class="field">
 							<label for="tombstone">What visitors will read <span class="muted">(optional)</span></label>
@@ -118,9 +118,9 @@
 			<h2>This is withdrawn</h2>
 			<p class="muted">It is hidden from everyone except stewards.</p>
 			<div class="row">
-				<form method="POST" action="?/restore" use:enhance><button class="btn quiet">Send back to review</button></form>
+				<form method="POST" action="?/restore" {@attach enhance()}><button class="btn quiet">Send back to review</button></form>
 				{#if data.canDelete}
-					<form method="POST" action="?/destroy" use:enhance={confirmFirst((message) => (problem = message))}>
+					<form method="POST" action="?/destroy" {@attach enhance(confirmFirst((message) => (problem = message)))}>
 						<button class="btn danger">Delete for good</button>
 					</form>
 				{:else if data.secondReview}
@@ -174,7 +174,7 @@
 
 {#if item.status !== 'draft'}{@render nextStep()}{/if}
 
-<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 	<section class="ledger">
 		<div class="margin label">What it is</div>
 		<div class="body fields">
@@ -262,7 +262,7 @@
 					{#each data.links as link (link.link)}
 						<li class="spread">
 							<span><span class="muted">{link.label}</span> <a href="/desk/items/{link.id}">{link.title}</a> <span class="number">{link.accession}</span></span>
-							<form method="POST" action="?/unlink" use:enhance><input type="hidden" name="link" value={link.link} /><button class="link-btn" aria-label="Remove the link to {link.title}">Remove</button></form>
+							<form method="POST" action="?/unlink" {@attach enhance()}><input type="hidden" name="link" value={link.link} /><button class="link-btn" aria-label="Remove the link to {link.title}">Remove</button></form>
 						</li>
 					{/each}
 				</ul>
@@ -273,7 +273,7 @@
 					<ul class="plain">
 						{#each linking.some as other (other.id)}
 							<li>
-								<form method="POST" action="?/link#links" use:enhance>
+								<form method="POST" action="?/link#links" {@attach enhance()}>
 									<input type="hidden" name="how" value={linking.how} /><input type="hidden" name="other_id" value={other.id} />
 									<button class="link-btn other">{other.title}</button> <span class="number">{other.local_id || other.accession}</span>
 								</form>
@@ -282,7 +282,7 @@
 					</ul>
 				</div>
 			{/if}
-			<form method="POST" action="?/link#links" use:enhance>
+			<form method="POST" action="?/link#links" {@attach enhance()}>
 				<div class="pair">
 					<div class="field"><label for="how">This item</label><select id="how" name="how" value={linking?.how ?? 'with'}>{#each LINK_CHOICES as choice (choice.value)}<option value={choice.value}>{choice.label.toLowerCase()}</option>{/each}</select></div>
 					<div class="field"><label for="other">The other item</label><input id="other" name="other" type="text" maxlength="200" autocomplete="off" /><span class="hint">Its number, or words from its title.</span></div>
@@ -320,7 +320,7 @@
 	<section class="ledger" id="who">
 		<div class="margin label">Who can see this</div>
 		<div class="body">
-			<form method="POST" action="?/access" use:enhance={() => ({ update }) => update({ reset: false })}>
+			<form method="POST" action="?/access" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 				<fieldset>
 					<legend>Who can find this record?</legend>
 					{#each [['public', 'Anyone', 'Listed publicly and found in search.'], ['circle', 'Chosen circles', 'Only people in the circles you pick.'], ['stewards', 'Stewards only', 'Hidden from everyone else.']] as [value, title, hint]}
@@ -385,15 +385,15 @@
 					<p class="label">{voice.author}{#if voice.relation}, {voice.relation}{/if}{#if voice.status === 'review'}&#32;· waiting for a second steward{/if}</p>
 					<div class="row">
 						{#if voice.status === 'review' && voice.created_by !== data.me}
-							<form method="POST" action="?/approveVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Approve</button></form>
+							<form method="POST" action="?/approveVoice" {@attach enhance()}><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Approve</button></form>
 						{/if}
-						<form method="POST" action="?/removeVoice" use:enhance><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Remove</button></form>
+						<form method="POST" action="?/removeVoice" {@attach enhance()}><input type="hidden" name="id" value={voice.id} /><button class="link-btn small">Remove</button></form>
 					</div>
 				</div>
 			{/each}
 			<details>
 				<summary>Add someone’s account of this item</summary>
-				<form method="POST" action="?/addVoice" use:enhance class="stack">
+				<form method="POST" action="?/addVoice" {@attach enhance()} class="stack">
 					<div class="field"><label for="v-body">In their words</label><textarea id="v-body" name="body" required></textarea></div>
 					<div class="pair">
 						<div class="field"><label for="v-author">Their name</label><input id="v-author" name="author" type="text" required /></div>

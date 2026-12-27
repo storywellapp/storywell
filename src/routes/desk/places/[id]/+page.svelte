@@ -1,7 +1,7 @@
 <script lang="ts">
 	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import Approve from '#lib/components/Approve.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import PlaceMap from '#lib/components/PlaceMap.svelte';
@@ -63,7 +63,7 @@
 {#if form?.problem}<p class="notice" role="alert">{form.problem}</p>{/if}
 {#if form?.movedToReview}<p class="notice">This place has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
-<form method="POST" action="?/save" use:enhance={keep}>
+<form method="POST" action="?/save" {@attach enhance(keep)}>
 	<section class="ledger">
 		<div class="margin label">The place</div>
 		<div class="body fields">
@@ -84,9 +84,9 @@
 
 			<fieldset class="precision">
 				<legend class="field-label">How precisely to show it</legend>
-				<label class="choice" class:on={precision === 'exact'}><input type="radio" name="precision" value="exact" bind:group={precision} /><span><strong>Exact</strong><span class="muted">A public site: a marker, a building on a public street.</span></span></label>
-				<label class="choice" class:on={precision === 'approximate'}><input type="radio" name="precision" value="approximate" bind:group={precision} /><span><strong>Approximate</strong><span class="muted">Within about a kilometer. The area matters, the spot should not be visited.</span></span></label>
-				<label class="choice" class:on={precision === 'hidden'}><input type="radio" name="precision" value="hidden" bind:group={precision} /><span><strong>Not on maps</strong><span class="muted">For graves, burial grounds, sacred sites and private homes. The page still tells its story.</span></span></label>
+				<label class={['choice', { on: precision === 'exact' }]}><input type="radio" name="precision" value="exact" bind:group={precision} /><span><strong>Exact</strong><span class="muted">A public site: a marker, a building on a public street.</span></span></label>
+				<label class={['choice', { on: precision === 'approximate' }]}><input type="radio" name="precision" value="approximate" bind:group={precision} /><span><strong>Approximate</strong><span class="muted">Within about a kilometer. The area matters, the spot should not be visited.</span></span></label>
+				<label class={['choice', { on: precision === 'hidden' }]}><input type="radio" name="precision" value="hidden" bind:group={precision} /><span><strong>Not on maps</strong><span class="muted">For graves, burial grounds, sacred sites and private homes. The page still tells its story.</span></span></label>
 			</fieldset>
 
 			{#if preview}
@@ -124,12 +124,12 @@
 				{#each data.links as link (link.item_id)}
 					<li class="spread">
 						<span><a href="/desk/items/{link.item_id}">{link.accession} · {link.title}</a>{#if link.note}<span class="muted"> · {link.note}</span>{/if}</span>
-						<form method="POST" action="?/unlink" use:enhance><input type="hidden" name="item" value={link.item_id} /><button class="link-btn">Remove</button></form>
+						<form method="POST" action="?/unlink" {@attach enhance()}><input type="hidden" name="item" value={link.item_id} /><button class="link-btn">Remove</button></form>
 					</li>
 				{/each}
 			</ul>
 		{/if}
-		<form method="POST" action="?/link" use:enhance class="link-form">
+		<form method="POST" action="?/link" {@attach enhance()} class="link-form">
 			<div class="field"><label for="acc">Item number</label><input id="acc" name="accession" type="text" list="items" required placeholder="HS-0005" /></div>
 			<div class="field"><label for="note">How it relates <span class="muted">(optional)</span></label><input id="note" name="note" type="text" placeholder="Shows the houses before 1958" /></div>
 			<button class="btn quiet">Link the item</button>
@@ -143,7 +143,7 @@
 	<div class="margin label">Next step</div>
 	<div class="body">
 		{#if place.status === 'draft'}
-			<form method="POST" action="?/submit" use:enhance>
+			<form method="POST" action="?/submit" {@attach enhance()}>
 				<label class="check"><input type="checkbox" name="harm" /> <span><strong>Harm.</strong> Showing this place, at this precision, does not lead anyone to graves, sacred sites or someone’s home against the wishes of the people closest to it.</span></label>
 				<p><button class="btn">{data.secondReview ? 'Send for review' : 'Publish'}</button></p>
 			</form>
@@ -153,16 +153,16 @@
 			{:else}
 				<div class="row">
 					<Approve revision={place.revision} />
-					<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form>
+					<form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{/if}
 		{:else}
-			<form method="POST" action="?/unpublish" use:enhance><p class="muted">Published. Taking it down is immediate.</p><button class="btn danger">Take it down</button></form>
+			<form method="POST" action="?/unpublish" {@attach enhance()}><p class="muted">Published. Taking it down is immediate.</p><button class="btn danger">Take it down</button></form>
 		{/if}
 		{#if place.status !== 'published'}
 			<details class="delete">
 				<summary>Delete this place</summary>
-				<form method="POST" action="?/remove" use:enhance={({ cancel }) => { if (!confirm('Delete this place? Tours lose this stop, and its markers are retired.')) cancel(); }}>
+				<form method="POST" action="?/remove" {@attach enhance(({ cancel }) => { if (!confirm('Delete this place? Tours lose this stop, and its markers are retired.')) cancel(); })}>
 					<p class="muted">Tours lose this stop, and markers that open it are retired. Items stay in the archive.</p>
 					<button class="btn danger">Delete the place</button>
 				</form>

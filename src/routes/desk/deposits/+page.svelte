@@ -1,7 +1,7 @@
 <script lang="ts">
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 
@@ -23,7 +23,7 @@
 			<p class="notice good">Link for {form.label}</p>
 			<CopyLink value={form.link} />
 		{/if}
-		<form method="POST" action="?/create" use:enhance>
+		<form method="POST" action="?/create" {@attach enhance()}>
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<div class="field"><label for="label">Who is this for?</label><input id="label" name="label" type="text" required placeholder="Jordan, for the 2019 thesis" /></div>
 			<div class="field"><label for="note">A note they will see <span class="muted">(optional)</span></label><textarea id="note" name="note" rows="2"></textarea></div>
@@ -61,7 +61,7 @@
 				<li class="spread">
 					<span>{link.label} <span class="label">{linkState(link)} · used {link.uses} of {link.max_uses}</span></span>
 					{#if linkState(link) === 'Open'}
-						<form method="POST" action="?/revoke" use:enhance>
+						<form method="POST" action="?/revoke" {@attach enhance()}>
 							<input type="hidden" name="collection" value={data.active?.id} />
 							<input type="hidden" name="id" value={link.id} />
 							<button class="link-btn">Turn off</button>

@@ -18,7 +18,7 @@
 </script>
 
 <!-- With its shape known, the picture's place is held, and nothing jumps when it arrives. -->
-<span class="face" class:pictured={thumb} class:sheet-face={thumb && isPage(kind, title)} style="--s: {(shape ?? pictureShape(kind, title, thumb)).toFixed(3)}; --tone: var(--tile-{drawn.tone})">
+<span class={['face', { pictured: thumb, 'sheet-face': thumb && isPage(kind, title) }]} style="--s: {(shape ?? pictureShape(kind, title, thumb)).toFixed(3)}; --tone: var(--tile-{drawn.tone})">
 	{#if thumb}
 		<img src="/file/{thumb}/thumb" alt="" loading={eager ? undefined : 'lazy'} decoding="async" />
 	{:else}

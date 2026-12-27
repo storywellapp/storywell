@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** Get, refresh or take away the map of today's streets. */
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { invalidateAll } from '$app/navigation';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { drawStreets, type Box } from '#lib/shared/streets.ts';
@@ -71,9 +71,9 @@
 	{#if came && kept}<p class="notice good" role="status">The map is here. It takes up {megabytes(kept.bytes)}.</p>{/if}
 	{#if kept && !kept.shown && !going}<p class="notice">A place was hidden or moved after this map was made, so visitors do not get it. Get it again to bring it back.</p>{/if}
 	<div class="row">
-		<button type="button" class="btn" class:quiet={kept?.shown} disabled={going} onclick={get}>{going ? 'Getting the map…' : kept ? 'Get the map again' : 'Get the map for these places'}</button>
+		<button type="button" class={['btn', { quiet: kept?.shown }]} disabled={going} onclick={get}>{going ? 'Getting the map…' : kept ? 'Get the map again' : 'Get the map for these places'}</button>
 		{#if (kept || drawn) && !going}
-			<form method="POST" action="?/unmap" use:enhance={({ cancel }) => { if (!confirm('Take the map away? You can get it again at any time.')) cancel(); came = false; }}>
+			<form method="POST" action="?/unmap" {@attach enhance(({ cancel }) => { if (!confirm('Take the map away? You can get it again at any time.')) cancel(); came = false; })}>
 				<input type="hidden" name="collection" value={collection} />
 				<button class="link-btn">Take the map away</button>
 			</form>

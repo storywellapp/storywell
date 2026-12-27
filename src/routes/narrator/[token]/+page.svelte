@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import Guest from '#lib/components/Guest.svelte';
 	import InterviewPlayer from '#lib/components/InterviewPlayer.svelte';
 	import { NARRATOR_LISTEN, NARRATOR_MACHINE, NARRATOR_SEARCH } from '#lib/shared/choices.ts';
@@ -73,7 +73,7 @@
 		{/if}
 
 		{#if data.asksMachine}
-			<form method="POST" action="?/machine" use:enhance={() => ({ update }) => update({ reset: false })} class="choose software">
+			<form method="POST" action="?/machine" {@attach enhance(() => ({ update }) => update({ reset: false }))} class="choose software">
 				<h2><T of="Writing down what you said" both /></h2>
 				<fieldset>
 					<legend><T of={NARRATOR_MACHINE.question} both /></legend>
@@ -88,16 +88,16 @@
 			</form>
 		{/if}
 
-		<form method="POST" action="?/approve" use:enhance={() => ({ update }) => update({ reset: false })} class="choose">
+		<form method="POST" action="?/approve" {@attach enhance(() => ({ update }) => update({ reset: false }))} class="choose">
 			<h2><T of="How it may be shared" both /></h2>
 
 			<fieldset>
 				<legend><T of="Who may listen to it?" both /></legend>
-				<label class="option" class:on={listen === 'public'}>
+				<label class={['option', { on: listen === 'public' }]}>
 					<input type="radio" name="listen" value="public" bind:group={listen} />
 					<span><T of={NARRATOR_LISTEN.public} both>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span>
 				</label>
-				<label class="option" class:on={listen === 'stewards'}>
+				<label class={['option', { on: listen === 'stewards' }]}>
 					<input type="radio" name="listen" value="stewards" bind:group={listen} />
 					<span><T of={NARRATOR_LISTEN.stewards} both>{#snippet strong(words)}<strong>{words}</strong>{/snippet}</T></span>
 				</label>
@@ -149,7 +149,7 @@
 
 		<details class="other">
 			<summary><T of="Something needs changing" both /></summary>
-			<form method="POST" action="?/changes" use:enhance class="stack">
+			<form method="POST" action="?/changes" {@attach enhance()} class="stack">
 				<div class="field"><label for="note"><T of="What should change?" both /></label><textarea id="note" name="note" rows="4" placeholder={t('At 12:40 I said 1951, but it was 1952.')}></textarea></div>
 				<div class="field"><label for="contact2"><T of="How can the stewards reach you?" both /> <span class="muted">{t('(optional)')}</span></label><input id="contact2" name="contact" type="text" /></div>
 				<button class="btn quiet"><T of="Send to the stewards" both /></button>
@@ -158,7 +158,7 @@
 
 		<details class="other">
 			<summary><T of="Withdraw my interview" both /></summary>
-			<form method="POST" action="?/withdraw" use:enhance class="stack">
+			<form method="POST" action="?/withdraw" {@attach enhance()} class="stack">
 				<p>{#if data.published}<T of="It will be removed from the archive at once, and taken down from the public site. You do not need to give a reason." both />{:else}<T of="It will be removed from the archive at once. You do not need to give a reason." both />{/if}</p>
 				<label class="check"><input type="checkbox" name="sure" /> <span><T of="Yes, withdraw it" both /></span></label>
 				<button class="btn danger"><T of="Withdraw my interview" both /></button>

@@ -170,7 +170,7 @@
 		</div>
 		<div class="row">
 			{#if comingBack}<button class="btn" disabled={working} onclick={goOn}>{secondReview ? 'Go on and send them for review' : 'Go on to publish'}</button>{/if}
-			<button class="btn" class:quiet={comingBack} disabled={working} onclick={() => dialog.close()}>Close</button>
+			<button class={['btn', { quiet: comingBack }]} disabled={working} onclick={() => dialog.close()}>Close</button>
 		</div>
 	{:else}
 		{#if action === 'submit'}

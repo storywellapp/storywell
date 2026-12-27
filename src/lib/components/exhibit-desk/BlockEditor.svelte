@@ -6,6 +6,7 @@
 	import Entries from './Entries.svelte';
 	import type { Ask } from './ItemPicker.svelte';
 	import LayoutChoice from './LayoutChoice.svelte';
+	import { fromAction } from 'svelte/attachments';
 
 	let {
 		block = $bindable(),
@@ -78,7 +79,7 @@
 	</div>
 	<div class="field">
 		<label for="body-{block.key}">{bodyLabel}</label>
-		<textarea id="body-{block.key}" class="prose-input" rows="3" use:grow bind:value={block.body}></textarea>
+		<textarea id="body-{block.key}" class="prose-input" rows="3" {@attach fromAction(grow)} bind:value={block.body}></textarea>
 		<span class="hint">A blank line starts a new paragraph. *Italic*, **bold** and [links](https://example.org) work here.</span>
 	</div>
 {/snippet}
@@ -90,7 +91,7 @@
 {:else if kind === 'quote'}
 	<div class="field">
 		<label for="body-{block.key}">The words</label>
-		<textarea id="body-{block.key}" class="prose-input quoted" rows="2" use:grow bind:value={block.body}></textarea>
+		<textarea id="body-{block.key}" class="prose-input quoted" rows="2" {@attach fromAction(grow)} bind:value={block.body}></textarea>
 		<span class="hint">Leave out the quotation marks. They are added for you.</span>
 	</div>
 	<div class="field">

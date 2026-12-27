@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { alertsFor } from '#lib/server/alerts.ts';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 
 	interface Props {
 		alerts: NonNullable<Awaited<ReturnType<typeof alertsFor>>>;
@@ -21,7 +21,7 @@
 {/snippet}
 
 {#snippet address(first: boolean)}
-	<form method="POST" action="?/alertAddress" use:enhance={keep} class="fields">
+	<form method="POST" action="?/alertAddress" {@attach enhance(keep)} class="fields">
 		{#if first}{@render choices()}{/if}
 		<div class="field">
 			<label for="alert-address">{first ? 'Your email address' : 'Another address'}</label>
@@ -43,7 +43,7 @@
 		{#if alerts.trouble && !problem}<p class="notice">Your last email was not sent. {alerts.trouble} It is tried again every hour.</p>{/if}
 
 		{#if alerts.asked && alerts.ready}
-			<form method="POST" action="?/alertCode" use:enhance class="field">
+			<form method="POST" action="?/alertCode" {@attach enhance()} class="field">
 				<label for="alert-code">Type the code that went to {alerts.asked}</label>
 				<div class="row">
 					<input id="alert-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" />
@@ -53,14 +53,14 @@
 			</form>
 			<details><summary>Use another address</summary>{@render address(!alerts.address)}</details>
 		{:else if alerts.address}
-			<form method="POST" action="?/alertChoices" use:enhance={keep} class="fields">
+			<form method="POST" action="?/alertChoices" {@attach enhance(keep)} class="fields">
 				<p>Emails go to <strong>{alerts.address}</strong>.</p>
 				{@render choices()}
 				<div><button class="btn quiet">Save</button></div>
 			</form>
 			<div class="row">
-				{#if alerts.ready}<form method="POST" action="?/alertTest" use:enhance={keep}><button class="link-btn">Send me a test</button></form>{/if}
-				<form method="POST" action="?/alertForget" use:enhance><button class="link-btn">Remove this address</button></form>
+				{#if alerts.ready}<form method="POST" action="?/alertTest" {@attach enhance(keep)}><button class="link-btn">Send me a test</button></form>{/if}
+				<form method="POST" action="?/alertForget" {@attach enhance()}><button class="link-btn">Remove this address</button></form>
 			</div>
 			{#if alerts.ready}<details><summary>Use another address</summary>{@render address(false)}</details>{/if}
 		{:else if alerts.ready}

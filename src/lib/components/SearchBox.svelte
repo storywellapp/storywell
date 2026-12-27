@@ -127,14 +127,14 @@
 				</a>
 			{/each}
 			{#each found.exhibits as exhibit, n (exhibit.collection + exhibit.slug)}
-				{@const at = found.names.length + n}
+				{const at = $derived(found.names.length + n)}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="sign"><Icon name="wall" /></span>
 					<span><strong lang={own(exhibit.title)}>{exhibit.title}</strong><small>{t('Exhibit')}</small></span>
 				</a>
 			{/each}
 			{#each found.items as item, n (item.accession)}
-				{@const at = found.names.length + found.exhibits.length + n}
+				{const at = $derived(found.names.length + found.exhibits.length + n)}
 				<a href={links[at]} id="found-{at}" role="option" aria-selected={marked === at} tabindex="-1" onclick={close}>
 					<span class="small"><ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} noted={Boolean(item.noted)} shape={1} /></span>
 					<span>

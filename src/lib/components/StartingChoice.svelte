@@ -21,7 +21,7 @@
 </script>
 
 <fieldset>
-	<legend class:visually-hidden={!legend}>{legend || t('What will it hold?')}</legend>
+	<legend class={{ 'visually-hidden': !legend }}>{legend || t('What will it hold?')}</legend>
 	<p class="hint">{t('Your answer sets up a few things to suit you. You can change any of them later.')}</p>
 		{#each STARTING_KEYS as key (key)}
 			<label class="option">

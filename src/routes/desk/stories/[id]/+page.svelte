@@ -2,7 +2,8 @@
 	import OtherLanguages from '#lib/components/OtherLanguages.svelte';
 	import type { PageProps } from './$types';
 	import { untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
+	import { enhance } from '#lib/client/forms.ts';
 	import Approve from '#lib/components/Approve.svelte';
 	import EmbedPanel from '#lib/components/EmbedPanel.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
@@ -118,7 +119,7 @@
 {#if form?.movedToReview}<p class="notice">This story has gone back for review, and it is hidden until a second steward approves the change.</p>{:else if form?.saved}<p class="notice good" role="status">Saved.</p>{/if}
 
 <h1 class="visually-hidden">Story: {story.title}</h1>
-<form method="POST" action="?/save" use:enhance={keep} class="editor">
+<form method="POST" action="?/save" {@attach enhance(keep)} class="editor">
 	<input type="hidden" name="blocks" value={serialize()} />
 
 	<div class="meta">
@@ -166,7 +167,7 @@
 				{#if block.kind === 'heading'}
 					<input class="h-input" type="text" bind:value={block.body} placeholder="A heading" aria-label="Heading" />
 				{:else if block.kind === 'text'}
-					<textarea class="prose-input" use:grow bind:value={block.body} rows="3" placeholder="Write in plain words. A blank line starts a new paragraph." aria-label="Text"></textarea>
+					<textarea class="prose-input" {@attach fromAction(grow)} bind:value={block.body} rows="3" placeholder="Write in plain words. A blank line starts a new paragraph." aria-label="Text"></textarea>
 					<span class="hint">*Italic*, **bold**, and [links](https://example.org) work here.</span>
 				{:else if block.kind === 'item'}
 					<div class="pair">
@@ -174,11 +175,11 @@
 						<div class="field"><label for="cap-{block.key}">Caption <span class="muted">(optional)</span></label><input id="cap-{block.key}" type="text" bind:value={block.caption} /></div>
 					</div>
 					{#if block.accession}
-						{@const found = lookup(block.accession)}
-						<p class="found" class:missing={!found}>{found ? found.title : 'No item has that number in this collection.'}{#if found && found.status !== 'published'} <span class="label">not published yet</span>{/if}</p>
+						{const found = $derived(lookup(block.accession))}
+						<p class={['found', { missing: !found }]}>{found ? found.title : 'No item has that number in this collection.'}{#if found && found.status !== 'published'} <span class="label">not published yet</span>{/if}</p>
 					{/if}
 				{:else if block.kind === 'quote'}
-					<textarea class="quote-input" use:grow bind:value={block.body} rows="2" placeholder="Words from a record or an interview" aria-label="Quote"></textarea>
+					<textarea class="quote-input" {@attach fromAction(grow)} bind:value={block.body} rows="2" placeholder="Words from a record or an interview" aria-label="Quote"></textarea>
 					<div class="trio">
 						<div class="field"><label for="attr-{block.key}">Who said or wrote it</label><input id="attr-{block.key}" type="text" bind:value={block.attribution} placeholder="Lena Sayles, 2026" /></div>
 						<div class="field"><label for="from-{block.key}">From item <span class="muted">(optional)</span></label><input id="from-{block.key}" type="text" list="items" bind:value={block.accession} /></div>
@@ -215,7 +216,7 @@
 		{/each}
 	</div>
 
-	<div class="savebar" class:dirty>
+	<div class={['savebar', { dirty }]}>
 		<span class="muted small">{dirty ? 'Unsaved changes' : 'All changes saved'}</span>
 		<button class="btn">Save the story</button>
 	</div>
@@ -231,7 +232,7 @@
 			</ul>
 		{/if}
 		{#if story.status === 'draft'}
-			<form method="POST" action="?/submit" use:enhance>
+			<form method="POST" action="?/submit" {@attach enhance()}>
 				<h2>Before this is published</h2>
 				<p class="muted">{data.secondReview ? 'A second steward will read it before it goes live.' : 'This will publish it.'}</p>
 				{#each CHECKLIST as question (question.key)}
@@ -248,12 +249,12 @@
 				<p class="muted">Read it through on the preview, as a visitor would.</p>
 				<div class="row">
 					<Approve revision={story.revision} disabled={dirty} />
-					<form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form>
+					<form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Send back to draft</button></form>
 				</div>
 			{/if}
 		{:else}
 			<h2>This story is published</h2>
-			<form method="POST" action="?/unpublish" use:enhance class="stack">
+			<form method="POST" action="?/unpublish" {@attach enhance()} class="stack">
 				<p class="muted">Taking it down is immediate, and one steward can do it.</p>
 				<button class="btn danger">Take it down</button>
 			</form>
@@ -261,7 +262,7 @@
 		{#if story.status !== 'published'}
 			<details class="delete">
 				<summary>Delete this story</summary>
-				<form method="POST" action="?/remove" use:enhance={({ cancel }) => { if (!confirm('Delete this story for good? Its items stay in the archive.')) cancel(); }}>
+				<form method="POST" action="?/remove" {@attach enhance(({ cancel }) => { if (!confirm('Delete this story for good? Its items stay in the archive.')) cancel(); })}>
 					<p class="muted">The items in it stay in the archive.</p>
 					<button class="btn danger">Delete the story</button>
 				</form>

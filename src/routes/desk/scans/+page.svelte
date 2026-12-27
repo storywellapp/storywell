@@ -72,7 +72,7 @@
 	<div class="margin label">Web copies</div>
 	<div class="body">
 		{#if finished}
-			<p class="notice" class:good={failed.length === 0} role="status">
+			<p class={['notice', { good: failed.length === 0 }]} role="status">
 				{stop ? 'Stopped. ' : ''}{made} {made === 1 ? 'picture is' : 'pictures are'} done.
 				{#if failed.length}This browser could not open {failed.length === 1 ? 'one picture' : `${failed.length} pictures`}: {failed.join('; ')}. Save each as a JPEG with other software, and add that copy on its item page.{/if}
 				{#if sentBack}{sentBack} {sentBack === 1 ? 'item has' : 'items have'} gone back for review. Another steward can <a href="/desk/items?status=review">approve them together in Items</a>.{/if}

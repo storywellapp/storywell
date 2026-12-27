@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { invalidateAll } from '$app/navigation';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { createPasskey, usePasskey } from '#lib/client/passkey.ts';
@@ -38,7 +38,7 @@
 	<section class="ledger">
 		<div class="margin label">Your name</div>
 		<div class="body">
-			<form method="POST" action="?/rename" use:enhance class="row">
+			<form method="POST" action="?/rename" {@attach enhance()} class="row">
 				<input name="name" type="text" value={data.viewer.name} aria-label="Your name" required />
 				<button class="btn quiet">Save</button>
 			</form>
@@ -73,7 +73,7 @@
 							<span class="label">added {formatDay(key.created_at)}</span>
 						</span>
 						{#if data.passkeys.length > 1}
-							<form method="POST" action="?/removePasskey" use:enhance>
+							<form method="POST" action="?/removePasskey" {@attach enhance()}>
 								<input type="hidden" name="id" value={key.id} />
 								<button class="link-btn">Remove</button>
 							</form>
@@ -95,7 +95,7 @@
 			{#if form?.recoveryCode}
 				<p class="notice good">Your new code, shown once: <strong class="number">{form.recoveryCode}</strong></p>
 			{:else}
-				<form method="POST" action="?/newCode" use:enhance={confirmFirst((message) => (problem = message))}>
+				<form method="POST" action="?/newCode" {@attach enhance(confirmFirst((message) => (problem = message)))}>
 					<button class="btn quiet">Make a new code</button>
 				</form>
 				<p class="muted hint">The old code stops working.</p>

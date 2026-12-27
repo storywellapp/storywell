@@ -2,7 +2,7 @@ import type { SubmitFunction } from '$app/forms';
 import { usePasskey } from './passkey.ts';
 
 /**
- * For `use:enhance`. Asks for a passkey touch, then lets the form send once.
+ * For `enhance`. Asks for a passkey touch, then lets the form send once.
  * This must run inside enhance: a separate submit handler would race it and
  * send the form twice.
  */

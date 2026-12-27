@@ -121,7 +121,7 @@
 	<details open={Boolean(stop.voice)}>
 		<summary>A voice{#if stop.voice}<span class="has">{stop.voice.item.accession}</span>{/if}</summary>
 		{#if stop.voice}
-			{@const voice = stop.voice}
+			{const voice = $derived(stop.voice)}
 			<p>{voice.item.title}</p>
 			{#if voice.item.note}<p class="warn small">{voice.item.note}</p>{/if}
 			{#if voice.item.media}<audio bind:this={player} controls preload="none" src={soundUrl(voice.item.media.id)} aria-label={voice.item.title}></audio>{/if}
@@ -142,7 +142,7 @@
 					<summary>Choose by the words</summary>
 					<ul class="plain">
 						{#each voice.inside.lines as line (line.at)}
-							<li class:in={line.end > (voice.start ?? 0) && (voice.end === null || line.at < voice.end)}>
+							<li class={{ in: line.end > (voice.start ?? 0) && (voice.end === null || line.at < voice.end) }}>
 								<span class="number">{formatTime(line.at * 1000)}</span> <span>{line.text}</span>
 								<span class="ends"><button type="button" class="link-btn" onclick={() => (voice.start = Math.floor(line.at))}>Start here</button> <button type="button" class="link-btn" onclick={() => (voice.end = Math.ceil(line.end))}>Stop after this</button></span>
 							</li>

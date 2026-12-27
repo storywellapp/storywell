@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -91,7 +91,7 @@
 {#if form?.added}<p class="notice good" role="status">{service?.name} read the test picture. Now choose below what it may do.</p>{/if}
 {#if form?.forgotten}<p class="notice good" role="status">The key is deleted, and whatever used it is off.</p>{/if}
 
-<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 	<input type="hidden" name="collection" value={data.active?.id} />
 	{#each JOBS as job (job.key)}
 		<section class="ledger">
@@ -174,7 +174,7 @@
 				<dl><dt>Address</dt><dd class="number">{help.own}</dd></dl>
 				<div class="row">
 					<button type="button" class="btn quiet" onclick={() => (movingOwn = true)}>Change the address</button>
-					<form method="POST" action="?/forgetOwn" use:enhance><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the address</button></form>
+					<form method="POST" action="?/forgetOwn" {@attach enhance()}><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the address</button></form>
 				</div>
 			{:else}
 				<p>This matches columns and looks for private details without sending anything to a company. It uses a free program called llama.cpp. If the steps look strange to you, ask the person who set up this archive.</p>
@@ -186,7 +186,7 @@
 					</li>
 					<li>Tell Storywell where it is.</li>
 				</ol>
-				<form method="POST" action="?/own" use:enhance={tryOwn}>
+				<form method="POST" action="?/own" {@attach enhance(tryOwn)}>
 					<input type="hidden" name="collection" value={data.active?.id} />
 					<div class="field">
 						<label for="own-address">Address</label>
@@ -219,11 +219,11 @@
 			{#if known}<p>{known.says}{#if known.link}{' '}<a href={known.link} rel="noreferrer">What {known.name} says</a>{/if}</p>{/if}
 			<div class="row">
 				<button type="button" class="btn quiet" onclick={() => ((company = service.company), (changing = true))}>Change the service, model or key</button>
-				<form method="POST" action="?/forget" use:enhance><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the key</button></form>
+				<form method="POST" action="?/forget" {@attach enhance()}><input type="hidden" name="collection" value={data.active?.id} /><button class="link-btn">Delete the key</button></form>
 			</div>
 		{:else}
 			<p>If your organization has an account with one of these companies, Storywell can use it. You pay the company for what you use, and Storywell gets nothing from it.</p>
-			<form method="POST" action="?/service" use:enhance={tryIt}>
+			<form method="POST" action="?/service" {@attach enhance(tryIt)}>
 				<input type="hidden" name="collection" value={data.active?.id} />
 				<div class="field">
 					<label for="company">Service</label>

@@ -33,7 +33,7 @@
 </script>
 
 {#if shown}
-	<div class="page top" class:home>
+	<div class={['page top', { home }]}>
 		{#if home}<h1 lang={t.own(data.tabs.title)}>{data.tabs.title}</h1>{:else}<p class="title"><a lang={t.own(data.tabs.title)} href={root}>{data.tabs.title}</a></p>{/if}
 		<nav aria-label={data.tabs.title} bind:this={bar}>
 			{#each tabs as [href, label] (href)}<a {href} aria-current={(href === root ? home || page.url.pathname.startsWith(`${root}/series`) : page.url.pathname.startsWith(href)) ? 'page' : undefined}>{label}</a>{/each}

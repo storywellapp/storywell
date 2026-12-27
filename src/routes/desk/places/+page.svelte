@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { page } from '$app/state';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import MapCard from '#lib/components/tour-desk/MapCard.svelte';
@@ -46,7 +46,7 @@
 		}))}
 	>
 		{#snippet start()}
-			<form method="POST" action="?/place" use:enhance>
+			<form method="POST" action="?/place" {@attach enhance()}>
 				<input type="hidden" name="collection" value={page.data.active?.id} />
 				<div class="field"><label for="pname">What is the place called?</label><input id="pname" name="name" type="text" placeholder="Bethel Church" required /></div>
 				<button class="btn">Add a place</button>
@@ -66,7 +66,7 @@
 		items={data.tours.map((tour) => ({ id: tour.id, href: `/desk/places/tours/${tour.id}`, title: tour.title, thumb: tour.thumb, status: tour.status, facts: [`${tour.stops} ${tour.stops === 1 ? 'stop' : 'stops'}`] }))}
 	>
 		{#snippet start()}
-			<form method="POST" action="?/tour" use:enhance>
+			<form method="POST" action="?/tour" {@attach enhance()}>
 				<input type="hidden" name="collection" value={page.data.active?.id} />
 				<div class="field"><label for="tname">What is the tour called?</label><input id="tname" name="title" type="text" placeholder="Canal Row walk" required /></div>
 				<button class="btn">Start a tour</button>
@@ -81,7 +81,7 @@
 			<CopyLink value="{data.origin}/m/{form.made}" />
 		</div>
 	{/if}
-	<form method="POST" action="?/marker" use:enhance class="marker-form">
+	<form method="POST" action="?/marker" {@attach enhance()} class="marker-form">
 		<input type="hidden" name="collection" value={page.data.active?.id} />
 		<div class="field">
 			<label for="target">What it opens</label>
@@ -107,7 +107,7 @@
 		</div>
 		<ul class="rows">
 			{#each data.markers as marker (marker.code)}
-				<li class:retired={marker.retired_at}>
+				<li class={{ retired: marker.retired_at }}>
 					<div class="spread">
 						<div>
 							<p class="title small-title">{marker.name}</p>
@@ -117,7 +117,7 @@
 								{#if marker.retired_at}&#32;· retired{:else if !marker.opensForPublic}&#32;· <span class="warn">visitors will see that it is not available</span>{/if}
 							</p>
 						</div>
-						<form method="POST" action="?/retire" use:enhance>
+						<form method="POST" action="?/retire" {@attach enhance()}>
 							<input type="hidden" name="collection" value={page.data.active?.id} />
 							<input type="hidden" name="code" value={marker.code} />
 							{#if marker.retired_at}<input type="hidden" name="back" value="1" /><button class="link-btn">Put back in use</button>{:else}<button class="link-btn">Retire</button>{/if}

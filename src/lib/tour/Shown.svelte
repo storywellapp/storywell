@@ -19,7 +19,7 @@
 	{/if}
 {/snippet}
 
-<figure class:small>
+<figure class={{ small }}>
 	{#if picture.note}
 		<details>
 			<summary><strong>{t('Before you look:')}</strong> <span lang={t.own(picture.note)}>{picture.note}</span> <span class="show">{t('Show the picture')}</span></summary>
