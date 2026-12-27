@@ -3,7 +3,8 @@
 	import type { PageProps } from './$types';
 	import type { SubmitFunction } from '$app/forms';
 	import { tick, untrack } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
+	import { enhance } from '#lib/client/forms.ts';
 	import { beforeNavigate } from '$app/navigation';
 	import { grow } from '#lib/client/grow.ts';
 	import Adder from '#lib/components/exhibit-desk/Adder.svelte';
@@ -246,7 +247,7 @@
 		<button type="button" class="btn quiet outline-toggle" aria-expanded={outlineOpen} onclick={() => (outlineOpen = !outlineOpen)}>
 			<span>{room?.named ? `Room ${numberOf(room)}: ` : ''}{panelName}</span><span class="muted">{outlineOpen ? 'Close' : 'All rooms'}</span>
 		</button>
-		<div class="outline-list" class:shut={!outlineOpen}>
+		<div class={['outline-list', { shut: !outlineOpen }]}>
 			<button type="button" class="step" aria-current={panel === 'opening' ? 'step' : undefined} onclick={() => go('opening')}><span class="title">Title and look</span></button>
 			<p class="label">Rooms</p>
 			<ol class="plain">
@@ -296,7 +297,7 @@
 			</div>
 			<div class="field">
 				<label for="summary">What it is about</label>
-				<textarea id="summary" class="short" rows="2" use:grow bind:value={about.summary} maxlength="1000" placeholder="How a church committee, and one front room, fed forty families through a strike."></textarea>
+				<textarea id="summary" class="short" rows="2" {@attach fromAction(grow)} bind:value={about.summary} maxlength="1000" placeholder="How a church committee, and one front room, fed forty families through a strike."></textarea>
 				<span class="hint">One or two sentences. They stand at the entrance, and in the list of exhibits.</span>
 			</div>
 
@@ -339,7 +340,7 @@
 					<summary>Opening words and picture <span class="muted">(optional)</span></summary>
 					<div class="field">
 						<label for="room-body">Opening words</label>
-						<textarea id="room-body" class="short" rows="2" use:grow bind:value={room.body}></textarea>
+						<textarea id="room-body" class="short" rows="2" {@attach fromAction(grow)} bind:value={room.body}></textarea>
 					</div>
 					<div class="field">
 						<span class="field-label">Picture at the entrance to this room</span>
@@ -356,7 +357,7 @@
 				{#each room.blocks as block, index (block.key)}
 					<li>
 						{#if index > 0}<Adder onadd={(kind) => add(kind, index)} />{/if}
-						<section class="block" class:wrong={wrong?.block?.key === block.key} id="block-{block.key}" tabindex="-1" aria-label="{PART[block.kind].name}, {index + 1} of {room.blocks.length}">
+						<section class={['block', { wrong: wrong?.block?.key === block.key }]} id="block-{block.key}" tabindex="-1" aria-label="{PART[block.kind].name}, {index + 1} of {room.blocks.length}">
 							<div class="block-head">
 								<h3>{PART[block.kind].name}</h3>
 								<div class="moves">
@@ -380,7 +381,7 @@
 			<h2 id="work-title" tabindex="-1">Credits and access</h2>
 			<div class="field">
 				<label for="credits">Credits</label>
-				<textarea id="credits" class="short" rows="4" use:grow bind:value={about.credits} placeholder={'Made by the Harbor Street Families Association.\n\nWith thanks to the Odom and Sayles families.'}></textarea>
+				<textarea id="credits" class="short" rows="4" {@attach fromAction(grow)} bind:value={about.credits} placeholder={'Made by the Harbor Street Families Association.\n\nWith thanks to the Odom and Sayles families.'}></textarea>
 				<span class="hint">Who made it, who lent or gave things to it, and who paid for it. Each item already carries its own credit.</span>
 			</div>
 			<fieldset class="who">
@@ -432,7 +433,7 @@
 			{/if}
 
 			{#if exhibit.status === 'draft'}
-				<form method="POST" action="?/submit" use:enhance={keep}>
+				<form method="POST" action="?/submit" {@attach enhance(keep)}>
 					<h3>Before this is published</h3>
 					<p class="muted">{data.secondReview ? 'A second steward will look at it before anyone else can see it.' : 'This will publish it at once.'}</p>
 					{#each CHECKLIST as question (question.key)}
@@ -447,20 +448,20 @@
 				{#if data.secondReview && data.isSubmitter}
 					<h3>Waiting for a second steward</h3>
 					<p class="muted">Someone other than you needs to look at it and approve it. It is on their Queue. If you change it now, you are still the one who sent it.</p>
-					<form method="POST" action="?/unpublish" use:enhance={keep}><button class="btn quiet" disabled={dirty}>Take it back to a draft</button></form>
+					<form method="POST" action="?/unpublish" {@attach enhance(keep)}><button class="btn quiet" disabled={dirty}>Take it back to a draft</button></form>
 				{:else}
 					<h3>Approve this exhibit?</h3>
 					<p class="muted">Walk through the preview first, as a visitor would. If you change anything yourself, someone else will need to approve it.</p>
 					<div class="row">
 						<Approve revision={exhibit.revision} disabled={dirty} />
-						<form method="POST" action="?/unpublish" use:enhance={keep}><button class="btn quiet" disabled={dirty}>Send back to draft</button></form>
+						<form method="POST" action="?/unpublish" {@attach enhance(keep)}><button class="btn quiet" disabled={dirty}>Send back to draft</button></form>
 					</div>
 				{/if}
 			{:else}
 				<h3>This exhibit is published</h3>
 				<p><a href={publicUrl}>{publicUrl}</a></p>
 				{#if data.features.places}<p><a href="/desk/places?tab=markers&target=exhibit:{exhibit.id}">Make a QR code for it</a>, for a sign, a label or a card.</p>{/if}
-				<form method="POST" action="?/unpublish" use:enhance={keep}>
+				<form method="POST" action="?/unpublish" {@attach enhance(keep)}>
 					<p class="muted">Taking it down is immediate, and one steward can do it. It becomes a draft again, with everything still in it.</p>
 					<button class="btn danger">Take it down</button>
 				</form>
@@ -471,7 +472,7 @@
 			{#if exhibit.status !== 'published'}
 				<details class="delete">
 					<summary>Delete this exhibit</summary>
-					<form method="POST" action="?/remove" use:enhance={({ cancel }) => { if (confirm('Delete this exhibit for good? Its items stay in the archive.')) saved = now; else cancel(); }}>
+					<form method="POST" action="?/remove" {@attach enhance(({ cancel }) => { if (confirm('Delete this exhibit for good? Its items stay in the archive.')) saved = now; else cancel(); })}>
 						<p class="muted">The arrangement and the words written for it are lost. The items in it stay in the archive.</p>
 						<button class="btn danger">Delete the exhibit</button>
 					</form>
@@ -490,7 +491,7 @@
 	</div>
 </div>
 
-<form method="POST" action="?/save" use:enhance={save} bind:this={saveForm} class="savebar" class:dirty>
+<form method="POST" action="?/save" {@attach enhance(save)} bind:this={saveForm} class={['savebar', { dirty }]}>
 	{#each Object.entries(fields) as [name, value] (name)}<input type="hidden" {name} {value} />{/each}
 	<p role="status">
 		{#if dirty}Not saved yet.{#if hidesOnSave} Saving hides this exhibit until a second steward approves the change.{/if}{:else}Everything is saved.{/if}
@@ -507,7 +508,7 @@
 <ItemPicker bind:this={picker} address="/desk/exhibits/{exhibit.id}/pick" />
 
 {#snippet cover(accession: string, set: (accession: string) => void, ask: string)}
-	{@const item = items.get(accession)}
+	{const item = $derived(items.get(accession))}
 	<div class="cover">
 		{#if accession}
 			<span class="cover-art">{#if item?.thumb}<img src="/file/{item.thumb}/desk?size=web" alt="" />{/if}</span>

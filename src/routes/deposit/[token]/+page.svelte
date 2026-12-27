@@ -146,7 +146,7 @@
 
 		<form onsubmit={send}>
 			<Part n={1} title={t('Your files')}>
-				<label class="drop" class:over ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={(event) => { event.preventDefault(); over = false; if (event.dataTransfer?.files.length) void add(event.dataTransfer.files); }}>
+				<label class={['drop', { over }]} ondragover={(event) => { event.preventDefault(); over = true; }} ondragleave={() => (over = false)} ondrop={(event) => { event.preventDefault(); over = false; if (event.dataTransfer?.files.length) void add(event.dataTransfer.files); }}>
 					<input class="visually-hidden" type="file" multiple onchange={(event) => event.currentTarget.files && add(event.currentTarget.files)} />
 					<span class="big">{entries.length ? t('Add more') : t('Choose files')}</span>
 					<span class="muted">{t('Or drop them here. Any kind of file will do.')}</span>

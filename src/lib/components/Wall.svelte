@@ -12,7 +12,7 @@
 	const shapeOf = (item: ListedItem) => Math.min(2.6, Math.max(0.55, item.shape ?? pictureShape(item.kind, item.title, item.thumb)));
 </script>
 
-<ul class="wall plain" class:big>
+<ul class={['wall plain', { big }]}>
 	{#each items as item, index (item.id)}
 		<li style="--s: {shapeOf(item).toFixed(3)}; --i: {Math.min(index, 14)}">
 			<a href="/i/{item.accession}" data-item={item.accession}>

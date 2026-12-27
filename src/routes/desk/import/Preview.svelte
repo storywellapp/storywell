@@ -8,19 +8,19 @@
 	const cut = (words: string) => (small && words.length > 140 ? `${words.slice(0, 140).trimEnd()}…` : words);
 </script>
 
-<article class:small>
+<article class={{ small }}>
 	<p class="number">{row.existing ? `Fills in ${row.existing.accession}` : 'New number'}{row.values.local_id ? ` · ${row.values.local_id}` : ''}</p>
 	<p class="shown-title">{row.values.title ?? row.existing?.title}</p>
 	{#if row.values.summary}<p class="muted">{cut(row.values.summary)}</p>{/if}
 	<dl>
 		{#each TARGETS.filter(([key]) => !ELSEWHERE.includes(key)) as [key, label]}
-			{@const value = row.values[key as keyof typeof row.values]}
+			{const value = $derived(row.values[key as keyof typeof row.values])}
 			{#if value}<div><dt>{label}</dt><dd>{key === 'kind' ? kindLabel(value) : key === 'rights' ? rightsLabel(value) : cut(value)}</dd></div>{/if}
 		{/each}
 		{#if row.subjects.length}<div><dt>Subjects</dt><dd>{row.subjects.join('; ')}</dd></div>{/if}
 		{#each Object.entries(row.fields) as [index, value]}
-			{@const column = columns[Number(index)]}
-			{@const own = fields.find((field) => `field:${field.id}` === column.target)}
+			{const column = $derived(columns[Number(index)])}
+			{const own = $derived(fields.find((field) => `field:${field.id}` === column.target))}
 			<div>
 				<dt>{own?.label ?? newFieldLabel(column)}</dt>
 				<dd>{cut(value)} <span class="label">{(own ? own.shown : column.newShown) ? 'visitors may see this' : 'stewards only'}</span></dd>

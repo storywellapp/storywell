@@ -8,7 +8,7 @@
 	<h3>{group.label}</h3>
 	<ul class="plain choices">
 		{#each group.keys as key (key)}
-			{@const program = programFor(key)!}
+			{const program = $derived(programFor(key)!)}
 			<li><a href="/desk/import?from={key}"><strong>{program.label}</strong>{#if program.hint}<span class="muted">{program.hint}</span>{/if}</a></li>
 		{/each}
 	</ul>

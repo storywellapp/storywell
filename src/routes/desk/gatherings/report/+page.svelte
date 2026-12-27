@@ -42,7 +42,7 @@
 				<p class="label">{[row.date_text, gatheringLabel(row.kind), row.place, row.people_count === null ? '' : count(row.people_count, 'person', 'people'), row.status === 'published' ? '' : 'not published'].filter(Boolean).join(' · ')}</p>
 				{#if row.summary}<p>{row.summary}</p>{/if}
 				{#each NOTE_KINDS as kind (kind.key)}
-					{@const notes = row.notes.filter((note) => note.kind === kind.key)}
+					{const notes = $derived(row.notes.filter((note) => note.kind === kind.key))}
 					{#if notes.length}
 						<h4>{kind.title}</h4>
 						<ul>{#each notes as note, index (index)}<li>{note.body}{#if note.said_by}{' '}<span class="muted">({note.said_by})</span>{/if}{#if note.who || note.due_on}{' '}<span class="muted">{[note.who, note.due_on].filter(Boolean).join(', ')}</span>{/if}{#if note.settled_at !== null}{' '}<strong>{note.kind === 'question' ? 'Answered.' : 'Done.'}</strong>{/if}{#if note.outcome}{' '}{note.outcome}{/if}</li>{/each}</ul>

@@ -50,7 +50,7 @@
 	</div>
 
 	{#each GROUPS as [kind, label] (kind)}
-		{@const mine = shown.filter((one) => one.kind === kind)}
+		{const mine = $derived(shown.filter((one) => one.kind === kind))}
 		{#if mine.length}
 			<section class="ledger">
 				<div class="margin"><h2 class="label">{label}</h2></div>
@@ -60,7 +60,7 @@
 							<li>
 								<a href="/desk/translations/{kind}/{one.id}?in={data.lang}">{one.title}</a>
 								<span class="muted">{kind === 'item' || kind === 'collection' ? one.line : ''}{STATUS[one.status] ? `${kind === 'item' ? ', ' : ''}${STATUS[one.status]}` : ''}</span>
-								<span class="stand" class:done={one.translation === 'published' && !one.unread} class:none={!one.translation}>{standing(one)}</span>
+								<span class={['stand', { done: one.translation === 'published' && !one.unread, none: !one.translation }]}>{standing(one)}</span>
 							</li>
 						{/each}
 					</ul>

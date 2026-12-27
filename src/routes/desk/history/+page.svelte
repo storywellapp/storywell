@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { formatMoment } from '#lib/shared/dates.ts';
 
 	let { data, form }: PageProps = $props();
@@ -20,7 +20,7 @@
 
 <div class="spread">
 	<h1>History</h1>
-	<form method="POST" action="?/verify" use:enhance>
+	<form method="POST" action="?/verify" {@attach enhance()}>
 		<input type="hidden" name="collection" value={data.active?.id} />
 		<button class="btn quiet">Check it has not been altered</button>
 	</form>

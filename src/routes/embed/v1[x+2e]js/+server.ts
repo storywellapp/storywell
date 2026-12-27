@@ -1,3 +1,4 @@
+// Answers at /embed/v1.js. The dot is written [x+2e] because Cloudflare's adapter stops the build when a folder's name ends in .js.
 import { embedScript } from '#lib/exhibit/embed-script.ts';
 import { sha256Hex } from '#lib/server/db.ts';
 import type { RequestHandler } from './$types';

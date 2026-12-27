@@ -268,8 +268,7 @@
 <p class="many">Do you have a list already? <a href="/desk/import">Bring in a catalog</a> from Excel, PastPerfect, CatalogIt, Omeka and others, or a whole folder of pictures.</p>
 
 <label
-	class="drop"
-	class:over={dragging}
+	class={['drop', { over: dragging }]}
 	ondragover={(event) => {
 		event.preventDefault();
 		dragging = true;
@@ -383,7 +382,7 @@
 	{/if}
 	<ul class="rows entries">
 		{#each single as entry (entry.key)}
-			<li class:pictured={isScan(entry)}>
+			<li class={{ pictured: isScan(entry) }}>
 				{#if isScan(entry)}<span class="small-picture">{#if entry.prepared?.thumb}<img src={thumbUrl(entry)} alt="" />{/if}</span>{/if}
 				<div>
 					<div class="meta">

@@ -27,9 +27,9 @@
 
 <ol class="plain" bind:this={list}>
 	{#each entries as entry, index (entry.key)}
-		{@const item = items.get(entry.accession)}
-		{@const place = places.get(entry.place_id)}
-		{@const name = item?.title ?? place?.name ?? entry.accession}
+		{const item = $derived(items.get(entry.accession))}
+		{const place = $derived(places.get(entry.place_id))}
+		{const name = $derived(item?.title ?? place?.name ?? entry.accession)}
 		<li data-key={entry.key}>
 			{#if entry.accession}
 				<span class="art">

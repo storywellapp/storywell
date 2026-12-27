@@ -114,10 +114,10 @@
 		{#if items.length}
 			<ul class="plain">
 				{#each items as item (item.accession)}
-					{@const at = place(item)}
-					{@const here = ask?.have?.includes(item.accession) ?? false}
+					{const at = $derived(place(item))}
+					{const here = $derived(ask?.have?.includes(item.accession) ?? false)}
 					<li>
-						<button type="button" class:on={at >= 0} aria-pressed={many ? at >= 0 : undefined} disabled={here || (full && at < 0)} onclick={() => press(item)}>
+						<button type="button" class={{ on: at >= 0 }} aria-pressed={many ? at >= 0 : undefined} disabled={here || (full && at < 0)} onclick={() => press(item)}>
 							<span class="art">
 								{#if item.thumb}<img src="/file/{item.thumb}/pick?size=web" alt="" loading="lazy" decoding="async" />
 								{:else}<span class="label">{kindLabel(item.kind)}</span>{/if}

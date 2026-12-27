@@ -36,7 +36,7 @@
 			: t.n(rest.length, '{n} more place in this record', '{n} more places in this record');
 </script>
 
-{#snippet said(hit: (typeof data.hits)[number])}{#each hit.segments as segment, n (n)}{@const words = plain(segment.text, hit.scope)}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}{/snippet}
+{#snippet said(hit: (typeof data.hits)[number])}{#each hit.segments as segment, n (n)}{const words = $derived(plain(segment.text, hit.scope))}{#if segment.hit}<mark>{words}</mark>{:else}{words}{/if}{/each}{/snippet}
 
 {#snippet rows(list: typeof data.hits)}
 	<ol class="plain hits">

@@ -62,7 +62,7 @@
 		<button type="button" class="btn quiet" onclick={look} disabled={working}>{working ? 'Looking' : 'Look it up'}</button>
 	</div>
 	<p class="hint">This sends the words you typed to the Library of Congress.</p>
-	<p role="status" class:visually-hidden={!says}>{says}</p>
+	<p role="status" class={{ 'visually-hidden': !says }}>{says}</p>
 	{#if terms?.length}
 		<ul class="plain">
 			{#each terms as term (term.uri)}

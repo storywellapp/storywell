@@ -146,7 +146,7 @@
 					<path {d} class={kind} stroke-width={area ? 0 : across(WIDE[kind as keyof typeof WIDE])} />
 				{/each}
 				{#each under.labels as { text, x, y, angle, kind } (text)}
-					<text class="street-name" class:wet={kind === 'river'} transform="translate({x.toFixed(1)} {y.toFixed(1)}) rotate({angle.toFixed(1)})" dy="3.5">{text}</text>
+					<text class={['street-name', { wet: kind === 'river' }]} transform="translate({x.toFixed(1)} {y.toFixed(1)}) rotate({angle.toFixed(1)})" dy="3.5">{text}</text>
 				{/each}
 			</g>
 		{:else}
@@ -156,7 +156,7 @@
 		{#if path}<path d={path} class="route" />{/if}
 
 		{#each placed as p (p.id)}
-			<a href={p.href} class="spot" class:current={p.id === current} class:approx={p.approximate}>
+			<a href={p.href} class={['spot', { current: p.id === current, approx: p.approximate }]}>
 				<title>{p.n ? `${p.n}. ` : ''}{p.name}{p.approximate ? t('(approximate)') : ''}</title>
 				{#if p.approximate}
 					<circle cx={p.x} cy={p.y} r={Math.max(16, APPROX_METERS * frame.scale)} class="area" />
@@ -171,7 +171,7 @@
 					<text x={p.x} y={p.y + 4} class="num approx-num">{p.n}</text>
 				{/if}
 				{#if labels.has(p.id)}
-					{@const right = labels.get(p.id) === 'right'}
+					{const right = $derived(labels.get(p.id) === 'right')}
 					<text x={right ? p.x + (p.n ? 17 : 12) : p.x - (p.n ? 17 : 12)} y={p.y - (p.n ? 10 : 8)} class="name" text-anchor={right ? 'start' : 'end'}>{p.name}</text>
 				{/if}
 			</a>

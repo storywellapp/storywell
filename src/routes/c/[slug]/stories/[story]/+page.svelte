@@ -41,7 +41,7 @@
 		<p class="notice banner">{story.status === 'review' ? t('Waiting for review. Not public yet.') : t('Draft. Only stewards can see this.')}{#if data.steward} <a href="/desk/stories/{story.id}">{t('Edit')}</a>{/if}</p>
 	{/if}
 
-	<header class:pictured={data.cover?.thumb}>
+	<header class={{ pictured: data.cover?.thumb }}>
 		<div>
 			<p class="over"><T of={'<a>Stories</a> from <a2>{title}</a2>'} values={{ title: data.collection.title }}>{#snippet a(words)}<a href="/c/{data.collection.slug}/stories">{words}</a>{/snippet}{#snippet a2(words)}<a href="/c/{data.collection.slug}">{words}</a>{/snippet}</T></p>
 			<h1 lang={t.own(story.title)}>{story.title}</h1>
@@ -78,7 +78,7 @@
 					<footer>
 						{#if block.attribution}<span lang={t.own(block.attribution)} class="who">{block.attribution}</span>{/if}
 						{#if block.item}
-							<a class:hear={block.at !== null} href="/i/{block.item.accession}{block.at !== null ? `?t=${block.at}` : ''}" onclick={(event) => hear(event, block)}>
+							<a class={{ hear: block.at !== null }} href="/i/{block.item.accession}{block.at !== null ? `?t=${block.at}` : ''}" onclick={(event) => hear(event, block)}>
 								{#if block.at !== null}<Icon name="play" size={18} />{/if} {block.at !== null ? t('Listen from {time}', { time: formatTime(block.at * 1000) }) : block.item.title}
 							</a>
 						{/if}

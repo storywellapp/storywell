@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatDay } from '#lib/shared/dates.ts';
@@ -49,7 +49,7 @@
 			<p>From <strong>{mail.sender}</strong>, through {mail.way === 'cloudflare' ? 'your Cloudflare account' : mail.host}. {mail.worked_at ? `It last worked on ${formatDay(mail.worked_at)}.` : 'It has not sent anything yet.'}</p>
 			{#if mail.stopped}<p class="notice">Nothing is sent, because the person who connected this no longer owns the archive. Connect it again below.</p>
 			{:else if mail.trouble && !form}<p class="notice">The last email was not sent. {mail.trouble}</p>{/if}
-			<form method="POST" action="?/test" use:enhance={test} class="field">
+			<form method="POST" action="?/test" {@attach enhance(test)} class="field">
 				<label for="to">Send me a test</label>
 				<div class="row">
 					<input id="to" name="to" type="email" required placeholder="you@example.org" autocomplete="email" />
@@ -60,14 +60,14 @@
 			<p>Next, <a href="/account#alerts">choose which emails you get</a>. Every steward can do the same on their account page.</p>
 			<div class="row">
 				{#if !changing}<button class="link-btn" type="button" onclick={() => (changing = true)}>Change how it sends</button>{/if}
-				<form method="POST" action="?/forget" use:enhance><button class="link-btn">Disconnect and delete the password</button></form>
+				<form method="POST" action="?/forget" {@attach enhance()}><button class="link-btn">Disconnect and delete the password</button></form>
 			</div>
 		</div>
 	</section>
 {/if}
 
 {#if !mail || changing || mail.stopped}
-	<form method="POST" action="?/save" use:enhance={connect}>
+	<form method="POST" action="?/save" {@attach enhance(connect)}>
 		<section class="ledger">
 			<div class="margin"><h2 class="label">How to send</h2></div>
 			<div class="body fields">

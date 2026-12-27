@@ -16,7 +16,7 @@
 
 <svelte:window onkeydown={(event) => open && event.key === 'Escape' && toggle(false)} />
 
-<div class="gap" class:open class:last>
+<div class={['gap', { open, last }]}>
 	{#if open}
 		<div class="menu" role="group" aria-label="What to add" bind:this={menu}>
 			<div class="spread">

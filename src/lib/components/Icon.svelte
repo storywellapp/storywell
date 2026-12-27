@@ -58,7 +58,7 @@
 	let { name, size = 20, solid = false }: { name: IconName; size?: number; solid?: boolean } = $props();
 </script>
 
-<svg viewBox="0 0 24 24" width={size} height={size} class:solid={solid || name === 'play'} aria-hidden="true"><path d={PATHS[name]} /></svg>
+<svg viewBox="0 0 24 24" width={size} height={size} class={{ solid: solid || name === 'play' }} aria-hidden="true"><path d={PATHS[name]} /></svg>
 
 <style>
 	svg {

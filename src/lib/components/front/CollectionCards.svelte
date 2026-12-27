@@ -12,7 +12,7 @@
 	{#each cards as card, index (card.slug)}
 		<li class="come">
 			<a href="/c/{card.slug}">
-				<span class="fan" class:few={card.items.length < 3} style="--tone: var(--tile-{(index % 4) + 1})">
+				<span class={['fan', { few: card.items.length < 3 }]} style="--tone: var(--tile-{(index % 4) + 1})">
 					{#each card.items.slice(0, card.items.length < 3 ? 1 : 3) as item (item.id)}<ItemThumb thumb={item.thumb} title={item.title} kind={item.kind} shape={1} />{/each}
 				</span>
 				<svelte:element this={heading} lang={t.own(card.title)} class="title">{card.title}</svelte:element>

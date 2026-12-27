@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import Approve from '#lib/components/Approve.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -79,7 +79,7 @@
 							</ul>
 							<p class="muted">Open each one first. On its page you can cover faces, write what it shows and play a recording.</p>
 						{/if}
-						<form method="POST" action="?/keep" use:enhance>
+						<form method="POST" action="?/keep" {@attach enhance()}>
 							<input type="hidden" name="contribution" value={one.id} />
 							<div class="field">
 								<label for="audience-{one.id}">Who may see it</label>
@@ -97,7 +97,7 @@
 						</form>
 						<details>
 							<summary>Do not keep it</summary>
-							<form method="POST" action="?/decline" use:enhance={({ cancel }) => { if (!confirm('Delete everything this person sent?')) cancel(); }}>
+							<form method="POST" action="?/decline" {@attach enhance(({ cancel }) => { if (!confirm('Delete everything this person sent?')) cancel(); })}>
 								<input type="hidden" name="contribution" value={one.id} />
 								<p class="muted">Their notes and files are deleted for good.</p>
 								<button class="btn danger">Delete what they sent</button>
@@ -116,7 +116,7 @@
 			{#if at('notes') && says?.noted}<p class="notice good" role="status">{says.waiting ? 'Saved. A second steward reads it before anyone else can see it.' : 'Saved.'}</p>{/if}
 			<NoteForm {group} pageFor={PAGE_FOR} />
 			{#each NOTE_KINDS as kind (kind.key)}
-				{@const list = data.notes.filter((note) => note.kind === kind.key)}
+				{const list = $derived(data.notes.filter((note) => note.kind === kind.key))}
 				{#if list.length}
 					<h2 class="h3 kind">{kind.title}</h2>
 					<ul class="rows notes">
@@ -124,7 +124,7 @@
 							<li>
 								{#if editing === note.id}
 									<NoteForm {note} {group} pageFor={PAGE_FOR} widest={data.dealtWith.find((one) => one.id === note.contribution_id)?.widest ?? 'open'} done={() => (editing = null)} />
-									<form method="POST" action="?/removeNote" use:enhance={({ cancel }) => { if (!confirm('Delete this note?')) cancel(); }}><input type="hidden" name="id" value={note.id} /><button class="btn quiet">Delete the note</button></form>
+									<form method="POST" action="?/removeNote" {@attach enhance(({ cancel }) => { if (!confirm('Delete this note?')) cancel(); })}><input type="hidden" name="id" value={note.id} /><button class="btn quiet">Delete the note</button></form>
 								{:else}
 									<p class="said">{note.body}</p>
 									{#if note.outcome}<p class="outcome"><strong>{note.kind === 'question' ? 'Answer:' : 'What came of it:'}</strong> {note.outcome}</p>{/if}
@@ -136,7 +136,7 @@
 										<button type="button" class="btn quiet small" onclick={() => (editing = note.id)}>Change<span class="visually-hidden"> the note “{note.body.slice(0, 40)}”</span></button>
 										{#if note.status === 'review'}
 											{#if note.submitted_by === data.me}<span class="muted">Waiting for a second steward</span>{:else}
-												<form method="POST" action="?/approveNote" use:enhance><input type="hidden" name="id" value={note.id} /><input type="hidden" name="seen" value={note.updated_at} /><button class="btn small">Approve this note</button></form>
+												<form method="POST" action="?/approveNote" {@attach enhance()}><input type="hidden" name="id" value={note.id} /><input type="hidden" name="seen" value={note.updated_at} /><button class="btn small">Approve this note</button></form>
 												<span class="muted">Written by {note.writer ?? 'someone who has left'}</span>
 											{/if}
 										{/if}
@@ -163,7 +163,7 @@
 					</div>
 				</div>
 			{/if}
-			<form method="POST" action="?/link" use:enhance>
+			<form method="POST" action="?/link" {@attach enhance()}>
 				<div class="field"><label for="words">What do you want to say to them? <span class="muted">(optional)</span></label><textarea id="words" name="words" rows="2" placeholder="Thank you for coming on Thursday. What stayed with you?"></textarea></div>
 				<label class="check"><input type="checkbox" name="allow_files" checked /> <span>They can send pictures, films and recordings too.</span></label>
 				<div class="field days"><label for="days">Works for how many days</label><input id="days" name="days" type="number" min="1" max="60" value={data.linkDays} /></div>
@@ -175,7 +175,7 @@
 					{#each data.links as link (link.id)}
 						<li class="spread">
 							<span>{link.open ? `Open until ${formatDay(link.ends_at)}` : 'Ended'} · used {link.uses} {link.uses === 1 ? 'time' : 'times'}</span>
-							{#if link.open}<form method="POST" action="?/endLink" use:enhance><input type="hidden" name="id" value={link.id} /><button class="btn quiet small">End it now</button></form>{/if}
+							{#if link.open}<form method="POST" action="?/endLink" {@attach enhance()}><input type="hidden" name="id" value={link.id} /><button class="btn quiet small">End it now</button></form>{/if}
 						</li>
 					{/each}
 				</ul>
@@ -203,8 +203,8 @@
 							<a class="face" href="/desk/items/{item.id}" tabindex="-1" aria-hidden="true">{#if item.thumb}<img src="/file/{item.thumb}/thumb" alt="" loading="lazy" />{:else}<Icon name={item.mime?.startsWith('audio/') ? 'voice' : 'scan'} size={24} />{/if}</a>
 							<div class="what"><a href="/desk/items/{item.id}">{item.title}</a><span class="label">{item.accession} · {kindLabel(item.kind)} · {STATUS[item.status] ?? 'Taken down'} · {ITEM_FOR[item.record_access]}{item.contribution_id ? ' · sent by someone who was there' : ''}</span></div>
 							<div class="row">
-								<form method="POST" action="?/moveItem" use:enhance><input type="hidden" name="item" value={item.id} /><button class="btn quiet small" name="step" value="-1" disabled={index === 0} aria-label="Move {item.title} earlier">↑</button><button class="btn quiet small" name="step" value="1" disabled={index === data.items.length - 1} aria-label="Move {item.title} later">↓</button></form>
-								{#if !item.contribution_id}<form method="POST" action="?/removeItem" use:enhance><input type="hidden" name="item" value={item.id} /><button class="btn quiet small">Take off<span class="visually-hidden"> {item.title}</span></button></form>{/if}
+								<form method="POST" action="?/moveItem" {@attach enhance()}><input type="hidden" name="item" value={item.id} /><button class="btn quiet small" name="step" value="-1" disabled={index === 0} aria-label="Move {item.title} earlier">↑</button><button class="btn quiet small" name="step" value="1" disabled={index === data.items.length - 1} aria-label="Move {item.title} later">↓</button></form>
+								{#if !item.contribution_id}<form method="POST" action="?/removeItem" {@attach enhance()}><input type="hidden" name="item" value={item.id} /><button class="btn quiet small">Take off<span class="visually-hidden"> {item.title}</span></button></form>{/if}
 							</div>
 						</li>
 					{/each}
@@ -214,7 +214,7 @@
 			<div class="row"><a class="btn quiet" href="/desk/add?gathering={row.id}">Add pictures or recordings</a></div>
 			<details>
 				<summary>Put items on this page that are in the archive already</summary>
-				<form method="POST" action="?/items" use:enhance>
+				<form method="POST" action="?/items" {@attach enhance()}>
 					<div class="field"><label for="numbers">Their numbers</label><input id="numbers" name="numbers" type="text" placeholder="HS-0004, HS-0005" /></div>
 					<button class="btn quiet">Add them</button>
 				</form>
@@ -222,7 +222,7 @@
 		</div>
 	</section>
 
-	<form method="POST" action="?/save" use:enhance={keep}>
+	<form method="POST" action="?/save" {@attach enhance(keep)}>
 		<section class="ledger" id="details">
 			<div class="margin label">What happened</div>
 			<div class="body fields">
@@ -271,7 +271,7 @@
 				<h2 class="h3">Not yet</h2>
 				<p>{data.blocked}</p>
 			{:else if row.status === 'draft'}
-				<form method="POST" action="?/submit" use:enhance>
+				<form method="POST" action="?/submit" {@attach enhance()}>
 					<h2 class="h3">Before {row.access === 'public' ? 'anyone' : row.access === 'circle' ? group : 'every steward'} can see it</h2>
 					{#each CHECKLIST as question (question.key)}<label class="check"><input type="checkbox" name={question.key} /> <span><strong>{question.title}.</strong> {question.text}</span></label>{/each}
 					<p class="muted">Think of the people in the pictures, too. Could an employer, a landlord, the police or an immigration officer use this page against somebody? <a href="/desk/guide#keeping-people-safe">What to look for</a></p>
@@ -284,16 +284,16 @@
 				{:else}
 					<h2 class="h3">Approve this page?</h2>
 					<p class="muted">Read it through on the preview, with all its notes.</p>
-					<div class="row"><Approve revision={row.revision} /><form method="POST" action="?/unpublish" use:enhance><button class="btn quiet">Send back to draft</button></form></div>
+					<div class="row"><Approve revision={row.revision} /><form method="POST" action="?/unpublish" {@attach enhance()}><button class="btn quiet">Send back to draft</button></form></div>
 				{/if}
 			{:else}
-				<form method="POST" action="?/unpublish" use:enhance><p class="muted">Taking it down is immediate, and one steward can do it.</p><button class="btn danger">Take it down</button></form>
+				<form method="POST" action="?/unpublish" {@attach enhance()}><p class="muted">Taking it down is immediate, and one steward can do it.</p><button class="btn danger">Take it down</button></form>
 			{/if}
 			{#if row.status !== 'published'}
 				<details>
 					<summary>Delete this page</summary>
 					{#if confirmProblem}<p class="notice" role="alert">{confirmProblem}</p>{/if}
-					<form method="POST" action="?/remove" use:enhance={confirmFirst((message) => (confirmProblem = message))}>
+					<form method="POST" action="?/remove" {@attach enhance(confirmFirst((message) => (confirmProblem = message)))}>
 						<p class="muted">The page and its notes are deleted, with everything people sent that was never published. Your own items stay in the archive.</p>
 						<button class="btn danger">Delete it for good</button>
 					</form>

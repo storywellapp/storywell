@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import KindSelect from '#lib/components/KindSelect.svelte';
 	import { LICENSES, RIGHTS } from '#lib/shared/vocab.ts';
@@ -19,7 +19,7 @@
 <section class="ledger">
 	<div class="margin label">Read its record</div>
 	<div class="body fields">
-		<form method="POST" action="?/look" use:enhance={() => { looking = true; return async ({ update }) => { await update({ reset: false }); looking = false; }; }}>
+		<form method="POST" action="?/look" {@attach enhance(() => { looking = true; return async ({ update }) => { await update({ reset: false }); looking = false; }; })}>
 			<input type="hidden" name="collection" value={data.active?.id} />
 			<div class="field">
 				<label for="address">The address of its page</label>
@@ -34,7 +34,7 @@
 </section>
 
 {#key found}
-	<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+	<form method="POST" action="?/save" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 		<input type="hidden" name="collection" value={data.active?.id} />
 		<section class="ledger">
 			<div class="margin label">What you will keep</div>

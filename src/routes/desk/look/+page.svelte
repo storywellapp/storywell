@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { beforeNavigate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
 	import { OPENINGS, PARTS, readFront, type FrontPart, type Opening } from '#lib/shared/front.ts';
@@ -120,7 +120,7 @@
 	oninput={(event) => {
 		if ((event.target as HTMLInputElement).name?.includes('logo')) logoChanged = true;
 	}}
-	use:enhance={() => {
+	{@attach enhance(() => {
 		saving = true;
 		return async ({ result, update }) => {
 			await update({ reset: false });
@@ -133,7 +133,7 @@
 				if (frame) frame.contentWindow?.location.replace(address());
 			}
 		};
-	}}
+	})}
 >
 	<input type="hidden" name="look" value={JSON.stringify(look)} />
 	<input type="hidden" name="front_page" value={JSON.stringify(front)} />
@@ -158,7 +158,7 @@
 						{name}
 					</button>
 				{/each}
-				<label class="paint own" class:on={look.accent}>
+				<label class={['paint own', { on: look.accent }]}>
 					<input type="color" value={look.accent ?? whole.accent} oninput={(event) => own(event.currentTarget.value)} />
 					Your own color
 				</label>
@@ -225,7 +225,7 @@
 					<p class="hint">Up to six, shown in the order you press them. With none chosen, the newest large pictures are used.</p>
 					<ul class="plain picks">
 						{#each data.pictures as picture (picture.accession)}
-							{@const place = front.picks.indexOf(picture.accession)}
+							{const place = $derived(front.picks.indexOf(picture.accession))}
 							<li>
 								<button type="button" aria-pressed={place >= 0} onclick={() => pick(picture.accession)} aria-label={picture.title} title={picture.title}>
 									<img src="/file/{picture.id}/thumb" alt="" loading="lazy" />
@@ -243,7 +243,7 @@
 			<p class="hint">Turn a part on or off, and move it up or down. A part with nothing in it yet stays hidden until there is something to show.</p>
 			<ol class="plain parts">
 				{#each front.parts as part, index (part.kind)}
-					<li animate:flip={{ duration: 260 }} class:off={!part.on}>
+					<li animate:flip={{ duration: 260 }} class={{ off: !part.on }}>
 						<label class="switch">
 							<input type="checkbox" role="switch" bind:checked={part.on} onchange={() => (showing = part.on ? part.kind : '')} />
 							<span class="track" aria-hidden="true"></span>
@@ -298,14 +298,14 @@
 					<button type="button" aria-pressed={phone} onclick={() => (phone = true)}>Phone</button>
 				</div>
 			</div>
-			<div class="room" class:phone bind:clientWidth={room} style:height="{size.h * scale}px">
+			<div class={['room', { phone }]} bind:clientWidth={room} style:height="{size.h * scale}px">
 				<!-- The page inside is this archive's own, seen as the owner sees it. -->
 				<iframe bind:this={frame} title="Your home page with these choices" style:width="{size.w}px" style:height="{size.h}px" style:transform="scale({scale})" tabindex="-1"></iframe>
 			</div>
 		</div>
 	</div>
 
-	<div class="save" class:changed>
+	<div class={['save', { changed }]}>
 		<p aria-live="polite">{#if form?.problem}{form.problem}{:else if changed}Not saved yet. Visitors still see the old look.{:else}Visitors see it as it is here.{/if}</p>
 		{#if changed}
 			<button type="button" class="btn quiet" onclick={() => ([look, front, instead, homeUrl] = JSON.parse(saved))}>Undo</button>

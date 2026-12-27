@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import DraftTranscript from '#lib/components/DraftTranscript.svelte';
 	import TranscriptEditor from '#lib/components/TranscriptEditor.svelte';
 	import CopyLink from '#lib/components/CopyLink.svelte';
@@ -119,7 +119,7 @@
 				</div>
 			{:else}
 				<div class="row actions">
-					<form method="POST" action="?/reviewLink" use:enhance={iv.linkMade ? confirmFirst((message) => (problem = message)) : undefined}>
+					<form method="POST" action="?/reviewLink" {@attach enhance(iv.linkMade ? confirmFirst((message) => (problem = message)) : undefined)}>
 						<button class="btn {iv.status === 'approved' || iv.status === 'waived' ? 'quiet' : ''}">{iv.linkMade ? 'Make a new review link' : 'Make a review link'}</button>
 					</form>
 				</div>
@@ -128,7 +128,7 @@
 			{#if iv.status !== 'approved' && iv.status !== 'waived'}
 				<details>
 					<summary>They reviewed it another way</summary>
-					<form method="POST" action="?/waive" use:enhance class="stack">
+					<form method="POST" action="?/waive" {@attach enhance()} class="stack">
 						<div class="field"><label for="waive-note">How they reviewed it</label><input id="waive-note" name="note" type="text" placeholder="Listened with me on 12 March and approved it as is." required /></div>
 						<button class="btn quiet">Record their review</button>
 					</form>
@@ -179,7 +179,7 @@
 
 			<details open={!file.cues.length && data.drafting !== 'ready'}>
 				<summary>{file.cues.length ? 'Replace it with a transcript made elsewhere' : 'Bring in a transcript made elsewhere'}</summary>
-				<form method="POST" action="?/transcript" enctype="multipart/form-data" use:enhance={keep} class="stack">
+				<form method="POST" action="?/transcript" enctype="multipart/form-data" {@attach enhance(keep)} class="stack">
 					<input type="hidden" name="file" value={file.id} />
 					<div class="field">
 						<label for="t-file-{file.id}">A transcript file <span class="muted">(WebVTT, SRT or text)</span></label>
@@ -210,7 +210,7 @@
 					<p class="muted">Not needed unless some lines are private.</p>
 				{/if}
 				<p class="muted small">Make it in an audio editor such as Audacity: replace each private part with silence, so the copy is the same length and the times still line up.</p>
-				<form method="POST" action="?/copy" use:enhance={keep} bind:this={copyForm[file.id]}>
+				<form method="POST" action="?/copy" {@attach enhance(keep)} bind:this={copyForm[file.id]}>
 					<input type="hidden" name="file" value={file.id} />
 					<input type="hidden" name="sha256" value={copyFields[file.id]?.sha256 ?? ''} />
 					<input type="hidden" name="name" value={copyFields[file.id]?.name ?? ''} />
@@ -221,7 +221,7 @@
 					{#if copyState[file.id]}<span class="muted small state" aria-live="polite">{copyState[file.id]}</span>{/if}
 				</form>
 				{#if file.copy}
-					<form method="POST" action="?/removeCopy" use:enhance class="remove"><input type="hidden" name="file" value={file.id} /><button class="link-btn">Remove the public copy</button></form>
+					<form method="POST" action="?/removeCopy" {@attach enhance()} class="remove"><input type="hidden" name="file" value={file.id} /><button class="link-btn">Remove the public copy</button></form>
 				{/if}
 			</div>
 		</section>
@@ -233,7 +233,7 @@
 <section class="ledger">
 	<div class="margin label">Details</div>
 	<div class="body">
-		<form method="POST" action="?/details" use:enhance={keep} class="details">
+		<form method="POST" action="?/details" {@attach enhance(keep)} class="details">
 			<div class="field"><label for="d-narrator">Narrator</label><input id="d-narrator" type="text" name="narrator" value={iv.narrator} required /></div>
 			<div class="field"><label for="d-interviewer">Interviewer</label><input id="d-interviewer" type="text" name="interviewer" value={iv.interviewer} /></div>
 			<div class="field"><label for="d-on">Date</label><input id="d-on" type="text" name="recorded_on" value={iv.recorded_on} /></div>

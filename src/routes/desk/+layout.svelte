@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { confirmFirst } from '#lib/client/confirm.ts';
 	import { formatMoment } from '#lib/shared/dates.ts';
@@ -96,7 +96,7 @@
 					<strong>{use.name} has used the safe key of {use.title}.</strong> On {formatMoment(use.opens_at)} they become a steward{use.whole ? ' and the owner of this archive' : ''}. If you do not know who this is, say no.
 				</p>
 				<div class="row">
-					<form method="POST" action="/desk/safekeeping/key?/stop" use:enhance={() => async () => invalidateAll()}>
+					<form method="POST" action="/desk/safekeeping/key?/stop" {@attach enhance(() => async () => invalidateAll())}>
 						<input type="hidden" name="use" value={use.id} />
 						<button class="btn">Say no, and end this key</button>
 					</form>
@@ -104,10 +104,10 @@
 						<form
 							method="POST"
 							action="/desk/safekeeping/key?/letIn"
-							use:enhance={async (input) => {
+							{@attach enhance(async (input) => {
 								await confirmFirst((message) => (problem = message))(input);
 								return async () => invalidateAll();
-							}}
+							})}
 						>
 							<input type="hidden" name="use" value={use.id} />
 							<button class="btn quiet">I know them. Let them in now</button>

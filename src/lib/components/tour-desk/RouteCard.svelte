@@ -178,7 +178,7 @@
 				<button type="button" class="btn" disabled={Boolean(busy) || dirty} onclick={save}>{busy === 'save' ? 'Saving…' : 'Save the way'}</button>
 				<button type="button" class="link-btn" onclick={() => { legs = way.legs; trial = null; changed = false; }}>Undo the changes</button>
 			{:else if !net}
-				<button type="button" class="btn" class:quiet={way.drawnAt !== null && !way.missing} disabled={Boolean(busy) || dirty || !source} onclick={() => find(false)}>{busy ? 'Looking at the streets…' : way.drawnAt === null || way.missing ? 'Find the way along the streets' : 'Change the way'}</button>
+				<button type="button" class={['btn', { quiet: way.drawnAt !== null && !way.missing }]} disabled={Boolean(busy) || dirty || !source} onclick={() => find(false)}>{busy ? 'Looking at the streets…' : way.drawnAt === null || way.missing ? 'Find the way along the streets' : 'Change the way'}</button>
 			{/if}
 			{#if net}<button type="button" class="link-btn" disabled={Boolean(busy)} onclick={() => find(true)}>Start again from the streets</button>{/if}
 			{#if !source}<span class="muted small">Get the map above first. The way is found on it.</span>

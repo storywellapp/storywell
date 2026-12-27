@@ -2,7 +2,7 @@
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { LANGUAGE_IN_ENGLISH } from '#lib/i18n/languages.ts';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import CopyLink from '#lib/components/CopyLink.svelte';
 	import { formatDay } from '#lib/shared/dates.ts';
 	import { purposeLabel, wishLabel } from '#lib/shared/basis.ts';
@@ -58,7 +58,7 @@
 		<div class="body">
 			<p><a href="/desk/items/{data.item.id}">{data.item.title}</a> <span class="label">{data.item.accession} · {data.item.status}</span></p>
 			{#if data.item.status === 'published'}
-				<form method="POST" action="?/hide" use:enhance>
+				<form method="POST" action="?/hide" {@attach enhance()}>
 					<button class="btn danger">Hide it now while you look into this</button>
 				</form>
 			{/if}
@@ -85,7 +85,7 @@
 			<div class="body close">
 				{#if data.advice}<p class="notice"><strong>{data.advice.title}</strong> {data.advice.words}</p>{/if}
 				<p class="muted">They read it on a private page that only they have the address of.</p>
-				<form method="POST" action="?/answer" use:enhance>
+				<form method="POST" action="?/answer" {@attach enhance()}>
 					<label class="option"><input type="radio" name="answer" value="yes" bind:group={answer} required /> <span>Yes, they may use it</span></label>
 					<label class="option"><input type="radio" name="answer" value="no" bind:group={answer} /> <span>No, or not like this</span></label>
 					{#if answer === 'yes'}
@@ -108,7 +108,7 @@
 			<div class="margin label">If it is theirs</div>
 			<div class="body">
 				<p class="muted">Write them down as its owner. The files close to visitors, and open again if they agree.</p>
-				<form method="POST" action="?/owner" use:enhance><button class="btn quiet">Write them down as the owner</button></form>
+				<form method="POST" action="?/owner" {@attach enhance()}><button class="btn quiet">Write them down as the owner</button></form>
 			</div>
 		</section>
 	{/if}
@@ -118,7 +118,7 @@
 			<div class="margin label">Give access</div>
 			<div class="body">
 				{#if data.circles.length}
-					<form method="POST" action="?/grant" use:enhance class="row">
+					<form method="POST" action="?/grant" {@attach enhance()} class="row">
 						<select name="circle" aria-label="Circle">
 							{#each data.circles as circle (circle.id)}<option value={circle.id}>{circle.name}</option>{/each}
 						</select>
@@ -136,7 +136,7 @@
 			<div class="margin label">Share it</div>
 			<div class="body">
 				<p class="muted">Only do this if they said you may share their words.</p>
-				<form method="POST" action="?/publishVoice" use:enhance><button class="btn quiet">Add as a voice on the item</button></form>
+				<form method="POST" action="?/publishVoice" {@attach enhance()}><button class="btn quiet">Add as a voice on the item</button></form>
 			</div>
 		</section>
 	{/if}
@@ -144,7 +144,7 @@
 	<section class="ledger">
 		<div class="margin label">Close this</div>
 		<div class="body close">
-			<form method="POST" action="?/close" use:enhance>
+			<form method="POST" action="?/close" {@attach enhance()}>
 				<div class="field"><label for="decision">What was decided</label><textarea id="decision" name="decision" rows="2"></textarea></div>
 				<div class="row">
 					<button class="btn quiet" name="status" value="done">Done</button>

@@ -45,7 +45,7 @@
 <div class="tools">
 	{#if choices.kinds.length > 1}
 		<ul class="chips kinds">
-			<li><a class="chip" class:on={!filters.kind} href={to({ kind: '' })} aria-current={filters.kind ? undefined : 'true'} data-sveltekit-noscroll>{t('Everything')}</a></li>
+			<li><a class={['chip', { on: !filters.kind }]} href={to({ kind: '' })} aria-current={filters.kind ? undefined : 'true'} data-sveltekit-noscroll>{t('Everything')}</a></li>
 			{#each choices.kinds as choice (choice.kind)}
 				<li><a class="chip" href={to({ kind: filters.kind === choice.kind ? '' : choice.kind })} aria-current={filters.kind === choice.kind ? 'true' : undefined} data-sveltekit-noscroll>{t(kindLabel(choice.kind))} <small>{choice.n}</small></a></li>
 			{/each}
@@ -58,14 +58,14 @@
 			{#if filters.decade}<input type="hidden" name="decade" value={filters.decade} />{/if}
 			{#if choices.subjects.length}
 				<label class="visually-hidden" for="subject">{t('Subject')}</label>
-				<select id="subject" name="subject" value={filters.subject} class:on={filters.subject} onchange={submit}>
+				<select id="subject" name="subject" value={filters.subject} class={{ on: filters.subject }} onchange={submit}>
 					<option value="">{t('All subjects')}</option>
 					{#each choices.subjects as choice (choice.subject)}<option value={choice.subject}>{choice.subject} ({choice.n})</option>{/each}
 				</select>
 			{/if}
 			{#if choices.series.length}
 				<label class="visually-hidden" for="series">{seriesWord}</label>
-				<select id="series" name="series" value={filters.series} class:on={filters.series} onchange={submit}>
+				<select id="series" name="series" value={filters.series} class={{ on: filters.series }} onchange={submit}>
 					<option value="">{seriesWord === 'Series' ? t('All series') : t('All: {name}', { name: seriesWord })}</option>
 					{#each choices.series as choice (choice.slug)}<option value={choice.slug}>{choice.name} ({choice.n})</option>{/each}
 				</select>
@@ -96,7 +96,7 @@
 			<span>{t('Showing')}</span>
 			{#if filters.kind}<a class="chip on" href={to({ kind: '' })} aria-label={t('Remove {what}', { what: t(kindLabel(filters.kind)) })}>{t(kindLabel(filters.kind))} <Icon name="close" size={14} /></a>{/if}
 			{#if filters.subject}<a class="chip on" href={to({ subject: '' })} aria-label={t('Remove {what}', { what: filters.subject })}>{filters.subject} <Icon name="close" size={14} /></a>{/if}
-			{#if filters.series}{@const name = choices.series.find((one) => one.slug === filters.series)?.name ?? filters.series}<a class="chip on" href={to({ series: '' })} aria-label={t('Remove {what}', { what: name })}>{name} <Icon name="close" size={14} /></a>{/if}
+			{#if filters.series}{const name = $derived(choices.series.find((one) => one.slug === filters.series)?.name ?? filters.series)}<a class="chip on" href={to({ series: '' })} aria-label={t('Remove {what}', { what: name })}>{name} <Icon name="close" size={14} /></a>{/if}
 			{#if filters.decade}<a class="chip on" href={to({ decade: '' })} aria-label={t('Remove {what}', { what: decadeWords(filters.decade, t) })}>{decadeWords(filters.decade, t)} <Icon name="close" size={14} /></a>{/if}
 			<a href={found.view === 'wall' ? page.url.pathname : `?view=${found.view}`}>{t('Clear all')}</a>
 		</p>

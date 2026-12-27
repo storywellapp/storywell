@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { NOTE_KINDS, noteWords, usualAudience, WIDTH, type NoteAudience, type NoteKind, type Widest } from '#lib/shared/gatherings.ts';
 
 	interface Note {
@@ -51,7 +51,7 @@
 <form
 	method="POST"
 	action="?/note"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		busy = true;
 		return async ({ result, update }) => {
 			await update({ reset: result.type === 'success' && !note });
@@ -60,7 +60,7 @@
 			if (note) done?.();
 			else field?.focus();
 		};
-	}}
+	})}
 >
 	{#if note}<input type="hidden" name="id" value={note.id} />{/if}
 	<input type="hidden" name="kind" value={kind} />

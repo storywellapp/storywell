@@ -195,11 +195,11 @@
 			</audio>
 		{/if}
 
-		<div class="player" class:playing class:film={recording.video}>
+		<div class={['player', { playing, film: recording.video }]}>
 			{#if !recording.video}
 				<div class="now" aria-hidden="true">
 					{#if still}<img src="/file/{still}/thumb" alt="" />{/if}
-					{#key said?.start_ms}<p class:first={!said}>{said ? said.body : who || title}</p>{/key}
+					{#key said?.start_ms}<p class={{ first: !said }}>{said ? said.body : who || title}</p>{/key}
 				</div>
 			{/if}
 			<div class="controls">
@@ -207,7 +207,7 @@
 				<div class="track">
 					<div class="bar">
 						{#each stretches as part (part.start)}
-							<span class="stretch s{part.who % 3}" class:past={part.start <= time * 1000} style:left="{(part.start / longest) * 100}%" style:width="{Math.max(0.25, ((part.end - part.start) / longest) * 100)}%"></span>
+							<span class={[`stretch s${part.who % 3}`, { past: part.start <= time * 1000 }]} style:left="{(part.start / longest) * 100}%" style:width="{Math.max(0.25, ((part.end - part.start) / longest) * 100)}%"></span>
 						{/each}
 						{#each gaps as gap (gap.start_ms)}
 							<span class="gap-mark" aria-hidden="true" title={t('Kept private')} style:left="{(gap.start_ms / longest) * 100}%" style:width="{Math.max(0.6, ((gap.end_ms - gap.start_ms) / longest) * 100)}%"></span>
@@ -262,9 +262,9 @@
 						<span class="muted">{t('A part kept private, until {time}', { time: formatTime(line.end_ms, withHours) })}</span>
 					</li>
 				{:else}
-					{@const previous = lines[index - 1]}
-					{@const showSpeaker = line.speaker && !(previous?.kind === 'line' && previous.speaker === line.speaker)}
-					<li class:current={index === current} class:dim={needle && !line.body.toLowerCase().includes(needle)} aria-current={index === current ? 'true' : undefined}>
+					{const previous = $derived(lines[index - 1])}
+					{const showSpeaker = $derived(line.speaker && !(previous?.kind === 'line' && previous.speaker === line.speaker))}
+					<li class={{ current: index === current, dim: needle && !line.body.toLowerCase().includes(needle) }} aria-current={index === current ? 'true' : undefined}>
 						{#if recording.src}
 							<button class="time number" onclick={() => seek(line.start_ms)} aria-label={t('Play from {time}', { time: formatTime(line.start_ms, withHours) })}>{formatTime(line.start_ms, withHours)}</button>
 						{:else}

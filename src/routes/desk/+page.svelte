@@ -2,7 +2,7 @@
 	import type { PageProps } from './$types';
 	import { formatChosenDay, formatDay } from '#lib/shared/dates.ts';
 	import { REQUEST_LABEL } from '#lib/shared/vocab.ts';
-	import { enhance } from '$app/forms';
+	import { enhance } from '#lib/client/forms.ts';
 	import { page } from '$app/state';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import Icon, { type IconName } from '#lib/components/Icon.svelte';
@@ -53,7 +53,7 @@
 			</div>
 			<ol class="steps">
 				{#each data.steps as step (step.key)}
-					<li class:done={step.done} class:next={step === nextStep}>
+					<li class={{ done: step.done, next: step === nextStep }}>
 						<span class="tick" aria-hidden="true">{#if step.done}<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>{/if}</span>
 						<div>
 							{#if step.done}
@@ -69,7 +69,7 @@
 			</ol>
 			<div class="spread start-foot">
 				<HelpLink topic="before-you-start" label="Read the guide" />
-				<form method="POST" action="?/hideGuide" use:enhance>
+				<form method="POST" action="?/hideGuide" {@attach enhance()}>
 					<input type="hidden" name="collection" value={page.data.active?.id} />
 					<button class="link-btn">Hide this list</button>
 				</form>
@@ -89,7 +89,7 @@
 	{/each}
 	<nav class="tabs" aria-label="Queue">
 		{#each tabs as [key, label] (key)}
-			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined} class:none={!data.counts?.[key]} data-sveltekit-noscroll>
+			<a href="?tab={key}" aria-current={data.tab === key ? 'page' : undefined} class={{ none: !data.counts?.[key] }} data-sveltekit-noscroll>
 				<span class="n">{data.counts?.[key]}</span> {label}
 			</a>
 		{/each}
@@ -97,7 +97,7 @@
 
 	{#snippet row(href: string, title: string, line: string, item?: { thumb: string | null; kind: string }, body?: string)}
 		<li>
-			<a class="entry" class:pictured={item} {href}>
+			<a class={['entry', { pictured: item }]} {href}>
 				{#if item}<span class="small"><ItemThumb thumb={item.thumb} {title} kind={item.kind} shape={1} /></span>{/if}
 				<span class="words">
 					<strong>{title}</strong>
